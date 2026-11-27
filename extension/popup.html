@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>網頁寵物</h1>
+    <label class="switch"><input type="checkbox" id="enabled"><span class="track" aria-hidden="true"></span><span class="sr">顯示寵物</span></label>
+  </header>
+
+  <p class="label">選一隻陪你</p>
+  <div class="pets" id="pets" role="radiogroup" aria-label="選擇寵物"></div>
+
+  <p class="label">大小</p>
+  <div class="seg" id="size" role="radiogroup" aria-label="寵物大小">
+    <button role="radio" data-size="0">小</button>
+    <button role="radio" data-size="1">中</button>
+    <button role="radio" data-size="2">大</button>
+  </div>
+
+  <label class="row"><input type="checkbox" id="hideHere"><span>在 <b id="host">這個網站</b> 不顯示</span></label>
+
+  <p class="foot">點寵物會開心，按住可以拖到別的地方。<a href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">說明與原始碼</a></p>
+
+  <script src="pets.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

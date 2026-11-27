@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "網頁寵物",
+  "version": "0.1.0",
+  "description": "一隻小貓、小狗、馬來貘或卡皮巴拉，在你瀏覽的網頁底部散步。點牠一下會開心。",
+  "homepage_url": "https://github.com/DHoper/webpet",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "網頁寵物",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "pets.js",
+        "pet.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "sprites/*.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}
