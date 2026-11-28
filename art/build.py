@@ -55,7 +55,7 @@ VARIANTS = {'cat_grey': ['grey', 'brown', 'orange', 'black', 'white']}
 VARIANTS['cat_grey_baby'] = VARIANTS['cat_grey']
 
 # 打包進擴充的動物：第一版只放開放的三隻（含寶寶）。其他的圖留在 frames/，之後開放時加進來。
-SHIP = ['cat_grey', 'shiba', 'capy']
+SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir']
 SHIP_UNITS = set(SHIP) | {u + '_baby' for u in SHIP}
 
 
@@ -93,6 +93,16 @@ def build():
                 counts[a] = strips[a].size[0] // CELL
         base_strip = strips.get('idle') or strips[have[0]]
         info = {'frames': counts, 'ground': ground_line(base_strip)}
+        # 嘴巴伸多遠（吃、喝時最前面的像素離中心幾格），用來把碗放在嘴前面
+        reach = []
+        for a in ('eat', 'drink'):
+            s_ = strips.get(a)
+            if not s_: continue
+            px = s_.load(); n = s_.size[0] // CELL
+            for f in range(max(1, n // 3), max(2, 2 * n // 3)):
+                xs = [x for y in range(info['ground'] - 18, info['ground']) for x in range(CELL) if px[f * CELL + x, y][3] > 40]
+                if xs: reach.append(max(xs) - CELL // 2)
+        if reach: info['mouth'] = int(sorted(reach)[len(reach) // 2])
         variants = VARIANTS.get(unit)
         if variants:
             info['colours'] = variants

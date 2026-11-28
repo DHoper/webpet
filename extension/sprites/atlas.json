@@ -59,7 +59,8 @@
     "trait1": 21,
     "trait2": 21
    },
-   "ground": 53
+   "ground": 53,
+   "mouth": 27
   },
   "capy_baby": {
    "frames": {
@@ -81,7 +82,8 @@
     "drink": 21,
     "startle": 21
    },
-   "ground": 57
+   "ground": 57,
+   "mouth": 16
   },
   "cat_grey": {
    "frames": {
@@ -112,6 +114,7 @@
     "knead": 21
    },
    "ground": 52,
+   "mouth": 24,
    "colours": [
     "grey",
     "brown",
@@ -141,6 +144,7 @@
     "startle": 21
    },
    "ground": 54,
+   "mouth": 11,
    "colours": [
     "grey",
     "brown",
@@ -148,6 +152,61 @@
     "black",
     "white"
    ]
+  },
+  "golden": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 60,
+   "mouth": 33
+  },
+  "golden_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 61,
+   "mouth": 27
   },
   "shiba": {
    "frames": {
@@ -178,7 +237,8 @@
     "trait1": 21,
     "trait2": 21
    },
-   "ground": 55
+   "ground": 55,
+   "mouth": 27
   },
   "shiba_baby": {
    "frames": {
@@ -200,7 +260,63 @@
     "drink": 21,
     "startle": 21
    },
-   "ground": 59
+   "ground": 59,
+   "mouth": 19
+  },
+  "tapir": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 53,
+   "mouth": 28
+  },
+  "tapir_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 56,
+   "mouth": 13
   }
  }
 }

@@ -891,7 +891,8 @@
   "yarn": "f09f4a87-8013-4e98-9a66-e4ac8aacc93f",
   "bed": "78c617b5-2a15-4366-91d9-a90baeb10573",
   "onsen": "8a386d44-8320-444e-9e5b-faf45eafbabc",
-  "gift": "a460a2f1-37a7-4504-b55f-7d81894fda32"
+  "gift": "a460a2f1-37a7-4504-b55f-7d81894fda32",
+  "sponge": "6c47f897-c29d-42df-acb5-f157e6f7046b"
  },
  "traits": {
   "cat_grey": [
@@ -1078,6 +1079,44 @@
    "startle": "e74b2e9d-4938-46b3-9a97-ab202b0de7f7",
    "sitidle": "f95cddcd-6aea-436f-97b2-d9c15ed15c3f",
    "sleeploop": "32336c37-9cdc-45fe-a786-edea06533972"
+  },
+  "golden": {
+   "walk": "88a441e2-70de-410b-ac34-2665eb0346bb",
+   "run": "bd31116a-9b3c-4631-a8eb-2aba97914dc6",
+   "idle": "a66bb84b-13af-46ac-9fb7-2c11792f2da5",
+   "sit": "5cfc5ef3-9f83-4269-9905-7955d6919161",
+   "sleep": "7e838923-9f02-448a-ab8d-aebc46bdea2d",
+   "happy": "9e5c7827-5749-449e-a5d3-07bedceea9c1",
+   "eat": "a576b35d-5412-4d5e-a203-a70ebd5d1f84",
+   "drink": "be2de8e3-1874-423b-829f-ad6363eb9670",
+   "held": "be8bdcce-4509-4453-8eca-3d8c8a709eae",
+   "tumble": "bc2aaaf9-a7d4-409e-bbc8-588b70f51334",
+   "land": "4de01dba-a1ac-4165-ac35-33965a81d71e",
+   "look": "459ff7f1-f43f-4846-8530-715bb8867771",
+   "pet": "ad635a82-568e-46d8-85e3-dbd639a1302c",
+   "startle": "e5c7d28c-3d1e-4a73-8fdf-2557a2f02d87",
+   "poop": "970e23ad-cdb7-4624-856a-873ac49bd41d",
+   "sitidle": "1a0848d9-8cbe-4d2d-9338-b213e6568395",
+   "sleeploop": "15ec1a16-dd00-4bad-add2-240b04443c65"
+  },
+  "tapir": {
+   "walk": "c9145743-f21e-413a-8939-f160a2473669",
+   "run": "bd554de4-54f4-40db-a138-d44d74e2c7e4",
+   "idle": "c45a2d5f-4c14-44c6-b214-4a0e46b69b78",
+   "sit": "60bd4598-6568-4e9c-b95d-e67ee29dae22",
+   "sleep": "afdb6088-8bf3-470d-be26-f135651cde79",
+   "happy": "09316ab6-79bf-4695-a8e7-08e38e480908",
+   "eat": "40c6a4fd-d3c7-4b89-94ce-173ad51c62ca",
+   "drink": "a5f2c26e-a68f-4e3f-aa5f-cf4f844a26c7",
+   "held": "157cfca6-750f-4844-a93c-75ec803465f9",
+   "tumble": "86c7654d-89f4-4949-95a3-d4190fe4676c",
+   "land": "8b1af6b7-934e-4f62-82b3-3316ffe0afd9",
+   "look": "89950953-8b87-4910-88ce-dba156a1676c",
+   "pet": "a0600606-8ccc-4041-96ee-34927f81b8a7",
+   "startle": "beaf2d42-5555-407b-a5a6-a81f3deb3fc6",
+   "poop": "a6e31d95-b816-43ec-8ab6-b331df9aeaaa",
+   "sitidle": "b99c706b-6b75-4b6b-89ac-86dad5325d62",
+   "sleeploop": "f1590c85-407e-46f0-9806-ed369097aadf"
   }
  },
  "style_rules": "eyes: small round dark dot eyes always, never closed arcs/lines except sleeping; no human smile lines, no teeth; dogs may pant with small soft pink tongue; cats mouth closed; for happy/pet/look prompts describe body motion only and add: the head stays in side profile and the face keeps exactly the same look as the first frame throughout",

@@ -225,15 +225,16 @@ async function toTab(msg) {
   try { await chrome.tabs.sendMessage(t.id, msg); return true; } catch { return false; }
 }
 async function care(action, food) {
-  if (await toTab({ type: 'care', action, food })) return;
+  if (await toTab({ type: 'care', action, food })) {
+    if (action === 'feed' || action === 'bath') { toast(action === 'feed' ? '到網頁上點地面放下食物' : '到網頁上拿海綿刷牠'); setTimeout(() => window.close(), 900); }
+    return;
+  }
+  // 這個分頁沒有寵物（例如設定頁）：直接照顧
   const p = ST.pet(st), n = p.needs;
   if (action === 'feed') {
     const r = ST.feed(st, food, hooks);
     if (!r) return toast('沒有這個食物了');
     toast(r.fav ? '最愛的！吃得好開心' : '吃飽飽');
-  } else if (action === 'pet') {
-    n.mood = ST.clamp(n.mood + 6); p.love += 1; ST.bump(st, 'pets', 1, hooks);
-    toast('摸摸');
   } else if (action === 'bath') {
     n.clean = 100; n.mood = ST.clamp(n.mood - (CATALOG[st.active].hates?.includes('bath') ? 4 : -4));
     ST.bump(st, 'baths', 1, hooks); ST.earn(st, EARN.bath, 'bath', hooks); ST.grow(st, 4, hooks);

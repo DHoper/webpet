@@ -41,9 +41,8 @@ globalThis.WEBPET_CATALOG = {
     lines: { pet: ['喵嗷～', '看我看我', '陪我玩'], hungry: ['喵嗷！！'], happy: ['最喜歡你'], sleepy: ['嗚'], bath: ['喵嗷？'] },
   },
   golden: {
-    name: '黃金獵犬', group: 'dog', speed: 24, run: 86, lazy: 0.3, social: 0.95, food: 'kibble', fav: 'bone', dog: true,
-    hates: [], fears: [], loves: ['water', 'animal', 'food'], special: 'fetch', traits: ['翻肚', '叼球'], price: 800, grow: 360,
-    colours: { gold: '金色', cream: '奶油', red: '深紅' },
+    name: '黃金獵犬', group: 'dog', speed: 24, run: 86, lazy: 0.3, social: 0.95, food: 'kibble', fav: 'treat', dog: true,
+    hates: [], fears: [], loves: ['water', 'animal', 'food'], special: 'fetch', traits: ['翻肚', '叼球'], price: 500, grow: 360,
     lines: { pet: ['汪！', '最喜歡你了', '再摸！'], hungry: ['開飯了嗎？'], happy: ['汪汪！'], sleepy: ['呼嚕'], bath: ['洗澡好玩！'] },
   },
   dachshund: {
@@ -95,7 +94,7 @@ globalThis.WEBPET_CATALOG = {
   },
   tapir: {
     name: '馬來貘', group: 'wild', speed: 13, run: 50, lazy: 0.6, social: 0.45, food: 'greens', fav: 'fruit', nocturnal: true,
-    hates: [], fears: ['loud'], loves: ['water', 'night'], special: 'swim', traits: ['鼻子嗅嗅', '打滾'], price: 1000, grow: 380,
+    hates: [], fears: ['loud'], loves: ['water', 'night'], special: 'swim', traits: ['鼻子嗅嗅', '打滾'], price: 600, grow: 380,
     lines: { pet: ['噗', '慢慢來'], hungry: ['水果…'], happy: ['噗噗'], sleepy: ['白天好睏'], bath: ['最喜歡水！'] },
   },
   capy: {
@@ -150,5 +149,5 @@ globalThis.WEBPET_DEFAULTS = {
 };
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
-globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy'];
-globalThis.WEBPET_STARTERS = globalThis.WEBPET_READY;
+globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir'];
+globalThis.WEBPET_STARTERS = ['cat_grey', 'shiba', 'capy'];

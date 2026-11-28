@@ -44,7 +44,7 @@ meter::-webkit-meter-suboptimum-value { background: var(--sun); border-radius: 6
 meter::-webkit-meter-even-less-good-value { background: var(--berry); border-radius: 6px; }
 
 /* 照顧按鈕 */
-.care { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 4px; }
+.care { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 4px; }
 .care button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; border: 1px solid var(--line); border-radius: 12px;
                background: var(--tile); cursor: pointer; font-size: 12px; font-weight: 600; box-shadow: 0 2px 0 var(--line);
                transition: transform .08s, box-shadow .08s, background .15s; }
@@ -190,3 +190,5 @@ select { font: inherit; font-size: 12px; border: 1px solid var(--line); border-r
 
 /* 吐司 */
 .toast { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: var(--ink); color: #fff8ef; font-size: 12.5px; font-weight: 600; box-shadow: 0 4px 12px rgba(74,58,58,.2); white-space: nowrap; }
+
+.care-tip { margin: 2px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
