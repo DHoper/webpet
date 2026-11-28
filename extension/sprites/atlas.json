@@ -60,7 +60,8 @@
     "trait2": 21
    },
    "ground": 65,
-   "mouth": 33
+   "mouth": 33,
+   "h": 64
   },
   "alpaca_baby": {
    "frames": {
@@ -83,7 +84,8 @@
     "startle": 21
    },
    "ground": 65,
-   "mouth": 31
+   "mouth": 31,
+   "h": 54
   },
   "british": {
    "frames": {
@@ -115,6 +117,7 @@
    },
    "ground": 52,
    "mouth": 25,
+   "h": 36,
    "colours": [
     "blue",
     "lilac",
@@ -143,6 +146,7 @@
    },
    "ground": 53,
    "mouth": 16,
+   "h": 26,
    "colours": [
     "blue",
     "lilac",
@@ -179,7 +183,8 @@
     "trait2": 21
    },
    "ground": 53,
-   "mouth": 27
+   "mouth": 27,
+   "h": 39
   },
   "capy_baby": {
    "frames": {
@@ -202,7 +207,8 @@
     "startle": 21
    },
    "ground": 57,
-   "mouth": 16
+   "mouth": 16,
+   "h": 30
   },
   "cat_calico": {
    "frames": {
@@ -233,7 +239,8 @@
     "knead": 21
    },
    "ground": 52,
-   "mouth": 23
+   "mouth": 23,
+   "h": 36
   },
   "cat_calico_baby": {
    "frames": {
@@ -256,7 +263,8 @@
     "startle": 21
    },
    "ground": 54,
-   "mouth": 13
+   "mouth": 13,
+   "h": 26
   },
   "cat_grey": {
    "frames": {
@@ -288,6 +296,7 @@
    },
    "ground": 52,
    "mouth": 24,
+   "h": 36,
    "colours": [
     "grey",
     "brown",
@@ -318,6 +327,7 @@
    },
    "ground": 54,
    "mouth": 11,
+   "h": 28,
    "colours": [
     "grey",
     "brown",
@@ -340,7 +350,8 @@
     "startle": 21
    },
    "ground": 52,
-   "mouth": 14
+   "mouth": 14,
+   "h": 27
   },
   "chihuahua": {
    "frames": {
@@ -372,7 +383,8 @@
     "trait2": 21
    },
    "ground": 48,
-   "mouth": 15
+   "mouth": 15,
+   "h": 29
   },
   "chihuahua_baby": {
    "frames": {
@@ -395,7 +407,8 @@
     "startle": 21
    },
    "ground": 54,
-   "mouth": 12
+   "mouth": 12,
+   "h": 26
   },
   "cow": {
    "frames": {
@@ -427,7 +440,8 @@
     "trait2": 21
    },
    "ground": 56,
-   "mouth": 31
+   "mouth": 31,
+   "h": 46
   },
   "cow_baby": {
    "frames": {
@@ -450,7 +464,8 @@
     "startle": 21
    },
    "ground": 53,
-   "mouth": 23
+   "mouth": 23,
+   "h": 37
   },
   "dachshund": {
    "frames": {
@@ -482,7 +497,8 @@
     "trait2": 21
    },
    "ground": 52,
-   "mouth": 33
+   "mouth": 33,
+   "h": 29
   },
   "dachshund_baby": {
    "frames": {
@@ -505,7 +521,8 @@
     "startle": 21
    },
    "ground": 53,
-   "mouth": 19
+   "mouth": 19,
+   "h": 21
   },
   "giraffe": {
    "frames": {
@@ -537,7 +554,8 @@
     "trait2": 21
    },
    "ground": 66,
-   "mouth": 31
+   "mouth": 31,
+   "h": 67
   },
   "giraffe_baby": {
    "frames": {
@@ -560,7 +578,8 @@
     "startle": 21
    },
    "ground": 60,
-   "mouth": 29
+   "mouth": 29,
+   "h": 48
   },
   "golden": {
    "frames": {
@@ -592,7 +611,8 @@
     "trait2": 21
    },
    "ground": 60,
-   "mouth": 33
+   "mouth": 33,
+   "h": 52
   },
   "golden_baby": {
    "frames": {
@@ -615,7 +635,8 @@
     "startle": 21
    },
    "ground": 61,
-   "mouth": 27
+   "mouth": 27,
+   "h": 37
   },
   "hamster": {
    "frames": {
@@ -647,7 +668,8 @@
     "trait2": 21
    },
    "ground": 52,
-   "mouth": 20
+   "mouth": 20,
+   "h": 29
   },
   "hamster_baby": {
    "frames": {
@@ -670,7 +692,8 @@
     "startle": 21
    },
    "ground": 51,
-   "mouth": 13
+   "mouth": 13,
+   "h": 21
   },
   "hen": {
    "frames": {
@@ -702,7 +725,8 @@
     "trait2": 21
    },
    "ground": 55,
-   "mouth": 24
+   "mouth": 24,
+   "h": 43
   },
   "hen_baby": {
    "frames": {
@@ -725,7 +749,8 @@
     "startle": 21
    },
    "ground": 52,
-   "mouth": 14
+   "mouth": 14,
+   "h": 27
   },
   "horse": {
    "frames": {
@@ -757,7 +782,8 @@
     "trait2": 21
    },
    "ground": 55,
-   "mouth": 26
+   "mouth": 26,
+   "h": 44
   },
   "horse_baby": {
    "frames": {
@@ -780,7 +806,8 @@
     "startle": 21
    },
    "ground": 58,
-   "mouth": 26
+   "mouth": 26,
+   "h": 47
   },
   "husky": {
    "frames": {
@@ -812,7 +839,8 @@
     "trait2": 21
    },
    "ground": 62,
-   "mouth": 33
+   "mouth": 33,
+   "h": 56
   },
   "husky_baby": {
    "frames": {
@@ -835,7 +863,8 @@
     "startle": 21
    },
    "ground": 64,
-   "mouth": 19
+   "mouth": 19,
+   "h": 41
   },
   "penguin": {
    "frames": {
@@ -867,7 +896,8 @@
     "trait2": 21
    },
    "ground": 48,
-   "mouth": 10
+   "mouth": 10,
+   "h": 28
   },
   "penguin_baby": {
    "frames": {
@@ -890,7 +920,8 @@
     "startle": 21
    },
    "ground": 50,
-   "mouth": 14
+   "mouth": 14,
+   "h": 23
   },
   "rabbit": {
    "frames": {
@@ -922,7 +953,8 @@
     "trait2": 21
    },
    "ground": 49,
-   "mouth": 15
+   "mouth": 15,
+   "h": 31
   },
   "rabbit_baby": {
    "frames": {
@@ -945,7 +977,8 @@
     "startle": 21
    },
    "ground": 51,
-   "mouth": 11
+   "mouth": 11,
+   "h": 25
   },
   "redpanda": {
    "frames": {
@@ -977,7 +1010,8 @@
     "trait2": 21
    },
    "ground": 51,
-   "mouth": 24
+   "mouth": 24,
+   "h": 35
   },
   "redpanda_baby": {
    "frames": {
@@ -1000,7 +1034,8 @@
     "startle": 21
    },
    "ground": 55,
-   "mouth": 16
+   "mouth": 16,
+   "h": 30
   },
   "sheep": {
    "frames": {
@@ -1032,7 +1067,8 @@
     "trait2": 21
    },
    "ground": 53,
-   "mouth": 26
+   "mouth": 26,
+   "h": 37
   },
   "sheep_baby": {
    "frames": {
@@ -1055,7 +1091,8 @@
     "startle": 21
    },
    "ground": 55,
-   "mouth": 19
+   "mouth": 19,
+   "h": 32
   },
   "shiba": {
    "frames": {
@@ -1087,7 +1124,8 @@
     "trait2": 21
    },
    "ground": 55,
-   "mouth": 27
+   "mouth": 27,
+   "h": 44
   },
   "shiba_baby": {
    "frames": {
@@ -1110,7 +1148,8 @@
     "startle": 21
    },
    "ground": 59,
-   "mouth": 19
+   "mouth": 19,
+   "h": 34
   },
   "siamese": {
    "frames": {
@@ -1141,7 +1180,8 @@
     "knead": 21
    },
    "ground": 54,
-   "mouth": 26
+   "mouth": 26,
+   "h": 38
   },
   "siamese_baby": {
    "frames": {
@@ -1164,7 +1204,8 @@
     "startle": 21
    },
    "ground": 53,
-   "mouth": 15
+   "mouth": 15,
+   "h": 25
   },
   "tapir": {
    "frames": {
@@ -1196,7 +1237,8 @@
     "trait2": 21
    },
    "ground": 53,
-   "mouth": 28
+   "mouth": 28,
+   "h": 40
   },
   "tapir_baby": {
    "frames": {
@@ -1219,7 +1261,8 @@
     "startle": 21
    },
    "ground": 56,
-   "mouth": 13
+   "mouth": 13,
+   "h": 33
   }
  }
 }

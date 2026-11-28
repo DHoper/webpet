@@ -47,6 +47,10 @@
     s.remind = { ...base.remind, ...s.remind };
     for (const k of Object.keys(base)) if (s[k] === undefined) s[k] = base[k];
     s.fish = { ...base.fish, ...s.fish };
+    // 舊版的魚種編號換成新的
+    const OLD = globalThis.WEBPET_FISH_OLD || {};
+    for (const l of [s.fish.bucket, s.fish.tank]) for (const f of l) if (OLD[f.sp]) f.sp = OLD[f.sp];
+    for (const k of Object.keys(s.fish.dex)) if (OLD[k]) { const n = OLD[k], d = s.fish.dex[k], e = s.fish.dex[n]; s.fish.dex[n] = e ? { n: e.n + d.n, best: Math.max(e.best, d.best), first: Math.min(e.first, d.first) } : d; delete s.fish.dex[k]; }
     if (!s.owned[s.active]) s.active = Object.keys(s.owned)[0] || null;
     return s;
   }
@@ -286,7 +290,8 @@
   function rollFish(opts = {}) {
     const R = globalThis.WEBPET_RARE;
     const night = opts.night ?? isNight();
-    const list = Object.entries(FISH()).filter(([, f]) => !f.night || night);
+    const where = opts.where || 'pond';
+    const list = Object.entries(FISH()).filter(([, f]) => f.where === where && (!f.night || night));
     const w = list.map(([, f]) => R[f.rare].w * (opts.lucky && f.rare >= 3 ? 1.6 : 1));
     let r = Math.random() * w.reduce((a, b) => a + b, 0);
     let i = 0;

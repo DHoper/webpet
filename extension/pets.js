@@ -151,3 +151,9 @@ globalThis.WEBPET_DEFAULTS = {
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
 globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe'];
 globalThis.WEBPET_STARTERS = ['cat_grey', 'shiba', 'capy'];
+
+// 每種動物成年時站著的身高（以貓 36 為準的像素）。畫面上會照這個比例縮放，寶寶跟著成年的比例。
+globalThis.WEBPET_SIZE = {
+  cat_grey: 36, cat_calico: 36, british: 36, siamese: 37, shiba: 42, golden: 50, husky: 52, dachshund: 30, chihuahua: 26,
+  rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 38, tapir: 44, cow: 56, sheep: 42, hen: 30, horse: 60, alpaca: 60, giraffe: 80,
+};

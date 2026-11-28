@@ -27,7 +27,10 @@
   let spec = null; // 目前動物的 catalog 資訊
 
   // ---------- 畫面 ----------
+  // 擴充功能更新或重新載入後，舊版留在網頁上的寵物拿掉
+  for (const old of document.querySelectorAll('div[data-webpet]')) old.remove();
   const host = document.createElement('div');
+  host.dataset.webpet = '1';
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483645;';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `<style>
@@ -116,7 +119,10 @@
   function computeScale() {
     const dpr = window.devicePixelRatio || 1;
     const want = { s: 1.5, m: 2, l: 3 }[settings.size] || 2;
-    const device = Math.max(1, Math.round(want * dpr));
+    // 依動物的實際大小縮放（倉鼠小、長頸鹿高），仍取整數倍裝置像素保持清楚
+    const h = atlas?.units?.[st?.active]?.h, real = globalThis.WEBPET_SIZE?.[st?.active];
+    const k = h && real ? real / h : 1;
+    const device = Math.max(1, Math.round(want * dpr * k));
     S = device / dpr;
   }
 
@@ -642,13 +648,27 @@
     if (ITEMS[food]?.price > 0 && !(st.inv[food] > 0)) { say('背包裡沒有了', 1600); return false; }
     return true;
   }
-  function serveFood(food, x) {
+  // 點在圖片、卡片這類能站上去的東西上緣附近，碗就放在上面，寵物會跳上去吃；其他地方放在地面
+  function surfaceAt(x, y) {
+    if (y === undefined || !settings.pageAware) return null;
+    scanPlatforms();
+    for (const el of platforms) {
+      const r = el.getBoundingClientRect();
+      if (x < r.left + W() * 0.3 || x > r.right - W() * 0.3) continue;
+      if (y < r.top - 50 * S || y > r.top + Math.min(r.height * 0.5, 40 * S)) continue;
+      if (floorY() - r.top > Math.min(innerHeight * 0.75, 460) || r.top < 60) continue; // 太高跳不上去
+      return el;
+    }
+    return null;
+  }
+  function serveFood(food, x, y) {
     food = ITEMS[food]?.kind === 'food' ? food : baseFood();
     if (!canServe(food)) return;
-    const [lo, hi] = [W() * 0.5, VW() - W() * 0.5];
+    const surface = surfaceAt(x, y);
+    const [lo, hi] = surface ? (() => { const r = surface.getBoundingClientRect(); return [r.left + W() * 0.3, r.right - W() * 0.3]; })() : [W() * 0.5, VW() - W() * 0.5];
     x = Math.max(lo, Math.min(hi, x));
     if (pendingFood) removeItem(pendingFood.it);
-    const it = addItem(foodIcon(food), x, { size: bowlSize() });
+    const it = addItem(foodIcon(food), x, { size: bowlSize(), surface });
     pendingFood = { it, food };
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
     if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; }
@@ -658,6 +678,24 @@
   function goEat() {
     const pf = pendingFood;
     if (!pf) return;
+    const surf = pf.it.surface;
+    if (surf) {
+      const r = surf.getBoundingClientRect();
+      if (!surf.isConnected || r.top < 40 || r.top > innerHeight || r.width < W()) { pf.it.surface = null; placeItem(pf.it); } // 平台不見了：碗掉到地上
+    }
+    if (me.surface !== pf.it.surface) {
+      if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; } // 先下來，落地後會再來吃
+      // 碗在平台上：走到旁邊跳上去，再走過去吃
+      const r = pf.it.surface.getBoundingClientRect();
+      const fromLeft = me.x < r.left + r.width / 2;
+      const edge = fromLeft ? r.left + W() * 0.4 : r.right - W() * 0.4;
+      const from = edge + (fromLeft ? -1 : 1) * W() * 0.55;
+      say(pick('hungry') || '開飯了！', 1400);
+      return wakeIfSleeping(() => walkTo(Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from)), () => {
+        if (pendingFood !== pf) return;
+        jumpOnto(pf.it.surface, edge, () => { if (pendingFood === pf) goEat(); });
+      }, true));
+    }
     const bx = pf.it.x;
     const side = bx > me.x ? 1 : -1;
     const far = Math.abs(bx - me.x) > W() * 2.5;
@@ -922,7 +960,7 @@
     const el = document.createElement('div');
     el.className = 'hand';
     const size = Math.round(28 * S);
-    const tip = kind === 'food' ? '點地面放下' : kind === 'shears' ? '在羊身上來回剪' : kind === 'fishfood' ? '點魚缸撒飼料' : target === 'tank' ? '在魚缸玻璃上來回擦' : '在牠身上來回刷';
+    const tip = kind === 'food' ? '點地上或圖片上緣放下' : kind === 'shears' ? '在羊身上來回剪' : kind === 'fishfood' ? '點魚缸撒飼料' : target === 'tank' ? '在魚缸玻璃上來回擦' : '在牠身上來回刷';
     el.innerHTML = `<img alt="" style="width:${size}px;height:${size}px"><span>${tip}<i>Esc 取消</i></span>${kind !== 'food' && kind !== 'fishfood' ? '<b><em></em></b>' : ''}`;
     el.querySelector('img').src = url(`sprites/items/${kind === 'food' ? foodIcon(food) : kind}.png`);
     layer.appendChild(el);
@@ -951,7 +989,7 @@
     hand.t = performance.now();
     if (hand.kind === 'sponge' && hand.target === 'tank') { if (globalThis.WEBPET_FISHING?.scrubTank(Math.hypot(dx, dy), e.clientX, e.clientY, hand)) { if (hand.scrub >= 1) { dropHand(); } } return; }
     if (hand.kind === 'sponge' && me.mode === 'free' && onPet(e.clientX, e.clientY)) bathScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
-    if (hand.kind === 'shears' && me.mode === 'free' && onPet(e.clientX, e.clientY)) shearScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
+    else if (hand.kind === 'shears' && me.mode === 'free' && onPet(e.clientX, e.clientY)) shearScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
   }, { capture: true, passive: true });
   addEventListener('pointerdown', (e) => {
     if (!hand) return;
@@ -962,7 +1000,7 @@
     if (hand.kind === 'food') {
       const food = hand.food;
       dropHand();
-      serveFood(food, e.clientX);
+      serveFood(food, e.clientX, e.clientY);
     } else if (hand.kind === 'fishfood') {
       if (!globalThis.WEBPET_FISHING?.sprinkle(e.clientX, e.clientY)) dropHand();
       else hand.t = performance.now();
@@ -985,7 +1023,7 @@
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: '剪羊毛', icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => '⚑', run: () => startRace() }] : []),
-    { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start() },
+    { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), glyph: () => (P().sleeping ? '☀' : '☾'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'hide', label: '躲起來', glyph: () => '⇥', run: () => hide(me.x < VW() / 2 ? -1 : 1, true, true) },
   ];
@@ -1236,22 +1274,65 @@
     walkTo(tx, () => once('happy', () => hearts(2)), true);
   }
 
+  // ---------- 換分頁：寵物從旁邊跑進來 ----------
+  let hiddenSince = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenSince = performance.now(); return; }
+    if (!hiddenSince || performance.now() - hiddenSince < 1500) return;
+    hiddenSince = 0;
+    if (!unit || !P() || P().sleeping || me.mode !== 'free' || hand || race || globalThis.WEBPET_FISHING?.active()) return;
+    interrupt();
+    const side = Math.random() < 0.5 ? -1 : 1;
+    me.surface = null; me.foot = floorY(); me.vx = me.vy = 0;
+    me.x = side < 0 ? -W() * 0.6 : VW() + W() * 0.6;
+    me.dir = -side;
+    const tx = side < 0 ? VW() * (0.15 + Math.random() * 0.3) : VW() * (0.55 + Math.random() * 0.3);
+    walkTo(tx, () => { if (Math.random() < 0.5) once('happy'); }, true);
+  });
+
   // ---------- 網頁元素當平台 ----------
   let platforms = [];
-  const PLATFORM_SEL = 'img,video,canvas,picture,figure,button,[role="button"],article,section,aside,header,nav,table,pre,blockquote,iframe,h1,h2,h3,.card,[class*="card"],[class*="Card"]';
+  // 能站上去的東西：看得到上緣的「實體」——圖片、影片、按鈕，或有底色／邊框／陰影的方塊（卡片、表格、程式碼區塊）。
+  // 透明的排版容器（看不到邊）不算；被別的東西蓋住、太窄、太靠近畫面上下緣的也不算。
+  const PLATFORM_SEL = 'img,video,canvas,picture,svg,iframe,button,[role="button"],input[type="submit"],figure,article,section,aside,table,pre,blockquote,li,div,a';
+  const SOLID_TAGS = new Set(['IMG', 'VIDEO', 'CANVAS', 'PICTURE', 'SVG', 'svg', 'IFRAME']);
+  const visibleColour = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return false; const v = m[1].split(',').map(Number); return v.length < 4 || v[3] > 0.15; };
+  let pageBg = '';
+  function looksSolid(el, cs) {
+    if (SOLID_TAGS.has(el.tagName)) return true;
+    if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || el.tagName === 'INPUT') return true;
+    if (cs.backgroundImage !== 'none' && !cs.backgroundImage.includes('gradient')) return true;
+    if (visibleColour(cs.backgroundColor) && cs.backgroundColor !== pageBg) return true;
+    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && visibleColour(cs.borderTopColor)) return true;
+    if (cs.boxShadow && cs.boxShadow !== 'none') return true;
+    return false;
+  }
+  function topIsVisible(el, r) {
+    // 上緣中間往下一點點，最上面的東西要是它（或它裡面的東西）
+    const x = Math.max(1, Math.min(VW() - 2, r.left + r.width / 2)), y = r.top + 3;
+    host.style.visibility = 'hidden';
+    const hit = document.elementFromPoint(x, y);
+    host.style.visibility = '';
+    return !!hit && (hit === el || el.contains(hit));
+  }
   function scanPlatforms() {
     if (!settings.pageAware) { platforms = []; return; }
+    pageBg = getComputedStyle(document.body || document.documentElement).backgroundColor;
     const out = [];
     const list = document.querySelectorAll(PLATFORM_SEL);
-    for (let i = 0; i < list.length && out.length < 80; i++) {
+    for (let i = 0; i < list.length && out.length < 60 && i < 4000; i++) {
       const el = list[i];
       if (host.contains(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < W() * 1.3 || r.height < 20) continue;
+      if (r.width > VW() * 0.92) continue; // 整條橫跨畫面的（頁首、整段）不算
       if (r.top < 70 || r.top > innerHeight - W() * 0.9) continue;
       if (r.right < 0 || r.left > VW()) continue;
       const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || +cs.opacity < 0.2) continue;
+      if (cs.visibility === 'hidden' || +cs.opacity < 0.2 || cs.display === 'contents') continue;
+      if (!looksSolid(el, cs) || !topIsVisible(el, r)) continue;
+      // 同一個上緣只留最外層那個
+      if (out.some((o) => o.contains(el) && Math.abs(o.getBoundingClientRect().top - r.top) < 4)) continue;
       out.push(el);
     }
     platforms = out;
@@ -1271,9 +1352,9 @@
     const from = edge + (edge > r.left + r.width / 2 ? 1 : -1) * W() * 0.55;
     walkTo(Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from)), () => jumpOnto(el, edge));
   }
-  function jumpOnto(el, tx) {
+  function jumpOnto(el, tx, then) {
     const r = el.getBoundingClientRect();
-    if (r.top < 40 || r.top > innerHeight) return stopPlan();
+    if (r.top < 40 || r.top > innerHeight) { stopPlan(); return then?.(); }
     me.dir = tx > me.x ? 1 : -1;
     const x0 = me.x, y0 = me.foot;
     setPlan({ kind: 'busy' });
@@ -1286,7 +1367,7 @@
         me.foot = y0 + (top - y0) * t - Math.sin(t * Math.PI) * 40;
         if (t >= 1) { me.surface = el; me.foot = top; }
       },
-      onEnd: () => { me.surface = el; me.foot = surfaceTop(); bump('platforms'); stopPlan(); },
+      onEnd: () => { me.surface = el; me.foot = surfaceTop(); bump('platforms'); stopPlan(); then?.(); },
     });
   }
   function jumpDown() {
@@ -1500,9 +1581,10 @@
   let lastT = performance.now();
   let nextZ = 0;
   function loop(now) {
+    if (!chrome.runtime?.id) { host.remove(); return; } // 擴充功能被移除或重新載入：這份舊的自己退場
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    if (!settings.enabled || !unit || document.fullscreenElement) {
+    if (!settings.enabled || !unit || document.fullscreenElement || (settings.blocked || []).includes(location.hostname)) {
       host.style.display = 'none';
       return requestAnimationFrame(loop);
     }
@@ -1691,7 +1773,7 @@
     }
     save();
   }, 60000);
-  setInterval(() => { if (settings.pageAware && unit) scanPlatforms(); }, 1500);
+  setInterval(() => { if (settings.pageAware && unit && document.visibilityState === "visible") scanPlatforms(); }, 3000);
 
   // 給 fish.js（釣魚、魚缸）用的介面
   globalThis.WEBPET_PAGE = {

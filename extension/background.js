@@ -67,3 +67,13 @@ chrome.storage.onChanged.addListener((ch, area) => {
 });
 chrome.runtime.onStartup.addListener(() => { syncPomo(); syncReminders(); });
 chrome.runtime.onInstalled.addListener(() => { syncPomo(); syncReminders(); });
+
+// 安裝或更新後，已經開著的分頁不用重新整理：直接把寵物放進去
+chrome.runtime.onInstalled.addListener(async () => {
+  const files = chrome.runtime.getManifest().content_scripts[0].js;
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] }).catch(() => []);
+  for (const t of tabs) {
+    if (t.discarded || !t.id) continue;
+    chrome.scripting.executeScript({ target: { tabId: t.id }, files }).catch(() => {});
+  }
+});

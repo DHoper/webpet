@@ -20,23 +20,27 @@
     .fshadow { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 50%; background: rgba(40,60,90,.32); filter: blur(1px); }
     .bobber { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
     .fline { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
-    .rod { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; z-index: 3; transform-origin: 20% 85%;
-           filter: drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
-    .ftip { position: fixed; left: 0; top: 0; padding: 4px 10px; border-radius: 10px; white-space: nowrap; pointer-events: none; z-index: 3;
-            background: #fffaf3; color: #5b4540; font: 600 12px/1.35 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
-            box-shadow: 0 2px 0 #e9d8c8, 0 4px 12px rgba(80,50,40,.14); }
-    .ftip i { font-style: normal; font-weight: 500; color: #a08a84; margin-left: 6px; font-size: 11px; }
-    .fclose { position: fixed; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
-              background: #fffaf3; color: #7a5e57; font: 700 15px/26px system-ui, sans-serif; text-align: center;
-              box-shadow: 0 2px 0 #e9d8c8, 0 4px 10px rgba(80,50,40,.18); }
-    .fclose:hover, .fclose:focus-visible { background: #fbe9dc; outline: none; }
-    .reel { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; display: grid; gap: 4px; }
-    .reel b { display: block; width: 96px; height: 8px; border-radius: 8px; background: #f1e6dd; overflow: hidden; box-shadow: inset 0 0 0 1px #e2d2c4; }
-    .reel b em { display: block; height: 100%; width: 0; border-radius: 8px; }
-    .reel .tension em { background: linear-gradient(90deg, #8fd19e, #f3c35b 65%, #e8705f); background-size: 96px 100%; }
-    .reel .prog em { background: #7cc0e8; }
-    .reel span { font: 600 11px/1.2 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #5b4540;
-                 text-shadow: 0 1px 0 #fff, 0 0 3px #fff; }
+    .rod { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; transform-origin: 20% 85%;
+           filter: drop-shadow(0 2px 1px rgba(60,40,30,.2)); }
+    .fpanel { position: fixed; left: 0; top: 0; display: grid; gap: 6px; min-width: 190px; padding: 8px 10px 9px 12px; border-radius: 14px;
+              pointer-events: none; background: #fffaf3; color: #4a3a3a; box-shadow: 0 2px 0 #e9d8c8, 0 6px 18px rgba(80,50,40,.16);
+              font: 600 13px/1.35 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; }
+    .fpanel .row { display: flex; align-items: center; gap: 8px; }
+    .fpanel .msg { flex: 1; white-space: nowrap; }
+    .fpanel .msg.hot { color: #d4553f; }
+    .fpanel .hint { color: #a08a84; font-weight: 500; font-size: 11px; white-space: nowrap; }
+    .fpanel .bar { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; font-size: 11px; color: #8a726b; }
+    .fpanel .bar b { display: block; height: 9px; border-radius: 9px; background: #f1e6dd; overflow: hidden; box-shadow: inset 0 0 0 1px #e2d2c4; }
+    .fpanel .bar em { display: block; height: 100%; width: 0; border-radius: 9px; }
+    .fpanel .ten em { background: #8fd19e; transition: background-color .15s; }
+    .fpanel .ten em.mid { background: #f3c35b; }
+    .fpanel .ten em.high { background: #e8705f; }
+    .fpanel .prog em { background: #7cc0e8; }
+    .aim { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px dashed rgba(255,255,255,.95); border-radius: 50%;
+           box-shadow: 0 0 0 1px rgba(60,90,120,.25); }
+    .fclose { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
+              background: #f4e9df; color: #7a5e57; font: 700 14px/24px system-ui, sans-serif; text-align: center; }
+    .fclose:hover, .fclose:focus-visible { background: #fbe0d2; outline: none; }
     .bang { position: fixed; left: 0; top: 0; pointer-events: none; font: 900 22px/1 system-ui, sans-serif; color: #e8705f;
             text-shadow: 0 2px 0 #fff, 0 0 4px #fff; }
     .ripple { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; }
@@ -66,7 +70,11 @@
   const fishSrc = (sp) => `sprites/fish/${sp}.png`;
 
   // 池塘圖（102×39）裡水面的位置（比例）
-  const POND = { w: 102, h: 39, water: { x0: 0.2, x1: 0.8, y0: 0.47, y1: 0.9 } };
+  const SPOTS = {
+    pond: { img: 'sprites/items/pond.png', w: 102, h: 39, water: { x0: 0.2, x1: 0.8, y0: 0.47, y1: 0.9 }, name: '池塘' },
+    sea: { img: 'sprites/items/sea.png', w: 129, h: 34, water: { x0: 0.15, x1: 0.85, y0: 0.34, y1: 0.8 }, name: '海邊' },
+  };
+  let POND = SPOTS.pond;
   // 魚缸圖（44×35）裡水的位置
   const TANK = { w: 44, h: 35, water: { x0: 0.07, x1: 0.93, y0: 0.2, y1: 0.76 } };
 
@@ -93,16 +101,17 @@
     return [(r.wx0 + r.wx1) / 2, (r.wy0 + r.wy1) / 2];
   }
 
-  function start() {
-    if (F) return;
+  function start(where = 'pond') {
+    if (F) { if (F.where === where) return; stop(false); }
     const s = st();
     if (!s || !PG.spec) return;
     PG.dropHand(); PG.closeMenu();
+    POND = SPOTS[where] || SPOTS.pond;
     const me = PG.me;
-    const cx = me.x < VW() / 2 ? VW() * 0.66 : VW() * 0.34;
-    F = { cx, phase: 'ready', shadows: [], els: [], t: performance.now(), last: performance.now(), idle: performance.now(), lucky: /水|海|湖|河|魚|釣|water|sea|lake|river|fish/i.test(document.title) };
+    const cx = me.x < VW() / 2 ? VW() * 0.62 : VW() * 0.38;
+    F = { cx, where, side: me.x < cx ? -1 : 1, phase: 'ready', shadows: [], els: [], t: performance.now(), last: performance.now(), idle: performance.now(), lucky: /水|海|湖|河|魚|釣|water|sea|lake|river|fish/i.test(document.title) };
     const r0 = pondRect();
-    F.pond = img('sprites/items/pond.png', 'pond');
+    F.pond = img(POND.img, 'pond');
     F.pond.style.width = `${r0.w}px`; F.pond.style.height = `${r0.h}px`;
     F.pond.animate([{ transform: `translate(${r0.x}px,${r0.y}px) scaleY(.1)`, opacity: 0 }, { transform: `translate(${r0.x}px,${r0.y}px) scaleY(1)`, opacity: 1 }],
       { duration: 360, easing: 'cubic-bezier(.3,1.4,.5,1)' });
@@ -114,13 +123,17 @@
     F.path = F.line.querySelector('path');
     F.bob = img('sprites/items/bobber.png', 'bobber');
     F.bob.hidden = true;
+    // 釣竿插在岸邊（寵物那一側），竿尖伸到水面上
     F.rod = img('sprites/items/rod_hand.png', 'rod');
-    F.tip = el('div', 'ftip');
-    F.close = el('button', 'fclose');
-    F.close.textContent = '×'; F.close.title = '收竿（Esc）'; F.close.setAttribute('aria-label', '收竿');
+    F.aim = el('div', 'aim'); F.aim.hidden = true;
+    F.panel = el('div', 'fpanel');
+    F.panel.innerHTML = '<div class="row"><span class="msg"></span><span class="hint">Esc 收竿</span><button class="fclose" title="收竿（Esc）" aria-label="收竿">×</button></div>';
+    F.msg = F.panel.querySelector('.msg');
+    F.close = F.panel.querySelector('.fclose');
     for (let i = 0; i < 3; i++) addShadow();
+    F.where === 'sea' && F.pond.setAttribute('data-sea', '1');
     if (mouse.x < 0) { mouse.x = r0.x + r0.w / 2; mouse.y = r0.y - 60; }
-    setTip('點水面拋竿');
+    setTip('點水面，把浮標拋過去');
     addEventListener('pointermove', onMove, true);
     addEventListener('pointerdown', onDown, true);
     addEventListener('pointerup', onUp, true);
@@ -148,7 +161,7 @@
     removeEventListener('keydown', onKey, true);
     const f = F; F = null;
     root.host.dataset.fish = '';
-    for (const e of [f.line, f.bob, f.rod, f.tip, f.close, f.reel, f.shadowBox, ...f.els]) e?.remove();
+    for (const e of [f.line, f.bob, f.rod, f.aim, f.panel, f.shadowBox, ...f.els]) e?.remove();
     const r = f.pond.getBoundingClientRect();
     f.pond.animate([{ opacity: 1 }, { transform: `translate(${r.left}px,${r.top}px) scaleY(.1)`, opacity: 0 }], { duration: 260, fill: 'forwards' })
       .finished.then(() => f.pond.remove()).catch(() => f.pond.remove());
@@ -176,7 +189,7 @@
     const ph = F.phase;
     if (ph === 'ready') {
       if (inWater(e.clientX, e.clientY, 4 * S())) cast(e.clientX, e.clientY);
-      else nudgeTip('要點在水面上');
+      else nudgeTip(`點${POND.name}的水面拋竿`);
     } else if (ph === 'wait') {
       // 太早拉：魚被嚇跑
       if (F.target && F.target.state === 'nibble') { scare('太早了，魚跑掉了'); }
@@ -185,15 +198,15 @@
   }
   function onUp() { mouse.down = false; }
 
-  function setTip(t) { if (F) F.tip.innerHTML = `${t}<i>Esc 收竿</i>`; }
-  function nudgeTip(t) { setTip(t); F.tip.animate([{ translate: '0 0' }, { translate: '4px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 240 }); }
+  function setTip(t, hot) { if (!F) return; F.msg.textContent = t; F.msg.classList.toggle('hot', !!hot); }
+  function nudgeTip(t) { setTip(t); F.panel.animate([{ translate: '0 0' }, { translate: '4px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 240 }); }
 
   // ---------- 魚影 ----------
   function addShadow(x, y) {
     if (!F) return;
-    const f = ST.rollFish({ lucky: F.lucky });
+    const f = ST.rollFish({ lucky: F.lucky, where: F.where });
     const spec = FISH[f.sp];
-    const t = (f.cm - 2) / 88;
+    const t = Math.min(1, (f.cm - 2) / 88);
     const w = (10 + 30 * Math.sqrt(Math.max(0, t))) * S();
     const [px, py] = x !== undefined ? [x, y] : randomWaterPoint(w * 0.4);
     const e = el('div', 'fshadow', F.shadowBox);
@@ -243,9 +256,17 @@
 
   // ---------- 拋竿、浮標 ----------
   // 竿尖：釣竿以握把（游標位置）為中心轉動
+  // 釣竿握把插在岸上的位置；竿子朝水面那一側
+  const rodSize = () => 30 * S();
+  function rodBase() {
+    const r = pondRect(), left = F.side < 0;
+    return [left ? r.wx0 + 2 * S() : r.wx1 - 2 * S(), r.wy0 + (r.wy1 - r.wy0) * 0.3];
+  }
   function rodTip() {
-    const rs = 28 * S(), a = ((F?.rodAng) || 0) * Math.PI / 180, dx = 0.69 * rs, dy = -0.8 * rs;
-    return [mouse.x + dx * Math.cos(a) - dy * Math.sin(a), mouse.y + dx * Math.sin(a) + dy * Math.cos(a)];
+    const rs = rodSize(), dir = F.side < 0 ? 1 : -1, a = ((F?.rodAng) || 0) * dir * Math.PI / 180;
+    const dx = 0.69 * rs * dir, dy = -0.8 * rs;
+    const [bx, by] = rodBase();
+    return [bx + dx * Math.cos(a) - dy * Math.sin(a), by + dx * Math.sin(a) + dy * Math.cos(a)];
   }
   function cast(x, y) {
     F.phase = 'cast';
@@ -255,7 +276,7 @@
     F.bob.style.width = F.bob.style.height = `${sz}px`;
     const [ox, oy] = rodTip();
     F.castAnim = { t0: performance.now(), ox, oy };
-    setTip('等魚上鉤…');
+    setTip('等魚游過來…');
     setTimeout(() => {
       if (!F || F.phase !== 'cast') return;
       F.phase = 'wait';
@@ -282,11 +303,12 @@
     b.style.transform = `translate(${F.bx - 4}px, ${F.by - 34 * S() * 0.6}px)`;
     b.animate([{ scale: 0.3 }, { scale: 1.3 }, { scale: 1 }], { duration: 200 });
     F.bang = b; F.els.push(b);
-    setTip('上鉤了！快點一下');
+    setTip('上鉤了！快點一下', true);
     const win = 900 - 90 * (sh.spec.rare - 1);
     F.biteUntil = performance.now() + win;
     const pet = PG.spec;
-    if (pet && (pet.fav === 'fish' || pet.cat || pet.group === 'cat')) PG.say('！', 700);
+    const awake = !PG.st?.owned?.[PG.st.active]?.sleeping;
+    if (awake && pet && (pet.fav === 'fish' || pet.cat || pet.group === 'cat')) PG.say('！', 700);
   }
   function scare(msg) {
     const sh = F.target;
@@ -297,14 +319,14 @@
   function reset(msg) {
     if (!F) return;
     F.bang?.remove(); F.bang = null;
-    F.reel?.remove(); F.reel = null;
+    F.panel.querySelectorAll('.bar').forEach((b) => b.remove());
     if (F.target && F.target.state !== 'roam') { F.target.state = 'roam'; F.target.side = 0; }
     F.target = null;
     F.phase = 'ready';
     F.dip = null;
     F.bob.hidden = true;
-    F.rod.style.rotate = ''; F.rodAng = 0;
-    setTip(msg || '點水面拋竿');
+    F.rodAng = 0;
+    setTip(msg || '點水面，把浮標拋過去');
   }
 
   // ---------- 收線 ----------
@@ -315,9 +337,9 @@
     F.phase = 'reel';
     sh.state = 'reel';
     F.R = { prog: 0.18, ten: 0.35, surge: 0, nextSurge: performance.now() + rand(500, 1100), t0: performance.now(), low: 0 };
-    F.reel = el('div', 'reel');
-    F.reel.innerHTML = '<span>按住收線、放開鬆線</span><b class="tension"><em></em></b><b class="prog"><em></em></b>';
-    setTip(`釣到${RARE[sh.spec.rare].name}的魚了，慢慢收線`);
+    F.panel.insertAdjacentHTML('beforeend', '<div class="bar ten"><span>拉力</span><b><em></em></b></div><div class="bar prog"><span>收線</span><b><em></em></b></div>');
+    F.tenEl = F.panel.querySelector('.ten em'); F.progEl = F.panel.querySelector('.prog em');
+    setTip('按住滑鼠收線，拉力太大就放開', true);
     ripple(F.bx, F.by, 1.6);
   }
   function stepReel(dt, now) {
@@ -328,11 +350,10 @@
     else { R.ten -= dt * 0.75; R.prog -= dt * 0.04 * pull; R.ten += surge * 0.5; }
     R.ten = Math.max(0, R.ten);
     R.low = R.ten < 0.06 && !mouse.down ? R.low + dt : 0;
-    F.reel.querySelector('.tension em').style.width = `${Math.min(100, R.ten * 100)}%`;
-    F.reel.querySelector('.tension em').style.backgroundPosition = '0 0';
-    F.reel.querySelector('.prog em').style.width = `${Math.max(0, Math.min(100, R.prog * 100))}%`;
-    F.rodAng = -8 - R.ten * 22;
-    F.rod.style.rotate = `${F.rodAng}deg`;
+    F.tenEl.style.width = `${Math.min(100, R.ten * 100)}%`;
+    F.tenEl.className = R.ten > 0.78 ? 'high' : R.ten > 0.5 ? 'mid' : '';
+    F.progEl.style.width = `${Math.max(0, Math.min(100, R.prog * 100))}%`;
+    F.rodAng = 6 + R.ten * 22; // 竿子被拉彎向水面
     // 魚往池塘中間掙扎，浮標跟著
     F.bx += (Math.sin(now / 160) * 10 * S() * dt) * pull;
     if (!inWater(F.bx, F.by, 6 * S())) F.bx += (F.cx - F.bx) * dt * 2;
@@ -374,7 +395,7 @@
     showCard(r, x1, y1 - sz);
     // 寵物反應
     const pet = PG.spec;
-    if (pet) {
+    if (pet && !PG.st?.owned?.[PG.st.active]?.sleeping) {
       if (pet.fav === 'fish' || pet.cat || pet.group === 'cat') { PG.say('魚！', 1400); PG.hearts(2); }
       else if (Math.random() < 0.5) PG.say(PG.pick('happy') || '好厲害', 1300);
       PG.love(1);
@@ -414,11 +435,15 @@
     if (F.phase === 'reel') stepReel(dt, now);
     if (F) root.host.dataset.fish = F.phase + (F.R && F.phase === 'reel' ? ` ${F.R.ten.toFixed(2)} ${F.R.prog.toFixed(2)}` : '') + (F.phase === 'wait' ? ` ${F.target?.state || '-'} ${F.target ? Math.round(F.target.x)+','+Math.round(F.target.y)+'>'+Math.round(F.target.tx)+','+Math.round(F.target.ty) : ''} ${F.shadows.map((s) => s.state[0]).join('')}` : '');
     if (!F) return;
-    // 釣竿跟著游標
-    const rs = 28 * S();
+    // 岸邊的釣竿
+    const rs = rodSize(), [rbx, rby] = rodBase(), dir = F.side < 0 ? 1 : -1;
     F.rod.style.width = F.rod.style.height = `${rs}px`;
-    F.rod.style.transform = `translate(${mouse.x - rs * 0.2}px, ${mouse.y - rs * 0.85}px)`;
+    F.rod.style.transform = `translate(${rbx - rs * 0.2}px, ${rby - rs * 0.85}px) scaleX(${dir}) rotate(${(F.rodAng || 0)}deg)`;
     const [tx, ty] = rodTip();
+    // 準備拋竿時，游標在水面上顯示落點
+    const aimOn = F.phase === 'ready' && inWater(mouse.x, mouse.y, 4 * S());
+    F.aim.hidden = !aimOn;
+    if (aimOn) { const aw = 14 * S(); F.aim.style.width = `${aw}px`; F.aim.style.height = `${aw * 0.45}px`; F.aim.style.transform = `translate(${mouse.x - aw / 2}px, ${mouse.y - aw * 0.22}px)`; }
     // 浮標
     if (!F.bob.hidden) {
       let bx = F.bx, by = F.by;
@@ -437,10 +462,8 @@
       F.path.setAttribute('d', `M${tx},${ty} Q${midx},${midy} ${bx},${by - sz * 0.6}`);
     } else F.path.setAttribute('d', '');
     if (F.bang) F.bang.style.transform = `translate(${F.bx - 4}px, ${F.by - 26 * S()}px)`;
-    // 提示、收線條、關閉鈕
-    F.tip.style.transform = `translate(${mouse.x + 18}px, ${mouse.y + 10}px)`;
-    if (F.reel) F.reel.style.transform = `translate(${mouse.x + 18}px, ${mouse.y + 36}px)`;
-    F.close.style.transform = `translate(${r.x + r.w - 30}px, ${r.y + r.h * 0.12}px)`;
+    // 狀態面板固定在池塘上方
+    F.panel.style.transform = `translate(${Math.round(r.x + r.w / 2)}px, ${Math.round(Math.min(r.y + r.h * 0.4 - rodSize() * 0.9, r.y) - 6)}px) translate(-50%, -100%)`;
     requestAnimationFrame(loop);
   }
 
@@ -491,7 +514,7 @@
     T.dirt.style.opacity = String(Math.min(1, (s?.fish?.dirt || 0) / 100));
     const hungry = s && ST.tankHungry(s);
     for (const f of T.fish.values()) {
-      const fw = Math.max(8 * S(), Math.min(r.ww * 0.42, (7 + 13 * Math.sqrt(f.cm / 90)) * S()));
+      const fw = Math.max(8 * S(), Math.min(r.ww * 0.42, (7 + 13 * Math.sqrt(Math.min(1, f.cm / 90))) * S()));
       // 有飼料就游過去吃
       const flake = T.flakes.find((k) => !k.eaten);
       if (flake) { f.tx = flake.x; f.ty = Math.min(0.92, flake.y); }
@@ -559,7 +582,7 @@
   }
 
   chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === 'fish') { if (msg.stop) stop(true); else start(); }
+    if (msg?.type === 'fish') { if (msg.stop) stop(true); else start(msg.where); }
   });
 
   globalThis.WEBPET_FISHING = { start, stop: () => stop(false), active: () => !!F, mountTank, unmountTank, sprinkle, scrubTank, overTank, tankEl: () => T?.it.el || null };

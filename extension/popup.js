@@ -123,18 +123,9 @@ function animate(cv, id, p, size) {
   img.src = src;
   const row = atlas.anims.indexOf(p?.sleeping ? 'sleeploop' : 'idle');
   const n = u.frames[atlas.anims[row]] || 1;
-  // 寶寶用成年的放大倍率畫，才看得出長大
-  let adultK = 0;
-  const au = key !== id && atlas.units[id];
-  if (au) {
-    const ai = new Image();
-    ai.onload = () => {
-      const ar = atlas.anims.indexOf('idle'), b = bboxOf(ai, ar, au.frames.idle || 1);
-      adultK = Math.max(1, Math.floor(Math.min((cv.width * 0.9) / (b.x1 - b.x0 + 1), (cv.height * 0.86) / (b.y1 - b.y0 + 1))));
-      fit = null;
-    };
-    ai.src = `sprites/${id}${au.colours ? '@' + (au.colours.includes(p?.colour) ? p.colour : au.colours[0]) : ''}.png`;
-  }
+  // 每種動物照實際大小比例畫（倉鼠小、長頸鹿高）；寶寶用成年的倍率，才看得出長大
+  const adultH = atlas.units[id]?.h || 36, real = globalThis.WEBPET_SIZE?.[id] || 36;
+  const adultK = (cv.height * 0.86 * Math.sqrt(real / 80)) / adultH;
   let fit = null, f = 1, t = 0, last = performance.now();
   const tick = (now) => {
     t += now - last; last = now;
@@ -145,14 +136,13 @@ function animate(cv, id, p, size) {
         const b = bboxOf(img, row, n);
         const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
         const W = cv.width, H = cv.height;
-        let k = Math.max(1, Math.floor(Math.min((W * 0.9) / w, (H * 0.86) / h)));
-        if (au) { if (!adultK) return (loops.set(cv, requestAnimationFrame(tick))); k = Math.min(k, adultK); }
-        fit = { b, k, dx: Math.round((W - w * k) / 2), dy: H - Math.round(H * 0.04) - h * k };
+        const k = Math.min(adultK, (W * 0.94) / w, (H * 0.9) / h);
+        fit = { b, k, dx: Math.round((W - w * k) / 2), dy: Math.round(H - H * 0.04 - h * k) };
       }
       const { b, k, dx, dy } = fit;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(img, f * 68 + b.x0, row * 68 + b.y0, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1, dx, dy, (b.x1 - b.x0 + 1) * k, (b.y1 - b.y0 + 1) * k);
+      ctx.drawImage(img, f * 68 + b.x0, row * 68 + b.y0, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1, dx, dy, Math.round((b.x1 - b.x0 + 1) * k), Math.round((b.y1 - b.y0 + 1) * k));
     }
     loops.set(cv, requestAnimationFrame(tick));
   };
@@ -412,8 +402,8 @@ function renderBag() {
 
 // ---------- 釣魚、魚缸、圖鑑 ----------
 const fishIcon = (sp) => `sprites/fish/${sp}.png`;
-$('fish-go').addEventListener('click', async () => {
-  if (await toTab({ type: 'fish' })) { toast('到網頁上點水面拋竿'); setTimeout(() => window.close(), 900); }
+for (const b of document.querySelectorAll('.fish-btns button')) b.addEventListener('click', async () => {
+  if (await toTab({ type: 'fish', where: b.dataset.where })) { toast('到網頁上點水面拋竿'); setTimeout(() => window.close(), 900); }
   else toast('打開一般網頁才能釣魚');
 });
 function fishRow(f, acts) {
@@ -471,8 +461,8 @@ function renderFish() {
     const d = f.dex[sp], spec = FISH[sp];
     const div = document.createElement('div');
     if (!d) div.className = 'unk';
-    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : spec.night ? '晚上才會出現' : '還沒釣到';
-    div.innerHTML = `<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : RARE[spec.rare].name}</small>`;
+    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : `${spec.where === 'sea' ? '海邊' : '池塘'}${spec.night ? '，晚上才會出現' : ''}`;
+    div.innerHTML = `<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${spec.where === 'sea' ? '海邊' : '池塘'}・${RARE[spec.rare].name}`}</small>`;
     dex.appendChild(div);
   }
 }
@@ -507,7 +497,7 @@ function startTank(has) {
       if (Math.abs(dx) > 0.01) f.dir = dx > 0 ? 1 : -1;
       if (fl && Math.abs(fl.x - f.x) < 0.06 && Math.abs(fl.y - f.y) < 0.12) fl.eaten = true;
       f.ph += dt * 3;
-      const fw = Math.max(16, Math.min(WW * 0.4, (7 + 13 * Math.sqrt(f.cm / 90)) * 3));
+      const fw = Math.max(16, Math.min(WW * 0.4, (7 + 13 * Math.sqrt(Math.min(1, f.cm / 90))) * 3));
       if (!im.complete) continue;
       g.save();
       g.translate(WX + f.x * WW, WY + f.y * WH + Math.sin(f.ph) * 1.5);
@@ -615,6 +605,9 @@ function renderAch() {
 function renderSettings() {
   for (const b of document.querySelectorAll('#size button')) b.setAttribute('aria-checked', String(b.dataset.size === settings.size));
   for (const k of ['enabled', 'pageAware', 'mischief']) $(k).checked = !!settings[k];
+  $('site-row').hidden = !siteHost;
+  $('site-name').textContent = siteHost;
+  $('site-on').checked = !(settings.blocked || []).includes(siteHost);
 }
 for (const b of document.querySelectorAll('#size button')) {
   b.addEventListener('click', () => { settings.size = b.dataset.size; saveSettings(); renderSettings(); });
@@ -622,6 +615,18 @@ for (const b of document.querySelectorAll('#size button')) {
 for (const k of ['enabled', 'pageAware', 'mischief']) {
   $(k).addEventListener('change', (e) => { settings[k] = e.target.checked; saveSettings(); });
 }
+// 個別網站不顯示
+let siteHost = '';
+chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
+  try { const u = new URL(t?.url || ''); if (/^https?:$/.test(u.protocol)) siteHost = u.hostname; } catch {}
+  renderSettings();
+});
+$('site-on').addEventListener('change', (e) => {
+  const list = new Set(settings.blocked || []);
+  if (e.target.checked) list.delete(siteHost); else list.add(siteHost);
+  settings.blocked = [...list];
+  saveSettings();
+});
 
 // 別處（網頁上的寵物、背景番茄鐘）改了存檔就重畫
 chrome.storage.onChanged.addListener((ch, area) => {

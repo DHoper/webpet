@@ -108,6 +108,9 @@ def build():
                 xs = [x for y in range(info['ground'] - 18, info['ground']) for x in range(CELL) if px[f * CELL + x, y][3] > 40]
                 if xs: reach.append(max(xs) - CELL // 2)
         if reach: info['mouth'] = int(sorted(reach)[len(reach) // 2])
+        # 站著時的身高（像素），用來把每種動物畫成合理的相對大小
+        bb = base_strip.crop((0, 0, CELL, CELL)).getbbox()
+        if bb: info['h'] = bb[3] - bb[1]
         variants = VARIANTS.get(unit)
         if variants:
             info['colours'] = variants
