@@ -149,5 +149,5 @@ globalThis.WEBPET_DEFAULTS = {
 };
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
-globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund'];
+globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky'];
 globalThis.WEBPET_STARTERS = ['cat_grey', 'shiba', 'capy'];

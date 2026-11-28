@@ -60,7 +60,7 @@ VARIANTS['cat_grey_baby'] = VARIANTS['cat_grey']
 VARIANTS['british'] = VARIANTS['british_baby'] = ['blue', 'lilac', 'cream']
 
 # 打包進擴充的動物：第一版只放開放的三隻（含寶寶）。其他的圖留在 frames/，之後開放時加進來。
-SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund']
+SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky']
 SHIP_UNITS = set(SHIP) | {u + '_baby' for u in SHIP}
 
 

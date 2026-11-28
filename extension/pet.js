@@ -430,7 +430,11 @@
     if (r < 0.68) return once('look');
     if (r < 0.73) return once('stretch');
     if (r < 0.79) return once('groom');
-    if (r < 0.81 && !isBaby() && has('trait1') && spec.special !== 'stubborn' && !spec.cat) return once('trait1');
+    if (r < 0.81 && !isBaby() && has('trait1') && spec.special !== 'stubborn' && !spec.cat) {
+      if (spec.special === 'howl') say('嗷嗚～', 1600);
+      if (spec.special === 'dig') return digTreasure();
+      return once('trait1');
+    }
     if (r < 0.83 && !isBaby() && has('trait2')) return once('trait2');
     if (r < 0.86 && spec.cat && !isBaby()) { setPlan({ kind: 'wait', until: performance.now() + 4000 }); return play('knead'); }
     if (r < 0.88 && lazy > 0.5) return doSleep(30 + Math.random() * 60);

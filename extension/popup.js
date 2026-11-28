@@ -107,7 +107,7 @@ function bboxOf(img, row, n) {
 function animate(cv, id, p, size) {
   const ctx = cv.getContext('2d');
   cancelAnimationFrame(loops.get(cv));
-  const { u, src } = unitFor(id, p);
+  const { u, src, key } = unitFor(id, p);
   const img = new Image();
   if (!u) {
     img.onload = () => { ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, size, size); ctx.drawImage(img, 0, 0, size, size); };
@@ -117,6 +117,18 @@ function animate(cv, id, p, size) {
   img.src = src;
   const row = atlas.anims.indexOf(p?.sleeping ? 'sleeploop' : 'idle');
   const n = u.frames[atlas.anims[row]] || 1;
+  // 寶寶用成年的放大倍率畫，才看得出長大
+  let adultK = 0;
+  const au = key !== id && atlas.units[id];
+  if (au) {
+    const ai = new Image();
+    ai.onload = () => {
+      const ar = atlas.anims.indexOf('idle'), b = bboxOf(ai, ar, au.frames.idle || 1);
+      adultK = Math.max(1, Math.floor(Math.min((cv.width * 0.9) / (b.x1 - b.x0 + 1), (cv.height * 0.86) / (b.y1 - b.y0 + 1))));
+      fit = null;
+    };
+    ai.src = `sprites/${id}${au.colours ? '@' + (au.colours.includes(p?.colour) ? p.colour : au.colours[0]) : ''}.png`;
+  }
   let fit = null, f = 1, t = 0, last = performance.now();
   const tick = (now) => {
     t += now - last; last = now;
@@ -127,7 +139,8 @@ function animate(cv, id, p, size) {
         const b = bboxOf(img, row, n);
         const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
         const W = cv.width, H = cv.height;
-        const k = Math.max(1, Math.floor(Math.min((W * 0.9) / w, (H * 0.86) / h)));
+        let k = Math.max(1, Math.floor(Math.min((W * 0.9) / w, (H * 0.86) / h)));
+        if (au) { if (!adultK) return (loops.set(cv, requestAnimationFrame(tick))); k = Math.min(k, adultK); }
         fit = { b, k, dx: Math.round((W - w * k) / 2), dy: H - Math.round(H * 0.04) - h * k };
       }
       const { b, k, dx, dy } = fit;
