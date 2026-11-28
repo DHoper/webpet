@@ -60,6 +60,37 @@
    },
    "ground": 52
   },
+  "capy": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 53
+  },
   "cat_calico": {
    "frames": {
     "walk": 21,
@@ -126,6 +157,21 @@
     "black",
     "white"
    ]
+  },
+  "chick": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sleep": 21,
+    "happy": 21,
+    "eat": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "startle": 21
+   },
+   "ground": 52
   },
   "chihuahua": {
    "frames": {
@@ -219,6 +265,37 @@
     "trait2": 21
    },
    "ground": 60
+  },
+  "hen": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 55
   },
   "husky": {
    "frames": {
