@@ -1,197 +1,1055 @@
-// 網頁寵物本體：在網頁底部走動的小動物。
-// - 自己決定散步或停下來休息
-// - 點一下：跳一下、冒出愛心和一句話，親密度 +1
-// - 拖曳：把牠搬到別的位置
-// - 全螢幕看影片時自動躲起來
-// 放在 Shadow DOM 裡，不受網站樣式影響，也不會擋到網站的點擊（只有寵物本身可以點）。
+// 網頁寵物本體。
+// 動作：散步、跑、發呆、坐、睡、伸懶腰、理毛、甩水、開心、吃、喝、上廁所、張望、被摸、踩奶、撲、撥、嚇一跳
+// 互動：點一下摸摸；按住拖曳＝拎起來；用力甩＝飛出去翻滾；甩出螢幕左右邊＝躲起來只露出一點點（點牠叫回來）
+// 網頁：跳上圖片／卡片頂端散步、撲游標、陪你打字和看影片、看網頁內容喝水或聞香、把小圖示撥下去（只是動畫）
+// 照顧：餵食、洗澡、清便便、睡覺；親密度升級和成就
+// 全部畫在 Shadow DOM 裡，不受網站樣式影響；除了寵物本身和便便，其他地方的點擊都會穿透到網頁。
 (() => {
-  if (window.top !== window || window.__webpetLoaded) return;
-  window.__webpetLoaded = true;
+  if (window.top !== window || window.__webpet2) return;
+  window.__webpet2 = true;
 
-  const PETS = globalThis.WEBPET_PETS;
-  const CELL = 92;
-  let settings = { ...globalThis.WEBPET_DEFAULTS };
-  let pet = PETS.cat;
-  let petKey = 'cat';
+  const CATALOG = globalThis.WEBPET_CATALOG;
+  const DEFAULTS = globalThis.WEBPET_DEFAULTS;
+  const ACH = globalThis.WEBPET_ACHIEVEMENTS;
+  const LOOPS = new Set(['walk', 'run', 'idle', 'sitidle', 'sleeploop', 'eat', 'drink', 'held', 'tumble', 'knead']);
+  const FPS = { walk: 20, run: 26, idle: 10, sitidle: 8, sleeploop: 8, knead: 10, drink: 14, pounce: 18, startle: 18, jumpup: 20, jumpdown: 20 };
+  const G = 2600; // 重力（CSS px / 秒²）
+  const url = (p) => chrome.runtime.getURL(p);
+  const VW = () => document.documentElement.clientWidth || window.innerWidth; // 不含捲軸
+
+  let atlas = null;
+  let settings = { ...DEFAULTS };
+  let care = null;
+  let unit = null; // 目前動物的 atlas 資訊
+  let spec = null; // 目前動物的 catalog 資訊
 
   // ---------- 畫面 ----------
   const host = document.createElement('div');
-  host.style.cssText = 'all: initial; position: fixed; left: 0; bottom: 0; width: 0; height: 0; z-index: 2147483645;';
+  host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483645;';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `<style>
-    .pet { position: fixed; bottom: 0; left: 0; width: ${CELL}px; height: ${CELL}px; cursor: grab;
-           image-rendering: pixelated; background-repeat: no-repeat; touch-action: none; user-select: none;
-           transform-origin: 50% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.18)); }
-    .pet.dragging { cursor: grabbing; }
-    .pet.hop { animation: hop .45s ease-out; }
-    @keyframes hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-26px); } }
-    .bubble { position: fixed; bottom: 0; left: 0; padding: 5px 10px; border-radius: 12px; white-space: nowrap;
-              background: #fff; color: #182447; font: 600 13px/1.4 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
-              box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; opacity: 0; transition: opacity .2s; }
-    .bubble.show { opacity: 1; }
-    .heart { position: fixed; bottom: 0; left: 0; font-size: 18px; pointer-events: none; animation: rise 1.1s ease-out forwards; }
-    @keyframes rise { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(var(--dx), -70px); } }
-    @media (prefers-reduced-motion: reduce) { .pet.hop, .heart { animation: none; } }
-  </style><div class="pet" role="img" aria-label="網頁寵物"></div><div class="bubble"></div>`;
-  const el = root.querySelector('.pet');
-  const bubble = root.querySelector('.bubble');
+    :host { all: initial; }
+    * { box-sizing: border-box; }
+    .sprite { position: fixed; left: 0; top: 0; image-rendering: pixelated; background-repeat: no-repeat;
+              transform-origin: 50% 100%; will-change: transform, background-position; }
+    .pet { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+           filter: drop-shadow(0 1px 0 rgba(40,30,30,.18)); }
+    .pet.grabbing { cursor: grabbing; }
+    .follower { pointer-events: none; }
+    .item { position: fixed; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; transform-origin: 50% 100%; }
+    .item.poop { pointer-events: auto; cursor: pointer; }
+    .item.poop:hover { filter: brightness(1.08) drop-shadow(0 0 3px #fff6); }
+    .fx { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+    .drop { position: fixed; left: 0; top: 0; width: 4px; height: 4px; background: #9fd3ff; border-radius: 1px; pointer-events: none; }
+    .say { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); padding: 6px 11px; border-radius: 12px;
+           background: #fffaf3; color: #4a3a3a; font: 600 13px/1.35 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+           box-shadow: 0 2px 0 #e9d8c8, 0 6px 18px rgba(80,50,40,.16); white-space: nowrap; pointer-events: none;
+           opacity: 0; transition: opacity .18s, translate .18s; translate: 0 4px; }
+    .say.show { opacity: 1; translate: 0 0; }
+    .say::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
+                  background: #fffaf3; transform: rotate(45deg); box-shadow: 2px 2px 0 #e9d8c8; }
+    .say img { height: 22px; vertical-align: middle; image-rendering: pixelated; }
+    .menu { position: fixed; left: 0; top: 0; display: flex; gap: 6px; padding: 6px; border-radius: 16px; pointer-events: auto;
+            background: #fffaf3; box-shadow: 0 2px 0 #e9d8c8, 0 10px 28px rgba(80,50,40,.22); transform: translate(-50%, -100%);
+            font: 600 12px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; }
+    .menu[hidden] { display: none; }
+    .menu button { all: unset; display: grid; justify-items: center; gap: 3px; width: 52px; padding: 6px 0 5px; border-radius: 11px;
+                   color: #5b4540; cursor: pointer; text-align: center; }
+    .menu button:hover, .menu button:focus-visible { background: #fbe9dc; }
+    .menu button:focus-visible { outline: 2px solid #e8a28a; outline-offset: 1px; }
+    .menu img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; }
+    .menu .glyph { width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; }
+    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 16px 9px 12px; border-radius: 999px;
+             background: #4a3a3a; color: #fff6e9; font: 600 13px/1.2 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+             display: flex; gap: 8px; align-items: center; box-shadow: 0 10px 30px rgba(40,20,20,.3); pointer-events: none;
+             opacity: 0; translate: 0 10px; transition: opacity .25s, translate .25s; }
+    .toast.show { opacity: 1; translate: 0 0; }
+    .toast b { color: #ffd479; }
+    .medal { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, #f3b93f 60%, #c98a1d); box-shadow: inset 0 -2px 0 #a8701a; }
+    @media (prefers-reduced-motion: reduce) { .say, .toast { transition: none; } }
+  </style>
+  <div class="layer"></div>
+  <div class="menu" hidden role="menu" aria-label="照顧寵物"></div>
+  <div class="say" aria-live="polite"></div>
+  <div class="toast" aria-live="polite"><span class="medal"></span><span class="t"></span></div>`;
+  const layer = root.querySelector('.layer');
+  const menuEl = root.querySelector('.menu');
+  const sayEl = root.querySelector('.say');
+  const toastEl = root.querySelector('.toast');
 
-  // ---------- 狀態 ----------
-  let x = Math.random() * Math.max(0, innerWidth - CELL);
-  let dir = Math.random() < 0.5 ? 1 : -1; // 1 = 往右
-  let mode = 'walk'; // walk | idle
-  let modeUntil = 0;
-  let frame = 0;
-  let frameAt = 0;
-  let last = performance.now();
-  let dragging = null;
-  let bubbleTimer = null;
+  const petEl = document.createElement('div');
+  petEl.className = 'sprite pet';
+  petEl.setAttribute('role', 'img');
+  layer.appendChild(petEl);
 
-  function scale() {
-    return [0.7, 1, 1.4][settings.size] ?? 1;
+  // ---------- 尺寸：依螢幕像素密度取整數倍，像素才不會糊 ----------
+  let S = 2; // 每個原圖像素在畫面上幾個 CSS px
+  function computeScale() {
+    const dpr = window.devicePixelRatio || 1;
+    const want = { s: 1.5, m: 2, l: 3 }[settings.size] || 2;
+    const device = Math.max(1, Math.round(want * dpr));
+    S = device / dpr;
   }
 
-  function applySprite() {
-    const s = scale();
-    const frames = mode === 'walk' ? pet.walk : pet.idle;
-    const url = chrome.runtime.getURL(`sprites/${petKey}-${mode}.png`);
-    el.style.width = el.style.height = `${CELL * s}px`;
-    el.style.backgroundImage = `url("${url}")`;
-    el.style.backgroundSize = `${CELL * frames * s}px ${CELL * s}px`;
-    el.style.backgroundPosition = `${-frame * CELL * s}px 0`;
+  // ---------- 角色狀態 ----------
+  const CELL = 68;
+  const me = {
+    x: VW() * (0.2 + Math.random() * 0.6), // 腳的中心點（CSS px）
+    foot: innerHeight,                             // 腳底的 y
+    vx: 0, vy: 0, dir: Math.random() < 0.5 ? 1 : -1,
+    mode: 'free',      // free | held | air | hidden | busy
+    surface: null,     // null＝螢幕底部；否則是站著的網頁元素
+    anim: 'idle', frame: 0, frameT: 0, reverse: false, onEnd: null, onFrame: null,
+    plan: null, planUntil: 0,
+  };
+  const followers = [];
+
+  function W() { return CELL * S; }
+  function floorY() { return innerHeight; }
+  function surfaceTop() {
+    if (!me.surface) return floorY();
+    const r = me.surface.getBoundingClientRect();
+    return r.top;
   }
 
-  function pickNext(now) {
-    // 個性：restiness 越高越常停下來，停得也越久
-    if (mode === 'walk' && Math.random() < pet.restiness) {
-      mode = 'idle';
-      modeUntil = now + 2500 + Math.random() * 6000 * (0.5 + pet.restiness);
-    } else {
-      mode = 'walk';
-      if (Math.random() < 0.35) dir = -dir;
-      modeUntil = now + 2500 + Math.random() * 5000;
+  function sheetFor(id, colour) {
+    const info = atlas.units[id];
+    if (!info) return null;
+    const c = info.colours ? (info.colours.includes(colour) ? colour : info.colours[0]) : null;
+    return url(`sprites/${id}${c ? '@' + c : ''}.png`);
+  }
+
+  function framesOf(name, u = unit) { return (u && u.frames[name]) || 0; }
+  function has(name, u = unit) { return framesOf(name, u) > 0; }
+
+  // 沒有的動作用相近的代替
+  const FALLBACK = { knead: 'idle', pounce: 'run', swipe: 'look', startle: 'happy', drink: 'eat', jumpup: 'happy', jumpdown: 'land', sitidle: 'idle', sleeploop: 'sleep' };
+  function resolve(name) {
+    let n = name;
+    for (let i = 0; i < 3 && !has(n); i++) n = FALLBACK[n] || 'idle';
+    return n;
+  }
+
+  function play(name, opts = {}) {
+    const n = resolve(name);
+    me.anim = n;
+    me.reverse = !!opts.reverse;
+    const total = framesOf(n);
+    me.frame = me.reverse ? total - 1 : (LOOPS.has(n) && !opts.fromStart ? 1 : 0);
+    me.frameT = 0;
+    me.onEnd = opts.onEnd || null;
+    me.onFrame = opts.onFrame || null;
+    me.fps = opts.fps || FPS[n] || 16;
+    me.loop = opts.loop ?? (LOOPS.has(n) && !opts.onEnd);
+  }
+
+  function stepAnim(dt) {
+    const total = framesOf(me.anim);
+    if (!total) return;
+    me.frameT += dt;
+    const per = 1 / me.fps;
+    while (me.frameT >= per) {
+      me.frameT -= per;
+      const prev = me.frame;
+      me.frame += me.reverse ? -1 : 1;
+      const done = me.reverse ? me.frame < 0 : me.frame >= total;
+      if (done) {
+        if (me.loop) me.frame = me.reverse ? total - 1 : 1;
+        else {
+          me.frame = me.reverse ? 0 : total - 1;
+          const cb = me.onEnd; me.onEnd = null; me.onFrame = null;
+          if (cb) cb();
+          return;
+        }
+      }
+      if (me.onFrame && prev !== me.frame) me.onFrame(me.frame);
     }
-    frame = 0;
   }
 
-  function place() {
-    const s = scale();
-    el.style.translate = `${x}px ${pet.foot * s}px`;
-    el.style.scale = `${dir} 1`;
-    bubble.style.translate = `${x + (CELL * s) / 2 - bubble.offsetWidth / 2}px ${-(CELL - pet.foot) * s - 4}px`;
+  function drawSprite(el, sheet, u, anim, frame, x, foot, dir) {
+    const w = CELL * S;
+    const row = atlas.anims.indexOf(anim);
+    const cols = Math.max(...Object.values(u.frames));
+    el.style.width = el.style.height = `${w}px`;
+    if (el.dataset.sheet !== sheet) { el.style.backgroundImage = `url("${sheet}")`; el.dataset.sheet = sheet; }
+    el.style.backgroundSize = `${cols * w}px ${atlas.anims.length * w}px`;
+    el.style.backgroundPosition = `${-frame * w}px ${-row * w}px`;
+    const top = foot - (u.ground + 1) * S;
+    el.style.transform = `translate(${Math.round((x - w / 2) * 100) / 100}px, ${Math.round(top * 100) / 100}px) scaleX(${dir})`;
   }
 
-  function tick(now) {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    if (!dragging) {
-      if (now > modeUntil) pickNext(now);
-      if (mode === 'walk') {
-        x += dir * pet.speed * scale() * dt;
-        const max = innerWidth - CELL * scale();
-        if (x < 0) { x = 0; dir = 1; }
-        if (x > max) { x = max; dir = -1; }
+  // ---------- 說話、特效 ----------
+  let sayTimer = 0;
+  function say(text, ms = 1800, iconSrc) {
+    sayEl.innerHTML = '';
+    if (iconSrc) { const i = document.createElement('img'); i.src = iconSrc; i.alt = ''; sayEl.appendChild(i); }
+    if (text) sayEl.append(text);
+    sayEl.classList.add('show');
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => sayEl.classList.remove('show'), ms);
+  }
+  function placeSay() {
+    sayEl.style.left = `${me.x}px`;
+    sayEl.style.top = `${me.foot - (unit.ground - 6) * S - 10}px`;
+  }
+
+  function fxSprite(src, x, y, size, keyframes, ms) {
+    const el = document.createElement('img');
+    el.className = 'fx'; el.src = src; el.alt = '';
+    el.style.width = el.style.height = `${size}px`;
+    el.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px)`;
+    layer.appendChild(el);
+    el.animate(keyframes(x - size / 2, y - size / 2), { duration: ms, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' })
+      .finished.then(() => el.remove()).catch(() => el.remove());
+  }
+  function hearts(n = 3) {
+    const headY = me.foot - (unit.ground - 10) * S;
+    for (let i = 0; i < n; i++) {
+      const dx = (Math.random() - 0.5) * 50;
+      setTimeout(() => fxSprite(url('sprites/items/heart.png'), me.x + dx * 0.3, headY, 14 * S,
+        (x, y) => [{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 1 },
+                   { transform: `translate(${x + dx}px,${y - 46 * S * 0.6}px) scale(1)`, opacity: 1, offset: 0.6 },
+                   { transform: `translate(${x + dx * 1.2}px,${y - 60 * S * 0.6}px) scale(.9)`, opacity: 0 }], 1100), i * 140);
+    }
+  }
+  function droplets() {
+    const cy = me.foot - (unit.ground - 30) * S;
+    for (let i = 0; i < 14; i++) {
+      const d = document.createElement('div');
+      d.className = 'drop';
+      layer.appendChild(d);
+      const a = Math.random() * Math.PI - Math.PI, sp = 40 + Math.random() * 60;
+      const x0 = me.x + (Math.random() - 0.5) * 30 * S, y0 = cy;
+      d.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 1 },
+                 { transform: `translate(${x0 + Math.cos(a) * sp}px,${y0 + Math.sin(a) * sp + 40}px)`, opacity: 0 }],
+        { duration: 600 + Math.random() * 300, easing: 'cubic-bezier(.2,.6,.6,1)', fill: 'forwards' }).finished.then(() => d.remove());
+    }
+  }
+  function zzz() {
+    const x = me.x + me.dir * 16 * S, y = me.foot - (unit.ground - 18) * S;
+    const el = document.createElement('div');
+    el.className = 'fx';
+    el.textContent = 'z';
+    el.style.cssText += `font: 800 ${8 * S}px/1 system-ui; color: #9aa7d6; text-shadow: 0 1px 0 #fff;`;
+    layer.appendChild(el);
+    el.animate([{ transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 },
+                { transform: `translate(${x + 8}px,${y - 20}px) scale(1)`, opacity: 1, offset: .3 },
+                { transform: `translate(${x + 18}px,${y - 48}px) scale(1.2)`, opacity: 0 }], { duration: 2200, fill: 'forwards' })
+      .finished.then(() => el.remove());
+  }
+
+  // ---------- 物品（飯碗、水碗、便便） ----------
+  const items = new Set();
+  function addItem(kind, x, opts = {}) {
+    const el = document.createElement('img');
+    el.className = `item ${kind}`;
+    el.src = url(`sprites/items/${kind}.png`);
+    el.alt = kind === 'poop' ? '便便（點一下清掉）' : '';
+    const size = (opts.size || 32) * S;
+    el.style.width = el.style.height = `${size}px`;
+    const it = { el, kind, x, size, surface: opts.surface || null, id: opts.id };
+    items.add(it);
+    layer.insertBefore(el, petEl);
+    placeItem(it);
+    el.animate([{ transform: el.style.transform + ' scale(.2)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }],
+      { duration: 260, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    return it;
+  }
+  function placeItem(it) {
+    const base = it.surface ? it.surface.getBoundingClientRect().top : floorY();
+    it.el.style.transform = `translate(${it.x - it.size / 2}px, ${base - it.size + 2}px)`;
+  }
+  function removeItem(it, sparkle) {
+    items.delete(it);
+    if (sparkle) {
+      it.el.animate([{ opacity: 1, filter: 'brightness(1)' }, { opacity: 0, filter: 'brightness(2)' }], { duration: 300, fill: 'forwards' })
+        .finished.then(() => it.el.remove());
+    } else it.el.remove();
+  }
+
+  // ---------- 存檔：設定（同步）＋照顧狀態（本機，所有分頁共用） ----------
+  const CARE0 = () => ({ hunger: 80, clean: 85, mood: 75, energy: 85, exp: 0, level: 1, poops: [], poopDue: 0, sleeping: false,
+    last: Date.now(), stats: { pets: 0, feeds: 0, baths: 0, cleans: 0, throws: 0, hides: 0, platforms: 0, pounces: 0, drinks: 0, watches: 0, nights: 0, minutes: 0, species: [] }, ach: {} });
+  let saveTimer = 0;
+  function saveCare() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => chrome.storage.local.set({ webpet_care: care }), 300);
+  }
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+  function decay() {
+    const now = Date.now();
+    const h = Math.min(12, (now - (care.last || now)) / 3.6e6);
+    care.last = now;
+    if (h <= 0) return;
+    care.hunger = clamp(care.hunger - 6 * h);
+    care.clean = clamp(care.clean - (3 + care.poops.length * 2) * h);
+    care.mood = clamp(care.mood - (4 + (care.hunger < 25 ? 4 : 0)) * h);
+    care.energy = clamp(care.energy + (care.sleeping ? 25 : -5) * h);
+  }
+  function gainExp(n) {
+    care.exp += n;
+    const lv = Math.floor(Math.sqrt(care.exp / 12)) + 1;
+    if (lv > care.level) {
+      care.level = lv;
+      toast(`親密度升到 <b>${lv}</b> 級！`);
+      hearts(5);
+    }
+  }
+  function bump(stat, n = 1) {
+    care.stats[stat] = (care.stats[stat] || 0) + n;
+    checkAch();
+    saveCare();
+  }
+  function checkAch() {
+    for (const a of ACH) {
+      if (!care.ach[a.id] && a.test(care.stats, care)) {
+        care.ach[a.id] = Date.now();
+        toast(`解鎖成就：<b>${a.name}</b>`);
       }
     }
-    const fps = mode === 'walk' ? 9 : 5;
-    const frames = mode === 'walk' ? pet.walk : pet.idle;
-    if (now - frameAt > 1000 / fps) {
-      frame = (frame + 1) % frames;
-      frameAt = now;
-    }
-    applySprite();
-    place();
-    raf = requestAnimationFrame(tick);
   }
-  let raf = null;
-
-  // ---------- 互動 ----------
-  function say(text) {
-    bubble.textContent = text;
-    bubble.classList.add('show');
-    clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 1800);
+  let toastTimer = 0;
+  function toast(html) {
+    toastEl.querySelector('.t').innerHTML = html;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
   }
 
-  function hearts() {
-    const s = scale();
-    for (let i = 0; i < 3; i++) {
-      const h = document.createElement('div');
-      h.className = 'heart';
-      h.textContent = '♥';
-      h.style.color = ['#FF6B8A', '#FF8FA8', '#FFB3C4'][i];
-      h.style.setProperty('--dx', `${(i - 1) * 16}px`);
-      h.style.translate = `${x + (CELL * s) / 2 - 8}px ${-(CELL - pet.foot) * s * 0.8}px`;
-      h.style.animationDelay = `${i * 0.12}s`;
-      root.appendChild(h);
-      setTimeout(() => h.remove(), 1500);
-    }
+  // ---------- 行為 ----------
+  function stopPlan() { me.plan = null; }
+  let token = 0;
+  function later(fn, ms) { const t = token; setTimeout(() => { if (t === token) fn(); }, ms); }
+  function interrupt() { token++; me.plan = null; for (const it of [...items]) if (it.kind !== 'poop') removeItem(it); }
+  function free() { return me.mode === 'free' && !me.plan; }
+
+  function setPlan(p) { me.plan = p; }
+
+  // 走到某個 x（同一個平面上）
+  function walkTo(x, then, run = false) {
+    setPlan({ kind: 'walk', x, then, run });
+    me.dir = x > me.x ? 1 : -1;
+    play(run ? 'run' : 'walk');
   }
 
-  let downAt = 0;
-  el.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    downAt = performance.now();
-    dragging = { startX: e.clientX, origin: x, moved: false };
-    el.setPointerCapture(e.pointerId);
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - dragging.startX;
-    if (Math.abs(dx) > 4) {
-      dragging.moved = true;
-      el.classList.add('dragging');
-      x = Math.max(0, Math.min(innerWidth - CELL * scale(), dragging.origin + dx));
-      dir = dx > 0 ? 1 : -1;
-      mode = 'idle';
-    }
-  });
-  el.addEventListener('pointerup', () => {
-    const wasClick = dragging && !dragging.moved && performance.now() - downAt < 400;
-    dragging = null;
-    el.classList.remove('dragging');
-    modeUntil = performance.now() + 1500;
-    if (wasClick) pet_clicked();
-  });
+  function stand(then) {
+    // 從坐／睡的姿勢站起來：把坐下（或躺下）的動作倒著播
+    const a = me.anim;
+    if (a === 'sitidle' || a === 'sit') play('sit', { reverse: true, onEnd: then });
+    else if (a === 'sleeploop' || a === 'sleep') play('sleep', { reverse: true, onEnd: then, fps: 22 });
+    else if (a === 'knead') play('idle', { onEnd: then });
+    else then();
+  }
 
-  function pet_clicked() {
-    el.classList.remove('hop');
-    void el.offsetWidth;
-    el.classList.add('hop');
-    hearts();
-    say(pet.line[Math.floor(Math.random() * pet.line.length)]);
-    mode = 'idle';
-    modeUntil = performance.now() + 2500;
-    chrome.storage.local.get('affection').then(({ affection = {} }) => {
-      affection[petKey] = (affection[petKey] || 0) + 1;
-      chrome.storage.local.set({ affection });
+  function doIdle(sec) {
+    setPlan({ kind: 'wait', until: performance.now() + sec * 1000 });
+    play('idle');
+  }
+
+  function doSit(sec) {
+    setPlan({ kind: 'busy' });
+    play('sit', { onEnd: () => { play('sitidle'); setPlan({ kind: 'wait', until: performance.now() + sec * 1000, after: (n) => stand(n) }); } });
+  }
+
+  function doSleep(sec) {
+    care.sleeping = true; saveCare();
+    setPlan({ kind: 'busy' });
+    play('sleep', { onEnd: () => { play('sleeploop'); setPlan({ kind: 'sleep', until: performance.now() + sec * 1000 }); } });
+  }
+  function wake(then) {
+    care.sleeping = false; saveCare();
+    setPlan({ kind: 'busy' });
+    stand(() => play('stretch', { onEnd: () => { stopPlan(); then && then(); } }));
+  }
+
+  function once(name, then, opts) {
+    setPlan({ kind: 'busy' });
+    play(name, { ...opts, onEnd: () => { stopPlan(); then && then(); } });
+  }
+
+  function decide() {
+    const r = Math.random();
+    const lazy = spec.lazy;
+    const night = new Date().getHours() < 6;
+    // 需求優先
+    if (care.sleeping || care.energy < 18 || (night && Math.random() < 0.3)) return doSleep(40 + Math.random() * 80);
+    if (care.poopDue && Date.now() > care.poopDue && !me.surface) return doPoop();
+    if (care.hunger < 25 && Math.random() < 0.4) return say('', 2600, url('sprites/items/' + (spec.food === 'greens' ? 'greens' : 'bowl') + '.png')), doSit(5);
+    if (care.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
+    if (settings.pageAware && pageReact()) return;
+    // 一般閒逛
+    if (r < 0.34) {
+      const span = (me.surface ? me.surface.getBoundingClientRect().width : VW()) * (0.2 + Math.random() * 0.5);
+      let tx = me.x + (Math.random() < 0.5 ? -1 : 1) * span;
+      const [lo, hi] = bounds();
+      tx = Math.max(lo, Math.min(hi, tx));
+      return walkTo(tx, null, Math.random() < 0.12);
+    }
+    if (r < 0.34 + lazy * 0.25) return doIdle(2 + Math.random() * 4 * (0.5 + lazy));
+    if (r < 0.62) return doSit(6 + Math.random() * 14 * lazy);
+    if (r < 0.68) return once('look');
+    if (r < 0.73) return once('stretch');
+    if (r < 0.79) return once('groom');
+    if (r < 0.83 && spec.cat) { setPlan({ kind: 'wait', until: performance.now() + 4000 }); return play('knead'); }
+    if (r < 0.88 && lazy > 0.5) return doSleep(30 + Math.random() * 60);
+    if (r < 0.95 && settings.pageAware && !me.surface) return tryJumpUp();
+    if (r < 0.98 && settings.pageAware && me.surface) return jumpDown();
+    if (settings.mischief && spec.cat && Math.random() < 0.5) return tryMischief();
+    if (settings.pageAware && Math.random() < 0.5) return tryMischief(true);
+    doIdle(2);
+  }
+
+  function bounds() {
+    const half = W() * 0.32;
+    if (!me.surface) return [half, VW() - half];
+    const r = me.surface.getBoundingClientRect();
+    return [Math.max(half, r.left + half * 0.6), Math.min(VW() - half, r.right - half * 0.6)];
+  }
+
+  // ---------- 照顧動作 ----------
+  function feed() {
+    if (me.mode !== 'free') return;
+    wakeIfSleeping(() => {
+      const side = me.dir;
+      let bx = me.x + side * W() * 0.55;
+      const [lo, hi] = bounds();
+      if (bx > hi || bx < lo) bx = me.x - side * W() * 0.55;
+      const bowl = addItem(spec.food === 'greens' ? 'greens' : 'bowl', bx, { surface: me.surface });
+      walkTo(bx - (bx > me.x ? 1 : -1) * W() * 0.3, () => {
+        me.dir = bx > me.x ? 1 : -1;
+        setPlan({ kind: 'busy' });
+        play('eat');
+        later(() => {
+          removeItem(bowl, true);
+          care.hunger = clamp(care.hunger + 40); care.mood = clamp(care.mood + 6);
+          care.poopDue = Date.now() + (3 + Math.random() * 6) * 60000;
+          gainExp(5); bump('feeds');
+          once('happy', () => say('吃飽了', 1600));
+        }, 3600);
+      });
+    });
+  }
+  function drinkHere(fromPage) {
+    const side = me.dir;
+    const bx = me.x + side * W() * 0.5;
+    const bowl = addItem('water', bx, { surface: me.surface });
+    setPlan({ kind: 'busy' });
+    play('drink');
+    later(() => {
+      removeItem(bowl, true);
+      if (fromPage) bump('drinks');
+      once('shake', () => droplets());
+      later(droplets, 200);
+    }, 3200);
+  }
+  function bath() {
+    if (me.mode !== 'free') return;
+    wakeIfSleeping(() => {
+      setPlan({ kind: 'busy' });
+      play('idle');
+      const cy = me.foot - (unit.ground - 26) * S;
+      for (let i = 0; i < 9; i++) {
+        later(() => fxSprite(url('sprites/items/bubbles.png'), me.x + (Math.random() - 0.5) * 36 * S, cy + (Math.random() - 0.5) * 16 * S,
+          (14 + Math.random() * 12) * S,
+          (x, y) => [{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 },
+                     { transform: `translate(${x}px,${y - 10}px) scale(1)`, opacity: 1, offset: .3 },
+                     { transform: `translate(${x + (Math.random() - .5) * 20}px,${y - 50}px) scale(1.1)`, opacity: 0 }], 1500), i * 220);
+      }
+      later(() => {
+        once('shake', () => { say('香香的', 1600); care.clean = 100; care.mood = clamp(care.mood + 4); gainExp(5); bump('baths'); });
+        later(droplets, 150); later(droplets, 450);
+      }, 2200);
+    });
+  }
+  function doPoop() {
+    setPlan({ kind: 'busy' });
+    play('poop', {
+      onFrame: (f) => {
+        if (f === 12) {
+          const px = me.x - me.dir * W() * 0.22;
+          care.poops.push({ x: px / VW(), id: Date.now() });
+          care.poopDue = 0; saveCare();
+          renderPoops();
+        }
+      },
+      onEnd: () => { stopPlan(); },
+    });
+  }
+  function renderPoops() {
+    for (const it of [...items]) if (it.kind === 'poop') removeItem(it);
+    for (const p of care.poops) {
+      const it = addItem('poop', p.x * VW(), { size: 26, id: p.id });
+      it.el.addEventListener('click', () => {
+        care.poops = care.poops.filter((q) => q.id !== p.id);
+        care.clean = clamp(care.clean + 8);
+        gainExp(3); bump('cleans');
+        removeItem(it, true);
+      });
+    }
+  }
+  function wakeIfSleeping(then) {
+    if (me.anim === 'sleeploop' || me.anim === 'sleep') wake(then);
+    else if (me.anim === 'sitidle' || me.anim === 'sit') { setPlan({ kind: 'busy' }); stand(() => { stopPlan(); then(); }); }
+    else { stopPlan(); then(); }
+  }
+  function petIt() {
+    if (me.anim === 'sleeploop') { say('呼…', 1200); hearts(1); return; }
+    wakeIfSleeping(() => {
+      once('pet', () => { if (Math.random() < 0.35) once('happy'); });
+      hearts(3);
+      const lines = spec.lines || [];
+      if (Math.random() < 0.6 && lines.length) say(lines[Math.floor(Math.random() * lines.length)]);
+      care.mood = clamp(care.mood + 4);
+      gainExp(1); bump('pets');
     });
   }
 
-  // ---------- 顯示與隱藏 ----------
-  function shouldShow() {
-    return settings.enabled && !settings.hiddenSites.includes(location.hostname) && !document.fullscreenElement;
+  // ---------- 照顧選單（右鍵或長按寵物） ----------
+  const MENU = [
+    { id: 'feed', label: '餵食', icon: () => url('sprites/items/' + (spec.food === 'greens' ? 'greens' : 'bowl') + '.png'), run: feed },
+    { id: 'pet', label: '摸摸', icon: () => url('sprites/items/heart.png'), run: petIt },
+    { id: 'bath', label: '洗澡', icon: () => url('sprites/items/bubbles.png'), run: bath },
+    { id: 'sleep', label: () => (care.sleeping ? '叫醒' : '睡覺'), glyph: () => (care.sleeping ? '☀' : '☾'), run: () => (care.sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
+    { id: 'hide', label: '躲起來', glyph: () => '⇥', run: () => hide(me.x < VW() / 2 ? -1 : 1, true) },
+  ];
+  function openMenu() {
+    menuEl.innerHTML = '';
+    for (const m of MENU) {
+      const b = document.createElement('button');
+      b.setAttribute('role', 'menuitem');
+      const lab = typeof m.label === 'function' ? m.label() : m.label;
+      if (m.icon) { const i = document.createElement('img'); i.src = m.icon(); i.alt = ''; b.appendChild(i); }
+      else { const g = document.createElement('span'); g.className = 'glyph'; g.textContent = m.glyph(); b.appendChild(g); }
+      b.append(lab);
+      b.addEventListener('click', (e) => { e.stopPropagation(); closeMenu(); m.run(); });
+      menuEl.appendChild(b);
+    }
+    menuEl.hidden = false;
+    const top = me.foot - (unit.ground - 2) * S - 8;
+    menuEl.style.left = `${Math.max(150, Math.min(VW() - 150, me.x))}px`;
+    menuEl.style.top = `${Math.max(80, top)}px`;
+    menuEl.querySelector('button').focus();
   }
-  function refresh() {
-    petKey = PETS[settings.pet] ? settings.pet : 'cat';
-    pet = PETS[petKey];
-    const show = shouldShow();
-    if (show && !host.isConnected) document.documentElement.appendChild(host);
-    if (!show && host.isConnected) host.remove();
-    if (show && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
-    if (!show && raf) { cancelAnimationFrame(raf); raf = null; }
+  function closeMenu() { menuEl.hidden = true; }
+  document.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(menuEl)) closeMenu(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+
+  // ---------- 拎起來、甩、躲起來 ----------
+  let press = null;
+  petEl.addEventListener('contextmenu', (e) => { e.preventDefault(); if (me.mode === 'hidden') return; openMenu(); });
+  petEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    petEl.setPointerCapture(e.pointerId);
+    press = { x0: e.clientX, y0: e.clientY, t0: performance.now(), grabbed: false, samples: [[e.clientX, e.clientY, performance.now()]],
+              long: setTimeout(() => { if (press && !press.grabbed) { press.menu = true; openMenu(); } }, 550) };
+  });
+  petEl.addEventListener('pointermove', (e) => {
+    if (!press) return;
+    const now = performance.now();
+    press.samples.push([e.clientX, e.clientY, now]);
+    while (press.samples.length > 2 && now - press.samples[0][2] > 90) press.samples.shift();
+    if (!press.grabbed && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) {
+      clearTimeout(press.long);
+      press.grabbed = true;
+      closeMenu();
+      if (care.sleeping) { care.sleeping = false; saveCare(); }
+      interrupt();
+      me.mode = 'held'; me.surface = null;
+      petEl.classList.add('grabbing');
+      play('held');
+    }
+    if (press.grabbed) {
+      me.x = e.clientX;
+      me.foot = e.clientY + (unit.ground - 14) * S; // 抓在後頸
+      const dx = e.clientX - press.samples[0][0];
+      if (Math.abs(dx) > 3) me.dir = dx > 0 ? 1 : -1;
+    }
+  });
+  function endPress(e) {
+    if (!press) return;
+    clearTimeout(press.long);
+    const p = press; press = null;
+    petEl.classList.remove('grabbing');
+    if (!p.grabbed) {
+      if (p.menu) return;
+      if (me.mode === 'hidden') return comeBack();
+      return petIt();
+    }
+    const a = p.samples[0], b = p.samples[p.samples.length - 1];
+    const dt = Math.max(16, b[2] - a[2]) / 1000;
+    me.vx = Math.max(-4000, Math.min(4000, (b[0] - a[0]) / dt));
+    me.vy = Math.max(-3500, Math.min(3000, (b[1] - a[1]) / dt));
+    me.mode = 'air';
+    me.thrown = Math.hypot(me.vx, me.vy) > 800;
+    if (me.thrown) { play('tumble', { fps: 24 }); bump('throws'); }
+  }
+  petEl.addEventListener('pointerup', endPress);
+  petEl.addEventListener('pointercancel', endPress);
+
+  function stepAir(dt) {
+    const prevFoot = me.foot;
+    me.vy += G * dt;
+    me.x += me.vx * dt;
+    me.foot += me.vy * dt;
+    // 甩出左右邊界＝躲起來
+    const half = W() * 0.35;
+    if (me.thrown && Math.abs(me.vx) > 700 && ((me.vx < 0 && me.x < half) || (me.vx > 0 && me.x > VW() - half))) return hide(me.vx < 0 ? -1 : 1);
+    if (me.x < half) { me.x = half; me.vx = Math.abs(me.vx) * 0.35; }
+    if (me.x > VW() - half) { me.x = VW() - half; me.vx = -Math.abs(me.vx) * 0.35; }
+    if (me.foot < 40) { me.foot = 40; me.vy = Math.abs(me.vy) * 0.3; }
+    // 落在網頁元素上
+    if (me.vy > 0 && settings.pageAware) {
+      for (const el of platforms) {
+        const r = el.getBoundingClientRect();
+        if (me.x > r.left + 10 && me.x < r.right - 10 && prevFoot <= r.top && me.foot >= r.top) {
+          return land(r.top, el);
+        }
+      }
+    }
+    if (me.foot >= floorY()) land(floorY(), null);
+  }
+  function land(y, el) {
+    const hard = me.vy > 900 || me.thrown;
+    me.foot = y; me.surface = el; me.vx = 0; me.vy = 0; me.mode = 'free';
+    me.thrown = false;
+    if (el) bump('platforms');
+    if (hard) once('land', () => (Math.random() < 0.5 ? once('shake') : null), { fps: 18 });
+    else once('idle');
   }
 
-  chrome.storage.sync.get(globalThis.WEBPET_DEFAULTS).then((s) => {
-    settings = s;
-    refresh();
+  let hiddenSide = 0;
+  function hide(side, walk) {
+    if (walk && me.mode === 'free') {
+      // 從選單或快捷鍵：先跑到螢幕邊再躲
+      stopPlan();
+      me.surface = null; me.foot = floorY();
+      walkTo(side < 0 ? -W() : VW() + W(), null, true);
+      me.plan.hideSide = side;
+      return;
+    }
+    hiddenSide = side;
+    me.mode = 'hidden'; me.vx = me.vy = 0; me.surface = null; me.foot = floorY();
+    me.dir = -side;
+    me.x = side < 0 ? -W() * 0.5 : VW() + W() * 0.5;
+    play('look', { loop: true, fps: 6 });
+    me.peek = 0; me.peekT = performance.now() + 900;
+    bump('hides');
+    chrome.storage.local.set({ webpet_hidden: side });
+  }
+  function stepHidden(now) {
+    // 每隔幾秒探頭出來看一下
+    if (now > me.peekT) { me.peekGoal = me.peekGoal ? 0 : 1; me.peekT = now + (me.peekGoal ? 1800 + Math.random() * 1600 : 3500 + Math.random() * 6000); }
+    me.peek += ((me.peekGoal || 0) - me.peek) * 0.12;
+    const out = W() * (0.18 + me.peek * 0.16);
+    me.x = hiddenSide < 0 ? -W() / 2 + out : VW() + W() / 2 - out;
+  }
+  function comeBack() {
+    if (me.mode !== 'hidden') return;
+    me.mode = 'free';
+    chrome.storage.local.set({ webpet_hidden: 0 });
+    const tx = hiddenSide < 0 ? W() * 1.4 : VW() - W() * 1.4;
+    walkTo(tx, () => once('happy', () => hearts(2)), true);
+  }
+
+  // ---------- 網頁元素當平台 ----------
+  let platforms = [];
+  const PLATFORM_SEL = 'img,video,canvas,picture,figure,button,[role="button"],article,section,aside,header,nav,table,pre,blockquote,iframe,h1,h2,h3,.card,[class*="card"],[class*="Card"]';
+  function scanPlatforms() {
+    if (!settings.pageAware) { platforms = []; return; }
+    const out = [];
+    const list = document.querySelectorAll(PLATFORM_SEL);
+    for (let i = 0; i < list.length && out.length < 80; i++) {
+      const el = list[i];
+      if (host.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < W() * 1.3 || r.height < 20) continue;
+      if (r.top < 70 || r.top > innerHeight - W() * 0.9) continue;
+      if (r.right < 0 || r.left > VW()) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || +cs.opacity < 0.2) continue;
+      out.push(el);
+    }
+    platforms = out;
+  }
+
+  function tryJumpUp() {
+    scanPlatforms();
+    const reach = Math.min(innerHeight * 0.75, 460);
+    const cands = platforms.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return floorY() - r.top < reach && floorY() - r.top > W() * 0.5;
+    });
+    if (!cands.length) return doIdle(2);
+    const el = cands[Math.floor(Math.random() * cands.length)];
+    const r = el.getBoundingClientRect();
+    const edge = Math.random() < 0.5 ? r.left + W() * 0.4 : r.right - W() * 0.4;
+    const from = edge + (edge > r.left + r.width / 2 ? 1 : -1) * W() * 0.55;
+    walkTo(Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from)), () => jumpOnto(el, edge));
+  }
+  function jumpOnto(el, tx) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 40 || r.top > innerHeight) return stopPlan();
+    me.dir = tx > me.x ? 1 : -1;
+    const x0 = me.x, y0 = me.foot;
+    setPlan({ kind: 'busy' });
+    // 第 6～15 格在空中：沿拋物線從地面移到元素頂端
+    play('jumpup', {
+      onFrame: (f) => {
+        const t = Math.max(0, Math.min(1, (f - 6) / 9));
+        const top = el.getBoundingClientRect().top;
+        me.x = x0 + (tx - x0) * t;
+        me.foot = y0 + (top - y0) * t - Math.sin(t * Math.PI) * 40;
+        if (t >= 1) { me.surface = el; me.foot = top; }
+      },
+      onEnd: () => { me.surface = el; me.foot = surfaceTop(); bump('platforms'); stopPlan(); },
+    });
+  }
+  function jumpDown() {
+    const r = me.surface.getBoundingClientRect();
+    const toRight = me.x > r.left + r.width / 2;
+    const edge = toRight ? r.right - W() * 0.35 : r.left + W() * 0.35;
+    walkTo(edge, () => {
+      me.dir = toRight ? 1 : -1;
+      const x0 = me.x, y0 = me.foot;
+      const tx = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, x0 + me.dir * W() * 0.9));
+      me.surface = null;
+      setPlan({ kind: 'busy' });
+      play('jumpdown', {
+        onFrame: (f) => {
+          const t = Math.max(0, Math.min(1, (f - 5) / 9));
+          me.x = x0 + (tx - x0) * t;
+          me.foot = y0 + (floorY() - y0) * (t * t) - Math.sin(t * Math.PI) * 14;
+        },
+        onEnd: () => { me.foot = floorY(); stopPlan(); },
+      });
+    });
+  }
+
+  // 貓的調皮：把小圖示撥下去（只動 transform，動畫結束自動復原）
+  // press＝假裝按按鈕（按鈕只會「看起來」被壓下去，不會真的點擊）
+  function tryMischief(press = false) {
+    const cands = [];
+    const sel = press ? 'button,[role="button"],input[type="button"],input[type="submit"]' : 'img,svg,button,[role="button"],a > img,i,.icon,[class*="icon"],[class*="badge"]';
+    for (const el of document.querySelectorAll(sel)) {
+      if (host.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 12 || r.height < 12 || r.width > (press ? 220 : 140) || r.height > 64) continue;
+      if (r.top < 80 || r.bottom > innerHeight - 20 || r.left < W() || r.right > VW() - W()) continue;
+      if (el.closest('input:not([type="button"]):not([type="submit"]),textarea,[contenteditable="true"],video')) continue;
+      if (el.matches(':hover') || el.contains(document.activeElement)) continue; // 你正要點的東西不碰
+      cands.push(el);
+      if (cands.length > 30) break;
+    }
+    if (!cands.length) return doIdle(2);
+    const el = cands[Math.floor(Math.random() * cands.length)];
+    const r = el.getBoundingClientRect();
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const standX = side < 0 ? r.left - W() * 0.32 : r.right + W() * 0.32;
+    // 跳到那個東西旁邊（站在它的底線上），撥它
+    const ledge = { get isConnected() { return el.isConnected; }, getBoundingClientRect: () => { const q = el.getBoundingClientRect(); return { top: q.bottom, left: q.left - W(), right: q.right + W(), width: q.width + 2 * W() }; } };
+    walkTo(standX + side * W() * 0.6, () => {
+      jumpOnto(ledge, standX);
+      const t0 = token;
+      const wait = setInterval(() => {
+        if (t0 !== token || me.mode !== 'free') return clearInterval(wait);
+        if (me.plan) return;
+        clearInterval(wait);
+        me.dir = -side;
+        once('swipe', null);
+        me.onFrame = (f) => {
+          if (f !== 9) return;
+          if (press) {
+            // 只播「被壓下去」的外觀動畫；不送出任何點擊
+            el.animate([{ transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+                        { transform: 'translateY(2px) scale(.94)', filter: 'brightness(.92)', offset: 0.25 },
+                        { transform: 'translateY(0) scale(1.03)', offset: 0.6 },
+                        { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' }], { duration: 420, easing: 'ease-out' });
+            setTimeout(() => { if (free()) (Math.random() < 0.5 ? once('startle', jumpDownFromLedge) : once('happy', jumpDownFromLedge)); }, 300);
+            return;
+          }
+          const q = el.getBoundingClientRect();
+          const fall = innerHeight - q.bottom + 10;
+          const push = -side * (30 + Math.random() * 40);
+          el.animate([
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: `translate(${push * 0.4}px,-8px) rotate(${-side * 12}deg)`, offset: 0.12 },
+            { transform: `translate(${push}px,${fall}px) rotate(${-side * 200}deg)`, offset: 0.62, easing: 'cubic-bezier(.4,0,.9,.6)' },
+            { transform: `translate(${push * 1.1}px,${fall - 14}px) rotate(${-side * 220}deg)`, offset: 0.7 },
+            { transform: `translate(${push * 1.2}px,${fall}px) rotate(${-side * 230}deg)`, opacity: 1, offset: 0.8 },
+            { transform: `translate(${push * 1.2}px,${fall}px) rotate(${-side * 230}deg)`, opacity: 0, offset: 0.9 },
+            { transform: 'translate(0,0) rotate(0)', opacity: 0, offset: 0.91 },
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+          ], { duration: 2400 });
+          setTimeout(() => { if (free()) once('look', () => jumpDownFromLedge()); }, 500);
+        };
+      }, 100);
+    });
+    function jumpDownFromLedge() {
+      if (me.surface === ledge) { me.surface = ledge; jumpDown(); }
+    }
+  }
+
+  // ---------- 撲游標 ----------
+  let mouse = { x: -1, y: -1, still: 0, moved: 0 };
+  document.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = performance.now(); }, { passive: true });
+  function checkPounce(now) {
+    if (!free() && !(me.plan && me.plan.kind === 'wait')) return;
+    if (me.anim === 'sleeploop' || me.anim === 'sitidle') return;
+    if (mouse.x < 0 || now - mouse.moved < 1300 || now - mouse.moved > 1500) return;
+    const dx = mouse.x - me.x;
+    if (Math.abs(dx) > 260 || Math.abs(dx) < 30 || mouse.y < me.foot - 140 || mouse.y > me.foot + 10) return;
+    if (Math.random() > 0.5) return;
+    me.dir = dx > 0 ? 1 : -1;
+    const x0 = me.x, tx = mouse.x - me.dir * W() * 0.2;
+    setPlan({ kind: 'busy' });
+    play('pounce', {
+      onFrame: (f) => { const t = Math.max(0, Math.min(1, (f - 9) / 5)); me.x = x0 + (tx - x0) * t; },
+      onEnd: () => { stopPlan(); bump('pounces'); if (Math.random() < 0.5) hearts(1); },
+    });
+  }
+
+  // ---------- 讀網頁內容 ----------
+  const TOPICS = {
+    water: /(水|海|河|湖|泳|雨|溫泉|飲料|咖啡|茶|water|ocean|sea\b|swim|rain|beach|lake|river|drink|coffee)/i,
+    food: /(美食|食譜|料理|餐廳|小吃|甜點|拉麵|火鍋|便當|吃|recipe|food|restaurant|pizza|burger|ramen|cake|dessert)/i,
+    animal: /(貓|狗|寵物|動物|萌寵|cat|dog|puppy|kitten|pet\b|animal)/i,
+  };
+  let topics = {};
+  let reacted = {};
+  function scanTopics() {
+    const parts = [document.title];
+    for (const h of document.querySelectorAll('h1,h2,[property="og:title"],[name="description"]')) parts.push(h.textContent || h.content || '');
+    for (const img of Array.from(document.images).slice(0, 40)) parts.push(img.alt || '');
+    parts.push((document.body?.innerText || '').slice(0, 3000));
+    const text = parts.join(' ');
+    topics = {};
+    for (const [k, re] of Object.entries(TOPICS)) {
+      const m = text.match(new RegExp(re.source, 'gi'));
+      topics[k] = m ? m.length : 0;
+    }
+    topics.error = /\b404\b|找不到(網頁|頁面)|not found|page not found/i.test(document.title + ' ' + (document.querySelector('h1')?.textContent || ''));
+  }
+  function pageReact() {
+    const now = Date.now();
+    const ok = (k, gap) => !reacted[k] || now - reacted[k] > gap;
+    if (topics.error && ok('error', 60000)) { reacted.error = now; say('？', 2000); once('look'); return true; }
+    if (topics.water >= 2 && ok('water', 90000) && Math.random() < 0.5) { reacted.water = now; drinkHere(true); return true; }
+    if (topics.food >= 2 && ok('food', 90000) && Math.random() < 0.5) { reacted.food = now; say('好香…', 2000); once('look', () => once('happy')); return true; }
+    if (topics.animal >= 2 && ok('animal', 120000) && Math.random() < 0.5) { reacted.animal = now; say('有朋友！', 1800); once('happy'); return true; }
+    if (video && !video.paused && ok('video', 30000)) { reacted.video = now; watchVideo(); return true; }
+    return false;
+  }
+
+  // 看影片：坐下陪你看，看完伸懶腰
+  let video = null;
+  document.addEventListener('play', (e) => { if (e.target instanceof HTMLVideoElement) video = e.target; }, true);
+  document.addEventListener('ended', (e) => { if (e.target === video && me.anim === 'sitidle') wakeIfSleeping(() => once('stretch')); }, true);
+  function watchVideo() {
+    const r = video.getBoundingClientRect();
+    const cx = Math.max(W(), Math.min(VW() - W(), r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.4));
+    if (me.surface) me.surface = null, me.foot = floorY();
+    walkTo(cx, () => { me.dir = 1; doSit(60); bump('watches'); });
+  }
+
+  // 打字：坐到輸入框附近陪你
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if (!settings.pageAware || !(t instanceof HTMLElement) || !t.matches('input[type="text"],input[type="search"],input:not([type]),textarea,[contenteditable="true"]')) return;
+    if (!free() && !(me.plan && me.plan.kind === 'wait')) return;
+    const r = t.getBoundingClientRect();
+    if (me.surface) return;
+    const tx = Math.max(W(), Math.min(VW() - W(), r.right + W() * 0.5));
+    walkTo(tx, () => { me.dir = -1; doSit(25); });
+  }, true);
+
+  // 按按鈕：附近的話嚇一跳
+  document.addEventListener('click', (e) => {
+    if (e.composedPath().includes(host)) return;
+    const t = e.target instanceof Element ? e.target.closest('button,[role="button"],a') : null;
+    if (!t || me.mode !== 'free' || me.anim === 'sleeploop') return;
+    if (Math.abs(e.clientX - me.x) < 220 && Math.abs(e.clientY - me.foot) < 200 && Math.random() < 0.5) {
+      stopPlan(); once('startle');
+    }
+  }, true);
+
+  // 捲動太快：站在元素上的會跌下來
+  let lastScrollY = scrollY, lastScrollT = performance.now();
+  addEventListener('scroll', () => {
+    const now = performance.now();
+    const v = Math.abs(scrollY - lastScrollY) / Math.max(1, now - lastScrollT) * 1000;
+    lastScrollY = scrollY; lastScrollT = now;
+    if (me.surface && me.mode === 'free' && v > 2600) {
+      me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = -200; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
+    }
+  }, { passive: true });
+
+  // ---------- 主迴圈 ----------
+  let lastT = performance.now();
+  let nextZ = 0;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    if (!settings.enabled || !unit || document.fullscreenElement) {
+      host.style.display = 'none';
+      return requestAnimationFrame(loop);
+    }
+    host.style.display = '';
+    stepAnim(dt);
+
+    if (me.mode === 'air') stepAir(dt);
+    else if (me.mode === 'hidden') stepHidden(now);
+    else if (me.mode === 'free') {
+      if (me.surface) {
+        const r = me.surface.getBoundingClientRect();
+        // 元素被捲出畫面或消失：掉下來
+        if (!me.surface.isConnected || r.top < 20 || r.top > innerHeight - 4 || me.x < r.left - 4 || me.x > r.right + 4) {
+          me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
+        } else if (!(me.plan && me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))) me.foot = r.top;
+      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown'))) me.foot = floorY();
+
+      const p = me.plan;
+      if (!p) decide();
+      else if (p.kind === 'walk') {
+        const speed = (p.run ? spec.run : spec.speed) * S;
+        const d = p.x - me.x;
+        if (Math.abs(d) <= speed * dt + 1) {
+          me.x = p.x; me.plan = null;
+          if (p.hideSide) hide(p.hideSide);
+          else if (p.then) p.then();
+        } else {
+          me.dir = d > 0 ? 1 : -1;
+          me.x += me.dir * speed * dt;
+          if (!p.hideSide) { const [lo, hi] = bounds(); if (me.x < lo - 2 || me.x > hi + 2) { me.x = Math.max(lo, Math.min(hi, me.x)); me.plan = null; } }
+        }
+      } else if (p.kind === 'wait' && now > p.until) { me.plan = null; if (p.after) p.after(() => {}); }
+      else if (p.kind === 'sleep') {
+        if (now > nextZ) { zzz(); nextZ = now + 2400; }
+        if (now > p.until && care.energy > 60) wake();
+      }
+      checkPounce(now);
+    }
+
+    drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
+    host.dataset.state = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`;
+    for (const it of items) placeItem(it);
+    stepFollowers(dt);
+    placeSay();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- 小雞跟著母雞 ----------
+  let chickUnit = null, chickSheet = null;
+  function setupFollowers() {
+    for (const f of followers) f.el.remove();
+    followers.length = 0;
+    const n = spec.chicks || 0;
+    chickUnit = atlas.units.chick || null;
+    if (!n || !chickUnit) return;
+    chickSheet = sheetFor('chick');
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('div');
+      el.className = 'sprite follower';
+      layer.insertBefore(el, petEl);
+      followers.push({ el, x: me.x - (i + 1) * 30, dir: 1, anim: 'idle', frame: 1, t: 0, lag: 0.6 + i * 0.35, peck: 0 });
+    }
+  }
+  function stepFollowers(dt) {
+    if (!followers.length) return;
+    followers.forEach((f, i) => {
+      const gap = (24 + i * 18) * S;
+      const target = me.mode === 'hidden' ? (hiddenSide < 0 ? -W() : VW() + W()) : me.x - me.dir * gap;
+      const d = target - f.x;
+      let anim = 'idle';
+      if (Math.abs(d) > 10 * S) {
+        const sp = (Math.abs(d) > 120 * S ? 52 : 18) * S;
+        f.dir = d > 0 ? 1 : -1;
+        f.x += f.dir * Math.min(Math.abs(d), sp * dt);
+        anim = Math.abs(d) > 120 * S ? 'run' : 'walk';
+      } else if (me.anim === 'sleeploop' || me.anim === 'sleep') anim = 'sleeploop';
+      else { f.peck -= dt; if (f.peck < -3) f.peck = 2 + Math.random() * 2; anim = f.peck > 0 ? 'eat' : 'idle'; f.dir = me.dir; }
+      if (!chickUnit.frames[anim]) anim = 'idle';
+      if (f.anim !== anim) { f.anim = anim; f.frame = 1; }
+      f.t += dt;
+      const fps = FPS[anim] || 14;
+      while (f.t > 1 / fps) { f.t -= 1 / fps; f.frame++; if (f.frame >= chickUnit.frames[anim]) f.frame = 1; }
+      drawSprite(f.el, chickSheet, chickUnit, f.anim, f.frame, f.x, floorY(), f.dir);
+    });
+  }
+
+  // ---------- 載入、設定變更 ----------
+  let sheet = '';
+  function applyPet() {
+    computeScale();
+    if (!CATALOG[settings.pet] || !atlas.units[settings.pet]) settings.pet = Object.keys(CATALOG).find((k) => atlas.units[k]) || 'cat_grey';
+    spec = CATALOG[settings.pet];
+    unit = atlas.units[settings.pet];
+    sheet = sheetFor(settings.pet, settings.colour);
+    petEl.setAttribute('aria-label', `網頁寵物：${spec.name}（點一下摸摸，右鍵照顧）`);
+    const sp = care.stats.species || (care.stats.species = []);
+    if (!sp.includes(settings.pet)) { sp.push(settings.pet); checkAch(); saveCare(); }
+    stopPlan();
+    if (me.mode !== 'hidden') { me.mode = 'free'; me.surface = null; me.foot = floorY(); }
+    play('idle');
+    setupFollowers();
+    renderPoops();
+  }
+
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (ch.webpet_settings) {
+      const old = settings;
+      settings = { ...DEFAULTS, ...ch.webpet_settings.newValue };
+      if (old.pet !== settings.pet || old.colour !== settings.colour || old.size !== settings.size) applyPet();
+    }
+    if (ch.webpet_care && area === 'local' && care) {
+      const n = ch.webpet_care.newValue;
+      if (n && n.last >= care.last) {
+        const poopsChanged = JSON.stringify(n.poops) !== JSON.stringify(care.poops);
+        care = n;
+        if (poopsChanged) renderPoops();
+      }
+    }
+    if (ch.webpet_hidden && area === 'local') {
+      const v = ch.webpet_hidden.newValue;
+      if (v && me.mode !== 'hidden') hide(v);
+      if (!v && me.mode === 'hidden') comeBack();
+    }
   });
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'sync') return;
-    for (const [k, { newValue }] of Object.entries(changes)) settings[k] = newValue;
-    frame = 0;
-    refresh();
+
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true);
+    if (msg?.type === 'care') ({ feed, pet: petIt, bath, sleep: () => (care.sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
   });
-  document.addEventListener('fullscreenchange', refresh);
-  addEventListener('resize', () => { x = Math.min(x, Math.max(0, innerWidth - CELL * scale())); });
+
+  addEventListener('resize', () => { computeScale(); me.x = Math.min(me.x, VW() - W() * 0.4); renderPoops(); });
+
+  // 每分鐘：陪伴時間、深夜成就、需求下降
+  setInterval(() => {
+    if (!care || document.visibilityState !== 'visible' || !document.hasFocus() || !settings.enabled) return;
+    decay();
+    bump('minutes');
+    const h = new Date().getHours();
+    if (h === 2 && !care.stats.nights) bump('nights');
+  }, 60000);
+  setInterval(() => { if (settings.pageAware) scanPlatforms(); }, 1500);
+
+  (async () => {
+    try {
+      atlas = await (await fetch(url('sprites/atlas.json'))).json();
+      const s = await chrome.storage.sync.get('webpet_settings');
+      settings = { ...DEFAULTS, ...(s.webpet_settings || {}) };
+      const l = await chrome.storage.local.get(['webpet_care', 'webpet_hidden']);
+      care = { ...CARE0(), ...(l.webpet_care || {}) };
+      care.stats = { ...CARE0().stats, ...(care.stats || {}) };
+      decay(); saveCare();
+      (document.body || document.documentElement).appendChild(host);
+      applyPet();
+      scanTopics();
+      setTimeout(scanTopics, 4000);
+      if (l.webpet_hidden) hide(l.webpet_hidden);
+      requestAnimationFrame(loop);
+    } catch (e) {
+      console.warn('[webpet] 無法載入', e);
+    }
+  })();
 })();

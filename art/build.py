@@ -1,0 +1,101 @@
+"""Pack extracted frame strips into one atlas per pet (and per colour variant).
+
+art/frames/<unit>/<anim>.png  (strip of 21 x 68px frames, frame 0 = start pose)
+-> extension/sprites/<unit>[@<colour>].png  (one row per animation, ANIMS order)
+-> extension/sprites/atlas.json  (which units/colours exist, frame counts, ground line)
+"""
+import colorsys, json, os
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXT = os.path.join(HERE, '..', 'extension')
+CELL = 68
+ANIMS = ['walk', 'run', 'idle', 'sit', 'sitidle', 'sleep', 'sleeploop', 'stretch', 'groom',
+         'shake', 'happy', 'eat', 'poop', 'held', 'tumble', 'land', 'look', 'pet', 'drink', 'jumpup', 'jumpdown', 'pounce', 'swipe', 'startle', 'knead', 'trait1', 'trait2']
+
+
+def rgb2hls(p):
+    return colorsys.rgb_to_hls(p[0] / 255, p[1] / 255, p[2] / 255)
+
+
+def hls2rgb(h, l, s, a):
+    r, g, b = colorsys.hls_to_rgb(h, max(0, min(1, l)), max(0, min(1, s)))
+    return (round(r * 255), round(g * 255), round(b * 255), a)
+
+
+def is_fur(h, l, s):
+    # the grey tabby's coat: low saturation greys between the darkest stripes and the cream chest
+    return s < 0.22 and 0.22 <= l <= 0.72
+
+
+def recolour(img, kind):
+    img = img.copy()
+    px = img.load()
+    for y in range(img.size[1]):
+        for x in range(img.size[0]):
+            p = px[x, y]
+            if p[3] == 0:
+                continue
+            h, l, s = rgb2hls(p)
+            if kind == 'brown' and is_fur(h, l, s):
+                px[x, y] = hls2rgb(0.07, l * 0.92, 0.32, p[3])
+            elif kind == 'orange' and is_fur(h, l, s):
+                px[x, y] = hls2rgb(0.075, 0.18 + l * 0.72, 0.68, p[3])
+            elif kind == 'black':
+                if l < 0.22:                       # eyes become amber
+                    px[x, y] = hls2rgb(0.12, 0.6, 0.75, p[3])
+                elif is_fur(h, l, s):
+                    px[x, y] = hls2rgb(0.7, 0.14 + (l - 0.22) * 0.38, 0.08, p[3])
+            elif kind == 'white' and is_fur(h, l, s):
+                px[x, y] = hls2rgb(0.6, 0.60 + (l - 0.22) * 0.66, 0.10, p[3])
+    return img
+
+
+VARIANTS = {'cat_grey': ['grey', 'brown', 'orange', 'black', 'white']}
+
+
+def ground_line(strip):
+    """Lowest opaque row of the start pose: where the feet touch the floor."""
+    f = strip.crop((0, 0, CELL, CELL))
+    a = f.getchannel('A').load()
+    for y in range(CELL - 1, -1, -1):
+        if any(a[x, y] > 0 for x in range(CELL)):
+            return y
+    return CELL - 1
+
+
+def build():
+    os.makedirs(os.path.join(EXT, 'sprites'), exist_ok=True)
+    meta = {'cell': CELL, 'anims': ANIMS, 'units': {}}
+    frames_root = os.path.join(HERE, 'frames')
+    for unit in sorted(os.listdir(frames_root)):
+        d = os.path.join(frames_root, unit)
+        have = [a for a in ANIMS if os.path.exists(os.path.join(d, a + '.png'))]
+        if not have:
+            continue
+        strips = {a: Image.open(os.path.join(d, a + '.png')).convert('RGBA') for a in have}
+        cols = max(s.size[0] // CELL for s in strips.values())
+        atlas = Image.new('RGBA', (cols * CELL, len(ANIMS) * CELL))
+        counts = {}
+        for r, a in enumerate(ANIMS):
+            if a in strips:
+                atlas.paste(strips[a], (0, r * CELL))
+                counts[a] = strips[a].size[0] // CELL
+        base_strip = strips.get('idle') or strips[have[0]]
+        info = {'frames': counts, 'ground': ground_line(base_strip)}
+        variants = VARIANTS.get(unit)
+        if variants:
+            info['colours'] = variants
+            for v in variants:
+                out = atlas if v == variants[0] else recolour(atlas, v)
+                out.save(os.path.join(EXT, 'sprites', f'{unit}@{v}.png'), optimize=True)
+        else:
+            atlas.save(os.path.join(EXT, 'sprites', f'{unit}.png'), optimize=True)
+        meta['units'][unit] = info
+        print(unit, len(counts), 'anims', info.get('colours', ''))
+    with open(os.path.join(EXT, 'sprites', 'atlas.json'), 'w') as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    build()

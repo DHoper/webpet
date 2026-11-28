@@ -1,0 +1,719 @@
+{
+ "base": {
+  "cat_grey": "0289795e-7b07-4c00-a2d0-c4f79b91e144",
+  "cat_orange": "81047670-1a84-44c7-bf74-00e44e142c21",
+  "cat_black": "ed630589-9f6b-452d-b076-7877ad4054a4",
+  "corgi": "c6bdc58b-4d77-43e6-84b3-37808a36820f",
+  "shiba": "60def8b4-e2fe-4c14-874a-9c689ebd94e1",
+  "pom": "dfaedec7-9023-426a-8c03-1caebdf7c7d2",
+  "tapir": "4d6d0d31-372a-42f7-95b7-8858a178fbb7",
+  "capy": "5b4c254e-eb23-4502-bde2-4ac3aa046579",
+  "persian": "ab946762-532f-47e1-a868-fb0311e7214b",
+  "siamese": "00a9d13b-b03b-4f1b-84ac-70b9ee956f1b",
+  "british": "e441a1e5-94b4-4f0e-92dc-9844931a1af4",
+  "american": "ed7fd51c-c46a-43a3-b2b3-5179379fe104",
+  "ragdoll": "b2793704-e819-485a-97d4-8997c71b131b",
+  "munchkin": "6a370269-4c79-413f-a1a6-b6524cf0a2c8",
+  "fold": "d195cc16-8906-4ecc-98de-96c9c4294793",
+  "mainecoon": "6427bca5-56b4-46d0-a548-e35ec907ef82",
+  "sphynx": "9f29cdd9-0c52-4e3f-856f-80aae89481f0",
+  "cat_calico": "0175effa-46f5-45b3-a8aa-5cfea44bb4b0",
+  "cat_tuxedo": "218436eb-8514-4bc6-910c-e4a3aa9789b7",
+  "cat_tortie": "3bc09192-ebcd-4a22-b620-e3db680e685d",
+  "golden": "096c196b-4419-40b5-bfdb-f43ec946032a",
+  "labrador": "6ff62aab-6eaa-4704-ac99-8bac8328d25f",
+  "husky": "bbeb7a0f-2f87-42e4-85b5-07979ba95d8b",
+  "dachshund": "782eadd1-93b8-4a69-b5b5-85ecc59784f9",
+  "frenchie": "e349e85f-ee73-4bd5-a176-cc455cffb73e",
+  "poodle": "889f3dc9-40b1-4757-82a6-ed87c115da0d",
+  "chihuahua": "675f7bc9-2c3e-4a88-b0b0-c6bec2ead2c9",
+  "twdog": "ad980966-2ac0-4177-9aac-7b1bf4912642",
+  "schnauzer": "eddc58d7-90b3-4f81-a47b-191b2470951c",
+  "maltese": "7c427f6f-adf1-4f6e-aeb0-49f8710002d7",
+  "bichon": "b9c39344-ec2c-4590-aacd-b6dfb947e114",
+  "bordercollie": "39a5838a-ee44-47aa-b333-fd3a3c8f00bf",
+  "pug": "c16de740-dc57-43dc-9d97-17eba8d61b5a",
+  "corgi_tri": "7594e450-83a9-4a18-9387-8903a75e2f9f",
+  "frenchie_brindle": "c151ff60-d5f1-41b1-bae5-3a7c9e725c78",
+  "hen": "35986216-f01b-4ecf-8f49-f9cf248a8e2c",
+  "chick": "1c2f9073-83d3-4c70-a6d3-75c710dfb40c",
+  "rooster_unused": "63047bdd-1d67-49c3-8814-6d8f97178a5d",
+  "giraffe": "b43abf34-8b20-4195-956e-2d8cb5e38c80",
+  "penguin": "4df1d28d-1524-4cc5-95b2-126441cd26fd",
+  "redpanda": "a6f304e7-9cf5-4f8e-bc31-8d24687350f7",
+  "otter": "53380549-1f0b-496e-9056-048e5ac9e943",
+  "alpaca": "a0b8f1cb-3dfc-4132-bb18-6f1ad7babb56",
+  "hedgehog": "c0cb0c5d-fee6-4382-a747-73f97806968e",
+  "sloth": "6f192ed0-b18e-4113-8507-aca7636f63bd",
+  "snake": "638bfff1-5653-4321-88df-07aba94bc4b6",
+  "cow": "c4c6b127-a2e0-45b3-89d0-1877c50372e7",
+  "sheep": "cf18186e-391e-4b5c-a3a6-50761a821939",
+  "horse": "155a6e02-3dc7-4ede-9f09-41eb704dce5f",
+  "rabbit": "1404fbd9-6194-45ce-a1fa-3e8bb932ebc6",
+  "hamster": "e179ee4e-0b29-4640-ac13-58582e6e78f3"
+ },
+ "anim": {
+  "cat_grey": {
+   "stretch": "f863a406-6fb1-43a9-b2c0-524de6f92a79",
+   "groom": "a5d4337b-2276-4b08-ab3e-6c45f11426a5",
+   "poop": "a17f511e-42df-45d9-8c51-0a252d78e1b5",
+   "walk": "86aa1483-aabb-4e82-8365-8c9509a746a8",
+   "run": "f6097275-1ae9-4881-9723-df6ca91e80d3",
+   "idle": "ace642d0-8fd2-40a7-a894-3eaa81917a48",
+   "sit": "5c0e769c-62b9-4106-a9d6-8dea09dc2b42",
+   "sleep": "dcbf0bfd-f9a4-4e92-95f3-d517a68af995",
+   "shake": "3bd2462a-0e86-4ad9-aa53-abe89e270d38",
+   "happy": "311ed564-a9ce-45a8-83ed-5d7449603688",
+   "eat": "e596d528-72a4-425b-a72b-f1e71fc6531f",
+   "held": "c3fb9e8f-1192-4f77-a93f-83402c9e0a6c",
+   "tumble": "59ba379b-48a6-45aa-bbb3-1ab6becd09fc",
+   "land": "24111df5-57b7-4561-97b9-450cafa76d71",
+   "look": "5cb410aa-0c74-4ea5-91f0-8d408e65d134",
+   "pet": "c80bc63d-1e45-496d-b27e-d776ea466124",
+   "sitidle": "0ecff24c-267f-4faa-8230-b985bb76855b",
+   "sleeploop": "64261223-3477-4bbb-af88-90f4abcced00",
+   "drink": "532f84da-9288-4b64-b782-b4584a0913cc",
+   "jumpup": "d3cdb7eb-53ae-403a-855f-42f788e495c6",
+   "jumpdown": "e07b4b60-b4fe-46a1-bce4-940989d82d70",
+   "pounce": "2aec7a71-0bd3-4992-946f-75d8dce4d43d",
+   "swipe": "b8cd4a8d-dfc2-4380-b80d-2bb473ce12be",
+   "startle": "6aa3bb26-0673-43fe-a96e-7c43f5d5b28d",
+   "knead": "d990db7c-87f3-4cbd-b01c-aa6cee517f69"
+  },
+  "cat_calico": {
+   "walk": "beeb7681-0a45-43eb-bf1f-095aa469b781",
+   "run": "3ca5124e-9148-4603-9009-50a0d0e6100a",
+   "idle": "b4b34e71-2d45-4cf8-a974-54a790f51487",
+   "sit": "da90c818-9b0d-4a64-a062-ff0c87ddaa2b",
+   "sleep": "28ac021b-25c1-4b05-a08d-14142f3480a9",
+   "stretch": "25574261-26f2-4137-865c-dc8afec92007",
+   "groom": "d1c246ba-f1d8-41f4-9ea4-e408ebafb59a",
+   "shake": "d46e5094-3e19-48af-ba3e-541602a203ac",
+   "happy": "dc445e54-0bac-4e7f-818c-ce71f48935df",
+   "eat": "67ba9bf9-3835-45b7-89b6-43d4b1120811",
+   "poop": "fe337ce0-6de0-44e9-a4ed-92689b0a75d7",
+   "held": "249651ac-faea-4e04-bc1c-485db44ad83b",
+   "tumble": "2602c2d8-2ee8-4ab0-8e1a-a9914a2f0e77",
+   "land": "04a75543-5a57-4881-a0ba-7c23e653e288",
+   "look": "d17be4b7-20e2-4ecd-a9be-92bfa26af7f8",
+   "pet": "e46aa3d2-dc09-4b45-b3e5-b88991ac1003",
+   "drink": "a41150e2-affd-467f-bf7f-1e9e32bcb44e",
+   "jumpup": "0fb6ec73-8ea0-4e44-8a36-fcc8bf682c70",
+   "jumpdown": "5b756fc5-46b5-418b-bea2-2d343253bc0d",
+   "pounce": "28370c0a-1082-4265-bfb4-b234f287a5bf",
+   "swipe": "9bb560f7-9209-4c63-bdfb-bd38c796f725",
+   "startle": "3a23bddc-d8a1-4fc5-8f51-efa690718bb1",
+   "knead": "e4b6f9cd-cb30-480d-a459-ce4aa26182e1",
+   "sitidle": "863220b7-d7fc-4ed8-b003-92a4ad685b14",
+   "sleeploop": "7438c54f-51d6-4104-a4ba-7f94768d6a93"
+  },
+  "british": {
+   "walk": "aa3db1cb-e880-4a44-8e47-8a874c8f9cd2",
+   "run": "0dd3fcb4-abbe-467e-83b8-7b7c9fb9fdc2",
+   "idle": "67222677-0d87-4833-a358-d26292cc8f88",
+   "sit": "1343a733-ec90-4736-bb07-e5392b6c0908",
+   "sleep": "913273e9-39c7-4a5a-9b62-4b64806a5441",
+   "stretch": "88a79f60-dd59-4fcf-9124-6c103f33b1bf",
+   "groom": "14f254d6-168f-4e58-a769-6a5ae75d79e6",
+   "shake": "da728b59-206b-483c-85ca-34ce10faf950",
+   "happy": "1a1f8259-fb03-4a1d-a566-f5bf006b45d9",
+   "eat": "cfbdaa5c-bc02-40ac-8fe0-e8d663c551cf",
+   "poop": "dba23323-6fa5-4504-ab55-2dacf160987c",
+   "held": "9d6687b7-bbed-4851-83ac-d85c2e56079c",
+   "tumble": "62ce71e9-5230-4b9e-9706-611b29464ce3",
+   "land": "a37fe146-60e9-4554-8dd8-51a3d2828525",
+   "look": "797b6471-3e41-4946-8249-89d0c126718a",
+   "pet": "f5aa6d98-ecff-4188-9507-beac6c83378d",
+   "drink": "d2a2988d-0cf3-46c2-9972-3c46dfa8b4a9",
+   "jumpup": "af9bfeb0-9df5-4b4e-b4a6-22c237d44843",
+   "jumpdown": "09ff4e66-9c6f-4300-90db-023009be4e88",
+   "pounce": "6315b8df-cf54-454e-9313-c9bc06560691",
+   "swipe": "63edd808-5f72-4780-a8d8-e3e3ec0dca77",
+   "startle": "7eea5a04-13dd-4b3c-8c9e-9cdc54a9da55",
+   "knead": "3db86b17-166b-44ae-908b-ab5f2d176440",
+   "sitidle": "21228d62-bc0f-465b-8b40-d0741f1a833a",
+   "sleeploop": "c506b154-b0f4-4e0a-81f7-1e07a9d24a01"
+  },
+  "siamese": {
+   "walk": "c13a38a7-ce1b-4469-933c-dd854b58a7b1",
+   "run": "34743015-7e12-4364-9ffa-63d9a188006b",
+   "idle": "1b180330-dc55-4717-848b-9703981e3987",
+   "sit": "f3bc0eb9-b591-4a25-bcdb-d64d04f9c7af",
+   "sleep": "5dcaf8cc-ed6a-4b6f-961e-0d5e7d762bae",
+   "stretch": "3c49341b-113b-4a7c-a530-0a89bb7fdd8e",
+   "groom": "b64e2dbd-1159-45ef-871e-435503f1c487",
+   "shake": "dc1dd1d2-81df-4f1a-b9ca-37fc4dcfbe1d",
+   "happy": "62a7fb81-a1ff-44eb-9955-bdc47b868032",
+   "eat": "3c955061-fbd4-4254-a5d1-27534ded35f0",
+   "poop": "96608db4-4a13-4179-9f1c-e0f79e00abd7",
+   "held": "11a4ed99-ba99-426e-9cc3-e740083e97d0",
+   "tumble": "7e0cf719-c78d-4991-a8b1-360b629eb2b3",
+   "land": "67704814-55be-4ceb-89e6-e1ff1271ea2f",
+   "look": "1af56a5c-5be6-4991-815f-11ebfc33e15e",
+   "pet": "eced4e5e-8987-4984-a424-31d3be3143a1",
+   "drink": "e4b6728e-2d1e-4cc1-b3f1-a68e4d30e46e",
+   "jumpup": "00605fdc-a2e4-4a4b-be35-a14a3156ce52",
+   "jumpdown": "16273983-6352-4a25-afd7-5169abbf95fa",
+   "pounce": "cc7ca1f8-5876-4f86-bfef-1b6adc951ec9",
+   "swipe": "9cdebc05-77f2-47f6-978d-f6e0afe5f9f5",
+   "startle": "027cfe26-d9ad-424d-920f-61d57c6ad7f9",
+   "knead": "adf78bc2-94f0-4595-8b1b-b93f3a274b0d",
+   "sitidle": "d66837e9-b78d-4361-9c7b-fa72a1a48945",
+   "sleeploop": "cc31ae73-b2ed-4562-ba50-a6e3ff72a3b3"
+  },
+  "golden": {
+   "walk": "39ebb1ec-2736-4567-a658-d109024f0c88",
+   "run": "4ffd5579-823b-484b-9c0a-54c2d26fbf34",
+   "idle": "bb5e5052-e158-4c76-85fb-bf2ac39217fe",
+   "sit": "f39f8c54-3e4a-4a9a-be55-d7708357f009",
+   "sleep": "6e1291b6-4eed-4293-923b-5ba31acde637",
+   "stretch": "7bd87072-2baa-4df6-8d60-44e37f8c3f4a",
+   "groom": "0bfa53f4-344f-4984-b56a-0fb0da29e271",
+   "shake": "2670a837-4a56-4001-9efe-b242feea88c4",
+   "happy": "a567a26e-3256-448c-9e2a-70cc674f89c4",
+   "eat": "c305f038-6b8e-45a0-8a9e-c98ed1c235f6",
+   "poop": "dce104c6-6377-4a90-8874-5889c84a7220",
+   "held": "0f5eb7b6-5128-41ef-9b9d-7e29b46e6556",
+   "tumble": "86cf73d0-eb9b-473d-848f-d11920c336e9",
+   "land": "4dd7a57f-0303-412a-aa58-0396d5e10ac6",
+   "look": "af5910c3-7026-4dcf-bcea-60cf582dbde8",
+   "pet": "2116bdb4-ba84-4e14-a43b-0a6f58d359f0",
+   "drink": "1f4fde1b-ddba-49df-a13d-c43156b24756",
+   "jumpup": "242ba5c4-43b7-43ef-a25b-4b652631e6d9",
+   "jumpdown": "11d0b1c0-1303-41ac-b09e-9c5ff3f21abc",
+   "pounce": "3f56a3e7-fe5a-498f-bc67-06f0e26b2bdc",
+   "swipe": "5ce8a43c-0954-49a1-9cfc-8401e6523fc4",
+   "startle": "be76230b-6970-4aa4-931e-ae3d15cfce80",
+   "trait1": "96d32575-37a0-423a-8141-0e87df94790a",
+   "trait2": "088e1008-6b89-48cf-913d-9e3001f0681f",
+   "sitidle": "b1d71dbb-1361-4c2f-952f-eba03a666853",
+   "sleeploop": "f53acf54-09b8-42a3-8438-2d4c00777630"
+  },
+  "dachshund": {
+   "walk": "fd0b05cc-e158-4377-96ee-5f839c45a4dc",
+   "run": "a5d52f1a-0c23-484d-a531-39496eb9f04d",
+   "idle": "352305a8-8dc2-49c8-aff9-b1433ecf9873",
+   "sit": "8c6b8f5a-30b2-40ac-a0ff-fd891453eb12",
+   "sleep": "cd4b13f8-d29c-45ae-ae0e-f07aeb1d445c",
+   "stretch": "640bb065-59a4-48da-b057-50b97178a4a3",
+   "groom": "f7b47035-50b6-45d9-ae58-436f9a22e496",
+   "shake": "75196dc4-cbc6-47f4-82b9-8049287a5f14",
+   "happy": "296f4583-8803-41ef-b3e5-8bfab4c33ea2",
+   "eat": "f3108e4a-2faf-4f6d-8f2b-608bd4229eeb",
+   "poop": "a36246e5-2a37-47e3-8e63-2beef2815b56",
+   "held": "ae0e9754-c2aa-4bf1-a179-43f8e6f0a8e3",
+   "tumble": "8d4227fb-f741-4f64-b490-99a8820d4978",
+   "land": "fe2d3c18-6a1e-4eaf-84a1-2c954402d721",
+   "look": "a223162e-ac15-4af3-9e97-2bc4f2946c64",
+   "pet": "97bedac4-3b46-40f1-ac1f-228d17fe6d12",
+   "drink": "889d75fd-a4ef-4ec2-8480-bd11757473e6",
+   "jumpup": "2befc4e4-c6af-4452-8b8d-41c23dd514c3",
+   "jumpdown": "49bc2501-87ce-4d22-a1d6-e45a60868840",
+   "pounce": "829ec3d7-8e23-478c-b2fb-9400e17a5fbd",
+   "swipe": "62819299-b19b-4286-8891-211bcf952532",
+   "startle": "3007d75f-01fa-44cf-9ea8-81f9d6007b29",
+   "trait1": "df507e73-afca-4a63-88b0-6a4fd2fe7186",
+   "trait2": "497850cb-f973-4676-aa56-ccc5eb398595",
+   "sitidle": "fa8294a4-75e4-45ec-8b67-26f5643a9d20",
+   "sleeploop": "adf99571-7a95-4940-a61f-12e82eac0f26"
+  },
+  "chihuahua": {
+   "walk": "ccb441b8-5965-4002-a3e1-ec49577a7736",
+   "run": "c3d6b2e7-4324-4bad-a594-6a9608899c4c",
+   "idle": "215fe226-c149-44cd-b6ef-71f14bc7145d",
+   "sit": "0fed4eaa-b6c0-41b5-89a0-39b5431aad03",
+   "sleep": "a7654ef3-1415-4f38-8dc3-e9288dced065",
+   "stretch": "d6dce62b-b9fc-4686-a39a-2851ced5c993",
+   "groom": "ef963825-a2ad-4c29-b82a-586a267091ac",
+   "shake": "ed5f78b4-3fd4-42b5-8254-05edb3d09793",
+   "happy": "88fa5f84-82ea-40e7-97a7-d707a919721c",
+   "eat": "357efa9e-caf9-4f0d-9156-0cf7b9e4a29a",
+   "poop": "15c3b5ee-0472-41e1-93d8-ea1c8c2aa48b",
+   "held": "35c2b325-aa5f-4d10-9bed-59758a1e0812",
+   "tumble": "0749ef25-32e8-40eb-9753-ba3b6364c67b",
+   "land": "cbceb2ab-8f65-4c07-9d65-4d2e97174cf6",
+   "look": "c618c266-7490-4864-90dd-486dcb3715b3",
+   "pet": "c16d201c-7620-42af-8d42-7ce0a39a9d5a",
+   "drink": "0d8057ca-d570-4093-8242-52493b76f8a7",
+   "jumpup": "b0dd19f8-d128-4d75-9086-720e548b5e7c",
+   "jumpdown": "661bc460-2d42-42f6-890f-5d37ab96b09f",
+   "trait1": "ea92acf2-1192-4fa6-8fba-df74d0d82824",
+   "sitidle": "41b3def0-068a-4309-8b7d-d5230800268e",
+   "sleeploop": "53eca3ee-b1d6-44d0-8329-860394024071",
+   "pounce": "0760fd76-dfab-469a-9b95-d7a48dc43125",
+   "swipe": "b4b81a75-5871-447d-931b-d8057bb213bd",
+   "startle": "b9644784-d4f9-40cd-a2ca-41672a8547e0",
+   "trait2": "1eb0c7e7-dd94-4571-b22b-562e5b23bad0"
+  },
+  "shiba": {
+   "walk": "b5fbc131-67c8-49a7-9be5-ba96e8d277fc",
+   "run": "d4ac6506-8eea-4e9e-8be0-e41d35d95c60",
+   "idle": "13d9089a-ae9e-4807-8edc-890799a8c94b",
+   "sit": "bffe4fb7-bdfb-496f-ad43-6161c817787a",
+   "sleep": "1a547edc-f7a7-457c-97a0-3ebd4aa19916",
+   "stretch": "42f5c418-49a9-4c19-8d55-1f13e424d13e",
+   "groom": "b3342413-d58e-424f-a2ed-26efa4ba98ce",
+   "shake": "b709d223-fd1a-4dd6-aeab-167fe6c12895",
+   "happy": "046f8d20-8439-4536-9597-a90771ae9bb1",
+   "eat": "4d66f8ea-e479-4087-84f6-b424808ad555",
+   "poop": "48f2b968-5361-4deb-8ff6-fea747351943",
+   "held": "06f8e010-011f-47bc-8faf-599aad23d4e4",
+   "tumble": "df69b045-d4f6-48da-900e-b0c52b2f77c4",
+   "land": "30b0c8a6-80a0-4e19-8ca1-e961b2db8a19",
+   "sitidle": "94b7679f-3d33-4479-88a4-32fd7ef530b2",
+   "sleeploop": "2b61f8f2-a51d-4d08-9657-a8ca84927cc7",
+   "look": "1294d0b8-21a6-48fc-acc9-3246f2cf7875",
+   "pet": "154f65ab-0b54-408c-9068-29eff758722a",
+   "drink": "791d5371-8b4f-4e7b-8485-a85fb72f2a0c",
+   "jumpup": "5be578b3-4715-4319-811b-706ab5fc66aa",
+   "jumpdown": "80b5aaf2-c4b2-4300-a331-c0b2293776c5",
+   "pounce": "dc193e75-25ef-4559-8fee-21efe373d210",
+   "swipe": "cefc1bb1-5afb-437d-b172-f676c2cc4116",
+   "startle": "beedcd19-f8b0-483e-9c0c-cac6c6a0a933",
+   "trait1": "039ff70d-ea70-418b-acc7-9c2a5eae5aac",
+   "trait2": "70029266-cf10-4343-ac9f-e4f8976ef548"
+  },
+  "husky": {
+   "walk": "d8230b34-03d2-40d9-acf0-a092f67130e0",
+   "run": "dea87dbb-3b6c-44e6-91d7-8738a593b93b",
+   "idle": "7d2c7658-3190-42cc-8436-4f4ef6460e67",
+   "sit": "6447ff32-476f-48f9-b29e-781d9bf1093e",
+   "sleep": "fc8db04a-751d-4aa0-a1f0-8f5ca7508539",
+   "stretch": "98c60ee4-f388-4d08-9469-af17636a4c0d",
+   "groom": "f5873ec8-2f16-414c-b86b-082e322eb18c",
+   "shake": "b751a70d-b7aa-4b01-9738-a6814abad349",
+   "happy": "e87bbc00-3da0-4084-a676-6108c66625e3",
+   "eat": "01d9b9c8-fc00-48a2-9c72-2c6f5e23a358",
+   "poop": "93d03ace-d8eb-4f73-82a6-5a4cd270570a",
+   "held": "e20ed99f-2141-44dc-a1a7-cc112aedf185",
+   "tumble": "c0a6e697-ef07-45c3-833b-fb8a914f8509",
+   "land": "88c2adb6-4f6a-4dbb-b111-7fb7961d04a8",
+   "look": "8e8ed5f5-8e2e-455b-8223-605a6a635061",
+   "pet": "3dd37aee-0573-48d8-a776-5cfa8b577b5d",
+   "drink": "53d16eef-f69d-4300-9425-45f553b0952e",
+   "jumpup": "69366e61-deb5-4a7f-ba34-96743aafd243",
+   "jumpdown": "ff0533df-4386-4b97-bfca-b269821c1699",
+   "trait1": "b9e93323-d85e-4200-9cc5-7fc9e753d87d",
+   "sitidle": "70186b97-ebc2-40e0-b521-2f231e6f9d7c",
+   "sleeploop": "46bae2a0-9296-4e3f-bd7d-ba14d40c4fa6",
+   "pounce": "b0d8328a-ed22-49f3-ab54-cf7d272b108a",
+   "swipe": "92cbd8ea-322e-43df-957d-13c696581d8d",
+   "startle": "621187ab-f4ab-4255-9dc1-cbed497e8513",
+   "trait2": "7129251e-5342-4326-921d-3f8ba50c6b3b"
+  },
+  "tapir": {
+   "walk": "8d87efad-9f58-4240-93b7-6a6185238c1d",
+   "run": "b52ce120-f394-4a65-a979-c2fd1bedf394",
+   "idle": "7c156808-da89-4024-8789-62c62085dc36",
+   "sit": "296104e6-8996-4bba-805e-1ed3e476c852",
+   "sleep": "db42f257-cbc4-4435-a3fd-2dbd8b36b2f7",
+   "stretch": "7c9922c1-a7d0-4fe7-8761-5219253e54fc",
+   "groom": "b98e6716-fcb7-4415-8e50-9ee14c3116ff",
+   "shake": "47f559dd-ed94-448c-8e0f-f12cf66d1739",
+   "happy": "6645c617-6e0d-4a15-9918-d6da888f23c5",
+   "eat": "781a13b8-9be6-4ad6-88ae-4480b1e29aac",
+   "poop": "4e73472f-db61-4a27-920f-8832db2c0cfb",
+   "held": "ba52b7de-4360-487c-9bb1-5084462e8640",
+   "tumble": "86b33a45-989d-472a-acc1-e9637b270756",
+   "land": "6197ff79-61fa-4431-a9f9-7415795bc392",
+   "look": "ffbbb91e-6b6b-4f33-aa3e-7609d87bcde4",
+   "pet": "175c11a7-c67b-4f99-942f-edd638fa2806",
+   "drink": "bd3749be-574b-421f-914f-c380e5fb0374",
+   "jumpup": "79250553-ee24-4c63-821b-eed257ea550e",
+   "jumpdown": "8bb87d3e-4749-46a7-9f25-b9fc688a24f0",
+   "sleeploop": "f0fa84c6-1e9c-46d7-b425-7fc02892f9b8",
+   "pounce": "08560f7c-ef1c-4215-9429-44ca32517a34",
+   "swipe": "724612c4-c1aa-4859-afe2-53ea20280574",
+   "startle": "0d709d84-98e0-494b-abb2-fdb3ee5621d8",
+   "trait1": "351637e9-9739-4876-8a1f-1dce4ebb1e1d",
+   "trait2": "a68c6320-43d4-44ac-bb04-de00ae85a4f4",
+   "sitidle": "d6cf7131-dc8b-4f74-bda3-badfe9d6b802"
+  }
+ },
+ "spec": {
+  "walk": [
+   20,
+   20
+  ],
+  "run": [
+   20,
+   26
+  ],
+  "idle": [
+   20,
+   10
+  ],
+  "sit": [
+   20,
+   16
+  ],
+  "sleep": [
+   20,
+   16
+  ],
+  "stretch": [
+   20,
+   16
+  ],
+  "groom": [
+   20,
+   16
+  ],
+  "shake": [
+   20,
+   16
+  ],
+  "happy": [
+   20,
+   16
+  ],
+  "eat": [
+   20,
+   16
+  ],
+  "poop": [
+   20,
+   16
+  ],
+  "held": [
+   20,
+   16
+  ],
+  "tumble": [
+   20,
+   16
+  ],
+  "land": [
+   20,
+   16
+  ],
+  "look": [
+   20,
+   16
+  ],
+  "pet": [
+   20,
+   16
+  ],
+  "sitidle": [
+   20,
+   8
+  ],
+  "sleeploop": [
+   20,
+   8
+  ],
+  "drink": [
+   20,
+   14
+  ],
+  "jumpup": [
+   20,
+   20
+  ],
+  "jumpdown": [
+   20,
+   20
+  ],
+  "pounce": [
+   20,
+   18
+  ],
+  "swipe": [
+   20,
+   16
+  ],
+  "startle": [
+   20,
+   18
+  ],
+  "knead": [
+   20,
+   10
+  ],
+  "trait1": [
+   20,
+   14
+  ],
+  "trait2": [
+   20,
+   14
+  ]
+ },
+ "old_anim": {
+  "cat_grey": {
+   "walk": "b4b245be-fccf-4a79-9979-9b620656156f",
+   "run": "0cf0b401-ebd6-4271-9501-21e5aa7cb661",
+   "idle": "3142cd5e-138f-430a-9249-86636757804b",
+   "sit": "1375fbf3-4eb4-4d70-b00c-1a9b73d5b2a2",
+   "sleep": "3e506e8d-b048-4ed2-90ed-7c88e30a0ee9",
+   "stretch": "08eefdbd-dd87-429f-8156-8f64fda1c811",
+   "groom": "16063c5b-8e0a-4eda-9024-dfe2df150ebd",
+   "shake": "3fa968d1-2205-48f5-88b1-2158eeaf2458",
+   "happy": "e609b0ed-2639-4279-bf3a-b62c44e747a8",
+   "eat": "e83fcfff-871c-4bf0-8da9-845a6d34e638",
+   "poop": "8ba7a24f-9fac-4aad-94da-ab7b2c01a78e",
+   "held": "eddcca95-4086-45ed-8fe1-6f763f2f3c11",
+   "tumble": "d7fa5bbb-0ee4-4c7a-a78a-c5ab291654af",
+   "land": "ee614e19-986c-4be9-ba01-f24bff197bab",
+   "look": "7284ad44-0200-49af-ab2d-61e66e09fc61",
+   "pet": "069e3781-fe74-4eb7-a773-1d7f336b2f42"
+  },
+  "cat_orange": {
+   "walk": "cdb2e4fa-4596-40b6-8680-ae1e92490b67",
+   "run": "7df1f853-87bd-4fbb-8a5e-ad8497d8fba8",
+   "idle": "ecad72c0-f37a-4bc3-9f14-a688cc99c490",
+   "sit": "912b4321-ff08-4228-bf10-128b8da4ad2c",
+   "sleep": "ac904971-d7a3-4827-a55a-524bd3250f3e",
+   "stretch": "f22316ec-5f16-4449-b521-412a72702462",
+   "groom": "5a11f8df-72fe-4945-9602-e5bc333d55ac",
+   "shake": "0e5e9f87-619c-4d29-952b-ece6f0f0dd88",
+   "happy": "6fb8d75e-00ca-4fc9-bbdd-0ee04dd91199",
+   "eat": "d8b054e5-8804-4d28-b06a-d7b3bb1beafe",
+   "poop": "52aa40c6-e07a-440e-83e7-385a7bcf80de",
+   "held": "76d5e2ff-bc74-4b05-87fe-9d7bcd1001d3",
+   "tumble": "c01437f3-23a2-46f3-a810-e6ea941c3763",
+   "land": "91ce867e-40ea-4df0-a2b7-351d1d30483a",
+   "look": "db7803fb-8679-43ac-a176-db7645d0d234",
+   "pet": "94c61f66-ffae-4b65-9b23-36287e138706"
+  },
+  "cat_black": {
+   "walk": "1ac222ba-4bd5-4ad4-b190-a27c5ef2ea29",
+   "run": "3d3e2608-8e83-4a06-9708-0423a9f1e840",
+   "idle": "defcc51f-52a4-4e0d-a668-195c9b76948a",
+   "sit": "270a01c6-c3d4-40bf-b52d-c0aa844e4df3",
+   "sleep": "fbb0b422-ca70-42a6-90a6-c23489914006",
+   "stretch": "2fd90267-6e9e-4342-809a-925e44a44a77",
+   "groom": "05e0b424-ef31-4f88-9a0e-cf1fdc73aa58",
+   "shake": "e0fc0a22-a90c-4488-b5c5-3eeb02706b96",
+   "happy": "88ffaab5-0977-4d45-898b-df2849180d6a",
+   "eat": "ca61ccac-099f-40d7-8a22-f555937947f7",
+   "poop": "82e883e3-8677-4cd2-9c93-499cbe56f9fe",
+   "held": "a2751826-3dd7-4514-ad16-a26128a75fdc",
+   "tumble": "8b47e4fa-8279-4e49-80ad-70e628599655",
+   "land": "5018cc36-5b38-4c4e-a9c9-a48b183fd2e8",
+   "look": "e93257c8-3e84-4df3-872d-85ea66dcf7fa",
+   "pet": "7d21a70d-121a-46c7-9621-06ff7a3ad5c1"
+  },
+  "corgi": {
+   "walk": "a6e3d289-a5e9-43cd-bb9e-44ab3ee7c69d",
+   "run": "e073363d-e5b9-4c2c-ac65-924d9e80d043",
+   "idle": "3bde66c9-f8cc-404e-924e-507ab8e09baa",
+   "sit": "18cad9db-4bdd-462a-a2b2-e077640face8",
+   "sleep": "87e876a8-dc83-4b3e-8b91-ba7d57418847",
+   "stretch": "05c0f5c3-4712-437c-b184-90f27ea463b4",
+   "groom": "7cc09728-eddc-4656-a508-173969e5ee77",
+   "shake": "33d615ee-1246-4fff-acce-90faa6ae3961",
+   "happy": "e0d8749a-b207-49e8-81d3-cbb901764615",
+   "eat": "1447620f-e6a8-49b0-8229-d70eec1f96b3",
+   "poop": "5dd45906-2820-4c11-b417-a5d621569d13",
+   "held": "d3ce5819-9f31-4dba-9c9f-dc09bf794b7f",
+   "tumble": "e9ff6667-6903-4eb7-9782-805a1450a9a9",
+   "land": "eeecc1bd-ab6b-4966-b32d-4e64e6895ca9",
+   "look": "99fca020-7057-40e9-9e5a-2934ef67691b",
+   "pet": "8a6c8b2f-6e17-4449-a662-342ffe241ac0"
+  },
+  "shiba": {
+   "walk": "c65fc1db-47a4-4273-81a6-716f3f014a0b",
+   "run": "50dec658-f920-4c94-a6f4-8294f32b7ce6",
+   "idle": "43075616-5394-459f-bb46-e4c2c0e1d7b0",
+   "sit": "bb46f77a-beba-41b4-b7c3-8e1608d37e45",
+   "sleep": "6c632158-da5a-477f-a99c-92661c220719",
+   "stretch": "b455cf34-dc9f-4166-923c-44115f24141d",
+   "groom": "8fc85192-49ca-4f60-8e00-8ed6c5f67d3e",
+   "shake": "12354e0d-436e-4eab-b74a-a9631c85cf6c",
+   "happy": "61dc2625-6183-4b04-8c69-0a6181ed40c2",
+   "eat": "4663946d-1ffb-40ee-a415-6171520ccf91",
+   "poop": "b82fdedc-dd11-4c61-b49d-f8a2c70ef795",
+   "held": "d3bbfde2-3e41-4932-ab4b-1e69ff4dd0ed",
+   "tumble": "e64fd663-98c5-4249-a7a1-cabbe17b21fe",
+   "land": "7e14430a-5bbb-498c-b57d-0c4029eeba60",
+   "look": "f3aa4373-a69e-4f9c-b3d3-69c85948becb",
+   "pet": "1efee44c-ad51-431d-baa5-9809959b53c6"
+  }
+ },
+ "roster": [
+  "cat_grey",
+  "cat_calico",
+  "british",
+  "siamese",
+  "golden",
+  "dachshund",
+  "chihuahua",
+  "shiba",
+  "husky",
+  "tapir",
+  "capy",
+  "hen",
+  "chick",
+  "giraffe",
+  "penguin",
+  "redpanda",
+  "alpaca",
+  "cow",
+  "sheep",
+  "horse",
+  "rabbit",
+  "hamster"
+ ],
+ "items": {
+  "bowl": "ef2ac30f-0237-4292-ac70-99224f11b2df",
+  "water": "540f8a64-75d2-4645-a4c1-c840396ecd42",
+  "poop": "5cde7d3e-6546-4c88-9f5e-53fc8218a312",
+  "bubbles": "0704d737-65e5-4d7a-985d-3d6273c05531",
+  "heart": "ea3f2dc8-3b36-4917-a7cd-4d8d8eb2d7a8",
+  "greens": "45b927cb-c52a-4ed5-ad62-af1212f15e9d"
+ },
+ "traits": {
+  "cat_grey": [
+   "knead",
+   "pounce"
+  ],
+  "cat_calico": [
+   "knead",
+   "pounce"
+  ],
+  "british": [
+   "knead",
+   "pounce"
+  ],
+  "siamese": [
+   "knead",
+   "pounce"
+  ],
+  "golden": [
+   "roll over belly up",
+   "fetch play"
+  ],
+  "dachshund": [
+   "dig",
+   "roll over"
+  ],
+  "chihuahua": [
+   "shiver",
+   "bark"
+  ],
+  "shiba": [
+   "flop refuse",
+   "zoomies"
+  ],
+  "husky": [
+   "howl",
+   "dramatic flop"
+  ],
+  "tapir": [
+   "trunk sniff",
+   "roll"
+  ],
+  "capy": [
+   "soak relax",
+   "yawn"
+  ],
+  "hen": [
+   "peck",
+   "lay egg"
+  ],
+  "giraffe": [
+   "reach high",
+   "neck sway"
+  ],
+  "penguin": [
+   "belly slide",
+   "flap"
+  ],
+  "redpanda": [
+   "stand tall",
+   "tail hug"
+  ],
+  "alpaca": [
+   "hum bob",
+   "spit puff"
+  ],
+  "cow": [
+   "moo",
+   "tail swat"
+  ],
+  "sheep": [
+   "bleat",
+   "pronk"
+  ],
+  "horse": [
+   "rear",
+   "roll"
+  ],
+  "rabbit": [
+   "binky",
+   "thump"
+  ],
+  "hamster": [
+   "stuff cheeks",
+   "wash face"
+  ]
+ },
+ "baby_anims": [
+  "walk",
+  "run",
+  "idle",
+  "sit",
+  "sitidle",
+  "sleep",
+  "sleeploop",
+  "happy",
+  "eat",
+  "drink",
+  "held",
+  "tumble",
+  "land",
+  "look",
+  "pet",
+  "startle",
+  "shake"
+ ],
+ "baby_base": {
+  "cat_grey": "36519fb0-e115-4488-b0bd-fd99581d79b3",
+  "cat_calico": "d1b421a8-6f25-4e91-87f7-909dcc857bf3",
+  "british": "78b58d38-b49c-4f4d-9b7f-b97558480c18",
+  "siamese": "86075b69-a266-48a1-8a05-08f18391b298",
+  "golden": "1bcc6273-1fa1-4eef-b9a4-40f639f8c75e",
+  "dachshund": "67d6d87d-870b-4c6f-84fe-b8c77d8db133",
+  "chihuahua": "012fb08e-7e5c-4912-9828-e8fd73d60d52",
+  "shiba": "bdd948ac-0d72-443a-b0ec-50a99529ef1d",
+  "husky": "4678e024-3188-4fb5-8f29-c4a216345cab",
+  "tapir": "18c6782a-2b46-452b-9ec8-520b2257a9ba",
+  "capy": "8fc96c28-910f-416f-8877-0409c099dea2",
+  "giraffe": "7d7a8677-9af6-46fb-bc32-e2573687908c",
+  "penguin": "2e0550ad-0ad9-449c-8fa2-c9d18598d5ea",
+  "redpanda": "483a4a65-a0f3-44d8-81d9-d1822f838475",
+  "alpaca": "9e6f49d2-d8c4-452e-9e07-e1374c40dc20",
+  "cow": "65229192-5153-49dc-9260-19b4eed82d60",
+  "sheep": "6d21b062-b727-4798-9616-c72623fc62a9",
+  "horse": "d2552507-5503-4bfb-9801-5ca4eba16a71",
+  "rabbit": "8652871f-2a15-4d3d-8137-9a83bf00f743",
+  "hamster": "a0d41e56-b014-4997-b75e-fbc9a42f2526",
+  "hen": "1c2f9073-83d3-4c70-a6d3-75c710dfb40c"
+ },
+ "baby_anim": {},
+ "style_rules": "eyes: small round dark dot eyes always, never closed arcs/lines except sleeping; no human smile lines, no teeth; dogs may pant with small soft pink tongue; cats mouth closed",
+ "baby_base2": {
+  "cat_grey": "bcd224f4-d766-4366-8c64-cafbe84b6b9c",
+  "cat_calico": "33c16ed3-69ff-478a-88b3-5dc53a8f6bda",
+  "british": "8c5a5947-e723-455b-8953-1c3b131dff62",
+  "siamese": "65f8fa0e-b2a8-446b-9d2f-cf1d4e8dc258",
+  "golden": "9dab5a0b-b926-4a29-a47c-67066a2c834e",
+  "dachshund": "bb9edd38-478c-4403-af93-c61e9c9b2edb",
+  "chihuahua": "dc4739ca-3a5d-42b1-b7d7-dd23ffb726ca",
+  "shiba": "6fcf7e11-659d-4bab-a2d4-fc85d31f7004",
+  "husky": "89e1b3a5-6eb5-4d12-8b1a-4f363274b212",
+  "tapir": "8f869e05-a776-4980-90e7-41d8f0ad841c",
+  "capy": "7cf82497-6717-40b5-a2c5-209f548a93ee",
+  "giraffe": "3bbf1192-7cc4-4c81-bd26-2661a49a6320",
+  "penguin": "3e0374c6-d0ec-4c57-a969-321e1793cdd6",
+  "redpanda": "43222142-cddd-417a-835d-256c3c855907",
+  "alpaca": "ac3b8047-408f-4d1b-b89d-5ac2bad517b9",
+  "cow": "6ef85b73-e6b2-4a8c-950f-04c538a80411",
+  "sheep": "8aa4f6a9-2612-47f4-91f2-60b8f014eaf4",
+  "horse": "82a24169-ffb6-4632-b42a-a0b4b96c8010",
+  "rabbit": "0a815d70-1ac0-4564-be6a-e3034f0db25f",
+  "hamster": "6190797f-2394-48bf-9add-e87ba4ee9566"
+ }
+}

@@ -1,28 +1,75 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
+  <title>網頁寵物</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
-    <h1>網頁寵物</h1>
-    <label class="switch"><input type="checkbox" id="enabled"><span class="track" aria-hidden="true"></span><span class="sr">顯示寵物</span></label>
+  <header class="card">
+    <div class="stage"><canvas id="preview" width="136" height="136" aria-hidden="true"></canvas></div>
+    <div class="info">
+      <div class="title-row">
+        <h1 id="pet-name">米克斯</h1>
+        <span class="lv" id="lv">Lv 1</span>
+      </div>
+      <div class="exp" title="親密度"><span id="exp-bar"></span></div>
+      <ul class="meters">
+        <li><span>飽足</span><meter id="m-hunger" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+        <li><span>清潔</span><meter id="m-clean" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+        <li><span>心情</span><meter id="m-mood" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+        <li><span>精神</span><meter id="m-energy" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+      </ul>
+    </div>
   </header>
 
-  <p class="label">選一隻陪你</p>
-  <div class="pets" id="pets" role="radiogroup" aria-label="選擇寵物"></div>
+  <nav class="care" aria-label="照顧">
+    <button data-care="feed"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
+    <button data-care="pet"><img src="sprites/items/heart.png" alt="">摸摸</button>
+    <button data-care="bath"><img src="sprites/items/bubbles.png" alt="">洗澡</button>
+    <button data-care="sleep"><span class="glyph" id="sleep-glyph">☾</span><span id="sleep-label">睡覺</span></button>
+    <button id="hide-btn"><span class="glyph">⇥</span><span id="hide-label">躲起來</span></button>
+  </nav>
+  <p class="poop-note" id="poop-note" hidden></p>
 
-  <p class="label">大小</p>
-  <div class="seg" id="size" role="radiogroup" aria-label="寵物大小">
-    <button role="radio" data-size="0">小</button>
-    <button role="radio" data-size="1">中</button>
-    <button role="radio" data-size="2">大</button>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="pets">換寵物</button>
+    <button role="tab" aria-selected="false" data-tab="ach">成就 <span id="ach-count">0/0</span></button>
+    <button role="tab" aria-selected="false" data-tab="settings">設定</button>
   </div>
 
-  <label class="row"><input type="checkbox" id="hideHere"><span>在 <b id="host">這個網站</b> 不顯示</span></label>
+  <section id="tab-pets" class="panel">
+    <div class="chips" id="groups"></div>
+    <div class="grid" id="grid"></div>
+    <div class="colours" id="colours" hidden>
+      <span class="colours-label">花色</span>
+      <div class="swatches" id="swatches"></div>
+    </div>
+  </section>
 
-  <p class="foot">點寵物會開心，按住可以拖到別的地方。<a href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">說明與原始碼</a></p>
+  <section id="tab-ach" class="panel" hidden>
+    <ul class="ach" id="ach"></ul>
+  </section>
+
+  <section id="tab-settings" class="panel" hidden>
+    <div class="row">
+      <span>大小</span>
+      <div class="seg" id="size" role="radiogroup" aria-label="大小">
+        <button role="radio" data-size="s">小</button>
+        <button role="radio" data-size="m">中</button>
+        <button role="radio" data-size="l">大</button>
+      </div>
+    </div>
+    <label class="row toggle"><span>顯示寵物</span><input type="checkbox" id="enabled"><i></i></label>
+    <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
+    <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去（只是動畫）</small></span><input type="checkbox" id="mischief"><i></i></label>
+    <div class="tips">
+      <p><b>點一下</b>摸摸　<b>拖曳</b>拎起來　<b>右鍵</b>照顧選單</p>
+      <p>把牠<b>甩向螢幕左右邊</b>就會躲起來，點露出來的頭叫回來</p>
+      <p>快捷鍵 <kbd>Alt</kbd> + <kbd>P</kbd> 躲起來／叫回來</p>
+    </div>
+    <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">GitHub：github.com/DHoper/webpet</a>
+  </section>
 
   <script src="pets.js"></script>
   <script src="popup.js"></script>
