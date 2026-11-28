@@ -395,6 +395,13 @@
     const night = new Date().getHours() < 6;
     const bed = placedOf('bed');
     if (pendingFood) return goEat();
+    // 乳牛：每天一瓶牛奶（早上六點後第一次有空時）
+    if (spec.special === 'milk' && !isBaby() && !me.surface && P().milkDay !== ST.today() && new Date().getHours() >= 6) {
+      P().milkDay = ST.today(); save();
+      const give = () => dropLoot('milk', '今天的牛奶（點一下收下）', '收下牛奶，放進背包了', 'milks');
+      if (has('trait1')) { say('哞～', 1400); return once('trait1', give); }
+      give(); return doIdle(2);
+    }
     // 需求優先
     if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) return doPoop();
@@ -421,6 +428,14 @@
       let tx = me.x + (Math.random() < 0.5 ? -1 : 1) * span;
       const [lo, hi] = bounds();
       tx = Math.max(lo, Math.min(hi, tx));
+      // 企鵝：肚子貼地滑過去
+      if (spec.special === 'slide' && !isBaby() && has('trait1') && Math.random() < 0.3) {
+        const x0 = me.x, d = tx > me.x ? 1 : -1, dist = Math.abs(tx - x0); me.dir = d;
+        setPlan({ kind: 'busy' });
+        return play('trait1', { onFrame: (f) => { me.x = x0 + d * dist * Math.min(1, f / Math.max(1, framesOf('trait1') - 2)); }, onEnd: () => stopPlan() });
+      }
+      // 小馬：突然衝刺
+      if (spec.special === 'race' && !isBaby() && Math.random() < 0.25) { say('衝！', 1000); return walkTo(tx, () => (has('trait1') ? once('trait1') : null), true); }
       // 柴犬：走到一半耍賴不走
       if (spec.special === 'stubborn' && !isBaby() && Math.random() < 0.15) return once('trait1', () => { say(pick('sleepy') || '不想動', 1600); doIdle(3); });
       return walkTo(tx, null, Math.random() < 0.12);
@@ -432,6 +447,7 @@
     if (r < 0.79) return once('groom');
     if (r < 0.81 && !isBaby() && has('trait1') && spec.special !== 'stubborn' && !spec.cat) {
       if (spec.special === 'howl') say('嗷嗚～', 1600);
+      if (spec.special === 'browse') say('嫩葉…', 1400);
       if (spec.special === 'dig') return digTreasure();
       return once('trait1');
     }
@@ -558,14 +574,14 @@
   }
 
   // ---------- 貓咪送禮物 ----------
-  function dropLoot(kind, title, thanks) {
+  function dropLoot(kind, title, thanks, stat) {
     const gx = me.x + me.dir * W() * 0.4;
     const it = addItem(kind, gx, { size: 24 });
     it.el.classList.add('gift');
     it.el.title = title;
     it.el.addEventListener('click', (e) => {
       e.stopPropagation();
-      ST.addLoot(st, kind); save();
+      ST.addLoot(st, kind); if (stat) bump(stat); save();
       toast(thanks);
       hearts(2); love(2);
       removeItem(it, true);
@@ -659,6 +675,31 @@
       once('shake', () => droplets());
       later(droplets, 200);
     }, 3200);
+  }
+  // 剪羊毛：拿剪刀在羊身上來回剪，剪下一團羊毛
+  const woolReady = () => spec.special === 'wool' && !isBaby() && Date.now() >= (P().woolAt || 0);
+  function shearScrub(dist, x, y) {
+    const now = performance.now();
+    if (!hand.bathing) { hand.bathing = true; interrupt(); setPlan({ kind: 'bath', last: now }); play('idle', { loop: true }); }
+    if (me.plan?.kind !== 'bath') return;
+    me.plan.last = now;
+    hand.scrub += dist;
+    if (now - (hand.lastBubble || 0) > 110) {
+      hand.lastBubble = now;
+      const d = document.createElement('div');
+      d.className = 'dust'; d.style.background = '#fbf7f0';
+      const sz = (4 + Math.random() * 4) * S; d.style.width = d.style.height = `${sz}px`;
+      layer.appendChild(d);
+      d.animate([{ transform: `translate(${x}px,${y}px)`, opacity: 1 }, { transform: `translate(${x + (Math.random() - .5) * 30 * S}px,${y + 24 * S}px)`, opacity: 0 }],
+        { duration: 700, easing: 'ease-in', fill: 'forwards' }).finished.then(() => d.remove()).catch(() => d.remove());
+    }
+    const p = Math.min(1, hand.scrub / (700 * S));
+    hand.bar.style.width = `${Math.round(p * 100)}%`;
+    if (p >= 1) {
+      dropHand();
+      P().woolAt = Date.now() + 4 * 3600000; save();
+      once('shake', () => { say('涼快多了', 1600); dropLoot('wool', '剪下來的羊毛（點一下收下）', '收下羊毛，放進背包了', 'shears'); gainExp(2); });
+    }
   }
   // 洗澡：拿海綿在牠身上來回刷，刷夠了牠會甩水
   function bathScrub(dist, x, y) {
@@ -778,8 +819,14 @@
     return l && l.length ? l[Math.floor(Math.random() * l.length)] : '';
   }
   // 點一下：只是打招呼（看你一眼）；真正的摸摸是用滑鼠在牠身上來回搓
+  let pokes = [];
   function poke() {
     if (!P()) return;
+    const t = performance.now();
+    pokes = pokes.filter((x) => t - x < 4000); pokes.push(t);
+    if (spec.special === 'spit' && !isBaby() && pokes.length >= 3 && has('trait2') && me.mode === 'free') {
+      pokes = []; stopPlan(); me.dir = mouse.x > me.x ? 1 : -1; say('呸！', 1400); return once('trait2');
+    }
     if (me.anim === 'sleeploop') return say('呼…', 1200);
     if (me.plan) return;
     once('look');
@@ -852,13 +899,14 @@
     const el = document.createElement('div');
     el.className = 'hand';
     const size = Math.round(28 * S);
-    el.innerHTML = `<img alt="" style="width:${size}px;height:${size}px"><span>${kind === 'food' ? '點地面放下' : '在牠身上來回刷'}<i>Esc 取消</i></span>${kind === 'sponge' ? '<b><em></em></b>' : ''}`;
-    el.querySelector('img').src = url(`sprites/items/${kind === 'food' ? foodIcon(food) : 'sponge'}.png`);
+    const tip = kind === 'food' ? '點地面放下' : kind === 'shears' ? '在羊身上來回剪' : '在牠身上來回刷';
+    el.innerHTML = `<img alt="" style="width:${size}px;height:${size}px"><span>${tip}<i>Esc 取消</i></span>${kind !== 'food' ? '<b><em></em></b>' : ''}`;
+    el.querySelector('img').src = url(`sprites/items/${kind === 'food' ? foodIcon(food) : kind}.png`);
     layer.appendChild(el);
     hand = { kind, food, el, size, scrub: 0, bar: el.querySelector('em'), t: performance.now() };
     if (mouse.x < 0) { mouse.x = me.x + me.dir * W() * 0.6; mouse.y = me.foot - W() * 0.5; }
     moveHand();
-    if (kind === 'sponge' && me.mode === 'free' && !me.plan) setPlan({ kind: 'wait', until: performance.now() + 15000 }); // 先站著等你
+    if (kind !== 'food' && me.mode === 'free' && !me.plan) setPlan({ kind: 'wait', until: performance.now() + 15000 }); // 先站著等你
   }
   function moveHand() {
     if (!hand) return;
@@ -879,6 +927,7 @@
     moveHand();
     hand.t = performance.now();
     if (hand.kind === 'sponge' && me.mode === 'free' && onPet(e.clientX, e.clientY)) bathScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
+    if (hand.kind === 'shears' && me.mode === 'free' && onPet(e.clientX, e.clientY)) shearScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
   }, { capture: true, passive: true });
   addEventListener('pointerdown', (e) => {
     if (!hand) return;
@@ -906,6 +955,7 @@
   const MENU = () => [
     ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f].price ? `${ITEMS[f].name}×${st.inv[f]}` : '餵食', icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
+    ...(woolReady() ? [{ id: 'shear', label: '剪羊毛', icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), glyph: () => (P().sleeping ? '☀' : '☾'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'hide', label: '躲起來', glyph: () => '⇥', run: () => hide(me.x < VW() / 2 ? -1 : 1, true, true) },
   ];
@@ -1506,6 +1556,11 @@
     if (h === 2 && !st.stats.nights) bump('nights');
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
+    // 母雞：偶爾下蛋
+    if (spec.special === 'eggs' && !isBaby() && free() && !me.surface && Math.random() < 0.03) {
+      const lay = () => { dropLoot('egg', '剛下的蛋（點一下收下）', '收下雞蛋，放進背包了'); say('咯咯！', 1400); };
+      has('trait2') ? once('trait2', lay) : lay();
+    }
     save();
   }, 60000);
   setInterval(() => { if (settings.pageAware && unit) scanPlatforms(); }, 1500);
