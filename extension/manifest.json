@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "網頁寵物",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "會在網頁上散步、跳上圖片、撲游標的像素小動物。從寶寶養到長大：餵食、洗澡、清便便、玩玩具，賺小魚乾逛商店，還有番茄鐘、待辦和喝水提醒。",
   "homepage_url": "https://github.com/DHoper/webpet",
   "icons": {
@@ -28,7 +28,8 @@
         "pets.js",
         "shop.js",
         "state.js",
-        "pet.js"
+        "pet.js",
+        "fish.js"
       ],
       "run_at": "document_idle"
     }
@@ -38,7 +39,8 @@
       "resources": [
         "sprites/*.png",
         "sprites/items/*.png",
-        "sprites/atlas.json"
+        "sprites/atlas.json",
+        "sprites/fish/*.png"
       ],
       "matches": [
         "<all_urls>"

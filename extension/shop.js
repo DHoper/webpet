@@ -15,16 +15,18 @@ globalThis.WEBPET_ITEMS = {
   leaf: { name: '金合歡葉', kind: 'food', price: 18, hunger: 45, mood: 10, growth: 7, desc: '長頸鹿專用' },
   bamboo: { name: '嫩竹子', kind: 'food', price: 15, hunger: 40, mood: 10, growth: 6, desc: '小熊貓的最愛' },
   seeds: { name: '綜合瓜子', kind: 'food', price: 8, hunger: 25, mood: 10, growth: 5, desc: '倉鼠會先塞進嘴裡' },
+  // 釣魚：自己釣的魚做成烤魚（同上面的 fish）
+  fishfood: { name: '魚飼料', kind: 'tool', price: 0, desc: '餵魚缸裡的魚，吃不完' },
   // 玩具
   ball: { name: '小皮球', kind: 'toy', price: 60, desc: '拖曳丟出去，狗狗會撿回來' },
   yarn: { name: '毛線球', kind: 'toy', price: 60, desc: '貓咪會撲著玩' },
-  box: { name: '紙箱', kind: 'toy', price: 40, desc: '貓咪無法抗拒的紙箱' },
   // 小窩
   bed: { name: '軟軟小床', kind: 'home', price: 200, desc: '想睡時會走去床上睡，精神恢復更快' },
   cushion: { name: '坐墊', kind: 'home', price: 120, desc: '喜歡坐在上面發呆' },
+  tank: { name: '魚缸', kind: 'home', price: 200, desc: '釣到的魚可以養在裡面，放到網頁上會看到魚游來游去' },
   onsen: { name: '溫泉桶', kind: 'home', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
   // 收集品（賣掉換小魚乾）
-  egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，放著會孵出小雞' },
+  egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，可以賣，也可以孵出小雞' },
   milk: { name: '牛奶', kind: 'loot', sell: 25, desc: '乳牛每天產一瓶' },
   wool: { name: '羊毛', kind: 'loot', sell: 30, desc: '綿羊剪下來的毛' },
   gift: { name: '小禮物', kind: 'loot', sell: 10, desc: '貓咪送你的（小樹葉、毛球…）' },
@@ -40,7 +42,9 @@ globalThis.WEBPET_EARN = {
   checkinStreak: 5, // 連續簽到每天多 5，上限 +50
   pomodoro: 25,     // 完成一輪番茄鐘
   todo: 5,          // 完成一項待辦（每天最多 10 項有獎勵）
-  achievement: 50,  // 解鎖成就
+  achievement: 50,
+  race: 20,         // 跑贏小馬
+  tankDay: 2,       // 魚缸照顧得好：每天每條魚  // 解鎖成就
   grow: 100,        // 寶寶長大
 };
 
@@ -63,13 +67,20 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'hour_24', name: '形影不離', desc: '一起瀏覽滿 24 小時', test: (s) => s.minutes >= 1440 },
   { id: 'grow_1', name: '長大了', desc: '第一隻寶寶長大', test: (s) => s.grown >= 1 },
   { id: 'adopt_3', name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 3 },
-  { id: 'adopt_10', name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10, later: true },
+  { id: 'adopt_10', name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10 },
   { id: 'rich_1000', name: '小富翁', desc: '累積賺到 1000 小魚乾', test: (s) => s.earned >= 1000 },
-  { later: true, id: 'egg_hatch', name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
+  { id: 'egg_hatch', name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
   { id: 'milk_10', name: '牧場主人', desc: '收集 10 瓶牛奶', test: (s) => s.milks >= 10 },
   { id: 'wool_5', name: '毛線工坊', desc: '剪 5 次羊毛', test: (s) => s.shears >= 5 },
   { id: 'fetch_10', name: '你丟我撿', desc: '玩 10 次丟球', test: (s) => s.fetches >= 10 },
-  { later: true, id: 'race_win', name: '游標賽跑', desc: '跑贏小馬一次', test: (s) => s.raceWins >= 1 },
+  { id: 'race_win', name: '游標賽跑', desc: '跑贏小馬一次', test: (s) => s.raceWins >= 1 },
+  { id: 'fish_1', name: '第一條魚', desc: '釣到第一條魚', test: (s) => s.caught >= 1 },
+  { id: 'fish_50', name: '釣魚高手', desc: '累積釣到 50 條魚', test: (s) => s.caught >= 50 },
+  { id: 'dex_8', name: '小小圖鑑', desc: '釣到 8 種不同的魚', test: (s, st) => Object.keys(st.fish?.dex || {}).length >= 8 },
+  { id: 'dex_all', name: '魚類博士', desc: '圖鑑全部收集完成', test: (s, st) => Object.keys(st.fish?.dex || {}).length >= Object.keys(globalThis.WEBPET_FISH).length },
+  { id: 'salmon', name: '國寶魚', desc: '釣到櫻花鉤吻鮭', test: (s, st) => !!st.fish?.dex?.salmon },
+  { id: 'tank_full', name: '滿缸', desc: '魚缸養滿 6 條魚', test: (s, st) => (st.fish?.tank || []).length >= 6 },
+  { id: 'tank_feed_7', name: '魚缸管理員', desc: '餵魚 7 次', test: (s) => s.tankFeeds >= 7 },
   { id: 'pomo_1', name: '專心一刻', desc: '完成一輪番茄鐘', test: (s) => s.pomos >= 1 },
   { id: 'pomo_50', name: '專注達人', desc: '完成 50 輪番茄鐘', test: (s) => s.pomos >= 50 },
   { id: 'todo_20', name: '說到做到', desc: '完成 20 項待辦', test: (s) => s.todos >= 20 },
@@ -78,6 +89,24 @@ globalThis.WEBPET_ACHIEVEMENTS = [
 ];
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
-globalThis.WEBPET_SHOP = ['can', 'treat', 'fruit', 'ball', 'yarn', 'bed', 'onsen'];
+globalThis.WEBPET_SHOP = ['can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
-globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', onsen: 'home' };
+globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', cushion: 'home', onsen: 'home', tank: 'home' };
+
+// 池塘裡的魚：rare 越大越難遇到；cm 大小範圍；pull 拉力（收線時多難）；night 只在晚上（19～5 點）出現
+globalThis.WEBPET_FISH = {
+  mosquito: { name: '大肚魚', rare: 1, cm: [2, 5], sell: 5, pull: 0.5, desc: '小小一隻，到處都有' },
+  zacco: { name: '溪哥', rare: 1, cm: [8, 16], sell: 10, pull: 0.8, desc: '身上有藍綠色條紋的溪魚' },
+  crucian: { name: '鯽魚', rare: 1, cm: [10, 25], sell: 10, pull: 0.9, desc: '池塘裡最常見的魚' },
+  tilapia: { name: '吳郭魚', rare: 1, cm: [15, 35], sell: 12, pull: 1.0, desc: '很會吃，長很快' },
+  kuhua: { name: '苦花', rare: 2, cm: [15, 30], sell: 22, pull: 1.2, desc: '喜歡乾淨的山溪' },
+  carp: { name: '鯉魚', rare: 2, cm: [30, 70], sell: 25, pull: 1.4, desc: '有鬍鬚，力氣很大' },
+  bass: { name: '鱸魚', rare: 2, cm: [25, 50], sell: 25, pull: 1.5, desc: '嘴巴很大，咬餌很兇' },
+  catfish: { name: '鯰魚', rare: 2, cm: [30, 80], sell: 35, pull: 1.6, night: true, desc: '晚上才出來覓食' },
+  goldfish: { name: '金魚', rare: 3, cm: [6, 15], sell: 50, pull: 0.8, desc: '不知道是誰放生的' },
+  ayu: { name: '香魚', rare: 3, cm: [15, 25], sell: 45, pull: 1.3, desc: '聞起來有淡淡的香味' },
+  koi: { name: '錦鯉', rare: 3, cm: [30, 60], sell: 60, pull: 1.5, desc: '紅白相間，很吉利' },
+  eel: { name: '鰻魚', rare: 3, cm: [40, 90], sell: 60, pull: 1.8, night: true, desc: '滑溜溜的，晚上出沒' },
+  salmon: { name: '櫻花鉤吻鮭', rare: 4, cm: [20, 40], sell: 150, pull: 1.9, desc: '台灣的國寶魚，非常稀有' },
+};
+globalThis.WEBPET_RARE = { 1: { w: 50, name: '常見' }, 2: { w: 18, name: '少見' }, 3: { w: 5, name: '稀有' }, 4: { w: 0.8, name: '傳說' } };

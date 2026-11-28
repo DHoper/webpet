@@ -26,8 +26,10 @@
       v: 2, coins: 50, active: null, owned: {},
       inv: { can: 1, treat: 2 }, placed: [], poops: [], poopDue: 0,
       eggs: [], loot: [], special: {},
+      fish: { bucket: [], tank: [], dex: {}, fedAt: 0, dirt: 0, tankDay: '' },
       stats: { pets: 0, feeds: 0, favs: 0, baths: 0, cleans: 0, throws: 0, hides: 0, platforms: 0, pounces: 0, drinks: 0, watches: 0, nights: 0, minutes: 0,
-               grown: 0, earned: 0, hatched: 0, milks: 0, shears: 0, fetches: 0, raceWins: 0, pomos: 0, todos: 0, streak: 0 },
+               grown: 0, earned: 0, hatched: 0, milks: 0, shears: 0, fetches: 0, raceWins: 0, races: 0, pomos: 0, todos: 0, streak: 0,
+               caught: 0, tankFeeds: 0, tankCleans: 0 },
       ach: {}, checkin: { last: '', streak: 0 }, todosRewardDay: '', todosRewarded: 0,
       todos: [], pomo: { mode: 'idle', endsAt: 0, focus: 25, brk: 5, round: 0 },
       remind: { water: 60, stand: 50, on: false },
@@ -44,6 +46,7 @@
     s.pomo = { ...base.pomo, ...s.pomo };
     s.remind = { ...base.remind, ...s.remind };
     for (const k of Object.keys(base)) if (s[k] === undefined) s[k] = base[k];
+    s.fish = { ...base.fish, ...s.fish };
     if (!s.owned[s.active]) s.active = Object.keys(s.owned)[0] || null;
     return s;
   }
@@ -64,6 +67,7 @@
     const h = Math.min(12, (now - (s.last || now)) / 3.6e6);
     s.last = now;
     if (h <= 0) return;
+    if (s.fish?.tank?.length) s.fish.dirt = clamp((s.fish.dirt || 0) + 2 * h); // 魚缸慢慢變髒（大約兩天要擦一次）
     for (const [id, p] of Object.entries(s.owned)) {
       const active = id === s.active;
       const f = active ? 1 : 0.35; // 沒帶出門的動物需求降得慢
@@ -252,5 +256,103 @@
   function removeTodo(s, id) { s.todos = s.todos.filter((t) => t.id !== id); }
   function clearDone(s) { s.todos = s.todos.filter((t) => !t.done); }
 
-  globalThis.WEBPET_STATE = { choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  // ---------- 孵蛋 ----------
+  const HATCH_MS = 3 * 3600000;
+  const MAX_CHICKS = 5;
+  const chicksOf = (s) => s.owned.hen ? (s.owned.hen.chicks ?? CAT.hen?.chicks ?? 2) : 0;
+  function incubate(s) {
+    if (!s.owned.hen || !(s.inv.egg > 0) || s.eggs.length || chicksOf(s) >= MAX_CHICKS) return false;
+    s.inv.egg -= 1;
+    s.eggs.push({ at: Date.now(), hatch: Date.now() + HATCH_MS });
+    return true;
+  }
+  // 孵好了就多一隻小雞跟著母雞
+  function tickEggs(s, hooks, now = Date.now()) {
+    let n = 0;
+    s.eggs = (s.eggs || []).filter((e) => {
+      if (now < e.hatch) return true;
+      if (s.owned.hen) { s.owned.hen.chicks = Math.min(MAX_CHICKS, chicksOf(s) + 1); n++; }
+      return false;
+    });
+    if (n) { bump(s, 'hatched', n, hooks); hooks?.hatched?.(n); }
+    return n;
+  }
+
+  // ---------- 釣魚、魚缸 ----------
+  const FISH = () => globalThis.WEBPET_FISH;
+  const TANK_MAX = 6;
+  const isNight = (h = new Date().getHours()) => h >= 19 || h < 5;
+  // 抽一條魚：稀有度權重；晚上才有夜行魚；看有水的網頁時稀有魚多一點
+  function rollFish(opts = {}) {
+    const R = globalThis.WEBPET_RARE;
+    const night = opts.night ?? isNight();
+    const list = Object.entries(FISH()).filter(([, f]) => !f.night || night);
+    const w = list.map(([, f]) => R[f.rare].w * (opts.lucky && f.rare >= 3 ? 1.6 : 1));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    let i = 0;
+    while (r > w[i] && i < list.length - 1) r -= w[i++];
+    const [sp, f] = list[i];
+    // 大小偏向中間，偶爾很大
+    const t = Math.min(1, (Math.random() + Math.random()) / 2 + (Math.random() < 0.08 ? 0.35 : 0));
+    const cm = Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * t) * 10) / 10;
+    return { sp, cm };
+  }
+  function catchFish(s, sp, cm, hooks) {
+    const f = FISH()[sp];
+    if (!f) return null;
+    const d = s.fish.dex[sp] || { n: 0, best: 0, first: Date.now() };
+    const isNew = d.n === 0, isBest = cm > d.best;
+    d.n += 1; d.best = Math.max(d.best, cm);
+    s.fish.dex[sp] = d;
+    const fish = { id: Date.now() + Math.random(), sp, cm, at: Date.now() };
+    s.fish.bucket.unshift(fish);
+    if (s.fish.bucket.length > 40) s.fish.bucket.length = 40; // 水桶最多放 40 條，最舊的放生
+    bump(s, 'caught', 1, hooks);
+    return { fish, isNew, isBest };
+  }
+  function fishPrice(fish) {
+    const f = FISH()[fish.sp];
+    const t = (fish.cm - f.cm[0]) / Math.max(1, f.cm[1] - f.cm[0]);
+    return Math.max(1, Math.round(f.sell * (0.7 + 0.6 * t)));
+  }
+  const takeFish = (s, id, from = 'bucket') => { const l = s.fish[from]; const i = l.findIndex((x) => x.id === id); return i < 0 ? null : l.splice(i, 1)[0]; };
+  function sellFish(s, id, hooks) { const f = takeFish(s, id); if (!f) return 0; const p = fishPrice(f); earn(s, p, 'fish', hooks); return p; }
+  function cookFish(s, id) { if (!takeFish(s, id)) return false; s.inv.fish = (s.inv.fish || 0) + 1; return true; }
+  function releaseFish(s, id) { return !!takeFish(s, id); }
+  const hasTank = (s) => (s.inv.tank > 0) || s.placed.some((p) => p.item === 'tank');
+  function toTank(s, id, hooks) {
+    if (!hasTank(s) || s.fish.tank.length >= TANK_MAX) return false;
+    const f = takeFish(s, id); if (!f) return false;
+    f.inTank = Date.now();
+    s.fish.tank.push(f);
+    checkAch(s, hooks);
+    return true;
+  }
+  function fromTank(s, id) { const f = takeFish(s, id, 'tank'); if (!f) return false; s.fish.bucket.unshift(f); return true; }
+  const tankHungry = (s) => s.fish.tank.length > 0 && Date.now() - (s.fish.fedAt || 0) > 24 * 3600000;
+  // 餵魚：一天最多算三次（每次隔 4 小時）；魚會慢慢長大
+  function feedTank(s, hooks) {
+    if (!s.fish.tank.length) return false;
+    const now = Date.now();
+    const counts = now - (s.fish.fedAt || 0) > 4 * 3600000;
+    s.fish.fedAt = now;
+    if (counts) {
+      for (const f of s.fish.tank) { const max = FISH()[f.sp].cm[1] * 1.15; f.cm = Math.min(max, Math.round((f.cm + 0.3) * 10) / 10); }
+      bump(s, 'tankFeeds', 1, hooks);
+    }
+    tankDaily(s, hooks);
+    return true;
+  }
+  function cleanTank(s, hooks) { s.fish.dirt = 0; bump(s, 'tankCleans', 1, hooks); tankDaily(s, hooks); }
+  // 魚缸照顧得好（有餵、不髒）：每天一次，每條魚給一點小魚乾
+  function tankDaily(s, hooks) {
+    const d = today();
+    if (s.fish.tankDay === d || !s.fish.tank.length || tankHungry(s) || s.fish.dirt > 60) return 0;
+    s.fish.tankDay = d;
+    const n = EARN.tankDay * s.fish.tank.length;
+    earn(s, n, 'tank', hooks);
+    return n;
+  }
+
+  globalThis.WEBPET_STATE = { incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

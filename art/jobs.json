@@ -899,7 +899,21 @@
   "milk": "3ee6726b-cb2f-4ccc-9dbb-624add9a676e",
   "wool": "4e82dd57-81c4-4b84-8516-8a1c2af5c985",
   "egg": "522d605a-7391-46d5-9d2e-b363bd62d7b7",
-  "shears": "b4193177-6a47-4f8b-94b6-5091d653de40"
+  "shears": "b4193177-6a47-4f8b-94b6-5091d653de40",
+  "fish": "8326ba4f-78ec-41ac-9806-6241af0f58de",
+  "bone": "fdf34058-6cdd-45a6-be62-58aa76e674ff",
+  "carrot": "14d9bd61-b18f-4bb0-9885-49dcfc086234",
+  "hay": "75c41cf2-b6db-4de4-8871-1a9b675850be",
+  "corn": "a69e73ab-148e-4ba3-b1fd-8fa820889de7",
+  "leaf": "234966c2-fc96-4b72-b257-60db02495a6b",
+  "bamboo": "44e926db-fd34-49c0-a5eb-a3eb6492a9d6",
+  "seeds": "ed7e43a7-384e-411a-b668-f75d442eec56",
+  "cushion": "9fc01640-8bf2-43f9-b084-15c1ffc23dfd",
+  "bobber": "2019a304-8b76-4baa-9d9a-9eab56b6ef03",
+  "rod": "c6a4bfe0-238d-40b2-a337-c5d66c715a47",
+  "fishfood": "77045efc-fbfd-4c49-9507-326a7a296cc7",
+  "tank": "5ce81254-7b2d-42d7-8c40-88cbe68a7fdf",
+  "pond": "4b682c15-14f0-4ffe-91c5-651e28754d3c"
  },
  "traits": {
   "cat_grey": [
@@ -1443,5 +1457,20 @@
   "rabbit": "0a815d70-1ac0-4564-be6a-e3034f0db25f",
   "hamster": "6190797f-2394-48bf-9add-e87ba4ee9566",
   "siamese_old": "65f8fa0e-b2a8-446b-9d2f-cf1d4e8dc258"
+ },
+ "fish": {
+  "mosquito": "d3c1ba6a-40aa-44a9-981e-3731cfc7898e",
+  "tilapia": "4b0a669b-daa9-4fd4-9c63-611d8faee6f7",
+  "crucian": "a0f500b1-7283-4ac4-b6b2-ed09e139a2ac",
+  "zacco": "1f8e6806-143a-4dde-aa64-4fd7fe09a565",
+  "carp": "4462576b-77ba-49f9-a2d6-627918037ba9",
+  "bass": "5403decf-6982-4bd3-99fe-26a553a68ee7",
+  "kuhua": "054266f1-2209-44e9-a78e-8011cd8244a0",
+  "catfish": "5495a5f8-8085-4e75-bba5-f486e87516f2",
+  "goldfish": "b156265b-d20a-4fda-ac2f-1f6b352b5a6c",
+  "ayu": "b39afdc4-b3a3-4c3b-a24a-d7b9fe638200",
+  "koi": "31672654-116b-4b0e-93f5-520acb65f1c1",
+  "eel": "ea831b0a-817e-4375-90d4-de825698f9ef",
+  "salmon": "5f7064ad-f595-40ca-a0f2-c16a224f0902"
  }
 }

@@ -17,7 +17,7 @@
     <h2>挑一隻寶寶帶回家</h2>
     <p class="sub">牠會在你瀏覽的每個網頁底下散步。好好照顧，牠就會慢慢長大。</p>
     <div class="starters" id="starters"></div>
-    <p class="sub">其他兩隻之後可以用小魚乾領養。</p>
+    <p class="sub">其他動物之後可以用小魚乾領養。</p>
   </section>
 
   <div id="main" hidden>
@@ -59,6 +59,7 @@
       <button role="tab" aria-selected="true" data-tab="pets">動物</button>
       <button role="tab" aria-selected="false" data-tab="shop">商店</button>
       <button role="tab" aria-selected="false" data-tab="bag">背包</button>
+      <button role="tab" aria-selected="false" data-tab="fish">釣魚</button>
       <button role="tab" aria-selected="false" data-tab="focus">專注</button>
       <button role="tab" aria-selected="false" data-tab="ach">成就</button>
       <button role="tab" aria-selected="false" data-tab="settings" aria-label="設定">⚙</button>
@@ -73,7 +74,7 @@
       </div>
       <h3 id="adopt-title">領養</h3>
       <div class="grid" id="adopt"></div>
-      <p class="soon-note">更多動物（貓狗品種、農場、特別的動物）準備中，做好就會開放領養。</p>
+      <p class="soon-note">陪伴、照顧、釣魚、番茄鐘都能賺小魚乾，存起來領養新朋友。</p>
     </section>
 
     <section id="tab-shop" class="panel" hidden>
@@ -83,6 +84,32 @@
     <section id="tab-bag" class="panel" hidden>
       <ul class="list" id="bag"></ul>
       <p class="empty" id="bag-empty" hidden>背包是空的。去商店逛逛吧。</p>
+    </section>
+
+    <section id="tab-fish" class="panel" hidden>
+      <div class="fish-go">
+        <button class="primary" id="fish-go"><img src="sprites/items/rod.png" alt="">去釣魚</button>
+        <small>網頁底部會出現小池塘。點水面拋竿，浮標沉下去時馬上點一下，再按住收線、放開鬆線，別讓線斷了。</small>
+      </div>
+
+      <h3>魚缸<small id="tank-count"></small></h3>
+      <div class="tank-box">
+        <canvas id="tank-cv" width="336" height="150" aria-label="魚缸"></canvas>
+        <p class="tank-none" id="tank-none" hidden>商店買得到魚缸，釣到的魚可以養在裡面。</p>
+      </div>
+      <div class="tank-acts" id="tank-acts">
+        <button class="btn" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
+        <button class="btn" id="tank-clean"><img src="sprites/items/sponge.png" alt="">擦魚缸</button>
+        <span class="tank-state" id="tank-state"></span>
+      </div>
+      <ul class="list" id="tank-list"></ul>
+
+      <h3>水桶<small id="bucket-count"></small></h3>
+      <ul class="list" id="bucket"></ul>
+      <p class="empty" id="bucket-empty" hidden>水桶是空的。去釣魚吧！</p>
+
+      <h3>圖鑑<small id="dex-count"></small></h3>
+      <div class="dex" id="dex"></div>
     </section>
 
     <section id="tab-focus" class="panel" hidden>
@@ -136,10 +163,12 @@
       <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
       <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去、假裝按按鈕（只是動畫，不會真的按）</small></span><input type="checkbox" id="mischief"><i></i></label>
       <div class="tips">
-        <p><b>點一下</b>摸摸　<b>拖曳</b>拎起來　<b>右鍵</b>照顧選單</p>
+        <p><b>來回搓</b>摸摸　<b>拖曳</b>拎起來　<b>右鍵</b>或<b>長按</b>照顧選單</p>
+        <p>要用力<b>甩出去</b>才會飛，飛走的寵物會自己走回來</p>
         <p>把牠<b>甩向螢幕左右邊</b>就會躲起來，點露出來的頭叫回來</p>
         <p>快捷鍵 <kbd>Alt</kbd> + <kbd>P</kbd> 躲起來／叫回來</p>
-        <p>玩具和小窩放到網頁上後，可以<b>拖曳</b>換位置</p>
+        <p>玩具和小窩放到網頁上後，可以<b>拖曳</b>換位置；球可以丟出去</p>
+        <p>釣魚時按 <kbd>Esc</kbd> 或右鍵收竿</p>
       </div>
       <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">GitHub：github.com/DHoper/webpet</a>
     </section>
