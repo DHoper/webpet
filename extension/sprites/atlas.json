@@ -30,6 +30,70 @@
   "trait2"
  ],
  "units": {
+  "british": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "knead": 21
+   },
+   "ground": 52,
+   "mouth": 25,
+   "colours": [
+    "blue",
+    "lilac",
+    "cream"
+   ]
+  },
+  "british_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 53,
+   "mouth": 16,
+   "colours": [
+    "blue",
+    "lilac",
+    "cream"
+   ]
+  },
   "capy": {
    "frames": {
     "walk": 21,
@@ -84,6 +148,60 @@
    },
    "ground": 57,
    "mouth": 16
+  },
+  "cat_calico": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "knead": 21
+   },
+   "ground": 52,
+   "mouth": 23
+  },
+  "cat_calico_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 54,
+   "mouth": 13
   },
   "cat_grey": {
    "frames": {
@@ -152,6 +270,61 @@
     "black",
     "white"
    ]
+  },
+  "dachshund": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 52,
+   "mouth": 33
+  },
+  "dachshund_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 53,
+   "mouth": 19
   },
   "golden": {
    "frames": {
@@ -262,6 +435,60 @@
    },
    "ground": 59,
    "mouth": 19
+  },
+  "siamese": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "knead": 21
+   },
+   "ground": 54,
+   "mouth": 26
+  },
+  "siamese_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 53,
+   "mouth": 15
   },
   "tapir": {
    "frames": {

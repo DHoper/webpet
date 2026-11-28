@@ -894,7 +894,8 @@
   "gift": "a460a2f1-37a7-4504-b55f-7d81894fda32",
   "sponge": "6c47f897-c29d-42df-acb5-f157e6f7046b",
   "poop_old": "5cde7d3e-6546-4c88-9f5e-53fc8218a312",
-  "broom": "402adad4-a5dd-4748-8051-40079b672163"
+  "broom": "402adad4-a5dd-4748-8051-40079b672163",
+  "treasure": "b16a7604-4449-4832-93e6-082556511ad5"
  },
  "traits": {
   "cat_grey": [
@@ -1173,7 +1174,64 @@
    "look": "bd009216-8a0d-4bbb-95ff-9d8baf26b0f5",
    "pet": "b4bc280e-6fa6-4a9b-94f5-125829d48c01",
    "startle": "dfeee062-b953-4269-b41f-44b39d452896",
-   "poop": "920cb5df-d0c4-4b58-a2a1-97be6bd0503e"
+   "poop": "920cb5df-d0c4-4b58-a2a1-97be6bd0503e",
+   "sitidle": "4f1c34d5-4d42-40df-997c-91c207344598",
+   "sleeploop": "18d76545-a540-4cd4-8d06-165a7acb58fb"
+  },
+  "dachshund": {
+   "walk": "a9d60024-051c-40cc-aec9-90b3788cf83a",
+   "run": "be0899b1-49eb-4ced-bc84-64f4f47b3969",
+   "idle": "cdcee7d3-680b-4197-89bc-edcbf719b95e",
+   "sit": "a03b5571-e567-4ffa-a026-bb94dad23a50",
+   "sleep": "8881a6c1-5034-434e-a7d9-1bd1ff667826",
+   "happy": "d58805e1-5e55-48dd-ace1-9b31930faabd",
+   "eat": "35ab0e63-974f-4c76-ab0f-bd7f030b0dd2",
+   "drink": "6fa4332b-41e6-4896-9e27-c293ce076df8",
+   "held": "16acff5f-fd73-4c17-abb9-9efc257e66bb",
+   "tumble": "c653c1c2-8555-497f-9413-47fa88227497",
+   "land": "f8553746-0151-4002-af8b-483bf017c2fe",
+   "look": "9e52174a-042c-40ed-ad1e-2eb367181cb5",
+   "pet": "2ab79c43-eff2-4e7b-ba90-e6a245105813",
+   "startle": "1b7ce6ab-30d3-45eb-9879-030e967f2c43",
+   "poop": "a4213df9-3e4d-4732-b58c-2896906f5c43",
+   "sitidle": "34ae107d-d1df-4c88-b12e-28c7de42d203",
+   "sleeploop": "6d58b38a-864c-4fbf-aefc-4eb4874fa6ba"
+  },
+  "chihuahua": {
+   "walk": "fd2f697d-f65e-4234-8e6f-0e21bc5cbf92",
+   "run": "33489fce-7bbe-4074-8a7a-67ec2af645ca",
+   "idle": "a345ec76-6383-4e68-84d9-e956fe7195c2",
+   "sit": "89a7acc3-2836-4067-9615-6e9d7b73b83b",
+   "sleep": "22b49b02-5f10-46f1-a233-87f087d22323",
+   "happy": "6dee7167-0adc-4386-9f84-69f0ff4459b3",
+   "eat": "8c706b6f-99f7-4aa8-85e8-70e3253b506b",
+   "drink": "653fbf81-1601-44ab-95f1-06e6f8eeedb3",
+   "held": "a03f7029-476b-4c86-b4d8-9eebcd6984c8",
+   "tumble": "12c29aa6-edf4-4410-b863-0cc208559a6a",
+   "land": "a8fd11af-28a2-473f-bc6f-f10513c91a95",
+   "look": "c963e18f-1a32-4d52-a414-ac37122d22d3",
+   "pet": "ed82f983-efd3-4cbe-8485-5afc3412f66d",
+   "startle": "81909a67-0a72-4af7-b672-f913683d1bfb",
+   "poop": "b60a8773-da65-4ff6-9dd2-7e5b2c1c8be6",
+   "sitidle": "8e49af5e-ef2f-40d8-b87a-a0d834577422",
+   "sleeploop": "9060c8aa-2c93-4b0d-aa9b-0c80e386a475"
+  },
+  "husky": {
+   "walk": "181bc8b0-6450-4ba3-9398-28a1217221f3",
+   "run": "2b578763-5823-442a-83ee-1c8569405665",
+   "idle": "8bcb1c15-a61f-46a3-8d65-97021e072040",
+   "sit": "7202a7f0-2f65-4961-8086-f09b988dab39",
+   "sleep": "cb022e93-189a-4e06-84f2-c34f8f94beff",
+   "happy": "466208de-184c-4fee-8675-692cd7d9122d",
+   "eat": "cb0d5f02-e1f3-4e5e-b685-2b13055d76e6",
+   "drink": "da5bf8eb-23b8-4fa0-b076-b6a7913000d2",
+   "held": "f2ae6186-39c6-4b83-ac2d-0fbbbe9eef8f",
+   "tumble": "0660caac-d31c-47ab-933b-339753a3ed6e",
+   "land": "9cfd82b2-d152-4a10-8bdb-2d6eea532883",
+   "look": "1353d8b6-afe9-4240-b68f-0b3232bcbdff",
+   "pet": "74b85f83-fdc0-4534-9069-b7edce2b2524",
+   "startle": "b174647b-802d-4b18-b9d7-be001274bc41",
+   "poop": "2a7edd28-1c92-4274-bbd0-bffd58c0351d"
   }
  },
  "style_rules": "eyes: small round dark dot eyes always, never closed arcs/lines except sleeping; no human smile lines, no teeth; dogs may pant with small soft pink tongue; cats mouth closed; for happy/pet/look prompts describe body motion only and add: the head stays in side profile and the face keeps exactly the same look as the first frame throughout",

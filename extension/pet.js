@@ -554,22 +554,35 @@
   }
 
   // ---------- 貓咪送禮物 ----------
-  function bringGift() {
-    if (!free() || me.surface) return;
+  function dropLoot(kind, title, thanks) {
     const gx = me.x + me.dir * W() * 0.4;
-    const it = addItem('gift', gx, { size: 24 });
+    const it = addItem(kind, gx, { size: 24 });
     it.el.classList.add('gift');
-    it.el.title = '貓咪送你的小禮物（點一下收下）';
-    say('喵（給你）', 2000);
-    once('happy');
+    it.el.title = title;
     it.el.addEventListener('click', (e) => {
       e.stopPropagation();
-      ST.addLoot(st, 'gift'); save();
-      toast('收下小禮物，放進背包了');
+      ST.addLoot(st, kind); save();
+      toast(thanks);
       hearts(2); love(2);
       removeItem(it, true);
     }, { once: true });
     later(() => { if (items.has(it)) removeItem(it, true); }, 60000);
+  }
+  function bringGift() {
+    if (!free() || me.surface) return;
+    dropLoot('gift', '貓咪送你的小禮物（點一下收下）', '收下小禮物，放進背包了');
+    say('喵（給你）', 2000);
+    once('happy');
+  }
+  // 臘腸：在地上挖洞，挖出寶物
+  function digTreasure() {
+    if (!free() || me.surface || !has('trait1')) return;
+    setPlan({ kind: 'busy' });
+    play('trait1', { onEnd: () => {
+      stopPlan();
+      if (Math.random() < 0.6) { dropLoot('treasure', '挖到的寶物（點一下收下）', '收下寶物，放進背包了'); say('挖到了！', 1800); once('happy'); }
+      else say('什麼都沒有…', 1600);
+    } });
   }
 
   function bounds() {
@@ -1183,6 +1196,23 @@
   }
 
   // ---------- 撲游標 ----------
+  let lastFear = 0, prevMouse = null;
+  function checkFear(now) {
+    if (!(spec.fears || []).includes('cursor') || me.mode !== 'free' || hand || rub || press) return;
+    if (me.anim === 'sleeploop' || (me.plan && me.plan.kind === 'busy') || now - lastFear < 15000) return;
+    const pm = prevMouse; prevMouse = { x: mouse.x, y: mouse.y, t: now };
+    if (!pm || mouse.x < 0 || now - mouse.moved > 120) return;
+    const speed = Math.hypot(mouse.x - pm.x, mouse.y - pm.y) / Math.max(0.016, (now - pm.t) / 1000);
+    const near = Math.abs(mouse.x - me.x) < W() * 0.6 && mouse.y > me.foot - W() * 0.8 && mouse.y < me.foot + 10;
+    if (!near || speed < 900) return;
+    lastFear = now;
+    stopPlan();
+    me.dir = mouse.x > me.x ? 1 : -1;
+    if (spec.special === 'brave' && !isBaby() && has('trait1')) {
+      return once('trait1', () => { if (has('trait2')) { say('汪汪！', 1400); once('trait2'); } });
+    }
+    once('startle', () => { if (Math.random() < 0.5) walkTo(Math.max(W(), Math.min(VW() - W(), me.x - me.dir * W() * 1.5)), null, true); });
+  }
   function checkPounce(now) {
     if (hand || rub) return;
     if (!free() && !(me.plan && me.plan.kind === 'wait')) return;
@@ -1224,6 +1254,16 @@
   function pageReact() {
     const now = Date.now();
     const ok = (k, gap) => !reacted[k] || now - reacted[k] > gap;
+    const loves = spec.loves || [];
+    for (const k of ['water', 'food', 'animal']) {
+      if (loves.includes(k) && topics[k] >= 2 && ok('love-' + k, 60000) && Math.random() < 0.6) {
+        reacted['love-' + k] = now; reacted[k] = now;
+        if (k === 'water') { say(pick('bath') || '有水！', 1600); hearts(2); drinkHere(true); return true; }
+        say(k === 'food' ? '好香好香！' : '是朋友！', 1800); hearts(3); once('happy', () => once('happy')); return true;
+      }
+    }
+    const hr = new Date().getHours();
+    if (loves.includes('night') && (hr >= 22 || hr < 5) && ok('night', 600000) && Math.random() < 0.3) { reacted.night = now; say('晚上最有精神了', 1800); once('happy'); return true; }
     if (topics.error && ok('error', 60000)) { reacted.error = now; say('？', 2000); once('look'); return true; }
     if (topics.water >= 2 && ok('water', 90000) && Math.random() < 0.5) { reacted.water = now; drinkHere(true); return true; }
     if (topics.food >= 2 && ok('food', 90000) && Math.random() < 0.5) { reacted.food = now; say('好香…', 2000); once('look', () => once('happy')); return true; }
@@ -1323,6 +1363,7 @@
         if (now > p.until && N().energy > 60) wake();
       }
       checkPounce(now);
+      checkFear(now);
     }
 
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
@@ -1456,6 +1497,7 @@
     const h = new Date().getHours();
     if (h === 2 && !st.stats.nights) bump('nights');
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
+    if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
     save();
   }, 60000);
   setInterval(() => { if (settings.pageAware && unit) scanPlatforms(); }, 1500);

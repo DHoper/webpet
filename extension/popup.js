@@ -9,7 +9,7 @@ const SHOP = globalThis.WEBPET_SHOP;
 const PLACEABLE = globalThis.WEBPET_PLACEABLE;
 const READY = globalThis.WEBPET_READY;
 const ST = globalThis.WEBPET_STATE;
-const SWATCH = { grey: '#a89a94', brown: '#a07656', orange: '#e8954f', black: '#3a3440', white: '#e6ecf3' };
+const SWATCH = { grey: '#a89a94', brown: '#a07656', orange: '#e8954f', black: '#3a3440', white: '#e6ecf3', blue: '#8f95a6', lilac: '#c4aeb4', cream: '#e8cfa6' };
 const BLURB = { cat_grey: '愛撒嬌，偶爾送你小禮物', shiba: '有點固執，愛玩球', capy: '超級放鬆，最愛泡湯' };
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -161,7 +161,7 @@ function renderOnboard() {
 // ---------- 寵物卡 ----------
 function renderCard() {
   const id = st.active, p = ST.pet(st), spec = CATALOG[id];
-  const colourName = spec.colours && p.colour ? ` · ${spec.colours[p.colour]}` : '';
+  const colourName = (atlas.units[id]?.colours || []).includes(p.colour) ? ` · ${spec.colours[p.colour]}` : '';
   $('pet-name').textContent = (p.nick || spec.name) + colourName;
   const baby = p.stage === 'baby';
   $('stage-chip').textContent = baby ? '寶寶' : '成年';
@@ -282,11 +282,14 @@ function renderPets() {
   }
   // 花色
   const spec = CATALOG[st.active], p = ST.pet(st);
-  $('colours').hidden = !spec.colours;
-  if (spec.colours) {
+  // 只列出真的有畫好的花色
+  const built = atlas.units[st.active]?.colours || [];
+  const cols = Object.entries(spec.colours || {}).filter(([k]) => built.includes(k));
+  $('colours').hidden = cols.length < 2;
+  if (cols.length >= 2) {
     const sw = $('swatches');
     sw.innerHTML = '';
-    for (const [k, name] of Object.entries(spec.colours)) {
+    for (const [k, name] of cols) {
       const b = document.createElement('button');
       b.setAttribute('aria-pressed', String(k === p.colour));
       b.innerHTML = `<i style="background:${SWATCH[k] || '#ccc'}"></i>${name}`;

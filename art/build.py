@@ -46,6 +46,10 @@ def recolour(img, kind):
                     px[x, y] = hls2rgb(0.12, 0.6, 0.75, p[3])
                 elif is_fur(h, l, s):
                     px[x, y] = hls2rgb(0.7, 0.14 + (l - 0.22) * 0.38, 0.08, p[3])
+            elif kind == 'lilac' and s < 0.22 and 0.22 <= l <= 0.86:    # 英短丁香：帶粉的淺灰
+                px[x, y] = hls2rgb(0.97, 0.40 + (l - 0.22) * 0.75, 0.14, p[3])
+            elif kind == 'cream' and s < 0.22 and 0.22 <= l <= 0.86:    # 英短奶油：暖的淺米色
+                px[x, y] = hls2rgb(0.085, 0.50 + (l - 0.22) * 0.62, 0.42, p[3])
             elif kind == 'white' and is_fur(h, l, s):
                 px[x, y] = hls2rgb(0.6, 0.60 + (l - 0.22) * 0.66, 0.10, p[3])
     return img
@@ -53,9 +57,10 @@ def recolour(img, kind):
 
 VARIANTS = {'cat_grey': ['grey', 'brown', 'orange', 'black', 'white']}
 VARIANTS['cat_grey_baby'] = VARIANTS['cat_grey']
+VARIANTS['british'] = VARIANTS['british_baby'] = ['blue', 'lilac', 'cream']
 
 # 打包進擴充的動物：第一版只放開放的三隻（含寶寶）。其他的圖留在 frames/，之後開放時加進來。
-SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir']
+SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund']
 SHIP_UNITS = set(SHIP) | {u + '_baby' for u in SHIP}
 
 
