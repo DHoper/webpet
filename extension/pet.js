@@ -1453,11 +1453,11 @@
   function stepFollowers(dt) {
     if (!followers.length) return;
     followers.forEach((f, i) => {
-      const gap = (24 + i * 18) * S;
+      const gap = (36 + i * 26) * S;
       const target = me.mode === 'hidden' ? (hiddenSide < 0 ? -W() : VW() + W()) : me.x - me.dir * gap;
       const d = target - f.x;
       let anim = 'idle';
-      if (Math.abs(d) > 10 * S) {
+      if (Math.abs(d) > 14 * S) {
         const sp = (Math.abs(d) > 120 * S ? 52 : 18) * S;
         f.dir = d > 0 ? 1 : -1;
         f.x += f.dir * Math.min(Math.abs(d), sp * dt);

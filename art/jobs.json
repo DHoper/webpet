@@ -1385,9 +1385,39 @@
    "tumble": "1c16f10e-c5d2-4bd4-83d9-caf38d7cc0d9",
    "land": "06dfbe58-d504-4930-b012-963794c12ee3",
    "look": "453a70a2-5f69-43f3-b88c-f0c40ffc1e69",
-   "pet": "1014c1bb-30e8-4f90-8bc2-b15047742455",
+   "pet": "6c5a0711-0b3a-4830-ba13-9db5a11c5f55",
    "startle": "44ac84f3-6606-40d7-87b5-339f4d699535",
-   "poop": "96de8723-0e40-4fca-a879-fe163d9a5fdd"
+   "poop": "96de8723-0e40-4fca-a879-fe163d9a5fdd",
+   "sitidle": "2b2906a8-79db-4772-b7a7-53e7010e4666",
+   "sleeploop": "70561adb-3b85-41a8-b3b2-fdd7b12da0b4"
+  },
+  "giraffe": {
+   "walk": "88a334b2-ff59-48f7-9063-42125bb6e7cc",
+   "run": "c8554b86-3936-46f6-992a-63922f963e70",
+   "idle": "d3d10c73-d307-452d-8f52-a5598aff979d",
+   "sit": "8593dfaf-1206-4afc-adfa-f54b1cb86d88",
+   "sleep": "5d05641e-053b-4d6a-9b06-3e0c8b7fc8aa",
+   "happy": "e9b8b927-a49b-4b90-954b-7b59074c6606",
+   "eat": "4c3478a1-2b29-4e67-a8ef-752e5d440e37",
+   "drink": "da9480ac-5803-45e1-af94-ea931ca0b2e5",
+   "held": "836a27be-f502-4577-9bb1-d34e14a6ef9d",
+   "tumble": "20afa90e-efc1-4db2-b29a-85ab364db837",
+   "land": "019907db-972b-4589-a36a-357e842add18",
+   "look": "a7d47607-abb8-41e1-bed1-45ce2faa5255",
+   "pet": "631a8509-1e07-41b7-8da6-c0fcdc9229bf",
+   "startle": "da2de15d-a9a0-4b20-ad2f-459ffe6efbe8",
+   "poop": "b078e1e7-7e9c-4d7e-93c1-fd3a3ac28409",
+   "sitidle": "3444cfe8-4241-446b-a9ec-11cb51768a75",
+   "sleeploop": "90d1aba6-2f83-4cbc-ac96-d86ad16aa3cc"
+  },
+  "hen": {
+   "sit": "3e914389-4a27-446a-baef-767e201a62eb",
+   "sitidle": "f16af1f6-054d-4e55-9067-7c054b995392",
+   "drink": "3160f10a-a114-4a60-96f1-df20601794c2",
+   "look": "f6deb604-c649-4c50-aa12-f7fcee555df0",
+   "pet": "07f8795c-1835-4197-9f3d-b4d9c49bea5e",
+   "poop": "9e89dadf-7597-4270-8b2f-16d01b850ae8",
+   "sleeploop": "d5df4ff1-d7a4-43fb-9fd2-d31f1810e80d"
   }
  },
  "style_rules": "eyes: small round dark dot eyes always, never closed arcs/lines except sleeping; no human smile lines, no teeth; dogs may pant with small soft pink tongue; cats mouth closed; for happy/pet/look prompts describe body motion only and add: the head stays in side profile and the face keeps exactly the same look as the first frame throughout",

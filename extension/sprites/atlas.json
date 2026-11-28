@@ -30,6 +30,61 @@
   "trait2"
  ],
  "units": {
+  "alpaca": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 65,
+   "mouth": 33
+  },
+  "alpaca_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 65,
+   "mouth": 31
+  },
   "british": {
    "frames": {
     "walk": 21,
@@ -271,6 +326,22 @@
     "white"
    ]
   },
+  "chick": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sleep": 21,
+    "happy": 21,
+    "eat": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "startle": 21
+   },
+   "ground": 52,
+   "mouth": 14
+  },
   "chihuahua": {
    "frames": {
     "walk": 21,
@@ -436,6 +507,61 @@
    "ground": 53,
    "mouth": 19
   },
+  "giraffe": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 66,
+   "mouth": 31
+  },
+  "giraffe_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 60,
+   "mouth": 29
+  },
   "golden": {
    "frames": {
     "walk": 21,
@@ -545,6 +671,116 @@
    },
    "ground": 51,
    "mouth": 13
+  },
+  "hen": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 55,
+   "mouth": 24
+  },
+  "hen_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 52,
+   "mouth": 14
+  },
+  "horse": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 55,
+   "mouth": 26
+  },
+  "horse_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 58,
+   "mouth": 26
   },
   "husky": {
    "frames": {
