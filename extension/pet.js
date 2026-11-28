@@ -639,6 +639,7 @@
         save();
         if (r?.fav) { hearts(4); say('最喜歡這個！', 1800); }
         else if (r) say(pick('happy') || '吃飽了', 1600);
+        if (spec.special === 'hoard' && !isBaby() && has('trait1')) { say('先塞進頰囊…', 1600); return once('trait1'); } // 倉鼠
         once('happy');
       }, 3600);
     }, far));
@@ -828,7 +829,8 @@
   function endRub() {
     const long = rub && rub.total > 400 * S;
     stopPlan(); rub = null;
-    if (long) { once('happy'); if (Math.random() < 0.5) say(pick('happy') || '♪', 1400); }
+    if (long && spec.special === 'stash' && !isBaby() && has('trait1')) { once('trait1'); say(pick('happy') || '♪', 1400); } // 兔子開心扭身跳
+    else if (long) { once('happy'); if (Math.random() < 0.5) say(pick('happy') || '♪', 1400); }
     else play('idle');
   }
   // 滑鼠在不在牠身體上（不看透明的空白）
@@ -1215,6 +1217,8 @@
     if (spec.special === 'brave' && !isBaby() && has('trait1')) {
       return once('trait1', () => { if (has('trait2')) { say('汪汪！', 1400); once('trait2'); } });
     }
+    if (spec.special === 'bluff' && !isBaby() && has('trait1')) { say('哼！', 1200); return once('trait1'); } // 小熊貓：站起來虛張聲勢
+    if (spec.special === 'stash' && !isBaby() && has('trait2')) return once('trait2'); // 兔子：跺腳
     once('startle', () => { if (Math.random() < 0.5) walkTo(Math.max(W(), Math.min(VW() - W(), me.x - me.dir * W() * 1.5)), null, true); });
   }
   function checkPounce(now) {
