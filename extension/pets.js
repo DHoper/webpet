@@ -20,8 +20,8 @@ globalThis.WEBPET_GROUPS = [
 globalThis.WEBPET_CATALOG = {
   cat_grey: {
     name: '米克斯', group: 'cat', speed: 20, run: 72, lazy: 0.55, social: 0.5, food: 'kibble', fav: 'can', cat: true,
-    hates: ['bath'], fears: [], loves: ['animal', 'night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 0, grow: 300,
-    colours: { grey: '灰虎斑', brown: '棕虎斑', orange: '橘貓', cream: '奶油', silver: '銀虎斑', black: '黑貓', white: '白貓' },
+    hates: ['bath'], fears: [], loves: ['animal', 'night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 300, grow: 300,
+    colours: { grey: '灰虎斑', brown: '棕虎斑', orange: '橘貓', black: '黑貓', white: '白貓' },
     lines: { pet: ['喵～', '呼嚕呼嚕', '再摸一下'], hungry: ['要罐罐', '碗空了喵'], happy: ['喵！'], sleepy: ['呼…'], bath: ['不要水！'] },
   },
   cat_calico: {
@@ -60,8 +60,8 @@ globalThis.WEBPET_CATALOG = {
   },
   shiba: {
     name: '柴犬', group: 'dog', speed: 22, run: 80, lazy: 0.45, social: 0.4, food: 'kibble', fav: 'treat', dog: true,
-    hates: ['bath'], fears: [], loves: ['food'], special: 'stubborn', traits: ['耍賴', '暴衝'], price: 0, grow: 320,
-    colours: { red: '赤柴', black: '黑柴', white: '白柴', sesame: '胡麻' },
+    hates: ['bath'], fears: [], loves: ['food'], special: 'stubborn', traits: ['耍賴', '暴衝'], price: 300, grow: 320,
+    
     lines: { pet: ['汪', '嘿嘿', '（得意）'], hungry: ['飯！'], happy: ['汪！'], sleepy: ['不想動'], bath: ['不要不要不要！'] },
   },
   husky: {
@@ -100,7 +100,7 @@ globalThis.WEBPET_CATALOG = {
   },
   capy: {
     name: '水豚', group: 'wild', speed: 11, run: 42, lazy: 0.85, social: 0.7, food: 'greens', fav: 'fruit',
-    hates: [], fears: [], loves: ['water', 'grass'], special: 'onsen', traits: ['泡湯', '打哈欠'], price: 0, grow: 360,
+    hates: [], fears: [], loves: ['water', 'grass'], special: 'onsen', traits: ['泡湯', '打哈欠'], price: 300, grow: 360,
     lines: { pet: ['…', '好放鬆', '嗯～'], hungry: ['草'], happy: ['…（滿足）'], sleepy: ['呼'], bath: ['溫泉！'] },
   },
   giraffe: {
@@ -142,13 +142,13 @@ globalThis.WEBPET_CATALOG = {
 globalThis.WEBPET_FOLLOWERS = { chick: { speed: 15, run: 52 } };
 
 globalThis.WEBPET_DEFAULTS = {
-  pet: 'shiba',
-  size: 'm',          // s / m / l
+    size: 'm',          // s / m / l
   enabled: true,
   pageAware: true,    // 讀網頁內容做反應、站在網頁元素上
   mischief: true,     // 撥小東西、假裝按按鈕（只是視覺效果）
   sound: false,       // 預留
 };
 
-// 一開始就擁有的動物（價格 0）
-globalThis.WEBPET_STARTERS = Object.entries(globalThis.WEBPET_CATALOG).filter(([, s]) => s.price === 0).map(([k]) => k);
+// 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
+globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy'];
+globalThis.WEBPET_STARTERS = globalThis.WEBPET_READY;

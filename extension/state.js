@@ -21,10 +21,9 @@
   }
 
   function fresh() {
-    const owned = {};
-    for (const id of globalThis.WEBPET_STARTERS) owned[id] = newPet(id);
+    // 一開始沒有動物：第一次打開小視窗時挑一隻免費寶寶（choose）
     return {
-      v: 2, coins: 50, active: globalThis.WEBPET_STARTERS[0], owned,
+      v: 2, coins: 50, active: null, owned: {},
       inv: { can: 1, treat: 2 }, placed: [], poops: [], poopDue: 0,
       eggs: [], loot: [], special: {},
       stats: { pets: 0, feeds: 0, favs: 0, baths: 0, cleans: 0, throws: 0, hides: 0, platforms: 0, pounces: 0, drinks: 0, watches: 0, nights: 0, minutes: 0,
@@ -45,7 +44,7 @@
     s.pomo = { ...base.pomo, ...s.pomo };
     s.remind = { ...base.remind, ...s.remind };
     for (const k of Object.keys(base)) if (s[k] === undefined) s[k] = base[k];
-    if (!s.owned[s.active]) s.active = Object.keys(s.owned)[0];
+    if (!s.owned[s.active]) s.active = Object.keys(s.owned)[0] || null;
     return s;
   }
 
@@ -97,7 +96,7 @@
 
   function checkAch(s, hooks) {
     for (const a of ACH) {
-      if (s.ach[a.id]) continue;
+      if (s.ach[a.id] || a.later) continue;
       if (a.test(s.stats, s)) {
         s.ach[a.id] = Date.now();
         s.coins += EARN.achievement; s.stats.earned += EARN.achievement;
@@ -160,9 +159,10 @@
   }
 
   function adopt(s, id, hooks) {
-    if (s.owned[id] || !CAT[id]) return false;
+    if (s.owned[id] || !CAT[id] || !(globalThis.WEBPET_READY || []).includes(id)) return false;
     if (!spend(s, CAT[id].price)) return false;
     s.owned[id] = newPet(id);
+    if (!s.active) s.active = id;
     checkAch(s, hooks);
     return true;
   }
@@ -191,5 +191,66 @@
     return true;
   }
 
-  globalThis.WEBPET_STATE = { KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  // 第一次：挑一隻免費寶寶
+  function choose(s, id) {
+    if (Object.keys(s.owned).length || !globalThis.WEBPET_STARTERS.includes(id)) return false;
+    s.owned[id] = newPet(id);
+    s.active = id;
+    return true;
+  }
+
+  // 親密度等級：love 越多越高
+  function level(p) { return Math.floor(Math.sqrt((p?.love || 0) / 6)) + 1; }
+  function loveToNext(p) { const l = level(p); return { have: (p.love || 0) - 6 * (l - 1) ** 2, need: 6 * l * l - 6 * (l - 1) ** 2 }; }
+
+  // 玩具、小窩放到網頁底部（x 是 0～1 的位置）；收回背包
+  function place(s, item, x = 0.3 + Math.random() * 0.4) {
+    if (!(globalThis.WEBPET_PLACEABLE || {})[item] || !s.inv[item]) return false;
+    if (s.placed.some((p) => p.item === item)) return false; // 同一種只擺一個
+    s.inv[item] -= 1;
+    s.placed.push({ item, x, id: Date.now() });
+    return true;
+  }
+  function pickup(s, id) {
+    const i = s.placed.findIndex((p) => p.id === id);
+    if (i < 0) return false;
+    const [p] = s.placed.splice(i, 1);
+    s.inv[p.item] = (s.inv[p.item] || 0) + 1;
+    return true;
+  }
+
+  // 收集品：貓咪送的小禮物等
+  function addLoot(s, item, n = 1) { s.inv[item] = (s.inv[item] || 0) + n; }
+
+  // 番茄鐘：計時本身由背景（alarms）負責，這裡只改狀態
+  function pomoStart(s, mode = 'focus') {
+    const mins = mode === 'focus' ? s.pomo.focus : s.pomo.brk;
+    s.pomo.mode = mode;
+    s.pomo.endsAt = Date.now() + mins * 60000;
+    return s.pomo.endsAt;
+  }
+  function pomoStop(s) { s.pomo.mode = 'idle'; s.pomo.endsAt = 0; }
+  function pomoFinish(s, hooks) {
+    const was = s.pomo.mode;
+    if (was === 'focus') {
+      s.pomo.round += 1;
+      bump(s, 'pomos', 1, hooks);
+      earn(s, EARN.pomodoro, 'pomodoro', hooks);
+      grow(s, 15, hooks);
+    }
+    pomoStop(s);
+    return was;
+  }
+
+  function addTodo(s, text) {
+    const t = String(text || '').trim().slice(0, 80);
+    if (!t) return null;
+    const todo = { id: Date.now() + Math.random(), text: t, done: 0, at: Date.now() };
+    s.todos.unshift(todo);
+    return todo;
+  }
+  function removeTodo(s, id) { s.todos = s.todos.filter((t) => t.id !== id); }
+  function clearDone(s) { s.todos = s.todos.filter((t) => !t.done); }
+
+  globalThis.WEBPET_STATE = { choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

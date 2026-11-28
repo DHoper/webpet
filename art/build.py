@@ -52,6 +52,11 @@ def recolour(img, kind):
 
 
 VARIANTS = {'cat_grey': ['grey', 'brown', 'orange', 'black', 'white']}
+VARIANTS['cat_grey_baby'] = VARIANTS['cat_grey']
+
+# 打包進擴充的動物：第一版只放開放的三隻（含寶寶）。其他的圖留在 frames/，之後開放時加進來。
+SHIP = ['cat_grey', 'shiba', 'capy']
+SHIP_UNITS = set(SHIP) | {u + '_baby' for u in SHIP}
 
 
 def ground_line(strip):
@@ -66,9 +71,14 @@ def ground_line(strip):
 
 def build():
     os.makedirs(os.path.join(EXT, 'sprites'), exist_ok=True)
+    for f in os.listdir(os.path.join(EXT, 'sprites')):
+        if f.endswith('.png'):
+            os.remove(os.path.join(EXT, 'sprites', f))
     meta = {'cell': CELL, 'anims': ANIMS, 'units': {}}
     frames_root = os.path.join(HERE, 'frames')
     for unit in sorted(os.listdir(frames_root)):
+        if unit not in SHIP_UNITS:
+            continue
         d = os.path.join(frames_root, unit)
         have = [a for a in ANIMS if os.path.exists(os.path.join(d, a + '.png'))]
         if not have:

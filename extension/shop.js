@@ -62,17 +62,22 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'hour_1', name: '好夥伴', desc: '一起瀏覽滿 1 小時', test: (s) => s.minutes >= 60 },
   { id: 'hour_24', name: '形影不離', desc: '一起瀏覽滿 24 小時', test: (s) => s.minutes >= 1440 },
   { id: 'grow_1', name: '長大了', desc: '第一隻寶寶長大', test: (s) => s.grown >= 1 },
-  { id: 'adopt_3', name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => (st.owned || []).length >= 3 },
-  { id: 'adopt_10', name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => (st.owned || []).length >= 10 },
+  { id: 'adopt_3', name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 3 },
+  { id: 'adopt_10', name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10, later: true },
   { id: 'rich_1000', name: '小富翁', desc: '累積賺到 1000 小魚乾', test: (s) => s.earned >= 1000 },
-  { id: 'egg_hatch', name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
-  { id: 'milk_10', name: '牧場主人', desc: '收集 10 瓶牛奶', test: (s) => s.milks >= 10 },
-  { id: 'wool_5', name: '毛線工坊', desc: '剪 5 次羊毛', test: (s) => s.shears >= 5 },
+  { later: true, id: 'egg_hatch', name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
+  { later: true, id: 'milk_10', name: '牧場主人', desc: '收集 10 瓶牛奶', test: (s) => s.milks >= 10 },
+  { later: true, id: 'wool_5', name: '毛線工坊', desc: '剪 5 次羊毛', test: (s) => s.shears >= 5 },
   { id: 'fetch_10', name: '你丟我撿', desc: '玩 10 次丟球', test: (s) => s.fetches >= 10 },
-  { id: 'race_win', name: '游標賽跑', desc: '跑贏小馬一次', test: (s) => s.raceWins >= 1 },
+  { later: true, id: 'race_win', name: '游標賽跑', desc: '跑贏小馬一次', test: (s) => s.raceWins >= 1 },
   { id: 'pomo_1', name: '專心一刻', desc: '完成一輪番茄鐘', test: (s) => s.pomos >= 1 },
   { id: 'pomo_50', name: '專注達人', desc: '完成 50 輪番茄鐘', test: (s) => s.pomos >= 50 },
   { id: 'todo_20', name: '說到做到', desc: '完成 20 項待辦', test: (s) => s.todos >= 20 },
   { id: 'checkin_7', name: '每天都見面', desc: '連續簽到 7 天', test: (s) => s.streak >= 7 },
   { id: 'checkin_30', name: '一個月了', desc: '連續簽到 30 天', test: (s) => s.streak >= 30 },
 ];
+
+// 第一版商店上架的東西（其他的等對應動物開放再上架）
+globalThis.WEBPET_SHOP = ['can', 'treat', 'fruit', 'ball', 'yarn', 'bed', 'onsen'];
+// 玩具和小窩：放到網頁上之後，寵物會自己去用
+globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', onsen: 'home' };

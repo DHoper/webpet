@@ -10,7 +10,10 @@
 
   const CATALOG = globalThis.WEBPET_CATALOG;
   const DEFAULTS = globalThis.WEBPET_DEFAULTS;
-  const ACH = globalThis.WEBPET_ACHIEVEMENTS;
+  const ST = globalThis.WEBPET_STATE;
+  const ITEMS = globalThis.WEBPET_ITEMS;
+  const EARN = globalThis.WEBPET_EARN;
+  const PLACEABLE = globalThis.WEBPET_PLACEABLE || {};
   const LOOPS = new Set(['walk', 'run', 'idle', 'sitidle', 'sleeploop', 'eat', 'drink', 'held', 'tumble', 'knead']);
   const FPS = { walk: 20, run: 26, idle: 10, sitidle: 8, sleeploop: 8, knead: 10, drink: 14, pounce: 18, startle: 18, jumpup: 20, jumpdown: 20 };
   const G = 2600; // 重力（CSS px / 秒²）
@@ -19,7 +22,7 @@
 
   let atlas = null;
   let settings = { ...DEFAULTS };
-  let care = null;
+  let st = null;    // 共用存檔（state.js）
   let unit = null; // 目前動物的 atlas 資訊
   let spec = null; // 目前動物的 catalog 資訊
 
@@ -66,6 +69,11 @@
     .toast.show { opacity: 1; translate: 0 0; }
     .toast b { color: #ffd479; }
     .medal { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, #f3b93f 60%, #c98a1d); box-shadow: inset 0 -2px 0 #a8701a; }
+    .coin { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 2px;
+            font: 700 13px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #b86b2b;
+            text-shadow: 0 1px 0 #fff, 0 0 3px #fff; }
+    .coin img { width: 20px; height: 20px; image-rendering: pixelated; }
+    .item.gift, .item.placed { pointer-events: auto; cursor: pointer; }
     @media (prefers-reduced-motion: reduce) { .say, .toast { transition: none; } }
   </style>
   <div class="layer"></div>
@@ -123,7 +131,8 @@
   function has(name, u = unit) { return framesOf(name, u) > 0; }
 
   // 沒有的動作用相近的代替
-  const FALLBACK = { knead: 'idle', pounce: 'run', swipe: 'look', startle: 'happy', drink: 'eat', jumpup: 'happy', jumpdown: 'land', sitidle: 'idle', sleeploop: 'sleep' };
+  const FALLBACK = { knead: 'idle', pounce: 'run', swipe: 'look', startle: 'happy', drink: 'eat', jumpup: 'happy', jumpdown: 'land', sitidle: 'idle', sleeploop: 'sleep',
+                     stretch: 'idle', groom: 'look', shake: 'happy', trait1: 'happy', trait2: 'look' };
   function resolve(name) {
     let n = name;
     for (let i = 0; i < 3 && !has(n); i++) n = FALLBACK[n] || 'idle';
@@ -267,46 +276,45 @@
     } else it.el.remove();
   }
 
-  // ---------- 存檔：設定（同步）＋照顧狀態（本機，所有分頁共用） ----------
-  const CARE0 = () => ({ hunger: 80, clean: 85, mood: 75, energy: 85, exp: 0, level: 1, poops: [], poopDue: 0, sleeping: false,
-    last: Date.now(), stats: { pets: 0, feeds: 0, baths: 0, cleans: 0, throws: 0, hides: 0, platforms: 0, pounces: 0, drinks: 0, watches: 0, nights: 0, minutes: 0, species: [] }, ach: {} });
-  let saveTimer = 0;
-  function saveCare() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => chrome.storage.local.set({ webpet_care: care }), 300);
+  // ---------- 存檔：設定（同步）＋共用存檔 webpet_state（所有分頁、小視窗共用） ----------
+  const P = () => (st && st.active ? st.owned[st.active] : null);
+  const N = () => P().needs;
+  const clamp = ST.clamp;
+  const WRITER = Math.random().toString(36).slice(2);
+  function save(now) { st._w = WRITER; ST.save(st, now); }
+  const hooks = {
+    coins: (n) => coinPop(n),
+    achievement: (a) => toast(`解鎖成就：<b>${a.name}</b>　+${EARN.achievement} 小魚乾`),
+    grew: () => later(growUp, 400),
+  };
+  function love(n) {
+    const p = P(); if (!p) return;
+    const before = ST.level(p);
+    p.love = (p.love || 0) + n;
+    const after = ST.level(p);
+    if (after > before) { toast(`和${spec.name}的親密度升到 <b>${after}</b> 級！`); hearts(5); }
   }
-  function clamp(v) { return Math.max(0, Math.min(100, v)); }
-  function decay() {
-    const now = Date.now();
-    const h = Math.min(12, (now - (care.last || now)) / 3.6e6);
-    care.last = now;
-    if (h <= 0) return;
-    care.hunger = clamp(care.hunger - 6 * h);
-    care.clean = clamp(care.clean - (3 + care.poops.length * 2) * h);
-    care.mood = clamp(care.mood - (4 + (care.hunger < 25 ? 4 : 0)) * h);
-    care.energy = clamp(care.energy + (care.sleeping ? 25 : -5) * h);
+  function bump(stat, n = 1) { ST.bump(st, stat, n, hooks); save(); }
+  function earn(n, why) { ST.earn(st, n, why, hooks); save(); }
+  function grow(n) { ST.grow(st, n, hooks); save(); }
+  function gainExp(n) { love(n); grow(n); }
+  function coinPop(n) {
+    if (!n || me.mode === 'hidden') return;
+    const el = document.createElement('div');
+    el.className = 'coin';
+    el.innerHTML = `<img src="${url('sprites/items/coin.png')}" alt="">+${n}`;
+    layer.appendChild(el);
+    const x = me.x, y = me.foot - (unit.ground + 4) * S;
+    el.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,0)`, opacity: 0 },
+                { transform: `translate(${x}px,${y - 14}px) translate(-50%,0)`, opacity: 1, offset: .25 },
+                { transform: `translate(${x}px,${y - 40}px) translate(-50%,0)`, opacity: 0 }], { duration: 1400, easing: 'ease-out' })
+      .finished.then(() => el.remove());
   }
-  function gainExp(n) {
-    care.exp += n;
-    const lv = Math.floor(Math.sqrt(care.exp / 12)) + 1;
-    if (lv > care.level) {
-      care.level = lv;
-      toast(`親密度升到 <b>${lv}</b> 級！`);
-      hearts(5);
-    }
-  }
-  function bump(stat, n = 1) {
-    care.stats[stat] = (care.stats[stat] || 0) + n;
-    checkAch();
-    saveCare();
-  }
-  function checkAch() {
-    for (const a of ACH) {
-      if (!care.ach[a.id] && a.test(care.stats, care)) {
-        care.ach[a.id] = Date.now();
-        toast(`解鎖成就：<b>${a.name}</b>`);
-      }
-    }
+  function growUp() {
+    toast(`${spec.name}長大了！　+${EARN.grow} 小魚乾`);
+    applyPet(true);
+    hearts(6);
+    once('happy');
   }
   let toastTimer = 0;
   function toast(html) {
@@ -320,7 +328,7 @@
   function stopPlan() { me.plan = null; }
   let token = 0;
   function later(fn, ms) { const t = token; setTimeout(() => { if (t === token) fn(); }, ms); }
-  function interrupt() { token++; me.plan = null; for (const it of [...items]) if (it.kind !== 'poop') removeItem(it); }
+  function interrupt() { token++; me.plan = null; for (const it of [...items]) if (it.kind !== 'poop' && !it.placed && it.kind !== 'gift') removeItem(it); }
   function free() { return me.mode === 'free' && !me.plan; }
 
   function setPlan(p) { me.plan = p; }
@@ -352,12 +360,12 @@
   }
 
   function doSleep(sec) {
-    care.sleeping = true; saveCare();
+    P().sleeping = true; save();
     setPlan({ kind: 'busy' });
     play('sleep', { onEnd: () => { play('sleeploop'); setPlan({ kind: 'sleep', until: performance.now() + sec * 1000 }); } });
   }
   function wake(then) {
-    care.sleeping = false; saveCare();
+    P().sleeping = false; save();
     setPlan({ kind: 'busy' });
     stand(() => play('stretch', { onEnd: () => { stopPlan(); then && then(); } }));
   }
@@ -367,22 +375,39 @@
     play(name, { ...opts, onEnd: () => { stopPlan(); then && then(); } });
   }
 
+  const isBaby = () => P()?.stage === 'baby';
+  const focusing = () => st?.pomo?.mode === 'focus';
   function decide() {
     const r = Math.random();
     const lazy = spec.lazy;
     const night = new Date().getHours() < 6;
+    const bed = placedOf('bed');
     // 需求優先
-    if (care.sleeping || care.energy < 18 || (night && Math.random() < 0.3)) return doSleep(40 + Math.random() * 80);
-    if (care.poopDue && Date.now() > care.poopDue && !me.surface) return doPoop();
-    if (care.hunger < 25 && Math.random() < 0.4) return say('', 2600, url('sprites/items/' + (spec.food === 'greens' ? 'greens' : 'bowl') + '.png')), doSit(5);
-    if (care.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
+    if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
+    if (st.poopDue && Date.now() > st.poopDue && !me.surface) return doPoop();
+    if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
+    if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
+    // 番茄鐘專心時段：安靜陪在旁邊，不搗蛋、不亂跳
+    if (focusing()) {
+      if (r < 0.5) return doSit(20 + Math.random() * 30);
+      if (r < 0.75) return doSleep(40 + Math.random() * 40);
+      if (r < 0.9) return doIdle(4 + Math.random() * 6);
+      return once('look');
+    }
     if (settings.pageAware && pageReact()) return;
+    // 放在網頁上的玩具、小窩
+    if (!me.surface && st.placed.length && r < 0.12) {
+      const pl = st.placed[Math.floor(Math.random() * st.placed.length)];
+      return goUse(pl);
+    }
     // 一般閒逛
     if (r < 0.34) {
       const span = (me.surface ? me.surface.getBoundingClientRect().width : VW()) * (0.2 + Math.random() * 0.5);
       let tx = me.x + (Math.random() < 0.5 ? -1 : 1) * span;
       const [lo, hi] = bounds();
       tx = Math.max(lo, Math.min(hi, tx));
+      // 柴犬：走到一半耍賴不走
+      if (spec.special === 'stubborn' && !isBaby() && Math.random() < 0.15) return once('trait1', () => { say(pick('sleepy') || '不想動', 1600); doIdle(3); });
       return walkTo(tx, null, Math.random() < 0.12);
     }
     if (r < 0.34 + lazy * 0.25) return doIdle(2 + Math.random() * 4 * (0.5 + lazy));
@@ -390,13 +415,94 @@
     if (r < 0.68) return once('look');
     if (r < 0.73) return once('stretch');
     if (r < 0.79) return once('groom');
-    if (r < 0.83 && spec.cat) { setPlan({ kind: 'wait', until: performance.now() + 4000 }); return play('knead'); }
+    if (r < 0.83 && !isBaby() && has('trait2')) return once('trait2');
+    if (r < 0.86 && spec.cat && !isBaby()) { setPlan({ kind: 'wait', until: performance.now() + 4000 }); return play('knead'); }
     if (r < 0.88 && lazy > 0.5) return doSleep(30 + Math.random() * 60);
+    if (isBaby()) return doIdle(2); // 寶寶還不會跳上跳下、搗蛋
     if (r < 0.95 && settings.pageAware && !me.surface) return tryJumpUp();
     if (r < 0.98 && settings.pageAware && me.surface) return jumpDown();
     if (settings.mischief && spec.cat && Math.random() < 0.5) return tryMischief();
     if (settings.pageAware && Math.random() < 0.5) return tryMischief(true);
     doIdle(2);
+  }
+
+  // ---------- 放在網頁上的玩具和小窩 ----------
+  const PLACED_SIZE = { ball: 22, yarn: 24, bed: 46, onsen: 50 };
+  const placedEls = new Map(); // id -> item
+  function placedOf(item) { return st.placed.find((p) => p.item === item); }
+  function renderPlaced() {
+    for (const [id, it] of placedEls) if (!st.placed.some((p) => p.id === id)) { removeItem(it); placedEls.delete(id); }
+    for (const p of st.placed) {
+      if (placedEls.has(p.id)) continue;
+      const it = addItem(p.item, p.x * VW(), { size: PLACED_SIZE[p.item] || 28, id: p.id });
+      it.el.classList.add('placed');
+      it.el.title = `${ITEMS[p.item].name}（拖曳可以移動）`;
+      it.placed = p;
+      if (p.item === 'ball' || p.item === 'yarn') it.el.style.transformOrigin = '50% 55%';
+      it.el.addEventListener('pointerdown', (e) => dragPlaced(e, it));
+      placedEls.set(p.id, it);
+    }
+  }
+  function dragPlaced(e, it) {
+    e.preventDefault(); e.stopPropagation();
+    const move = (ev) => { it.x = Math.max(20, Math.min(VW() - 20, ev.clientX)); it.vx = 0; };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); it.placed.x = it.x / VW(); save(); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  }
+  // 滾動的球、毛線
+  function stepPlaced(dt) {
+    for (const it of placedEls.values()) {
+      if (!it.vx) continue;
+      it.x += it.vx * dt;
+      it.vx *= Math.pow(0.25, dt);
+      if (it.x < 20 || it.x > VW() - 20) { it.x = Math.max(20, Math.min(VW() - 20, it.x)); it.vx = -it.vx * 0.5; }
+      it.el.style.rotate = `${(it.x / (it.size * 0.5)) * 57}deg`;
+      if (Math.abs(it.vx) < 8) { it.vx = 0; it.placed.x = it.x / VW(); save(); }
+    }
+  }
+  function goUse(pl) {
+    const it = placedEls.get(pl.id);
+    if (!it) return doIdle(1);
+    const kind = pl.item;
+    const side = me.x < it.x ? -1 : 1;
+    const standX = kind === 'bed' || kind === 'onsen' ? it.x : it.x + side * W() * 0.32;
+    walkTo(standX, () => {
+      me.dir = it.x >= me.x ? 1 : -1;
+      if (kind === 'bed') { say('', 1400, url('sprites/items/bed.png')); return doSleep(60 + Math.random() * 60); }
+      if (kind === 'onsen') {
+        // 水豚泡湯最開心；其他動物坐一下
+        N().mood = clamp(N().mood + (spec.special === 'onsen' ? 10 : 4)); N().clean = clamp(N().clean + 5); save();
+        if (spec.special === 'onsen' && !isBaby() && has('trait1')) { say(pick('bath') || '好舒服', 1800); hearts(2); return once('trait1', () => doIdle(4)); }
+        return doSit(8 + Math.random() * 8);
+      }
+      // 球、毛線：撲上去或推一下，球滾出去再追
+      const kick = (spec.dog ? 1 : 0.7) * (240 + Math.random() * 260) * me.dir;
+      once(spec.cat ? 'pounce' : 'swipe', () => {
+        it.vx = kick;
+        N().mood = clamp(N().mood + 5); love(1); save();
+        if (kind === 'ball' && spec.dog) bump('fetches');
+        if (Math.random() < 0.6) later(() => { if (free()) walkTo(Math.max(40, Math.min(VW() - 40, it.x)), () => once('happy'), true); }, 500);
+      });
+    }, Math.random() < 0.3);
+  }
+
+  // ---------- 貓咪送禮物 ----------
+  function bringGift() {
+    if (!free() || me.surface) return;
+    const gx = me.x + me.dir * W() * 0.4;
+    const it = addItem('gift', gx, { size: 24 });
+    it.el.classList.add('gift');
+    it.el.title = '貓咪送你的小禮物（點一下收下）';
+    say('喵（給你）', 2000);
+    once('happy');
+    it.el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ST.addLoot(st, 'gift'); save();
+      toast('收下小禮物，放進背包了');
+      hearts(2); love(2);
+      removeItem(it, true);
+    }, { once: true });
+    later(() => { if (items.has(it)) removeItem(it, true); }, 60000);
   }
 
   function bounds() {
@@ -407,24 +513,31 @@
   }
 
   // ---------- 照顧動作 ----------
-  function feed() {
-    if (me.mode !== 'free') return;
+  // 食物圖：飼料用碗、牧草用草堆，其他用商品圖
+  const foodIcon = (food) => (food === 'kibble' ? 'bowl' : food === 'greens' ? 'greens' : food);
+  const baseFood = () => (spec.food === 'greens' ? 'greens' : 'kibble');
+  function feed(food) {
+    if (me.mode !== 'free' || !P()) return;
+    if (me.plan) interrupt(); // 換成吃東西：先收掉手上的事（含沒吃完的碗）
+    food = ITEMS[food]?.kind === 'food' ? food : baseFood();
+    if (ITEMS[food].price > 0 && !(st.inv[food] > 0)) { say('背包裡沒有了', 1600); return; }
     wakeIfSleeping(() => {
       const side = me.dir;
-      let bx = me.x + side * W() * 0.55;
+      let bx = me.x + side * W() * 0.4;
       const [lo, hi] = bounds();
-      if (bx > hi || bx < lo) bx = me.x - side * W() * 0.55;
-      const bowl = addItem(spec.food === 'greens' ? 'greens' : 'bowl', bx, { surface: me.surface });
-      walkTo(bx - (bx > me.x ? 1 : -1) * W() * 0.3, () => {
+      if (bx > hi || bx < lo) bx = me.x - side * W() * 0.4;
+      const bowl = addItem(foodIcon(food), bx, { surface: me.surface, size: isBaby() ? 24 : 32 });
+      walkTo(bx - (bx > me.x ? 1 : -1) * W() * 0.32, () => {
         me.dir = bx > me.x ? 1 : -1;
         setPlan({ kind: 'busy' });
         play('eat');
         later(() => {
           removeItem(bowl, true);
-          care.hunger = clamp(care.hunger + 40); care.mood = clamp(care.mood + 6);
-          care.poopDue = Date.now() + (3 + Math.random() * 6) * 60000;
-          gainExp(5); bump('feeds');
-          once('happy', () => say('吃飽了', 1600));
+          const r = ST.feed(st, food, hooks);
+          save();
+          if (r?.fav) { hearts(4); say('最喜歡這個！', 1800); }
+          else if (r) say(pick('happy') || '吃飽了', 1600);
+          once('happy');
         }, 3600);
       });
     });
@@ -432,7 +545,7 @@
   function drinkHere(fromPage) {
     const side = me.dir;
     const bx = me.x + side * W() * 0.5;
-    const bowl = addItem('water', bx, { surface: me.surface });
+    const bowl = addItem('water', bx, { surface: me.surface, size: isBaby() ? 24 : 32 });
     setPlan({ kind: 'busy' });
     play('drink');
     later(() => {
@@ -443,22 +556,36 @@
     }, 3200);
   }
   function bath() {
-    if (me.mode !== 'free') return;
+    if (me.mode !== 'free' || !P()) return;
+    if (me.plan) interrupt();
     wakeIfSleeping(() => {
-      setPlan({ kind: 'busy' });
-      play('idle');
-      const cy = me.foot - (unit.ground - 26) * S;
-      for (let i = 0; i < 9; i++) {
-        later(() => fxSprite(url('sprites/items/bubbles.png'), me.x + (Math.random() - 0.5) * 36 * S, cy + (Math.random() - 0.5) * 16 * S,
-          (14 + Math.random() * 12) * S,
-          (x, y) => [{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 },
-                     { transform: `translate(${x}px,${y - 10}px) scale(1)`, opacity: 1, offset: .3 },
-                     { transform: `translate(${x + (Math.random() - .5) * 20}px,${y - 50}px) scale(1.1)`, opacity: 0 }], 1500), i * 220);
-      }
-      later(() => {
-        once('shake', () => { say('香香的', 1600); care.clean = 100; care.mood = clamp(care.mood + 4); gainExp(5); bump('baths'); });
-        later(droplets, 150); later(droplets, 450);
-      }, 2200);
+      // 討厭洗澡的會先耍賴（柴犬躺地、貓嚇一跳），但最後還是洗了
+      const hate = (spec.hates || []).includes('bath');
+      const start = () => {
+        setPlan({ kind: 'busy' });
+        play('idle');
+        const cy = me.foot - (unit.ground - 26) * S;
+        for (let i = 0; i < 9; i++) {
+          later(() => fxSprite(url('sprites/items/bubbles.png'), me.x + (Math.random() - 0.5) * 36 * S, cy + (Math.random() - 0.5) * 16 * S,
+            (14 + Math.random() * 12) * S,
+            (x, y) => [{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 },
+                       { transform: `translate(${x}px,${y - 10}px) scale(1)`, opacity: 1, offset: .3 },
+                       { transform: `translate(${x + (Math.random() - .5) * 20}px,${y - 50}px) scale(1.1)`, opacity: 0 }], 1500), i * 220);
+        }
+        later(() => {
+          once('shake', () => {
+            say(hate ? '哼…是有比較香啦' : '香香的', 1800);
+            N().clean = 100; N().mood = clamp(N().mood + (hate ? 0 : 6));
+            gainExp(3); bump('baths'); earn(EARN.bath, 'bath');
+          });
+          later(droplets, 150); later(droplets, 450);
+        }, 2200);
+      };
+      if (hate) {
+        say(pick('bath') || '不要！', 1600);
+        const refuse = spec.special === 'stubborn' && has('trait1') ? 'trait1' : 'startle';
+        once(refuse, start);
+      } else start();
     });
   }
   function doPoop() {
@@ -467,8 +594,8 @@
       onFrame: (f) => {
         if (f === 12) {
           const px = me.x - me.dir * W() * 0.22;
-          care.poops.push({ x: px / VW(), id: Date.now() });
-          care.poopDue = 0; saveCare();
+          st.poops.push({ x: px / VW(), id: Date.now() });
+          st.poopDue = 0; save();
           renderPoops();
         }
       },
@@ -477,12 +604,13 @@
   }
   function renderPoops() {
     for (const it of [...items]) if (it.kind === 'poop') removeItem(it);
-    for (const p of care.poops) {
+    for (const p of st.poops) {
       const it = addItem('poop', p.x * VW(), { size: 26, id: p.id });
-      it.el.addEventListener('click', () => {
-        care.poops = care.poops.filter((q) => q.id !== p.id);
-        care.clean = clamp(care.clean + 8);
-        gainExp(3); bump('cleans');
+      it.el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        st.poops = st.poops.filter((q) => q.id !== p.id);
+        if (P()) N().clean = clamp(N().clean + 8);
+        grow(2); bump('cleans'); earn(EARN.clean, 'clean');
         removeItem(it, true);
       });
     }
@@ -492,24 +620,30 @@
     else if (me.anim === 'sitidle' || me.anim === 'sit') { setPlan({ kind: 'busy' }); stand(() => { stopPlan(); then(); }); }
     else { stopPlan(); then(); }
   }
+  function pick(kind) {
+    const l = spec.lines?.[kind];
+    return l && l.length ? l[Math.floor(Math.random() * l.length)] : '';
+  }
   function petIt() {
+    if (!P()) return;
     if (me.anim === 'sleeploop') { say('呼…', 1200); hearts(1); return; }
+    // 正在吃東西、洗澡、走去玩具：摸摸不打斷，只加心情
+    if (me.plan) { hearts(2); N().mood = clamp(N().mood + 4); gainExp(1); bump('pets'); save(); return; }
     wakeIfSleeping(() => {
       once('pet', () => { if (Math.random() < 0.35) once('happy'); });
       hearts(3);
-      const lines = spec.lines || [];
-      if (Math.random() < 0.6 && lines.length) say(lines[Math.floor(Math.random() * lines.length)]);
-      care.mood = clamp(care.mood + 4);
+      if (Math.random() < 0.6) { const l = pick('pet'); if (l) say(l); }
+      N().mood = clamp(N().mood + 4);
       gainExp(1); bump('pets');
     });
   }
 
   // ---------- 照顧選單（右鍵或長按寵物） ----------
   const MENU = [
-    { id: 'feed', label: '餵食', icon: () => url('sprites/items/' + (spec.food === 'greens' ? 'greens' : 'bowl') + '.png'), run: feed },
+    { id: 'feed', label: '餵食', icon: () => url('sprites/items/' + foodIcon(baseFood()) + '.png'), run: () => feed() },
     { id: 'pet', label: '摸摸', icon: () => url('sprites/items/heart.png'), run: petIt },
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/bubbles.png'), run: bath },
-    { id: 'sleep', label: () => (care.sleeping ? '叫醒' : '睡覺'), glyph: () => (care.sleeping ? '☀' : '☾'), run: () => (care.sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
+    { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), glyph: () => (P().sleeping ? '☀' : '☾'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'hide', label: '躲起來', glyph: () => '⇥', run: () => hide(me.x < VW() / 2 ? -1 : 1, true) },
   ];
   function openMenu() {
@@ -553,7 +687,7 @@
       clearTimeout(press.long);
       press.grabbed = true;
       closeMenu();
-      if (care.sleeping) { care.sleeping = false; saveCare(); }
+      if (P().sleeping) { P().sleeping = false; save(); }
       interrupt();
       me.mode = 'held'; me.surface = null;
       petEl.classList.add('grabbing');
@@ -911,7 +1045,7 @@
       const p = me.plan;
       if (!p) decide();
       else if (p.kind === 'walk') {
-        const speed = (p.run ? spec.run : spec.speed) * S;
+        const speed = speedOf(p.run) * S;
         const d = p.x - me.x;
         if (Math.abs(d) <= speed * dt + 1) {
           me.x = p.x; me.plan = null;
@@ -925,13 +1059,14 @@
       } else if (p.kind === 'wait' && now > p.until) { me.plan = null; if (p.after) p.after(() => {}); }
       else if (p.kind === 'sleep') {
         if (now > nextZ) { zzz(); nextZ = now + 2400; }
-        if (now > p.until && care.energy > 60) wake();
+        if (now > p.until && N().energy > 60) wake();
       }
       checkPounce(now);
     }
 
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
     host.dataset.state = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`;
+    stepPlaced(dt);
     for (const it of items) placeItem(it);
     stepFollowers(dt);
     placeSay();
@@ -979,35 +1114,55 @@
 
   // ---------- 載入、設定變更 ----------
   let sheet = '';
-  function applyPet() {
+  let shownKey = '';
+  // 寶寶用 <id>_baby 的圖，長大後換成本體
+  function unitKey() {
+    const id = st.active, p = P();
+    return p.stage === 'baby' && atlas.units[id + '_baby'] ? id + '_baby' : id;
+  }
+  function applyPet(force) {
     computeScale();
-    if (!CATALOG[settings.pet] || !atlas.units[settings.pet]) settings.pet = Object.keys(CATALOG).find((k) => atlas.units[k]) || 'cat_grey';
-    spec = CATALOG[settings.pet];
-    unit = atlas.units[settings.pet];
-    sheet = sheetFor(settings.pet, settings.colour);
-    petEl.setAttribute('aria-label', `網頁寵物：${spec.name}（點一下摸摸，右鍵照顧）`);
-    const sp = care.stats.species || (care.stats.species = []);
-    if (!sp.includes(settings.pet)) { sp.push(settings.pet); checkAch(); saveCare(); }
+    if (!P() || !atlas.units[st.active]) { spec = null; unit = null; host.style.display = 'none'; return; }
+    const key = unitKey() + '|' + (P().colour || '') + '|' + settings.size;
+    if (!force && key === shownKey && unit) return;
+    shownKey = key;
+    spec = CATALOG[st.active];
+    unit = atlas.units[unitKey()];
+    sheet = sheetFor(unitKey(), P().colour);
+    const stage = P().stage === 'baby' ? '寶寶' : '';
+    petEl.setAttribute('aria-label', `網頁寵物：${spec.name}${stage}（點一下摸摸，右鍵照顧）`);
     stopPlan();
     if (me.mode !== 'hidden') { me.mode = 'free'; me.surface = null; me.foot = floorY(); }
-    play('idle');
+    play(P().sleeping ? 'sleeploop' : 'idle');
     setupFollowers();
     renderPoops();
+    renderPlaced();
   }
+  // 速度：寶寶走得比較慢
+  const speedOf = (run) => (run ? spec.run : spec.speed) * (isBaby() ? 0.7 : 1);
 
+  // 別的分頁或小視窗改了存檔：直接採用
+  function adopt(n) {
+    clearTimeout(adoptPoopT);
+    const prevPoops = JSON.stringify(st?.poops), prevPomo = st?.pomo?.mode;
+    st = n;
+    applyPet();
+    if (!P()) return;
+    if (JSON.stringify(st.poops) !== prevPoops) renderPoops();
+    renderPlaced();
+    if (prevPomo === 'focus' && st.pomo.mode !== 'focus' && free()) { say('辛苦了！休息一下', 2400); once('happy'); hearts(3); }
+    if (prevPomo !== 'focus' && st.pomo.mode === 'focus') say('我陪你專心', 2000);
+  }
+  let adoptPoopT = 0;
   chrome.storage.onChanged.addListener((ch, area) => {
     if (ch.webpet_settings) {
       const old = settings;
       settings = { ...DEFAULTS, ...ch.webpet_settings.newValue };
-      if (old.pet !== settings.pet || old.colour !== settings.colour || old.size !== settings.size) applyPet();
+      if (old.size !== settings.size && st) applyPet(true);
     }
-    if (ch.webpet_care && area === 'local' && care) {
-      const n = ch.webpet_care.newValue;
-      if (n && n.last >= care.last) {
-        const poopsChanged = JSON.stringify(n.poops) !== JSON.stringify(care.poops);
-        care = n;
-        if (poopsChanged) renderPoops();
-      }
+    if (ch[ST.KEY] && area === 'local' && st) {
+      const n = ch[ST.KEY].newValue;
+      if (n && n._w !== WRITER) adopt(n);
     }
     if (ch.webpet_hidden && area === 'local') {
       const v = ch.webpet_hidden.newValue;
@@ -1017,36 +1172,45 @@
   });
 
   chrome.runtime.onMessage.addListener((msg) => {
+    if (!P()) return;
     if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true);
-    if (msg?.type === 'care') ({ feed, pet: petIt, bath, sleep: () => (care.sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
+    if (msg?.type === 'care') ({ feed: () => feed(msg.food), pet: petIt, bath, sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
+    if (msg?.type === 'remind' && free()) {
+      if (msg.kind === 'water') { say('喝水時間！', 3000); drinkHere(false); }
+      else { say('起來動一動～', 3000); once('stretch'); }
+    }
   });
 
-  addEventListener('resize', () => { computeScale(); me.x = Math.min(me.x, VW() - W() * 0.4); renderPoops(); });
+  addEventListener('resize', () => { if (!unit) return; computeScale(); me.x = Math.min(me.x, VW() - W() * 0.4); renderPoops(); for (const it of placedEls.values()) it.x = it.placed.x * VW(); });
 
-  // 每分鐘：陪伴時間、深夜成就、需求下降
+  // 每分鐘：需求下降、陪伴時間（給小魚乾、成長）、深夜成就、貓咪送禮
   setInterval(() => {
-    if (!care || document.visibilityState !== 'visible' || !document.hasFocus() || !settings.enabled) return;
-    decay();
+    if (!st || !P() || document.visibilityState !== 'visible' || !document.hasFocus() || !settings.enabled) return;
+    ST.decay(st);
+    if (P().sleeping && placedOf('bed')) N().energy = clamp(N().energy + 3);
     bump('minutes');
+    earn(EARN.minute, 'minute');
+    grow(1);
     const h = new Date().getHours();
-    if (h === 2 && !care.stats.nights) bump('nights');
+    if (h === 2 && !st.stats.nights) bump('nights');
+    if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
+    save();
   }, 60000);
-  setInterval(() => { if (settings.pageAware) scanPlatforms(); }, 1500);
+  setInterval(() => { if (settings.pageAware && unit) scanPlatforms(); }, 1500);
 
   (async () => {
     try {
       atlas = await (await fetch(url('sprites/atlas.json'))).json();
       const s = await chrome.storage.sync.get('webpet_settings');
       settings = { ...DEFAULTS, ...(s.webpet_settings || {}) };
-      const l = await chrome.storage.local.get(['webpet_care', 'webpet_hidden']);
-      care = { ...CARE0(), ...(l.webpet_care || {}) };
-      care.stats = { ...CARE0().stats, ...(care.stats || {}) };
-      decay(); saveCare();
+      st = await ST.load();
+      const l = await chrome.storage.local.get('webpet_hidden');
+      if (P()) { ST.decay(st); ST.checkin(st, hooks); save(); }
       (document.body || document.documentElement).appendChild(host);
-      applyPet();
+      applyPet(true);
       scanTopics();
       setTimeout(scanTopics, 4000);
-      if (l.webpet_hidden) hide(l.webpet_hidden);
+      if (l.webpet_hidden && P()) hide(l.webpet_hidden);
       requestAnimationFrame(loop);
     } catch (e) {
       console.warn('[webpet] 無法載入', e);

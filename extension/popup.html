@@ -6,72 +6,148 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="card">
-    <div class="stage"><canvas id="preview" width="136" height="136" aria-hidden="true"></canvas></div>
-    <div class="info">
-      <div class="title-row">
-        <h1 id="pet-name">米克斯</h1>
-        <span class="lv" id="lv">Lv 1</span>
-      </div>
-      <div class="exp" title="親密度"><span id="exp-bar"></span></div>
-      <ul class="meters">
-        <li><span>飽足</span><meter id="m-hunger" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-        <li><span>清潔</span><meter id="m-clean" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-        <li><span>心情</span><meter id="m-mood" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-        <li><span>精神</span><meter id="m-energy" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-      </ul>
-    </div>
-  </header>
-
-  <nav class="care" aria-label="照顧">
-    <button data-care="feed"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
-    <button data-care="pet"><img src="sprites/items/heart.png" alt="">摸摸</button>
-    <button data-care="bath"><img src="sprites/items/bubbles.png" alt="">洗澡</button>
-    <button data-care="sleep"><span class="glyph" id="sleep-glyph">☾</span><span id="sleep-label">睡覺</span></button>
-    <button id="hide-btn"><span class="glyph">⇥</span><span id="hide-label">躲起來</span></button>
-  </nav>
-  <p class="poop-note" id="poop-note" hidden></p>
-
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="pets">換寵物</button>
-    <button role="tab" aria-selected="false" data-tab="ach">成就 <span id="ach-count">0/0</span></button>
-    <button role="tab" aria-selected="false" data-tab="settings">設定</button>
+  <div class="topbar">
+    <span class="brand">網頁寵物</span>
+    <span class="streak" id="streak" title="連續簽到天數"></span>
+    <span class="coins" title="小魚乾：陪伴、照顧、番茄鐘、待辦、成就都會給"><img src="sprites/items/coin.png" alt="小魚乾"><b id="coins">0</b></span>
   </div>
 
-  <section id="tab-pets" class="panel">
-    <div class="chips" id="groups"></div>
-    <div class="grid" id="grid"></div>
-    <div class="colours" id="colours" hidden>
-      <span class="colours-label">花色</span>
-      <div class="swatches" id="swatches"></div>
-    </div>
+  <!-- 第一次：挑一隻寶寶 -->
+  <section id="onboard" hidden>
+    <h2>挑一隻寶寶帶回家</h2>
+    <p class="sub">牠會在你瀏覽的每個網頁底下散步。好好照顧，牠就會慢慢長大。</p>
+    <div class="starters" id="starters"></div>
+    <p class="sub">其他兩隻之後可以用小魚乾領養。</p>
   </section>
 
-  <section id="tab-ach" class="panel" hidden>
-    <ul class="ach" id="ach"></ul>
-  </section>
-
-  <section id="tab-settings" class="panel" hidden>
-    <div class="row">
-      <span>大小</span>
-      <div class="seg" id="size" role="radiogroup" aria-label="大小">
-        <button role="radio" data-size="s">小</button>
-        <button role="radio" data-size="m">中</button>
-        <button role="radio" data-size="l">大</button>
+  <div id="main" hidden>
+    <header class="card">
+      <div class="stage"><canvas id="preview" width="112" height="104" aria-hidden="true"></canvas></div>
+      <div class="info">
+        <div class="title-row">
+          <h1 id="pet-name">米克斯</h1>
+          <span class="stage-chip" id="stage-chip">寶寶</span>
+        </div>
+        <div class="bar-row" title="親密度：摸摸、照顧、一起玩都會增加">
+          <span class="lv" id="lv">親密 1</span>
+          <div class="bar love"><span id="love-bar"></span></div>
+        </div>
+        <div class="bar-row" id="grow-row" title="成長：吃東西、陪伴、番茄鐘都會長大">
+          <span class="lv grow-lv">成長</span>
+          <div class="bar grow"><span id="grow-bar"></span></div>
+        </div>
+        <ul class="meters">
+          <li><span>飽足</span><meter id="m-hunger" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+          <li><span>清潔</span><meter id="m-clean" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+          <li><span>心情</span><meter id="m-mood" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+          <li><span>精神</span><meter id="m-energy" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+        </ul>
       </div>
+    </header>
+
+    <nav class="care" aria-label="照顧">
+      <button id="feed-btn" aria-expanded="false"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
+      <button data-care="pet"><img src="sprites/items/heart.png" alt="">摸摸</button>
+      <button data-care="bath"><img src="sprites/items/bubbles.png" alt="">洗澡</button>
+      <button data-care="sleep"><span class="glyph" id="sleep-glyph">☾</span><span id="sleep-label">睡覺</span></button>
+      <button id="hide-btn"><span class="glyph">⇥</span><span id="hide-label">躲起來</span></button>
+    </nav>
+    <div class="foods" id="foods" hidden></div>
+    <p class="note" id="note" hidden></p>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="pets">動物</button>
+      <button role="tab" aria-selected="false" data-tab="shop">商店</button>
+      <button role="tab" aria-selected="false" data-tab="bag">背包</button>
+      <button role="tab" aria-selected="false" data-tab="focus">專注</button>
+      <button role="tab" aria-selected="false" data-tab="ach">成就</button>
+      <button role="tab" aria-selected="false" data-tab="settings" aria-label="設定">⚙</button>
     </div>
-    <label class="row toggle"><span>顯示寵物</span><input type="checkbox" id="enabled"><i></i></label>
-    <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
-    <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去（只是動畫）</small></span><input type="checkbox" id="mischief"><i></i></label>
-    <div class="tips">
-      <p><b>點一下</b>摸摸　<b>拖曳</b>拎起來　<b>右鍵</b>照顧選單</p>
-      <p>把牠<b>甩向螢幕左右邊</b>就會躲起來，點露出來的頭叫回來</p>
-      <p>快捷鍵 <kbd>Alt</kbd> + <kbd>P</kbd> 躲起來／叫回來</p>
-    </div>
-    <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">GitHub：github.com/DHoper/webpet</a>
-  </section>
+
+    <section id="tab-pets" class="panel">
+      <h3>我的動物<small>點一下換牠出門</small></h3>
+      <div class="grid" id="owned"></div>
+      <div class="colours" id="colours" hidden>
+        <span class="colours-label">花色</span>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <h3 id="adopt-title">領養</h3>
+      <div class="grid" id="adopt"></div>
+      <p class="soon-note">更多動物（貓狗品種、農場、特別的動物）準備中，做好就會開放領養。</p>
+    </section>
+
+    <section id="tab-shop" class="panel" hidden>
+      <ul class="list" id="shop"></ul>
+    </section>
+
+    <section id="tab-bag" class="panel" hidden>
+      <ul class="list" id="bag"></ul>
+      <p class="empty" id="bag-empty" hidden>背包是空的。去商店逛逛吧。</p>
+    </section>
+
+    <section id="tab-focus" class="panel" hidden>
+      <div class="pomo">
+        <div class="pomo-time" id="pomo-time" aria-live="polite">25:00</div>
+        <div class="pomo-side">
+          <div class="pomo-mode" id="pomo-mode">準備好就開始</div>
+          <div class="pomo-btns">
+            <button class="primary" id="pomo-start">開始專心</button>
+            <button id="pomo-stop" hidden>停止</button>
+          </div>
+          <div class="pomo-opts">
+            <label>專心 <select id="pomo-focus"><option value="15">15</option><option value="25">25</option><option value="45">45</option><option value="60">60</option></select> 分</label>
+            <label>休息 <select id="pomo-brk"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select> 分</label>
+          </div>
+        </div>
+      </div>
+      <p class="hint">每完成一輪 +25 小魚乾，寵物也會長大一點。專心時牠會安靜陪你。</p>
+
+      <h3>待辦<small id="todo-count"></small></h3>
+      <form class="todo-add" id="todo-form">
+        <input id="todo-input" type="text" maxlength="80" placeholder="要做什麼？按 Enter 加入" aria-label="新增待辦">
+        <button type="submit">加入</button>
+      </form>
+      <ul class="todos" id="todos"></ul>
+      <button class="text-btn" id="todo-clear" hidden>清掉已完成</button>
+
+      <h3>提醒</h3>
+      <label class="row toggle"><span>喝水、起身提醒<small>時間到會跳通知，寵物也會提醒你</small></span><input type="checkbox" id="remind-on"><i></i></label>
+      <div class="row remind-opts">
+        <label>喝水每 <select id="remind-water"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select> 分</label>
+        <label>起身每 <select id="remind-stand"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="90">90</option></select> 分</label>
+      </div>
+    </section>
+
+    <section id="tab-ach" class="panel" hidden>
+      <p class="hint" id="ach-count"></p>
+      <ul class="ach" id="ach"></ul>
+    </section>
+
+    <section id="tab-settings" class="panel" hidden>
+      <div class="row">
+        <span>大小</span>
+        <div class="seg" id="size" role="radiogroup" aria-label="大小">
+          <button role="radio" data-size="s">小</button>
+          <button role="radio" data-size="m">中</button>
+          <button role="radio" data-size="l">大</button>
+        </div>
+      </div>
+      <label class="row toggle"><span>顯示寵物</span><input type="checkbox" id="enabled"><i></i></label>
+      <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
+      <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去、假裝按按鈕（只是動畫，不會真的按）</small></span><input type="checkbox" id="mischief"><i></i></label>
+      <div class="tips">
+        <p><b>點一下</b>摸摸　<b>拖曳</b>拎起來　<b>右鍵</b>照顧選單</p>
+        <p>把牠<b>甩向螢幕左右邊</b>就會躲起來，點露出來的頭叫回來</p>
+        <p>快捷鍵 <kbd>Alt</kbd> + <kbd>P</kbd> 躲起來／叫回來</p>
+        <p>玩具和小窩放到網頁上後，可以<b>拖曳</b>換位置</p>
+      </div>
+      <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">GitHub：github.com/DHoper/webpet</a>
+    </section>
+  </div>
 
   <script src="pets.js"></script>
+  <script src="shop.js"></script>
+  <script src="state.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
