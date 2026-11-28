@@ -879,7 +879,7 @@
  "items": {
   "bowl": "ef2ac30f-0237-4292-ac70-99224f11b2df",
   "water": "540f8a64-75d2-4645-a4c1-c840396ecd42",
-  "poop": "5cde7d3e-6546-4c88-9f5e-53fc8218a312",
+  "poop": "9809c977-8d70-49dd-9a81-5826a5be1086",
   "bubbles": "0704d737-65e5-4d7a-985d-3d6273c05531",
   "heart": "ea3f2dc8-3b36-4917-a7cd-4d8d8eb2d7a8",
   "greens": "45b927cb-c52a-4ed5-ad62-af1212f15e9d",
@@ -892,7 +892,9 @@
   "bed": "78c617b5-2a15-4366-91d9-a90baeb10573",
   "onsen": "8a386d44-8320-444e-9e5b-faf45eafbabc",
   "gift": "a460a2f1-37a7-4504-b55f-7d81894fda32",
-  "sponge": "6c47f897-c29d-42df-acb5-f157e6f7046b"
+  "sponge": "6c47f897-c29d-42df-acb5-f157e6f7046b",
+  "poop_old": "5cde7d3e-6546-4c88-9f5e-53fc8218a312",
+  "broom": "402adad4-a5dd-4748-8051-40079b672163"
  },
  "traits": {
   "cat_grey": [
@@ -1117,6 +1119,61 @@
    "poop": "a6e31d95-b816-43ec-8ab6-b331df9aeaaa",
    "sitidle": "b99c706b-6b75-4b6b-89ac-86dad5325d62",
    "sleeploop": "f1590c85-407e-46f0-9806-ed369097aadf"
+  },
+  "cat_calico": {
+   "walk": "bc3cec14-2737-4fb4-a760-9dbe96a416a2",
+   "run": "8166d1a5-ed9a-420a-9f70-14412ff85757",
+   "idle": "3ea50783-f46f-4722-841d-67ba9a309dbc",
+   "sit": "e2e9ea7d-cdaf-4213-b57a-095e60eb86ca",
+   "sleep": "131289b5-7257-49d9-a601-8812dc4c67be",
+   "happy": "a88e7a2d-a878-4b69-94cb-85d579bb1b58",
+   "eat": "1ce70f28-155d-4d20-9930-9ec5226c6b5f",
+   "drink": "b87d6cc2-c245-4b8f-98a2-6252346e4300",
+   "held": "44326b8a-d327-4011-8d06-f18b3e9222b4",
+   "tumble": "fac4a9a4-c96d-4f12-bbd3-c057acfa67a4",
+   "land": "de65964a-5cb0-4d1a-9d3f-09e883a209fb",
+   "look": "92163112-b227-47a0-a577-c518624c94c2",
+   "pet": "2a011b12-2c5b-40ce-8415-f2f364b685d2",
+   "startle": "56f5435c-2236-4fb7-a067-55491cf2b616",
+   "poop": "ef611524-138e-47c9-9992-45774e88ba55",
+   "sitidle": "605d7b4e-0a3a-4e42-aa5f-05928d21489e",
+   "sleeploop": "d8c52a99-a0c1-4360-baa7-8544d5d6c909"
+  },
+  "british": {
+   "walk": "8c185b2d-0d4a-4870-93e3-aacc51b49f56",
+   "run": "36e1bdfc-1bbe-4a8c-bf92-703c04436354",
+   "idle": "e91b0d13-79cf-415b-85a8-24f24c825874",
+   "sit": "1ea0ed57-4b7f-4f47-85a2-fa6a5f3194ea",
+   "sleep": "cc627a96-843b-4e49-86ba-e1faf744c2ce",
+   "happy": "fdc3adda-da9f-4826-bdb8-ba71202bda2e",
+   "eat": "17556716-0578-4e32-a7bb-5abc940f6f48",
+   "drink": "73320d89-767e-4da8-a379-935ef4563fb0",
+   "held": "461ed02b-7477-419f-960b-dbe0191f4fad",
+   "tumble": "3aa27aea-e5b3-44c5-9669-1ba4467d8c49",
+   "land": "938a5d10-f1ea-4a71-b607-df6940d1de0d",
+   "look": "3658b5d1-83c1-4f32-83fa-b58c01fda782",
+   "pet": "d919aa52-cab1-40b4-8765-03670296ca7c",
+   "startle": "b51962a9-5142-4fd0-aad0-004b96189250",
+   "poop": "869fa3ad-5d55-435c-b861-3353fa9a3f5e",
+   "sitidle": "f9ba9746-1a4d-4d92-8d72-2b6994ff7c3e",
+   "sleeploop": "05141065-dc68-484a-bbcb-5ac78712d607"
+  },
+  "siamese": {
+   "walk": "2c924f92-2406-43fb-8826-ef2a128def68",
+   "run": "67975a50-b91c-49a3-aaca-941f6c751a52",
+   "idle": "26e56dbd-8d1f-48d6-bccb-b409eb9973e9",
+   "sit": "0036d897-16c3-4a12-9d09-5fac378c0bfd",
+   "sleep": "ef95b6cb-ea80-486c-a416-4fbf03585523",
+   "happy": "89dc0170-c112-42ac-ac64-900f2d078405",
+   "eat": "95e3fe89-adcf-43a3-bcbf-264a3904d4cf",
+   "drink": "8c4a00ab-696f-413a-a3d1-8e91d49d3ba1",
+   "held": "21731e6b-168d-4739-a080-78828eb4d70d",
+   "tumble": "30581fd3-c42d-4ad5-9dc0-c5f778c6c34b",
+   "land": "9d0c6db8-4bec-4908-9e86-ef340048524b",
+   "look": "bd009216-8a0d-4bbb-95ff-9d8baf26b0f5",
+   "pet": "b4bc280e-6fa6-4a9b-94f5-125829d48c01",
+   "startle": "dfeee062-b953-4269-b41f-44b39d452896",
+   "poop": "920cb5df-d0c4-4b58-a2a1-97be6bd0503e"
   }
  },
  "style_rules": "eyes: small round dark dot eyes always, never closed arcs/lines except sleeping; no human smile lines, no teeth; dogs may pant with small soft pink tongue; cats mouth closed; for happy/pet/look prompts describe body motion only and add: the head stays in side profile and the face keeps exactly the same look as the first frame throughout",
@@ -1124,7 +1181,7 @@
   "cat_grey": "bcd224f4-d766-4366-8c64-cafbe84b6b9c",
   "cat_calico": "33c16ed3-69ff-478a-88b3-5dc53a8f6bda",
   "british": "8c5a5947-e723-455b-8953-1c3b131dff62",
-  "siamese": "65f8fa0e-b2a8-446b-9d2f-cf1d4e8dc258",
+  "siamese": "1c6a81b5-a19f-4b70-8b63-72e5a3591abd",
   "golden": "9dab5a0b-b926-4a29-a47c-67066a2c834e",
   "dachshund": "bb9edd38-478c-4403-af93-c61e9c9b2edb",
   "chihuahua": "dc4739ca-3a5d-42b1-b7d7-dd23ffb726ca",
@@ -1140,6 +1197,7 @@
   "sheep": "8aa4f6a9-2612-47f4-91f2-60b8f014eaf4",
   "horse": "82a24169-ffb6-4632-b42a-a0b4b96c8010",
   "rabbit": "0a815d70-1ac0-4564-be6a-e3034f0db25f",
-  "hamster": "6190797f-2394-48bf-9add-e87ba4ee9566"
+  "hamster": "6190797f-2394-48bf-9add-e87ba4ee9566",
+  "siamese_old": "65f8fa0e-b2a8-446b-9d2f-cf1d4e8dc258"
  }
 }

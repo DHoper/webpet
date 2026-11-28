@@ -41,6 +41,8 @@
     .follower { pointer-events: none; }
     .item { position: fixed; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; transform-origin: 50% 100%; }
     .item.poop { pointer-events: auto; cursor: pointer; }
+    .broom { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; z-index: 2; }
+    .dust { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 50%; background: #d8cdc0; }
     .item.poop:hover { filter: brightness(1.08) drop-shadow(0 0 3px #fff6); }
     .fx { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
     .drop { position: fixed; left: 0; top: 0; width: 4px; height: 4px; background: #9fd3ff; border-radius: 1px; pointer-events: none; }
@@ -275,7 +277,8 @@
   }
   function placeItem(it) {
     const base = it.surface ? it.surface.getBoundingClientRect().top : floorY();
-    it.el.style.transform = `translate(${it.x - it.size / 2}px, ${base - it.size + 2}px)`;
+    if (it.carried) { it.x = me.x + me.dir * ((unit?.mouth ?? 22) - 2) * S; it.lift = (isBaby() ? 8 : 12) * S; }
+    it.el.style.transform = `translate(${it.x - it.size / 2}px, ${base - it.size + 2 - (it.lift || 0)}px)`;
   }
   function removeItem(it, sparkle) {
     items.delete(it);
@@ -337,7 +340,7 @@
   function stopPlan() { me.plan = null; }
   let token = 0;
   function later(fn, ms) { const t = token; setTimeout(() => { if (t === token) fn(); }, ms); }
-  function interrupt() { token++; me.plan = null; for (const it of [...items]) if (it.kind !== 'poop' && !it.placed && it.kind !== 'gift' && it !== pendingFood?.it) removeItem(it); }
+  function interrupt() { token++; me.plan = null; for (const it of placedEls.values()) if (it.carried) { it.carried = false; it.lift = 0; it.el.style.pointerEvents = ''; it.placed.x = it.x / VW(); } for (const it of [...items]) if (it.kind !== 'poop' && !it.placed && it.kind !== 'gift' && it !== pendingFood?.it) removeItem(it); }
   function free() { return me.mode === 'free' && !me.plan; }
 
   function setPlan(p) { me.plan = p; }
@@ -406,6 +409,8 @@
     }
     if (settings.pageAware && pageReact()) return;
     // 放在網頁上的玩具、小窩
+    const onsen = placedOf('onsen');
+    if (!me.surface && onsen && (spec.special === 'onsen' || spec.special === 'swim') && r < 0.1) return goUse(onsen);
     if (!me.surface && st.placed.length && r < 0.12) {
       const pl = st.placed[Math.floor(Math.random() * st.placed.length)];
       return goUse(pl);
@@ -425,6 +430,7 @@
     if (r < 0.68) return once('look');
     if (r < 0.73) return once('stretch');
     if (r < 0.79) return once('groom');
+    if (r < 0.81 && !isBaby() && has('trait1') && spec.special !== 'stubborn' && !spec.cat) return once('trait1');
     if (r < 0.83 && !isBaby() && has('trait2')) return once('trait2');
     if (r < 0.86 && spec.cat && !isBaby()) { setPlan({ kind: 'wait', until: performance.now() + 4000 }); return play('knead'); }
     if (r < 0.88 && lazy > 0.5) return doSleep(30 + Math.random() * 60);
@@ -455,9 +461,58 @@
   }
   function dragPlaced(e, it) {
     e.preventDefault(); e.stopPropagation();
-    const move = (ev) => { it.x = Math.max(20, Math.min(VW() - 20, ev.clientX)); it.vx = 0; };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); it.placed.x = it.x / VW(); save(); };
+    if (it.carried) return; // 正被叼著
+    const samples = [[e.clientX, performance.now()]];
+    const move = (ev) => {
+      it.x = Math.max(20, Math.min(VW() - 20, ev.clientX)); it.vx = 0;
+      samples.push([ev.clientX, performance.now()]);
+      while (samples.length > 2 && performance.now() - samples[0][1] > 100) samples.shift();
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      const a = samples[0], b = samples[samples.length - 1];
+      const v = (b[0] - a[0]) / Math.max(0.016, (b[1] - a[1]) / 1000);
+      const toy = it.placed.item === 'ball' || it.placed.item === 'yarn';
+      if (toy && Math.abs(v) > 250 && performance.now() - b[1] < 80) {
+        // 丟出去：滾一段，寵物會追
+        it.vx = Math.max(-1600, Math.min(1600, v * 0.8));
+        fetchJob = { it, from: Math.max(W(), Math.min(VW() - W(), b[0] - Math.sign(v) * W())) };
+        if (free() || me.plan?.kind === 'wait' || me.plan?.kind === 'walk') { stopPlan(); if (me.anim === 'sitidle' || me.anim === 'sleeploop') wakeIfSleeping(() => {}); else once('look'); }
+      }
+      it.placed.x = it.x / VW(); save();
+    };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
+  }
+  // 你丟我撿：球停下來就跑過去；狗叼回來放在你丟的地方，貓撲上去玩
+  let fetchJob = null;
+  function stepFetch() {
+    const fj = fetchJob;
+    if (!fj || Math.abs(fj.it.vx || 0) > 40 || me.mode !== 'free' || me.surface) return;
+    if (me.plan && me.plan.kind !== 'wait') return;
+    fetchJob = null;
+    const it = fj.it;
+    if (!placedEls.has(it.placed.id)) return;
+    const side = me.x < it.x ? -1 : 1;
+    if (me.anim === 'sleeploop') return;
+    say(spec.dog ? '汪！' : '', 900);
+    walkTo(it.x + side * ((unit.mouth ?? 22) - 2) * S, () => {
+      me.dir = it.x >= me.x ? 1 : -1;
+      if (!spec.dog) {
+        // 貓和其他動物：撲上去再撥一下
+        return once(spec.cat && !isBaby() ? 'pounce' : 'happy', () => { it.vx = (200 + Math.random() * 200) * me.dir * (spec.cat ? 1 : 0.5); N().mood = clamp(N().mood + 6); love(1); save(); });
+      }
+      // 狗：叼起來帶回去
+      it.carried = true;
+      it.el.style.pointerEvents = 'none';
+      walkTo(fj.from, () => {
+        it.carried = false; it.lift = 0; it.el.style.pointerEvents = '';
+        it.x = me.x + me.dir * ((unit.mouth ?? 22) + 4) * S;
+        it.placed.x = it.x / VW();
+        N().mood = clamp(N().mood + 8); love(2); bump('fetches'); save();
+        hearts(2);
+        once('happy', () => say(pick('happy') || '再丟一次！', 1500));
+      }, true);
+    }, true);
   }
   // 滾動的球、毛線
   function stepPlaced(dt) {
@@ -481,7 +536,9 @@
       if (kind === 'bed') { say('', 1400, url('sprites/items/bed.png')); return doSleep(60 + Math.random() * 60); }
       if (kind === 'onsen') {
         // 水豚泡湯最開心；其他動物坐一下
-        N().mood = clamp(N().mood + (spec.special === 'onsen' ? 10 : 4)); N().clean = clamp(N().clean + 5); save();
+        const waterLover = spec.special === 'onsen' || spec.special === 'swim';
+        N().mood = clamp(N().mood + (waterLover ? 10 : 4)); N().clean = clamp(N().clean + 5); save();
+        if (spec.special === 'swim') { say(pick('bath') || '噗噗', 1800); hearts(2); return once(isBaby() ? 'happy' : 'trait2', () => doSit(10 + Math.random() * 10)); }
         if (spec.special === 'onsen' && !isBaby() && has('trait1')) { say(pick('bath') || '好舒服', 1800); hearts(2); return once('trait1', () => doIdle(4)); }
         return doSit(8 + Math.random() * 8);
       }
@@ -643,14 +700,54 @@
   function renderPoops() {
     for (const it of [...items]) if (it.kind === 'poop') removeItem(it);
     for (const p of st.poops) {
-      const it = addItem('poop', p.x * VW(), { size: 26, id: p.id });
+      const it = addItem('poop', p.x * VW(), { size: 18, id: p.id });
+      it.el.title = '便便（點一下拿掃把掃掉）';
       it.el.addEventListener('click', (e) => {
         e.stopPropagation();
-        st.poops = st.poops.filter((q) => q.id !== p.id);
-        if (P()) N().clean = clamp(N().clean + 8);
-        grow(2); bump('cleans'); earn(EARN.clean, 'clean');
-        removeItem(it, true);
+        if (it.sweeping) return;
+        it.sweeping = true;
+        sweep(it, () => {
+          st.poops = st.poops.filter((q) => q.id !== p.id);
+          if (P()) N().clean = clamp(N().clean + 8);
+          grow(2); bump('cleans'); earn(EARN.clean, 'clean');
+        });
       });
+    }
+  }
+  // 掃把：來回掃三下，揚起灰塵，便便被掃走
+  function sweep(it, done) {
+    const b = document.createElement('img');
+    b.className = 'broom'; b.alt = '';
+    b.src = url('sprites/items/broom.png');
+    const size = 34 * S;
+    b.style.width = b.style.height = `${size}px`;
+    layer.appendChild(b);
+    const fy = it.surface ? it.surface.getBoundingClientRect().top : floorY();
+    const x = it.x, dir = x < VW() / 2 ? -1 : 1; // 往螢幕外側掃
+    const k = [];
+    for (let i = 0; i <= 6; i++) {
+      const sx = x + dir * (i % 2 ? 10 : -6) * S + dir * i * 2 * S;
+      k.push({ transform: `translate(${sx - size * 0.25}px, ${fy - size + 2}px) rotate(${(i % 2 ? 18 : -10) * dir}deg)`, opacity: i === 0 ? 0 : 1 });
+    }
+    k.push({ transform: `translate(${x + dir * 30 * S - size * 0.25}px, ${fy - size - 6}px) rotate(0deg)`, opacity: 0 });
+    b.style.transformOrigin = '25% 100%';
+    b.animate(k, { duration: 1100, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => b.remove()).catch(() => b.remove());
+    for (let i = 0; i < 3; i++) setTimeout(() => dust(x + dir * i * 6 * S, fy, dir), 180 + i * 300);
+    // 便便被推著走、慢慢不見
+    it.el.animate([{ translate: '0 0', opacity: 1 }, { translate: `${dir * 10 * S}px 0`, opacity: 0.8, offset: 0.6 }, { translate: `${dir * 26 * S}px 0`, opacity: 0 }],
+      { duration: 1000, delay: 150, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(() => { items.delete(it); it.el.remove(); done(); }, 1150);
+  }
+  function dust(x, y, dir) {
+    for (let i = 0; i < 4; i++) {
+      const d = document.createElement('div');
+      d.className = 'dust';
+      const sz = (3 + Math.random() * 3) * S;
+      d.style.width = d.style.height = `${sz}px`;
+      layer.appendChild(d);
+      const dx = dir * (8 + Math.random() * 18) * S, dy = -(4 + Math.random() * 10) * S;
+      d.animate([{ transform: `translate(${x}px,${y - sz}px) scale(.6)`, opacity: .85 }, { transform: `translate(${x + dx}px,${y - sz + dy}px) scale(1.3)`, opacity: 0 }],
+        { duration: 600 + Math.random() * 300, easing: 'ease-out', fill: 'forwards' }).finished.then(() => d.remove()).catch(() => d.remove());
     }
   }
   function wakeIfSleeping(then) {
@@ -1231,6 +1328,7 @@
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
     host.dataset.state = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`;
     stepPlaced(dt);
+    stepFetch();
     for (const it of items) placeItem(it);
     stepFollowers(dt);
     placeSay();
