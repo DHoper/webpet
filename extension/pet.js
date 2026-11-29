@@ -79,7 +79,10 @@
             font: 700 13px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #b86b2b;
             text-shadow: 0 1px 0 #fff, 0 0 3px #fff; }
     .coin img { width: 20px; height: 20px; image-rendering: pixelated; }
-    .item.gift, .item.placed { pointer-events: auto; cursor: pointer; }
+    .item.gift { pointer-events: auto; cursor: pointer; }
+    .item.placed { pointer-events: auto; cursor: grab; transition: filter .15s; }
+    .item.placed:hover { filter: brightness(1.06) drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
+    .item.placed.dragging { cursor: grabbing; filter: drop-shadow(0 10px 6px rgba(60,40,30,.28)); }
     .hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; }
     .hand img { display: block; image-rendering: pixelated; filter: drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
     .hand span { position: absolute; left: 100%; top: 70%; margin-left: 6px; padding: 3px 8px; border-radius: 9px; white-space: nowrap;
@@ -512,17 +515,28 @@
       placedEls.set(p.id, it);
     }
   }
+  // 拖曳放好的東西：可以拖到任何地方。放在圖片、卡片的上緣附近就擺在上面，其他地方會掉回地上。
+  // 球和毛線用力甩出去會滾，寵物會去追。
   function dragPlaced(e, it) {
     e.preventDefault(); e.stopPropagation();
     if (it.carried) return; // 正被叼著
+    if (e.button !== 0) return;
     const samples = [[e.clientX, performance.now()]];
+    const grabDy = (e.clientY) - (baseOf(it) - (it.h || it.size) - (it.lift || 0)); // 抓的位置離物品頂端多遠
+    it.dragging = true; it.vy = 0;
+    it.el.classList.add('dragging');
     const move = (ev) => {
       it.x = Math.max(20, Math.min(VW() - 20, ev.clientX)); it.vx = 0;
+      if (it.surface) { it.lift = Math.max(0, baseOf(it) - floorY()) ; it.surface = null; }
+      const top = ev.clientY - grabDy;
+      it.lift = Math.max(0, floorY() - (top + (it.h || it.size)));
       samples.push([ev.clientX, performance.now()]);
       while (samples.length > 2 && performance.now() - samples[0][1] > 100) samples.shift();
     };
-    const up = () => {
+    const up = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      it.dragging = false;
+      it.el.classList.remove('dragging');
       const a = samples[0], b = samples[samples.length - 1];
       const v = (b[0] - a[0]) / Math.max(0.016, (b[1] - a[1]) / 1000);
       const toy = it.placed.item === 'ball' || it.placed.item === 'yarn';
@@ -531,11 +545,18 @@
         it.vx = Math.max(-1600, Math.min(1600, v * 0.8));
         fetchJob = { it, from: Math.max(W(), Math.min(VW() - W(), b[0] - Math.sign(v) * W())) };
         if (free() || me.plan?.kind === 'wait' || me.plan?.kind === 'walk') { stopPlan(); if (me.anim === 'sitidle' || me.anim === 'sleeploop') wakeIfSleeping(() => {}); else once('look'); }
+      } else if (it.lift > 4 * S) {
+        // 放在平台上（物品底部靠近某個元素的上緣），不然就掉下去
+        const bottom = floorY() - it.lift;
+        const surf = surfaceAt(it.x, bottom);
+        if (surf) { it.surface = surf; it.lift = 0; const r = surf.getBoundingClientRect(); it.x = Math.max(r.left + it.size * 0.4, Math.min(r.right - it.size * 0.4, it.x)); }
       }
       it.placed.x = it.x / VW(); save();
+      if (me.mode === 'free' && me.plan?.kind === 'walk') stopPlan(); // 本來正走過去：重新決定（東西換位置了）
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   }
+  const baseOf = (it) => (it.surface ? it.surface.getBoundingClientRect().top : floorY());
   // 你丟我撿：球停下來就跑過去；狗叼回來放在你丟的地方，貓撲上去玩
   let fetchJob = null;
   function stepFetch() {
@@ -570,6 +591,23 @@
   // 滾動的球、毛線
   function stepPlaced(dt) {
     for (const it of placedEls.values()) {
+      if (it.dragging || it.carried) continue;
+      // 放在平台上：平台被捲走、消失，或東西滾出邊緣 → 掉下來
+      if (it.surface) {
+        const r = it.surface.getBoundingClientRect();
+        if (!it.surface.isConnected || r.top < 0 || r.top > innerHeight || it.x < r.left || it.x > r.right) {
+          it.lift = Math.max(0, floorY() - r.top); it.surface = null; it.vy = 0;
+        }
+      }
+      // 空中：往下掉，落地小彈一下
+      if (!it.surface && it.lift > 0) {
+        it.vy = (it.vy || 0) + 2600 * dt;
+        it.lift -= it.vy * dt;
+        if (it.lift <= 0) {
+          it.lift = 0;
+          if (it.vy > 300) { it.vy = -it.vy * 0.25; it.lift = 0.01; } else it.vy = 0;
+        }
+      }
       if (!it.vx) continue;
       it.x += it.vx * dt;
       it.vx *= Math.pow(0.25, dt);
@@ -580,11 +618,22 @@
   }
   function goUse(pl) {
     const it = placedEls.get(pl.id);
-    if (!it) return doIdle(1);
+    if (!it || it.dragging || it.lift > 1) return doIdle(1);
     const kind = pl.item;
+    // 東西放在平台上：先跳上去（人在別的平台上就先下來）
+    if (me.surface !== it.surface) {
+      if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; }
+      const r = it.surface.getBoundingClientRect();
+      if (r.top < 60 || floorY() - r.top > innerHeight * 0.8) return doIdle(1);
+      const fromLeft = me.x < r.left + r.width / 2;
+      const edge = fromLeft ? r.left + W() * 0.4 : r.right - W() * 0.4;
+      const from = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, edge + (fromLeft ? -1 : 1) * W() * 0.55));
+      return walkTo(from, () => jumpOnto(it.surface, edge, () => { if (me.surface === it.surface) goUse(pl); }));
+    }
     const side = me.x < it.x ? -1 : 1;
     const standX = kind === 'bed' || kind === 'onsen' || kind === 'cushion' ? it.x : it.x + side * W() * (kind === 'tank' ? 0.55 : 0.32);
     walkTo(standX, () => {
+      if (!placedEls.has(pl.id) || me.surface !== it.surface || Math.abs(me.x - standX) > W() * 0.5) return doIdle(1); // 走到一半東西被搬走了
       me.dir = it.x >= me.x ? 1 : -1;
       if (kind === 'bed') { say('', 1400, url('sprites/items/bed.png')); return doSleep(60 + Math.random() * 60); }
       if (kind === 'cushion') { N().mood = clamp(N().mood + 3); save(); return doSit(15 + Math.random() * 25); }
@@ -1147,8 +1196,19 @@
   // ---------- 拎起來、甩、躲起來 ----------
   let press = null;
   petEl.addEventListener('contextmenu', (e) => { e.preventDefault(); if (me.mode === 'hidden') return; openMenu(); });
+  // 寵物的格子比身體大很多：點在格子的空白處、或點在物品下半部時，改成拖那個物品
+  function placedAt(x, y) {
+    for (const it of [...placedEls.values()].reverse()) {
+      const h = it.h || it.size, top = baseOf(it) - h + 2 - (it.lift || 0);
+      if (x < it.x - it.size / 2 || x > it.x + it.size / 2 || y < top || y > top + h) continue;
+      if (!onPet(x, y) || y > top + h * 0.55) return it;
+    }
+    return null;
+  }
   petEl.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    const under = placedAt(e.clientX, e.clientY);
+    if (under) { if (P().sleeping && me.plan?.kind === 'sleep') { P().sleeping = false; save(); wake(); } return dragPlaced(e, under); }
     e.preventDefault();
     petEl.setPointerCapture(e.pointerId);
     press = { x0: e.clientX, y0: e.clientY, t0: performance.now(), grabbed: false, samples: [[e.clientX, e.clientY, performance.now()]],
