@@ -396,8 +396,8 @@ function renderBag() {
   for (const e of st.eggs || []) {
     const li = document.createElement('li');
     const left = Math.max(0, e.hatch - Date.now());
-    const h = Math.floor(left / 3600000), m = Math.ceil((left % 3600000) / 60000);
-    li.innerHTML = `<img src="${icon('egg')}" alt=""><div><b>孵蛋中</b><small class="egg-time">還要 ${h ? `${h} 小時 ` : ''}${m} 分鐘，孵出來的小雞會跟著母雞</small></div><div class="acts"></div>`;
+    const mins = Math.ceil(left / 60000), h = Math.floor(mins / 60), m = mins % 60;
+    li.innerHTML = `<img src="${icon('egg')}" alt=""><div><b>孵蛋中</b><small class="egg-time">還要 ${h ? `${h} 小時 ` : ''}${m || !h ? `${m} 分鐘` : ''}，孵出來的小雞會跟著母雞</small></div><div class="acts"></div>`;
     box.appendChild(li);
   }
   $('bag-empty').hidden = rows.length > 0 || (st.eggs || []).length > 0;
@@ -430,6 +430,7 @@ function renderFish() {
   const hasTank = ST.hasTank(st);
   // 魚缸
   $('tank-none').hidden = hasTank;
+  $('tank-cv').hidden = !hasTank;
   $('tank-acts').hidden = !hasTank;
   $('tank-count').textContent = hasTank ? `${f.tank.length}/${ST.TANK_MAX} 條` : '';
   const hungry = ST.tankHungry(st), dirty = f.dirt > 60;
@@ -466,6 +467,11 @@ function renderFish() {
     const div = document.createElement('div');
     if (!d) div.className = 'unk';
     div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : `${spec.where === 'sea' ? '海邊' : '池塘'}${spec.night ? '，晚上才會出現' : ''}`;
+    if (d) {
+      div.classList.add('got'); div.tabIndex = 0; div.setAttribute('role', 'button');
+      div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`));
+      div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
+    }
     div.innerHTML = `<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${spec.where === 'sea' ? '海邊' : '池塘'}・${RARE[spec.rare].name}`}</small>`;
     dex.appendChild(div);
   }
@@ -603,9 +609,42 @@ function renderAch() {
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
     li.innerHTML = `<span class="medal">${got[a.id] ? '★' : '?'}</span><div><b>${a.name}</b><small>${a.desc}</small></div>`;
+    if (got[a.id]) {
+      li.tabIndex = 0; li.title = '做成分享圖'; li.setAttribute('role', 'button');
+      const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`);
+      li.addEventListener('click', go);
+      li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    }
     box.appendChild(li);
   }
 }
+
+// ---------- 分享圖 ----------
+let shareBlob = null, shareName = '';
+async function share(make, name) {
+  try {
+    const cv = await make();
+    shareName = name;
+    shareBlob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+    $('share-img').src = URL.createObjectURL(shareBlob);
+    $('share-modal').hidden = false;
+    $('share-dl').focus();
+  } catch (e) { toast('做圖失敗了，再試一次'); console.error(e); }
+}
+$('card-share').addEventListener('click', () => $('share-pet').click());
+$('share-pet').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.pet(st, atlas), `我的${CATALOG[st.active]?.name || '寵物'}`));
+$('share-close').addEventListener('click', () => { $('share-modal').hidden = true; });
+$('share-modal').addEventListener('click', (e) => { if (e.target.id === 'share-modal') $('share-modal').hidden = true; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('share-modal').hidden) $('share-modal').hidden = true; });
+$('share-dl').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(shareBlob); a.download = `網頁寵物-${shareName}.png`;
+  a.click();
+});
+$('share-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shareBlob })]); toast('複製好了，貼到聊天或貼文裡'); }
+  catch { toast('這個瀏覽器不能複製圖片，請用下載'); }
+});
 
 // ---------- 設定 ----------
 function renderSettings() {

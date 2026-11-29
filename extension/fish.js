@@ -70,7 +70,7 @@
     .aq-btn:hover, .aq-btn:focus-visible { background: #fdf1e8; outline: none; }
     .aq-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: #f4e9df; color: #7a5e57; font: 700 15px/28px system-ui, sans-serif; cursor: pointer; padding: 0; }
     .aq-x:hover, .aq-x:focus-visible { background: #fbe0d2; outline: none; }
-    .aq-glass { position: relative; margin: 0 8px 8px; border: 5px solid #d8a57e; border-top-color: #e6bb93; border-radius: 6px; overflow: hidden;
+    .aq-glass { position: relative; margin: 0 8px 8px; justify-self: center; border: 5px solid #d8a57e; border-top-color: #e6bb93; border-radius: 6px; overflow: hidden;
                 background-size: 100% 100%; image-rendering: pixelated; cursor: default; }
     .aq-glass.food { cursor: none; } .aq-glass.sponge { cursor: none; }
     .aq-glass::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.18) 0 12%, transparent 12% 100%); }
@@ -112,9 +112,10 @@
   const mouse = { x: -1, y: -1, down: false };
 
   function pondRect() {
-    const k = S() * 1.5;
+    const k = Math.min(S() * 1.5, (VW() - 16) / POND.w); // 視窗太窄就縮小
     const w = POND.w * k, h = POND.h * k;
-    const x = F.cx - w / 2, y = innerHeight - h;
+    const cx = Math.max(w / 2 + 8, Math.min(VW() - w / 2 - 8, F.cx)); // 整個池塘都在畫面裡
+    const x = cx - w / 2, y = innerHeight - h;
     const wr = POND.water;
     return { x, y, w, h, wx0: x + w * wr.x0, wx1: x + w * wr.x1, wy0: y + h * wr.y0, wy1: y + h * wr.y1, k };
   }
@@ -447,7 +448,7 @@
     const c = el('div', 'fcard');
     const rare = RARE[f.rare];
     c.innerHTML = `<img alt=""><div><b>${f.name}${r.isNew ? '<span class="new">新發現</span>' : ''}</b>
-      <small><span class="r${f.rare}">${rare.name}</span>　${r.fish.cm} 公分${!r.isNew && r.isBest ? '　最大紀錄！' : ''}</small><small>放進水桶了（小視窗「釣魚」頁）</small></div>`;
+      <small><span class="r${f.rare}">${rare.name}</span>　${r.fish.cm} 公分${!r.isNew && r.isBest ? '　最大紀錄！' : ''}</small><small>放進水桶了・小視窗「釣魚」頁的圖鑑點牠可以做成分享圖</small></div>`;
     c.querySelector('img').src = url(fishSrc(r.fish.sp));
     document.body && layer.appendChild(c);
     const w = 250;
@@ -523,7 +524,8 @@
   let A = null;
   let aqPos = null;                        // 拖過的位置，這次瀏覽記著
   function aqSize() {
-    const k = Math.max(2, Math.min(3, Math.floor((Math.min(VW(), 700) - 40) / AQ_W)));
+    // 一般 3 倍；視窗窄的時候縮小（以 0.5 為單位，像素還算整齊）
+    const k = Math.max(1, Math.min(3, Math.floor(((Math.min(VW(), 700) - 40) / AQ_W) * 2) / 2));
     return { k, w: AQ_W * k, h: AQ_H * k };
   }
   function openTank(tool) {
@@ -591,7 +593,7 @@
     if (A.tool) setTool(null); else closeTank();
   }
   function placeAq() {
-    const bw = A.w + 26, bh = A.h + 54;
+    const bw = A.box.offsetWidth || A.w + 26, bh = A.box.offsetHeight || A.h + 54;
     A.x = Math.max(4, Math.min(VW() - bw - 4, A.x)); A.y = Math.max(4, Math.min(innerHeight - bh - 4, A.y));
     A.box.style.transform = `translate(${Math.round(A.x)}px, ${Math.round(A.y)}px)`;
   }

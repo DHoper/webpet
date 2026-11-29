@@ -621,7 +621,7 @@
     if (!it || it.dragging || it.lift > 1) return doIdle(1);
     const kind = pl.item;
     // 東西放在平台上：先跳上去（人在別的平台上就先下來）
-    if (me.surface !== it.surface) {
+    if ((me.surface || null) !== (it.surface || null)) {
       if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; }
       const r = it.surface.getBoundingClientRect();
       if (r.top < 60 || floorY() - r.top > innerHeight * 0.8) return doIdle(1);
@@ -633,7 +633,7 @@
     const side = me.x < it.x ? -1 : 1;
     const standX = kind === 'bed' || kind === 'onsen' || kind === 'cushion' ? it.x : it.x + side * W() * (kind === 'tank' ? 0.55 : 0.32);
     walkTo(standX, () => {
-      if (!placedEls.has(pl.id) || me.surface !== it.surface || Math.abs(me.x - standX) > W() * 0.5) return doIdle(1); // 走到一半東西被搬走了
+      if (!placedEls.has(pl.id) || (me.surface || null) !== (it.surface || null) || Math.abs(me.x - standX) > W() * 0.5) return doIdle(1); // 走到一半東西被搬走了
       me.dir = it.x >= me.x ? 1 : -1;
       if (kind === 'bed') { say('', 1400, url('sprites/items/bed.png')); return doSleep(60 + Math.random() * 60); }
       if (kind === 'cushion') { N().mood = clamp(N().mood + 3); save(); return doSit(15 + Math.random() * 25); }
@@ -740,7 +740,7 @@
       const r = surf.getBoundingClientRect();
       if (!surf.isConnected || r.top < 40 || r.top > innerHeight || r.width < W()) { pf.it.surface = null; placeItem(pf.it); } // 平台不見了：碗掉到地上
     }
-    if (me.surface !== pf.it.surface) {
+    if ((me.surface || null) !== (pf.it.surface || null)) {
       if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; } // 先下來，落地後會再來吃
       // 碗在平台上：走到旁邊跳上去，再走過去吃
       const r = pf.it.surface.getBoundingClientRect();
@@ -1782,6 +1782,7 @@
 
   // 別的分頁或小視窗改了存檔：直接採用
   function adopt(n) {
+    ST.cancelPending();
     clearTimeout(adoptPoopT);
     const prevPoops = JSON.stringify(st?.poops), prevPomo = st?.pomo?.mode;
     st = n;

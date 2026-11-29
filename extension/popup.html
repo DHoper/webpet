@@ -27,6 +27,7 @@
         <div class="title-row">
           <h1 id="pet-name">米克斯</h1>
           <span class="stage-chip" id="stage-chip">寶寶</span>
+          <button class="card-share" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖">分享</button>
         </div>
         <div class="bar-row" title="親密度：摸摸、照顧、一起玩都會增加">
           <span class="lv" id="lv">親密 1</span>
@@ -150,7 +151,11 @@
     </section>
 
     <section id="tab-ach" class="panel" hidden>
-      <p class="hint" id="ach-count"></p>
+      <div class="share-row">
+        <p class="hint" id="ach-count"></p>
+        <button class="btn" id="share-pet">分享我的寵物</button>
+      </div>
+      <p class="hint">點已解鎖的成就，可以做成分享圖。</p>
       <ul class="ach" id="ach"></ul>
     </section>
 
@@ -179,9 +184,21 @@
     </section>
   </div>
 
+  <div class="share-modal" id="share-modal" hidden role="dialog" aria-label="分享圖片">
+    <div class="share-box">
+      <img id="share-img" alt="分享圖片預覽">
+      <div class="share-acts">
+        <button class="primary" id="share-dl">下載圖片</button>
+        <button class="btn" id="share-copy">複製圖片</button>
+        <button class="btn" id="share-close">關閉</button>
+      </div>
+      <small>複製後可以直接貼到 LINE、Discord、X、臉書。</small>
+    </div>
+  </div>
   <script src="pets.js"></script>
   <script src="shop.js"></script>
   <script src="state.js"></script>
+  <script src="share.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
