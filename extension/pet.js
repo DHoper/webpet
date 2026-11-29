@@ -33,8 +33,11 @@
   host.dataset.webpet = '1';
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483645;';
   const root = host.attachShadow({ mode: 'closed' });
+  const TH = globalThis.WEBPET_THEME;
+  TH.font();
   root.innerHTML = `<style>
-    :host { all: initial; }
+    ${TH.css(':host')}
+    :host { all: initial; --ic-star: ${TH.icon('star')}; }
     * { box-sizing: border-box; }
     .sprite { position: fixed; left: 0; top: 0; image-rendering: pixelated; background-repeat: no-repeat;
               transform-origin: 50% 100%; will-change: transform, background-position; }
@@ -49,59 +52,66 @@
     .item.poop:hover { filter: brightness(1.08) drop-shadow(0 0 3px #fff6); }
     .fx { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
     .drop { position: fixed; left: 0; top: 0; width: 4px; height: 4px; background: #9fd3ff; border-radius: 1px; pointer-events: none; }
-    .say { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); padding: 6px 11px; border-radius: 12px;
-           background: #fffaf3; color: #4a3a3a; font: 600 13px/1.35 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
-           box-shadow: 0 2px 0 #e9d8c8, 0 6px 18px rgba(80,50,40,.16); white-space: nowrap; pointer-events: none;
-           opacity: 0; transition: opacity .18s, translate .18s; translate: 0 4px; }
+    .say { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); padding: 4px 8px 3px;
+           border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch;
+           color: var(--wp-ink); font: 11px/1.45 var(--wp-px); -webkit-font-smoothing: none; white-space: nowrap; pointer-events: none;
+           opacity: 0; transition: opacity .12s steps(2), translate .12s steps(2); translate: 0 4px; filter: drop-shadow(0 2px 0 rgba(51,48,90,.18)); }
     .say.show { opacity: 1; translate: 0 0; }
-    .say::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
-                  background: #fffaf3; transform: rotate(45deg); box-shadow: 2px 2px 0 #e9d8c8; }
-    .say img { height: 22px; vertical-align: middle; image-rendering: pixelated; }
-    .menu { position: fixed; left: 0; top: 0; display: flex; gap: 6px; padding: 6px; border-radius: 16px; pointer-events: auto;
-            background: #fffaf3; box-shadow: 0 2px 0 #e9d8c8, 0 10px 28px rgba(80,50,40,.22); transform: translate(-50%, -100%);
-            font: 600 12px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; }
+    /* 對話框的小尾巴：三格像素 */
+    .say::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 8px; height: 6px; margin-left: -4px; background: var(--wp-ink);
+                  clip-path: polygon(0 0, 100% 0, 100% 34%, 75% 34%, 75% 67%, 50% 67%, 50% 100%, 25% 100%, 25% 34%, 0 34%); }
+    .say::before { content: ''; position: absolute; left: 50%; bottom: -8px; width: 4px; height: 3px; margin-left: -2px; background: #fff; z-index: 1; }
+    .say img { height: 22px; vertical-align: middle; image-rendering: pixelated; margin-right: 2px; }
+    .menu { position: fixed; left: 0; top: 0; display: flex; gap: 2px; padding: 2px; pointer-events: auto; transform: translate(-50%, -100%);
+            border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch;
+            filter: drop-shadow(0 3px 0 rgba(51,48,90,.22)); font: 11px/1 var(--wp-px); -webkit-font-smoothing: none; }
     .menu[hidden] { display: none; }
-    .menu button { all: unset; display: grid; justify-items: center; gap: 3px; width: 52px; padding: 6px 0 5px; border-radius: 11px;
-                   color: #5b4540; cursor: pointer; text-align: center; }
-    .menu button:hover, .menu button:focus-visible { background: #fbe9dc; }
-    .menu button:focus-visible { outline: 2px solid #e8a28a; outline-offset: 1px; }
-    .menu img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; }
-    .menu .glyph { width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; }
-    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 16px 9px 12px; border-radius: 999px;
-             background: #4a3a3a; color: #fff6e9; font: 600 13px/1.2 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
-             display: flex; gap: 8px; align-items: center; box-shadow: 0 10px 30px rgba(40,20,20,.3); pointer-events: none;
-             opacity: 0; translate: 0 10px; transition: opacity .25s, translate .25s; }
+    .menu button { all: unset; position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 54px; height: 56px; padding: 0 4px; box-sizing: border-box;
+                   color: var(--wp-ink); cursor: pointer; text-align: center; white-space: nowrap; }
+    .menu button:hover, .menu button:focus-visible { background: var(--wp-pinkSoft); box-shadow: inset 0 0 0 2px var(--wp-pink); color: var(--wp-pinkDeep); }
+    .menu img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
+    .menu .glyph { width: 32px; height: 32px; display: grid; place-items: center; }
+    .menu .glyph .ic { width: 24px; height: 24px; color: var(--wp-sub); }
+    .menu em { position: absolute; top: 2px; right: 2px; min-width: 14px; padding: 2px 2px 1px; font-style: normal; text-align: center; color: #fff; background: var(--wp-pink); }
+    .menu .sep { width: 2px; margin: 6px 1px; background: var(--wp-line); }
+    .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 10px 3px 6px;
+             border: 6px solid transparent; border-image: var(--wp-f-dark) 3 fill / 6px / 0 stretch; color: #fff;
+             font: 11px/1.4 var(--wp-px); -webkit-font-smoothing: none; white-space: nowrap;
+             display: flex; gap: 8px; align-items: center; filter: drop-shadow(0 4px 0 rgba(51,48,90,.25)); pointer-events: none;
+             opacity: 0; translate: 0 -10px; transition: opacity .2s steps(3), translate .2s steps(3); }
     .toast.show { opacity: 1; translate: 0 0; }
-    .toast.up { bottom: auto; top: 18px; } /* 釣魚時池塘在底部，提示改到上面 */
-    .toast b { color: #ffd479; }
-    .medal { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, #f3b93f 60%, #c98a1d); box-shadow: inset 0 -2px 0 #a8701a; }
+    /* 通知放在畫面上方，不會擋到底部的寵物和池塘 */
+    .toast b { color: var(--wp-gold); font-weight: 400; }
+    .medal { width: 18px; height: 18px; background-color: var(--wp-gold); -webkit-mask: var(--ic-star) center/100% no-repeat; mask: var(--ic-star) center/100% no-repeat; }
     .coin { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 2px;
-            font: 700 13px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #b86b2b;
-            text-shadow: 0 1px 0 #fff, 0 0 3px #fff; }
-    .coin img { width: 20px; height: 20px; image-rendering: pixelated; }
+            font: 22px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-goldDeep);
+            text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff; }
+    .coin img { width: 24px; height: 10px; object-fit: cover; object-position: 0 100%; image-rendering: pixelated; }
     .item.gift { pointer-events: auto; cursor: pointer; }
     .item.placed { pointer-events: auto; cursor: grab; transition: filter .15s; }
     .item.placed:hover { filter: brightness(1.06) drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
     .item.placed.dragging { cursor: grabbing; filter: drop-shadow(0 10px 6px rgba(60,40,30,.28)); }
     .hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; }
     .hand img { display: block; image-rendering: pixelated; filter: drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
-    .hand span { position: absolute; left: 100%; top: 70%; margin-left: 6px; padding: 3px 8px; border-radius: 9px; white-space: nowrap;
-                 background: #fffaf3; color: #5b4540; font: 600 12px/1.3 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
-                 box-shadow: 0 2px 0 #e9d8c8, 0 4px 12px rgba(80,50,40,.14); }
-    .hand span i { font-style: normal; font-weight: 500; color: #a08a84; margin-left: 6px; font-size: 11px; }
-    .hand b { position: absolute; left: 100%; top: calc(70% + 26px); margin-left: 6px; width: 84px; height: 6px; border-radius: 6px; background: #e3f1fb; overflow: hidden; }
-    .hand b em { display: block; height: 100%; width: 0; background: #7cc0e8; border-radius: 6px; }
+    .hand span { position: absolute; left: 100%; top: 70%; margin-left: 6px; padding: 2px 6px 1px; white-space: nowrap;
+                 border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch;
+                 color: var(--wp-ink); font: 11px/1.45 var(--wp-px); -webkit-font-smoothing: none; filter: drop-shadow(0 2px 0 rgba(51,48,90,.18)); }
+    .hand span i { font-style: normal; color: var(--wp-sub); margin-left: 6px; }
+    .hand b { position: absolute; left: 100%; top: calc(70% + 34px); margin-left: 6px; width: 84px; height: 8px; background: var(--wp-well); box-shadow: inset 0 0 0 2px var(--wp-line); overflow: hidden; }
+    .hand b em { display: block; height: 100%; width: 0; background: var(--wp-sky);
+                 -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); }
     .pet.rubbing { cursor: pointer; }
-    .race-finish { position: fixed; left: 0; top: 0; width: 4px; pointer-events: none;
-                   background: repeating-linear-gradient(#4a3a3a 0 8px, #fffaf3 8px 16px); border-radius: 2px; }
-    .race-finish span { position: absolute; left: 6px; top: 0; padding: 2px 7px; border-radius: 6px; background: #e8705f; color: #fff;
-                        font: 700 12px/1.3 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; white-space: nowrap; }
-    .race-flag { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: pointer; border-radius: 50%; display: grid; place-items: center;
-                 background: radial-gradient(circle at 35% 30%, #fff3d6, #f6b26b 70%); box-shadow: 0 0 0 3px #fffaf3, 0 4px 12px rgba(80,50,40,.3); }
-    .race-flag b { font: 800 15px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #6b3b2a; }
-    .race-flag:hover { filter: brightness(1.06); }
-    .race-tip { position: fixed; left: 0; top: 0; padding: 7px 14px; border-radius: 999px; pointer-events: none; background: #4a3a3a; color: #fff6e9;
-                font: 600 13px/1.2 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; white-space: nowrap; }
+    .race-finish { position: fixed; left: 0; top: 0; width: 8px; pointer-events: none;
+                   background: repeating-conic-gradient(var(--wp-ink) 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+    .race-finish span { position: absolute; left: 10px; top: 0; padding: 3px 6px 2px; background: var(--wp-pink); color: #fff; box-shadow: 0 2px 0 var(--wp-pinkDeep);
+                        font: 11px/1.3 var(--wp-px); -webkit-font-smoothing: none; white-space: nowrap; }
+    .race-flag { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: grid; place-items: center;
+                 border: 6px solid transparent; border-image: var(--wp-f-gold) 3 fill / 6px / 0 stretch; filter: drop-shadow(0 3px 0 var(--wp-goldDeep)); }
+    .race-flag b { font: 22px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-goldDeep); font-weight: 400; }
+    .race-flag:hover { border-image-source: var(--wp-f-pick); }
+    .race-tip { position: fixed; left: 0; top: 0; padding: 4px 8px 3px; pointer-events: none; color: #fff;
+                border: 6px solid transparent; border-image: var(--wp-f-dark) 3 fill / 6px / 0 stretch;
+                font: 11px/1.3 var(--wp-px); -webkit-font-smoothing: none; white-space: nowrap; }
     @media (prefers-reduced-motion: reduce) { .say, .toast { transition: none; } }
   </style>
   <div class="layer"></div>
@@ -1069,24 +1079,26 @@
   // ---------- 照顧選單（右鍵或長按寵物） ----------
   const foodsOnHand = () => [baseFood(), ...Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'food' && k !== baseFood())].slice(0, 3);
   const MENU = () => [
-    ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f].price ? `${ITEMS[f].name}×${st.inv[f]}` : '餵食', icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
+    ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f].price ? ITEMS[f].name : '餵食', count: ITEMS[f].price ? st.inv[f] : 0, icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: '剪羊毛', icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
-    ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => '⚑', run: () => startRace() }] : []),
+    ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
     { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
-    { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), glyph: () => (P().sleeping ? '☀' : '☾'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
-    { id: 'hide', label: '躲起來', glyph: () => '⇥', run: () => hide(me.x < VW() / 2 ? -1 : 1, true, true) },
+    { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
+    { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => hide(me.x < VW() / 2 ? -1 : 1, true, true) },
   ];
   function openMenu() {
     menuEl.innerHTML = '';
     for (const m of MENU()) {
+      if (m.sep) { const d = document.createElement('span'); d.className = 'sep'; menuEl.appendChild(d); }
       const b = document.createElement('button');
       b.setAttribute('role', 'menuitem');
       const lab = typeof m.label === 'function' ? m.label() : m.label;
       if (m.icon) { const i = document.createElement('img'); i.src = m.icon(); i.alt = ''; b.appendChild(i); }
-      else { const g = document.createElement('span'); g.className = 'glyph'; g.textContent = m.glyph(); b.appendChild(g); }
+      else { const g = document.createElement('span'); g.className = 'glyph'; g.innerHTML = `<i class="ic" style='--ic:${TH.icon(m.glyph())}'></i>`; b.appendChild(g); }
       b.append(lab);
+      if (m.count) { const n = document.createElement('em'); n.textContent = m.count; b.appendChild(n); }
       b.addEventListener('click', (e) => { e.stopPropagation(); closeMenu(); m.run(); });
       menuEl.appendChild(b);
     }

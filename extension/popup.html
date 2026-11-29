@@ -6,130 +6,137 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="topbar">
-    <span class="brand">網頁寵物</span>
+  <header class="top">
+    <span class="brand"><i class="ic m" data-ic="paw"></i>網頁寵物</span>
     <span class="streak" id="streak" title="連續簽到天數"></span>
-    <span class="coins" title="小魚乾：陪伴、照顧、番茄鐘、待辦、成就都會給"><img src="sprites/items/coin.png" alt="小魚乾"><b id="coins">0</b></span>
-  </div>
+    <span class="coins px thin" title="小魚乾：陪伴、照顧、番茄鐘、待辦、成就都會給"><img src="sprites/items/coin.png" alt="小魚乾"><b id="coins">0</b></span>
+  </header>
 
   <!-- 第一次：挑一隻寶寶 -->
   <section id="onboard" hidden>
-    <h2>挑一隻寶寶帶回家</h2>
-    <p class="sub">牠會在你瀏覽的每個網頁底下散步。好好照顧，牠就會慢慢長大。</p>
+    <div class="room welcome">
+      <div class="clouds" aria-hidden="true"></div>
+      <h2>挑一隻寶寶帶回家</h2>
+      <p>牠會在你瀏覽的每個網頁底下散步。<br>好好照顧，牠就會慢慢長大。</p>
+    </div>
     <div class="starters" id="starters"></div>
     <p class="sub">其他動物之後可以用小魚乾領養。</p>
   </section>
 
   <div id="main" hidden>
-    <header class="card">
-      <div class="stage"><canvas id="preview" width="112" height="104" aria-hidden="true"></canvas></div>
-      <div class="info">
-        <div class="title-row">
+    <section class="hero">
+      <div class="room" id="room">
+        <div class="clouds" aria-hidden="true"></div>
+        <canvas id="preview" aria-hidden="true"></canvas>
+        <div class="room-poops" id="room-poops" aria-hidden="true"></div>
+        <div class="nameplate">
           <h1 id="pet-name">米克斯</h1>
-          <span class="stage-chip" id="stage-chip">寶寶</span>
-          <button class="card-share" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖">分享</button>
+          <div class="chips"><span class="chip" id="stage-chip">寶寶</span><span class="chip ghost" id="colour-chip" hidden></span></div>
         </div>
-        <div class="bar-row" title="親密度：摸摸、照顧、一起玩都會增加">
-          <span class="lv" id="lv">親密 1</span>
-          <div class="bar love"><span id="love-bar"></span></div>
+        <button class="icon-btn" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖"><i class="ic m" data-ic="share"></i></button>
+      </div>
+
+      <div class="stats px">
+        <div class="bar-row love" title="親密度：摸摸、照顧、一起玩都會增加">
+          <i class="ic m" data-ic="heart"></i><b id="lv">親密 1</b>
+          <div class="pbar"><span id="love-bar"></span></div>
+          <small id="love-next"></small>
         </div>
-        <div class="bar-row" id="grow-row" title="成長：吃東西、陪伴、番茄鐘都會長大">
-          <span class="lv grow-lv">成長</span>
-          <div class="bar grow"><span id="grow-bar"></span></div>
+        <div class="bar-row grow" id="grow-row" title="成長：吃東西、陪伴、番茄鐘都會長大">
+          <i class="ic m" data-ic="sprout"></i><b>成長</b>
+          <div class="pbar"><span id="grow-bar"></span></div>
+          <small id="grow-next"></small>
         </div>
-        <ul class="meters">
-          <li><span>飽足</span><meter id="m-hunger" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-          <li><span>清潔</span><meter id="m-clean" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-          <li><span>心情</span><meter id="m-mood" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
-          <li><span>精神</span><meter id="m-energy" min="0" max="100" low="30" high="70" optimum="100"></meter></li>
+        <ul class="needs">
+          <li><i class="ic m" data-ic="bowl"></i><span>飽足</span><div class="pbar sm"><span id="m-hunger"></span></div></li>
+          <li><i class="ic m" data-ic="drop"></i><span>清潔</span><div class="pbar sm"><span id="m-clean"></span></div></li>
+          <li><i class="ic m" data-ic="smile"></i><span>心情</span><div class="pbar sm"><span id="m-mood"></span></div></li>
+          <li><i class="ic m" data-ic="bolt"></i><span>精神</span><div class="pbar sm"><span id="m-energy"></span></div></li>
         </ul>
       </div>
-    </header>
+    </section>
+
+    <ul class="alerts" id="note" hidden></ul>
 
     <nav class="care" aria-label="照顧">
-      <button id="feed-btn" aria-expanded="false"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
-      <button data-care="bath"><img src="sprites/items/sponge.png" alt="">洗澡</button>
-      <button data-care="sleep"><span class="glyph" id="sleep-glyph">☾</span><span id="sleep-label">睡覺</span></button>
-      <button id="hide-btn"><span class="glyph">⇥</span><span id="hide-label">躲起來</span></button>
+      <button class="btn px" id="feed-btn" aria-expanded="false"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
+      <button class="btn px" data-care="bath"><img src="sprites/items/sponge.png" alt="">洗澡</button>
+      <button class="btn px" data-care="sleep"><i class="ic" id="sleep-glyph" data-ic="moon"></i><span id="sleep-label">睡覺</span></button>
+      <button class="btn px" id="hide-btn"><i class="ic" data-ic="hide"></i><span id="hide-label">躲起來</span></button>
     </nav>
-    <div class="foods" id="foods" hidden></div>
-    <p class="care-tip">摸摸：滑鼠在牠身上來回搓。餵食、洗澡：選好後到網頁上，點地上或圖片上緣放食物、拿海綿在牠身上刷。</p>
-    <p class="note" id="note" hidden></p>
+    <div class="foods px" id="foods" hidden></div>
+    <p class="care-tip"><b>摸摸</b>游標在牠身上來回搓　<b>右鍵</b>照顧選單</p>
 
     <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="pets">動物</button>
-      <button role="tab" aria-selected="false" data-tab="shop">商店</button>
-      <button role="tab" aria-selected="false" data-tab="bag">背包</button>
-      <button role="tab" aria-selected="false" data-tab="fish">釣魚</button>
-      <button role="tab" aria-selected="false" data-tab="focus">專注</button>
-      <button role="tab" aria-selected="false" data-tab="ach">成就</button>
-      <button role="tab" aria-selected="false" data-tab="settings" aria-label="設定">⚙</button>
+      <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
+      <button role="tab" aria-selected="false" data-tab="shop"><i class="ic" data-ic="shop"></i>商店</button>
+      <button role="tab" aria-selected="false" data-tab="bag"><i class="ic" data-ic="bag"></i>背包</button>
+      <button role="tab" aria-selected="false" data-tab="fish"><i class="ic" data-ic="fish"></i>釣魚</button>
+      <button role="tab" aria-selected="false" data-tab="focus"><i class="ic" data-ic="clock"></i>專注</button>
+      <button role="tab" aria-selected="false" data-tab="ach"><i class="ic" data-ic="star"></i>成就</button>
+      <button role="tab" aria-selected="false" data-tab="settings"><i class="ic" data-ic="gear"></i>設定</button>
     </div>
 
     <section id="tab-pets" class="panel">
       <h3>我的動物<small>點一下換牠出門</small></h3>
       <div class="grid" id="owned"></div>
-      <div class="colours" id="colours" hidden>
+      <div class="colours px" id="colours" hidden>
         <span class="colours-label">花色</span>
         <div class="swatches" id="swatches"></div>
       </div>
-      <h3 id="adopt-title">領養</h3>
+      <h3 id="adopt-title">領養<small>陪伴、照顧、釣魚、番茄鐘都能賺小魚乾</small></h3>
       <div class="grid" id="adopt"></div>
-      <p class="soon-note">陪伴、照顧、釣魚、番茄鐘都能賺小魚乾，存起來領養新朋友。</p>
     </section>
 
     <section id="tab-shop" class="panel" hidden>
-      <ul class="list" id="shop"></ul>
+      <div class="filters" id="shop-filters" role="radiogroup" aria-label="商品種類"></div>
+      <ul class="shop" id="shop"></ul>
     </section>
 
     <section id="tab-bag" class="panel" hidden>
       <ul class="list" id="bag"></ul>
-      <p class="empty" id="bag-empty" hidden>背包是空的。去商店逛逛吧。</p>
+      <div class="empty px" id="bag-empty" hidden><i class="ic" data-ic="bag"></i><p>背包是空的</p><button class="btn px" data-goto="shop">去商店逛逛</button></div>
     </section>
 
     <section id="tab-fish" class="panel" hidden>
-      <div class="fish-go">
-        <div class="fish-btns">
-          <button class="primary" data-where="pond"><img src="sprites/items/rod.png" alt="">去池塘</button>
-          <button class="primary sea" data-where="sea"><img src="sprites/items/rod.png" alt="">去海邊</button>
-        </div>
-        <small>網頁底部會出現釣魚的地方。點水面拋竿 → 浮標沉下去時點一下 → 按住收線，拉力太大就放開。池塘和海邊的魚不一樣，有些魚晚上才出現。</small>
+      <div class="spots">
+        <button class="spot pond" data-where="pond"><b>去池塘</b><small>溪哥、鯽魚、吳郭魚</small></button>
+        <button class="spot sea" data-where="sea"><b>去海邊</b><small>鯖魚、章魚、螃蟹</small></button>
       </div>
+      <p class="hint">網頁底部會出現釣魚的地方。點水面拋竿，浮標沉下去時點一下，按住收線，拉力太大就放開。有些魚晚上才出現。</p>
 
       <h3>魚缸<small id="tank-count"></small></h3>
-      <div class="tank-box">
+      <div class="tank-box px">
         <canvas id="tank-cv" width="312" height="156" aria-label="魚缸"></canvas>
         <p class="tank-none" id="tank-none" hidden>商店買得到魚缸，釣到的魚可以養在裡面。</p>
       </div>
       <div class="tank-acts" id="tank-acts">
-        <button class="btn" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
-        <button class="btn" id="tank-clean"><img src="sprites/items/sponge.png" alt="">擦魚缸</button>
-        <button class="btn" id="tank-open">在網頁上打開</button>
-        <span class="tank-state" id="tank-state"></span>
+        <button class="btn px sm" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
+        <button class="btn px sm" id="tank-clean"><img src="sprites/items/sponge.png" alt="">擦玻璃</button>
+        <button class="btn px sm" id="tank-open">在網頁上打開</button>
       </div>
+      <p class="tank-state" id="tank-state"></p>
       <ul class="list" id="tank-list"></ul>
 
       <h3>水桶<small id="bucket-count"></small></h3>
       <ul class="list" id="bucket"></ul>
-      <p class="empty" id="bucket-empty" hidden>水桶是空的。去釣魚吧！</p>
+      <p class="empty-line" id="bucket-empty" hidden>水桶是空的。去釣魚吧！</p>
 
       <h3>圖鑑<small id="dex-count"></small></h3>
       <div class="dex" id="dex"></div>
     </section>
 
     <section id="tab-focus" class="panel" hidden>
-      <div class="pomo">
+      <div class="pomo px">
+        <div class="pomo-mode" id="pomo-mode">準備好就開始</div>
         <div class="pomo-time" id="pomo-time" aria-live="polite">25:00</div>
-        <div class="pomo-side">
-          <div class="pomo-mode" id="pomo-mode">準備好就開始</div>
-          <div class="pomo-btns">
-            <button class="primary" id="pomo-start">開始專心</button>
-            <button id="pomo-stop" hidden>停止</button>
-          </div>
-          <div class="pomo-opts">
-            <label>專心 <select id="pomo-focus"><option value="15">15</option><option value="25">25</option><option value="45">45</option><option value="60">60</option></select> 分</label>
-            <label>休息 <select id="pomo-brk"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select> 分</label>
-          </div>
+        <div class="pomo-btns">
+          <button class="btn px primary" id="pomo-start">開始專心</button>
+          <button class="btn px" id="pomo-stop" hidden>停止</button>
+        </div>
+        <div class="pomo-opts">
+          <label>專心 <select id="pomo-focus"><option value="15">15</option><option value="25">25</option><option value="45">45</option><option value="60">60</option></select> 分鐘</label>
+          <label>休息 <select id="pomo-brk"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select> 分鐘</label>
         </div>
       </div>
       <p class="hint">每完成一輪 +25 小魚乾，寵物也會長大一點。專心時牠會安靜陪你。</p>
@@ -137,7 +144,7 @@
       <h3>待辦<small id="todo-count"></small></h3>
       <form class="todo-add" id="todo-form">
         <input id="todo-input" type="text" maxlength="80" placeholder="要做什麼？按 Enter 加入" aria-label="新增待辦">
-        <button type="submit">加入</button>
+        <button class="btn px sm" type="submit" aria-label="加入"><i class="ic m" data-ic="plus"></i></button>
       </form>
       <ul class="todos" id="todos"></ul>
       <button class="text-btn" id="todo-clear" hidden>清掉已完成</button>
@@ -145,56 +152,61 @@
       <h3>提醒</h3>
       <label class="row toggle"><span>喝水、起身提醒<small>時間到會跳通知，寵物也會提醒你</small></span><input type="checkbox" id="remind-on"><i></i></label>
       <div class="row remind-opts">
-        <label>喝水每 <select id="remind-water"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select> 分</label>
-        <label>起身每 <select id="remind-stand"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="90">90</option></select> 分</label>
+        <label>喝水每 <select id="remind-water"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select> 分鐘</label>
+        <label>起身每 <select id="remind-stand"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="90">90</option></select> 分鐘</label>
       </div>
     </section>
 
     <section id="tab-ach" class="panel" hidden>
-      <div class="share-row">
-        <p class="hint" id="ach-count"></p>
-        <button class="btn" id="share-pet">分享我的寵物</button>
+      <div class="ach-head px">
+        <div><b id="ach-count"></b><small>每解鎖一個 +50 小魚乾，點已解鎖的可以做成分享圖</small></div>
+        <button class="btn px sm" id="share-pet"><i class="ic m" data-ic="share"></i>分享寵物</button>
+        <div class="pbar gold"><span id="ach-bar"></span></div>
       </div>
-      <p class="hint">點已解鎖的成就，可以做成分享圖。</p>
       <ul class="ach" id="ach"></ul>
     </section>
 
     <section id="tab-settings" class="panel" hidden>
-      <div class="row">
-        <span>大小</span>
-        <div class="seg" id="size" role="radiogroup" aria-label="大小">
-          <button role="radio" data-size="s">小</button>
-          <button role="radio" data-size="m">中</button>
-          <button role="radio" data-size="l">大</button>
+      <div class="group px">
+        <label class="row toggle"><span>顯示寵物</span><input type="checkbox" id="enabled"><i></i></label>
+        <label class="row toggle" id="site-row"><span>在這個網站顯示<small id="site-name"></small></span><input type="checkbox" id="site-on"><i></i></label>
+        <div class="row">
+          <span>大小</span>
+          <div class="seg" id="size" role="radiogroup" aria-label="大小">
+            <button role="radio" data-size="s">小</button>
+            <button role="radio" data-size="m">中</button>
+            <button role="radio" data-size="l">大</button>
+          </div>
         </div>
+        <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
+        <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去、假裝按按鈕（只是動畫，不會真的按）</small></span><input type="checkbox" id="mischief"><i></i></label>
       </div>
-      <label class="row toggle"><span>顯示寵物</span><input type="checkbox" id="enabled"><i></i></label>
-      <label class="row toggle" id="site-row"><span>在這個網站顯示<small id="site-name"></small></span><input type="checkbox" id="site-on"><i></i></label>
-      <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
-      <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去、假裝按按鈕（只是動畫，不會真的按）</small></span><input type="checkbox" id="mischief"><i></i></label>
-      <div class="tips">
-        <p><b>來回搓</b>摸摸　<b>拖曳</b>拎起來　<b>右鍵</b>或<b>長按</b>照顧選單</p>
-        <p>要用力<b>甩出去</b>才會飛，飛走的寵物會自己走回來</p>
-        <p>把牠<b>甩向螢幕左右邊</b>就會躲起來，點露出來的頭叫回來</p>
-        <p>快捷鍵 <kbd>Alt</kbd> + <kbd>P</kbd> 躲起來／叫回來</p>
-        <p>玩具和小窩放到網頁上後，可以<b>拖曳</b>換位置；球可以丟出去</p>
-        <p>釣魚時按 <kbd>Esc</kbd> 或右鍵收竿</p>
-      </div>
-      <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">GitHub：github.com/DHoper/webpet</a>
+      <h3>玩法</h3>
+      <dl class="howto px">
+        <dt>來回搓</dt><dd>摸摸牠</dd>
+        <dt>拖曳</dt><dd>拎起來；用力甩才會飛，飛走會自己走回來</dd>
+        <dt>甩向左右邊</dt><dd>躲起來，點露出來的頭叫回來</dd>
+        <dt>右鍵、長按</dt><dd>照顧選單：餵食、洗澡、釣魚、睡覺</dd>
+        <dt>玩具、小窩</dt><dd>放到網頁上後可以拖曳換位置，球可以丟出去</dd>
+        <dt><kbd>Alt</kbd> + <kbd>P</kbd></dt><dd>躲起來、叫回來</dd>
+        <dt><kbd>Esc</kbd></dt><dd>放下手上的東西、釣魚時收竿</dd>
+      </dl>
+      <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">說明與原始碼（GitHub）</a>
     </section>
   </div>
 
-  <div class="share-modal" id="share-modal" hidden role="dialog" aria-label="分享圖片">
-    <div class="share-box">
+  <div class="share-modal" id="share-modal" hidden role="dialog" aria-modal="true" aria-label="分享圖片">
+    <div class="share-box px">
       <img id="share-img" alt="分享圖片預覽">
       <div class="share-acts">
-        <button class="primary" id="share-dl">下載圖片</button>
-        <button class="btn" id="share-copy">複製圖片</button>
-        <button class="btn" id="share-close">關閉</button>
+        <button class="btn px primary" id="share-dl">下載圖片</button>
+        <button class="btn px" id="share-copy">複製圖片</button>
+        <button class="icon-btn" id="share-close" aria-label="關閉"><i class="ic m" data-ic="x"></i></button>
       </div>
       <small>複製後可以直接貼到 LINE、Discord、X、臉書。</small>
     </div>
   </div>
+  <script src="theme.js"></script>
   <script src="pets.js"></script>
   <script src="shop.js"></script>
   <script src="state.js"></script>

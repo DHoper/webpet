@@ -22,55 +22,55 @@
     .fline { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
     .rod { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; transform-origin: 20% 85%;
            filter: drop-shadow(0 2px 1px rgba(60,40,30,.2)); }
-    .fpanel { position: fixed; left: 0; top: 0; display: grid; gap: 6px; min-width: 190px; padding: 8px 10px 9px 12px; border-radius: 14px;
-              pointer-events: none; background: #fffaf3; color: #4a3a3a; box-shadow: 0 2px 0 #e9d8c8, 0 6px 18px rgba(80,50,40,.16);
-              font: 600 13px/1.35 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; }
+    .fpanel { position: fixed; left: 0; top: 0; display: grid; gap: 6px; min-width: 200px; padding: 4px 6px 6px;
+              border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; filter: drop-shadow(0 3px 0 rgba(51,48,90,.2));
+              pointer-events: none; color: var(--wp-ink); font: 11px/1.45 var(--wp-px); -webkit-font-smoothing: none; }
     .fpanel .row { display: flex; align-items: center; gap: 8px; }
     .fpanel .msg { flex: 1; white-space: nowrap; }
-    .fpanel .msg.hot { color: #d4553f; }
-    .fpanel .hint { color: #a08a84; font-weight: 500; font-size: 11px; white-space: nowrap; }
-    .fpanel .bar { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; font-size: 11px; color: #8a726b; }
-    .fpanel .bar b { display: block; height: 9px; border-radius: 9px; background: #f1e6dd; overflow: hidden; box-shadow: inset 0 0 0 1px #e2d2c4; }
-    .fpanel .bar em { display: block; height: 100%; width: 0; border-radius: 9px; }
-    .fpanel .ten em { background: #8fd19e; transition: background-color .15s; }
-    .fpanel .ten em.mid { background: #f3c35b; }
-    .fpanel .ten em.high { background: #e8705f; }
-    .fpanel .prog em { background: #7cc0e8; }
+    .fpanel .msg.hot { color: var(--wp-pinkDeep); }
+    .fpanel .hint { color: var(--wp-sub); white-space: nowrap; }
+    .fpanel .bar { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; color: var(--wp-sub); }
+    .fpanel .bar b { display: block; height: 10px; background: var(--wp-well); box-shadow: inset 0 2px 0 var(--wp-line); overflow: hidden; }
+    .fpanel .bar em { display: block; height: 100%; width: 0;
+                      -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+    .fpanel .ten em { background: var(--wp-mint); }
+    .fpanel .ten em.mid { background: var(--wp-gold); }
+    .fpanel .ten em.high { background: var(--wp-pink); }
+    .fpanel .prog em { background: var(--wp-sky); }
     .aim { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px dashed rgba(255,255,255,.95); border-radius: 50%;
            box-shadow: 0 0 0 1px rgba(60,90,120,.25); }
-    .fclose { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
-              background: #f4e9df; color: #7a5e57; font: 700 14px/24px system-ui, sans-serif; text-align: center; }
-    .fclose:hover, .fclose:focus-visible { background: #fbe0d2; outline: none; }
-    .bang { position: fixed; left: 0; top: 0; pointer-events: none; font: 900 22px/1 system-ui, sans-serif; color: #e8705f;
-            text-shadow: 0 2px 0 #fff, 0 0 4px #fff; }
+    .fclose, .aq-x { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
+              background: var(--wp-well); color: var(--wp-sub); }
+    .fclose:hover, .fclose:focus-visible, .aq-x:hover, .aq-x:focus-visible { background: var(--wp-pinkSoft); color: var(--wp-pinkDeep); outline: none; }
+    .fclose .ic, .aq-x .ic { width: 12px; height: 12px; }
+    .bang { position: fixed; left: 0; top: 0; pointer-events: none; font: 33px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-pinkDeep);
+            text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff; }
     .ripple { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; }
-    .fcard { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; gap: 10px; align-items: center; padding: 10px 14px 10px 10px;
-             border-radius: 16px; background: #fffaf3; box-shadow: 0 2px 0 #e9d8c8, 0 10px 28px rgba(80,50,40,.22); z-index: 3;
-             font: 600 13px/1.35 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #4a3a3a; }
-    .fcard img { width: 56px; height: 56px; image-rendering: pixelated; }
-    .fcard b { font-size: 15px; display: block; }
-    .fcard small { color: #9a827b; font-weight: 500; display: block; }
-    .fcard .new { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #e8705f; color: #fff; font-size: 11px; vertical-align: 2px; }
-    .fcard .r3, .fcard .r4 { color: #c0702f; }
+    .fcard { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; gap: 10px; align-items: center; padding: 4px 10px 4px 4px; z-index: 3;
+             border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; filter: drop-shadow(0 3px 0 rgba(51,48,90,.22));
+             font: 12px/1.4 var(--wp-sans); color: var(--wp-ink); }
+    .fcard img { width: 56px; height: 56px; image-rendering: pixelated; background: var(--wp-skySoft); }
+    .fcard b { font: 22px/1.2 var(--wp-px); -webkit-font-smoothing: none; font-weight: 400; display: block; }
+    .fcard small { color: var(--wp-sub); display: block; }
+    .fcard .new { display: inline-block; margin-left: 6px; padding: 2px 4px 1px; background: var(--wp-pink); color: #fff; font-size: 11px; vertical-align: 4px; box-shadow: 0 2px 0 var(--wp-pinkDeep); }
+    .fcard .r2 { color: var(--wp-skyDeep); } .fcard .r3 { color: #C0702F; } .fcard .r4 { color: #B54FB0; }
     .aq [hidden] { display: none !important; }
-    .aq { position: fixed; left: 0; top: 0; pointer-events: auto; display: grid; grid-template-rows: auto 1fr; border-radius: 14px; overflow: hidden;
-          background: #fffaf3; box-shadow: 0 2px 0 #e2cbb3, 0 14px 36px rgba(70,45,30,.25); touch-action: none; user-select: none;
-          font: 600 13px/1.3 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; color: #4a3a3a; }
-    .aq-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; cursor: grab; }
+    .aq { position: fixed; left: 0; top: 0; pointer-events: auto; display: grid; grid-template-rows: auto 1fr;
+          border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; filter: drop-shadow(0 4px 0 rgba(51,48,90,.22));
+          touch-action: none; user-select: none; font: 11px/1.3 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-ink); }
+    .aq-head { display: flex; align-items: center; gap: 6px; padding: 2px 2px 6px 4px; cursor: grab; }
     .aq-head:active { cursor: grabbing; }
-    .aq-head b { font-size: 14px; }
-    .aq-head small { color: #a08a84; font-weight: 500; font-size: 12px; }
-    .aq-head .state { margin-left: 4px; font-size: 12px; color: #8a726b; font-weight: 500; }
-    .aq-head .state.warn { color: #c0682f; font-weight: 700; }
+    .aq-head b { font-size: 22px; font-weight: 400; }
+    .aq-head small { color: var(--wp-sub); font-size: 11px; }
+    .aq-head .state { margin-left: 4px; color: var(--wp-mintDeep); }
+    .aq-head .state.warn { color: #B8562A; }
     .aq-head .sp { flex: 1; }
-    .aq-btn { display: flex; align-items: center; gap: 3px; height: 28px; padding: 0 10px 0 4px; border-radius: 9px; border: 1px solid #eadccd;
-              background: #fff; color: #5b4540; font: 700 12px/1 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif; cursor: pointer; }
+    .aq-btn { display: flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px 0 3px; border: 0; cursor: pointer;
+              background: var(--wp-paper); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-line); font: 11px/1 var(--wp-px); -webkit-font-smoothing: none; }
     .aq-btn img { width: 22px; height: 22px; image-rendering: pixelated; }
-    .aq-btn[aria-pressed="true"] { background: #fbe0d2; border-color: #e8a98f; }
-    .aq-btn:hover, .aq-btn:focus-visible { background: #fdf1e8; outline: none; }
-    .aq-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: #f4e9df; color: #7a5e57; font: 700 15px/28px system-ui, sans-serif; cursor: pointer; padding: 0; }
-    .aq-x:hover, .aq-x:focus-visible { background: #fbe0d2; outline: none; }
-    .aq-glass { position: relative; margin: 0 8px 8px; justify-self: center; border: 5px solid #d8a57e; border-top-color: #e6bb93; border-radius: 6px; overflow: hidden;
+    .aq-btn[aria-pressed="true"] { background: var(--wp-pinkSoft); box-shadow: inset 0 0 0 2px var(--wp-pink); color: var(--wp-pinkDeep); }
+    .aq-btn:hover, .aq-btn:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-pink); outline: none; }
+    .aq-glass { position: relative; margin: 0 2px 2px; justify-self: center; border: 5px solid #d8a57e; border-top-color: #e6bb93; border-radius: 6px; overflow: hidden;
                 background-size: 100% 100%; image-rendering: pixelated; cursor: default; }
     .aq-glass.food { cursor: none; } .aq-glass.sponge { cursor: none; }
     .aq-glass::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.18) 0 12%, transparent 12% 100%); }
@@ -82,13 +82,13 @@
     .aq-flake { position: absolute; left: 0; top: 0; width: 4px; height: 4px; border-radius: 1px; background: #d9894f; pointer-events: none; }
     .aq-bub { position: absolute; left: 0; bottom: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85); pointer-events: none; }
     .aq-tool { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; z-index: 5; }
-    .aq-info { position: absolute; left: 0; top: 0; z-index: 3; padding: 6px 10px; border-radius: 10px; background: #fffaf3; pointer-events: none; white-space: nowrap;
-               box-shadow: 0 2px 0 #e9d8c8, 0 6px 14px rgba(80,50,40,.18); font-size: 12px; }
-    .aq-info b { font-size: 13px; } .aq-info small { display: block; color: #9a827b; font-weight: 500; }
-    .aq-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #4f6b7c; font-weight: 600; pointer-events: none;
+    .aq-info { position: absolute; left: 0; top: 0; z-index: 3; padding: 2px 6px 1px; pointer-events: none; white-space: nowrap;
+               border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; font: 12px/1.4 var(--wp-sans); }
+    .aq-info b { font: 11px/1.4 var(--wp-px); } .aq-info small { display: block; color: var(--wp-sub); }
+    .aq-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #2F5E86; font: 11px/1.6 var(--wp-px); pointer-events: none;
                 text-shadow: 0 1px 0 rgba(255,255,255,.8); padding: 20px; }
-    .aq-bar { width: 70px; height: 7px; border-radius: 7px; background: #f1e6dd; overflow: hidden; box-shadow: inset 0 0 0 1px #e2d2c4; }
-    .aq-bar i { display: block; height: 100%; width: 0; background: #7cc0e8; }
+    .aq-bar { width: 70px; height: 8px; background: var(--wp-well); overflow: hidden; box-shadow: inset 0 0 0 2px var(--wp-line); }
+    .aq-bar i { display: block; height: 100%; width: 0; background: var(--wp-sky); }
     @media (prefers-reduced-motion: reduce) { .ripple { display: none; } }
   `;
   root.appendChild(css);
@@ -163,7 +163,7 @@
     F.rod = img('sprites/items/rod_grip.png', 'rod'); // 握把和捲線器
     F.aim = el('div', 'aim'); F.aim.hidden = true;
     F.panel = el('div', 'fpanel');
-    F.panel.innerHTML = '<div class="row"><span class="msg"></span><span class="hint">Esc 收竿</span><button class="fclose" title="收竿（Esc）" aria-label="收竿">×</button></div>';
+    F.panel.innerHTML = `<div class="row"><span class="msg"></span><span class="hint">Esc 收竿</span><button class="fclose" title="收竿（Esc）" aria-label="收竿"><i class="ic" style='--ic:${globalThis.WEBPET_THEME.icon('x')}'></i></button></div>`;
     F.msg = F.panel.querySelector('.msg');
     F.close = F.panel.querySelector('.fclose');
     for (let i = 0; i < 3; i++) addShadow();
@@ -448,7 +448,7 @@
     const c = el('div', 'fcard');
     const rare = RARE[f.rare];
     c.innerHTML = `<img alt=""><div><b>${f.name}${r.isNew ? '<span class="new">新發現</span>' : ''}</b>
-      <small><span class="r${f.rare}">${rare.name}</span>　${r.fish.cm} 公分${!r.isNew && r.isBest ? '　最大紀錄！' : ''}</small><small>放進水桶了・小視窗「釣魚」頁的圖鑑點牠可以做成分享圖</small></div>`;
+      <small><span class="r${f.rare}">${rare.name}</span>　${r.fish.cm} 公分${!r.isNew && r.isBest ? '　最大紀錄！' : ''}</small><small>放進水桶了。小視窗「釣魚」頁的圖鑑點牠可以做成分享圖</small></div>`;
     c.querySelector('img').src = url(fishSrc(r.fish.sp));
     document.body && layer.appendChild(c);
     const w = 250;
@@ -542,14 +542,14 @@
         <span class="aq-bar" hidden><i></i></span>
         <button class="aq-btn" data-tool="food" aria-pressed="false" title="點水面撒飼料"><img alt="">餵魚</button>
         <button class="aq-btn" data-tool="sponge" aria-pressed="false" title="在玻璃上來回擦"><img alt="">擦玻璃</button>
-        <button class="aq-x" title="關閉（Esc）" aria-label="關閉魚缸">×</button></div>
+        <button class="aq-x" title="關閉（Esc）" aria-label="關閉魚缸"><i class="ic" style='--ic:${globalThis.WEBPET_THEME.icon('x')}'></i></button></div>
       <div class="aq-glass"><div class="aq-dirt"></div><div class="aq-empty" hidden>魚缸是空的。<br>到小視窗「釣魚」頁，把水桶裡的魚放進來。</div></div>`;
     box.querySelector('[data-tool="food"] img').src = url('sprites/items/fishfood.png');
     box.querySelector('[data-tool="sponge"] img').src = url('sprites/items/sponge.png');
     const glass = box.querySelector('.aq-glass');
     glass.style.width = `${w}px`; glass.style.height = `${h}px`;
     glass.style.backgroundImage = `url("${url('sprites/items/aquarium.png')}")`;
-    const tw = w + 26;
+    const tw = w + 16;
     // 預設放在寵物的另一邊，底部留一點空間給寵物
     const me = PG.me;
     const x = aqPos ? aqPos[0] : Math.round(me.x < VW() / 2 ? Math.min(VW() - tw - 16, VW() * 0.55) : Math.max(16, VW() * 0.45 - tw));
@@ -664,7 +664,7 @@
     const sp = FISH[rec.sp];
     const days = Math.max(1, Math.round((Date.now() - (rec.inTank || rec.at)) / 86400000));
     const box = el('div', 'aq-info', A.glass);
-    box.innerHTML = `<b>${sp.name}</b>　${rec.cm} 公分<small>養了 ${days} 天・${sp.desc}</small>`;
+    box.innerHTML = `<b>${sp.name}</b>　${rec.cm} 公分<small>養了 ${days} 天，${sp.desc}</small>`;
     A.info = { box, f, until: performance.now() + 3500 };
     f.wiggle = performance.now();
     f.pause = performance.now() + 1500;
