@@ -183,7 +183,7 @@
     const info = tripInfo(s); if (!info?.done) return null;
     const t = info.trip, e = ensure(s), R = Math.random;
     const have = (k) => e.found[`sv_${k}`];
-    let n = 1 + (t.hours >= 6 ? 1 : 0) + (info.pet === 'giraffe' && R() < 0.3 ? 1 : 0) + (ITEMS[info.bento]?.sell >= 100 ? 1 : 0);
+    let n = 1 + (t.hours >= 6 ? 1 : 0) + (info.pet === 'giraffe' && R() < 0.3 ? 1 : 0) + (ITEMS[info.bento]?.sell >= 80 ? 1 : 0);
     const got = [];
     while (n-- > 0) {
       const fresh = t.pool.filter((k) => !have(k) && !got.includes(`sv_${k}`));
