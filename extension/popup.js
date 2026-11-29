@@ -28,7 +28,7 @@ const icon = (item) => `sprites/items/${item === 'kibble' ? 'bowl' : item}.png`;
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
 const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '釣魚']];
 const WD = globalThis.WEBPET_WORLD;
-let craftMode = 'cook', pickPlot = null;
+let craftMode = 'cook';
 let shopFilter = 'all';
 
 let atlas = { units: {}, anims: [] };
@@ -67,6 +67,7 @@ async function load() {
   try { atlas = await (await fetch('sprites/atlas.json')).json(); } catch { /* 還沒建置 */ }
   const s = await chrome.storage.sync.get('webpet_settings');
   settings = { ...DEFAULTS, ...(s.webpet_settings || {}) };
+  $('enabled').checked = !!settings.enabled;
   const l = await chrome.storage.local.get('webpet_hidden');
   hidden = l.webpet_hidden || 0;
   st = await ST.load();
@@ -220,8 +221,8 @@ function renderCard() {
   $('skill').hidden = !sk;
   if (sk) {
     $('skill').classList.toggle('later', baby);
-    $('skill-name').textContent = baby ? `長大後會：${sk.name}` : `技能：${sk.name}`;
-    $('skill-desc').textContent = sk.desc;
+    $('skill-name').textContent = sk.name;
+    $('skill').title = (baby ? '長大後：' : '') + sk.desc;
   }
   $('feed-icon').src = icon(spec.food);
   $('sleep-glyph').style.setProperty('--ic', TH.icon(p.sleeping ? 'sun' : 'moon'));
@@ -234,6 +235,7 @@ function renderCard() {
   else if (p.needs.clean < 25) alerts.push(['drop', '身上髒髒的，幫牠洗個澡']);
   if (p.needs.energy < 20 && !p.sleeping) alerts.push(['moon', '牠好睏']);
   $('note').hidden = !alerts.length;
+  document.querySelector('[data-tab="pets"]').classList.toggle('warn', alerts.length > 0);
   $('note').innerHTML = alerts.map(([i, t]) => `<li>${ic(i, 'm')}${t}</li>`).join('');
   $('room-poops').innerHTML = '<img src="sprites/items/poop.png" alt="">'.repeat(Math.min(3, n));
   if (!$('foods').hidden) renderFoods();
@@ -273,10 +275,26 @@ $('feed-btn').addEventListener('click', () => {
 });
 
 // 照顧：先交給目前分頁上的寵物（牠會演動畫），沒有寵物的分頁就直接改存檔
+// 送訊息給目前分頁的寵物。先 ping：分頁在裝好／重新載入擴充功能之前就開著，裡面沒有寵物的程式，就現場注入一份。
+// 失敗時 toTab.why 是給使用者看的原因
 async function toTab(msg) {
+  toTab.why = '';
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!t?.id) return false;
-  try { await chrome.tabs.sendMessage(t.id, msg); return true; } catch { return false; }
+  if (!t?.id || !/^(https?|file):/.test(t.url || '')) { toTab.why = '這一頁不能放寵物，切到一般網頁再按'; return false; }
+  const ping = () => chrome.tabs.sendMessage(t.id, { type: 'ping' }).catch(() => null);
+  let r = await ping();
+  if (!r) {
+    try {
+      const files = chrome.runtime.getManifest().content_scripts[0].js;
+      await chrome.scripting.executeScript({ target: { tabId: t.id }, files });
+      for (let k = 0; k < 10 && !r; k++) { await new Promise((ok) => setTimeout(ok, 150)); r = await ping(); }
+    } catch { /* 商店頁、PDF 之類不能注入 */ }
+  }
+  if (!r) { toTab.why = '這一頁不能放寵物，切到一般網頁再按'; return false; }
+  if (!r.enabled) { toTab.why = '寵物現在關著，先打開最上面的「顯示寵物」'; return false; }
+  if (r.blocked) { toTab.why = '你設定這個網站不顯示寵物，到設定裡打開'; return false; }
+  if (!r.ready) { toTab.why = '寵物還在載入，再按一次'; return false; }
+  try { await chrome.tabs.sendMessage(t.id, msg); return true; } catch { toTab.why = '這一頁不能放寵物，切到一般網頁再按'; return false; }
 }
 async function care(action, food) {
   if (await toTab({ type: 'care', action, food })) {
@@ -300,7 +318,7 @@ async function care(action, food) {
 }
 for (const b of document.querySelectorAll('[data-care]')) b.addEventListener('click', () => care(b.dataset.care));
 $('hide-btn').addEventListener('click', async () => {
-  if (!(await toTab({ type: 'toggle-hide' }))) toast('打開一般網頁才能叫牠躲起來');
+  if (!(await toTab({ type: 'toggle-hide' }))) toast(toTab.why);
 });
 
 // ---------- 分頁 ----------
@@ -317,7 +335,6 @@ for (const t of document.querySelectorAll('[role="tab"]')) t.addEventListener('c
 for (const b of document.querySelectorAll('[data-goto]')) b.addEventListener('click', () => goTab(b.dataset.goto));
 $('open-settings').addEventListener('click', () => goTab('settings'));
 for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
-$('water-all').addEventListener('click', () => { const n = WD.water(st); save(); render(); toast(n ? `澆了 ${n} 塊田` : '沒有種東西的田'); });
 setInterval(() => { if (st && (tab === 'farm')) renderFarm(); }, 30000); // 農場倒數
 // 方向鍵切分頁
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
@@ -489,65 +506,15 @@ function renderSell() {
 }
 
 // ---------- 農場 ----------
-function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 時 ${m % 60} 分` : `${m} 分`; }
+let farmScene = null;
 function renderFarm() {
-  const box = $('plots');
-  box.innerHTML = '';
-  $('water-all').hidden = !st.gear?.can2;
-  $('farm-stock').innerHTML = `<span><img src="${icon('fertilizer')}" alt="">肥料 ${st.inv.fertilizer || 0}</span><span><img src="${icon('seed_carrot')}" alt="">種子 ${Object.keys(st.inv).filter((k) => ITEMS[k]?.kind === 'seed').reduce((a, k) => a + st.inv[k], 0)}</span>`;
-  st.farm.plots.forEach((_, i) => {
-    const f = WD.plotInfo(st, i);
-    const b = document.createElement('button');
-    b.className = 'plot' + (f.empty ? ' empty' : '') + (f.wet ? ' wet' : '');
-    if (f.empty) { b.innerHTML = `<small>空田</small>`; b.setAttribute('aria-label', `第 ${i + 1} 塊田：空的，點一下種東西`); }
-    else {
-      const src = f.stage === 3 ? icon(f.item) : 'sprites/items/leaf.png';
-      const tag = f.ready ? '<span class="tag ready">收成</span>' : !f.wet ? '<span class="tag dry">乾了</span>' : '';
-      b.innerHTML = `${f.fert ? '<span class="tag fert">肥</span>' : ''}${tag}<img class="s${f.stage}" src="${src}" alt=""><small>${f.ready ? ITEMS[f.item].name : !f.wet ? '要澆水' : fmtLeft(f.leftMs)}</small>`;
-      b.setAttribute('aria-label', `第 ${i + 1} 塊田：${ITEMS[f.item].name}，${f.ready ? '可以收成' : f.wet ? `還要 ${fmtLeft(f.leftMs)}` : '乾了，要澆水'}`);
-    }
-    b.addEventListener('click', () => {
-      const g = WD.plotInfo(st, i);
-      if (g.empty) { pickPlot = i; return renderSeedPick(); }
-      if (g.ready) { const r = WD.harvest(st, i, hooks); save(); render(); return toast(`收成 ${ITEMS[r.item].name} ×${r.n}`); }
-      if (!g.wet) { WD.water(st, i); save(); render(); return toast(st.gear?.can2 ? '全部澆好了' : '澆好水了，濕 6 小時'); }
-      if (!g.fert && (st.inv.fertilizer || 0) > 0) { WD.fertilize(st, i); save(); render(); return toast('撒了肥料，長快一半'); }
-      toast(`還要 ${fmtLeft(g.leftMs)}`);
-    });
-    box.appendChild(b);
-  });
-  // 開墾新田
-  const n = st.farm.plots.length;
-  if (n < WD.PLOTS_MAX) {
-    const need = WD.plotNeeds(n), b = document.createElement('button');
-    b.className = 'plot buy';
-    b.innerHTML = `${ic('plus')}<small>開墾</small><small><span class="price">${COIN}${WD.plotCost(n)}</span></small>${need ? `<small>${need.gear && !st.gear?.[need.gear] ? `要${ITEMS[need.gear].name}` : need.lv && WD.level(st) < need.lv ? `等級 ${need.lv}` : ''}</small>` : ''}`;
-    b.addEventListener('click', () => { const r = WD.buyPlot(st, hooks); if (!r.ok) return toast(r.why); save(); render(); toast('開墾了一塊新田'); });
-    box.appendChild(b);
-  }
-  if (pickPlot != null) renderSeedPick(); else $('seed-pick').hidden = true;
-}
-function renderSeedPick() {
-  const box = $('seed-pick');
-  const seeds = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'seed');
-  box.hidden = false;
-  box.innerHTML = `<b>種在第 ${pickPlot + 1} 塊田</b>`;
-  if (!seeds.length) { box.innerHTML += '<small>沒有種子。市集買得到，倉鼠和馬來貘也會帶回來。</small>'; return; }
-  for (const k of seeds) {
-    const b = document.createElement('button');
-    const c = WD.CROPS[ITEMS[k].crop];
-    b.innerHTML = `<img src="${icon(k)}" alt="">${ITEMS[k].name} ×${st.inv[k]}　<small>${c.hours} 小時</small>`;
-    b.addEventListener('click', () => { if (WD.plant(st, pickPlot, k)) { pickPlot = null; save(); render(); toast(`種下${ITEMS[k].name.replace('種子', '')}，記得澆水`); } });
-    box.appendChild(b);
-  }
+  if (!farmScene) farmScene = WEBPET_FARMSCENE.mount($('farm-scene'), { url: (p) => p, st: () => st, world: WD, items: ITEMS, save, toast, hooks, onChange: () => { $('coins').textContent = st.coins; renderRank(); } });
+  else farmScene.sync();
 }
 
 // ---------- 工坊：烹飪、鍛造 ----------
 function renderCraft() {
   for (const b of $('craft-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === craftMode));
-  $('craft-hint').textContent = craftMode === 'cook'
-    ? '料理可以餵動物（飽足、心情、成長大加），也很好賣、能交訂單。魚用水桶裡最小的。'
-    : '樹枝（柴犬）加礦石（臘腸挖到）煉成鐵錠，再做成工具。工具做一次就一直有效。';
   const ul = $('recipes');
   ul.innerHTML = '';
   const list = craftMode === 'cook' ? WD.RECIPES : WD.FORGE;
@@ -654,8 +621,8 @@ function renderBag() {
 // ---------- 釣魚、魚缸、圖鑑 ----------
 const fishIcon = (sp) => `sprites/fish/${sp}.png`;
 for (const b of document.querySelectorAll('.fish-btns button')) b.addEventListener('click', async () => {
-  if (await toTab({ type: 'fish', where: b.dataset.where })) { toast('到網頁上點水面拋竿'); setTimeout(() => window.close(), 900); }
-  else toast('打開一般網頁才能釣魚');
+  if (await toTab({ type: 'fish', where: b.dataset.where })) window.close();
+  else toast(toTab.why);
 });
 function fishRow(f, acts, note) {
   const sp = FISH[f.sp];
@@ -782,10 +749,10 @@ function startTank(has) {
 // 餵魚、擦魚缸：在小視窗直接做；想好好看魚就在網頁上打開大魚缸
 async function openTank() {
   if (await toTab({ type: 'tank' })) { setTimeout(() => window.close(), 300); }
-  else toast('打開一般網頁才能在網頁上看魚缸');
+  else toast(toTab.why);
 }
 $('tank-open').addEventListener('click', openTank);
-$('farm-open').addEventListener('click', async () => { if (await toTab({ type: 'farm' })) window.close(); else toast('這個分頁不能放寵物，換一個網頁再試'); });
+$('farm-open').addEventListener('click', async () => { if (await toTab({ type: 'farm' })) window.close(); else toast(toTab.why); });
 $('tank-feed').addEventListener('click', () => {
   for (let i = 0; i < 6; i++) flakes.push({ x: 0.3 + Math.random() * 0.4, y: 0.02, t0: performance.now() });
   const was = ST.tankHungry(st);

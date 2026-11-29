@@ -1986,7 +1986,11 @@
     }
   });
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  chrome.runtime.onMessage.addListener((msg, _from, reply) => {
+    if (msg?.type === 'ping') {
+      reply({ enabled: !!settings.enabled, blocked: (settings.blocked || []).includes(location.hostname), ready: !!(P() && unit) });
+      return;
+    }
     if (!P()) return;
     if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true, true);
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();

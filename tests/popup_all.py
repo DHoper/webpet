@@ -17,8 +17,8 @@ with sync_playwright() as p:
             pg.screenshot(path=f'out/pa_{label}_{tab}.png', full_page=True)
             if tab == 'craft':
                 pg.click('[data-mode="forge"]'); pg.wait_for_timeout(300); pg.screenshot(path=f'out/pa_{label}_forge.png', full_page=True)
-            if tab == 'farm':  # 點第一塊空田，選種子的地方要出來
-                pg.click('.plot >> nth=0'); pg.wait_for_timeout(200)
+            if tab == 'farm':  # 種子工具：選種子的地方要出來
+                pg.click('[data-tool="seed"]'); pg.wait_for_timeout(200)
         # 老手：把每條魚的按鈕都點一下
         if label == '老手':
             pg.click('[data-tab="fish"]'); pg.wait_for_timeout(300)

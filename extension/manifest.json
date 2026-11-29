@@ -33,6 +33,7 @@
         "state.js",
         "pet.js",
         "fish.js",
+        "farmscene.js",
         "farm.js"
       ],
       "run_at": "document_idle"
@@ -45,6 +46,10 @@
         "sprites/items/*.png",
         "sprites/atlas.json",
         "sprites/fish/*.png",
+        "sprites/crops/*.png",
+        "sprites/gems/*.png",
+        "sprites/souvenirs/*.png",
+        "sprites/dig/*.png",
         "fonts/px.woff2"
       ],
       "matches": [

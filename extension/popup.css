@@ -14,8 +14,8 @@ img { image-rendering: pixelated; }
 
 /* ---------- 頂列 ---------- */
 .top { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.brand { display: flex; align-items: center; gap: 5px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
-.brand .ic { color: var(--wp-pink); }
+.top-show { position: relative; display: flex; align-items: center; gap: 6px; font: 11px/1 var(--wp-px); color: var(--wp-ink); }
+.top-show:has(input:not(:checked)) span { color: var(--wp-sub); }
 .streak { font-size: 11px; color: var(--wp-goldDeep); }
 .streak:empty { display: none; }
 .coins { margin-left: auto; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 4px; height: 26px; border-image-source: var(--wp-f-gold); }
@@ -80,12 +80,10 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .needs li.low .ic, .needs li.low span { color: var(--wp-warn); }
 
 /* 技能 */
-.skill { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; margin: 4px 0 2px; padding: 6px 0 2px; border-top: 2px dotted var(--wp-line); }
-.skill .ic { color: var(--wp-gold); margin-top: 1px; }
-.skill b { font: 11px/1.6 var(--wp-px); color: var(--wp-goldDeep); margin-right: 6px; }
-.skill small { font-size: 11.5px; color: var(--wp-ink); line-height: 1.5; }
-.skill.later b { color: var(--wp-sub); }
-.skill.later small { color: var(--wp-sub); }
+.skill { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0; cursor: help; }
+.skill .ic { color: var(--wp-gold); }
+.skill b { font: 11px/1.6 var(--wp-px); color: var(--wp-goldDeep); }
+.skill.later { opacity: .55; }
 
 /* 提醒 */
 .alerts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
@@ -110,8 +108,6 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .care .btn img, .care .btn .ic { width: 26px; height: 26px; }
 .care .btn .ic { width: 24px; height: 24px; color: var(--wp-sub); }
 .care .btn[aria-expanded="true"] { border-image-source: var(--wp-f-pick); }
-.care-tip { margin: 6px 2px 0; font-size: 11.5px; color: var(--wp-sub); }
-.care-tip b { color: var(--wp-ink); font-weight: 600; margin-right: 2px; }
 
 .foods { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; padding: 2px; }
 .foods button { display: flex; align-items: center; gap: 3px; border: 0; background: var(--wp-paper); padding: 2px 8px 2px 2px; cursor: pointer; font-size: 12px; }
@@ -122,7 +118,7 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .foods small { color: var(--wp-sub); align-self: center; padding: 0 4px; }
 
 /* ---------- 分頁 ---------- */
-.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(8, 1fr); margin: 10px -12px 10px; padding: 6px 8px 0;
+.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(8, 1fr); margin: 0 -12px 10px; padding: 6px 8px 0;
         background: var(--wp-paper); border-bottom: 2px solid var(--wp-line); }
 .tabs button { display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; border: 0; background: none; cursor: pointer; font-size: 11px; color: var(--wp-sub);
                margin-bottom: -2px; border-bottom: 2px solid transparent; }
@@ -335,33 +331,6 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .orders li.done b, .orders li.done small { color: var(--wp-sub); }
 
 /* ---------- 農場 ---------- */
-.farm-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.farm-stock { margin-left: auto; display: flex; gap: 8px; font-size: 12px; color: var(--wp-sub); }
-.farm-stock span { display: inline-flex; align-items: center; gap: 2px; }
-.farm-stock img { width: 20px; height: 20px; }
-.plots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.plot { position: relative; display: grid; justify-items: center; align-content: end; height: 84px; padding: 0 0 4px; border: 0; cursor: pointer; color: var(--wp-ink);
-        background: #C9A27A; box-shadow: inset 0 -6px 0 #B08560, inset 0 0 0 2px #9C7550; }
-.plot.wet { background: #8E6A4C; box-shadow: inset 0 -6px 0 #765639, inset 0 0 0 2px #654A31; }
-.plot:hover { outline: 2px solid var(--wp-pink); outline-offset: 1px; }
-.plot img { width: 40px; height: 40px; object-fit: contain; margin-bottom: 4px; }
-.plot img.s1 { width: 22px; height: 22px; }
-.plot img.s2 { width: 32px; height: 32px; }
-.plot small { font: 11px/1.2 var(--wp-px); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
-.plot .tag { position: absolute; top: 3px; right: 3px; font: 11px/1 var(--wp-px); padding: 2px 3px 1px; color: #fff; }
-.plot .tag.dry { background: var(--wp-warn); }
-.plot .tag.ready { background: var(--wp-mint); }
-.plot .tag.fert { left: 3px; right: auto; background: var(--wp-goldDeep); }
-.plot.empty small { color: #F4E6D6; }
-.plot.buy { background: var(--wp-well); box-shadow: inset 0 0 0 2px var(--wp-line); color: var(--wp-sub); align-content: center; gap: 2px; }
-.plot.buy small { color: var(--wp-sub); text-shadow: none; }
-.plot.buy .ic { width: 18px; height: 18px; }
-.plot .price img { width: 20px; height: 9px; margin: 0; object-fit: cover; object-position: 0 100%; }
-.seed-pick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding: 2px; }
-.seed-pick b { width: 100%; font: 11px/1.6 var(--wp-px); color: var(--wp-sub); padding: 0 2px; }
-.seed-pick button { display: flex; align-items: center; gap: 3px; border: 0; background: var(--wp-paper); padding: 2px 8px 2px 2px; cursor: pointer; font-size: 12px; }
-.seed-pick button:hover { background: var(--wp-pinkSoft); }
-.seed-pick img { width: 22px; height: 22px; }
 
 /* ---------- 工坊 ---------- */
 .seg.wide { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-bottom: 6px; }
@@ -393,3 +362,9 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .share-box small { color: var(--wp-sub); text-align: center; font-size: 11.5px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.farm-open { margin: 8px auto 0; display: flex; }
+
+#tab-pets > .hero { margin-top: 0; }
+.tabs [data-tab="pets"] { position: relative; }
+.tabs [data-tab="pets"].warn::after { content: ''; position: absolute; top: 4px; right: 10px; width: 6px; height: 6px; background: var(--wp-warn); box-shadow: 0 0 0 2px var(--wp-paper); }

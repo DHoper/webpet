@@ -7,7 +7,7 @@
 </head>
 <body>
   <header class="top">
-    <span class="brand"><i class="ic m" data-ic="paw"></i>網頁寵物</span>
+    <label class="toggle top-show" title="在網頁上顯示寵物"><input type="checkbox" id="enabled"><i></i><span>顯示寵物</span></label>
     <span class="streak" id="streak" title="連續簽到天數"></span>
     <button class="icon-btn gear-btn" id="open-settings" title="設定" aria-label="設定"><i class="ic m" data-ic="gear"></i></button>
     <span class="coins px thin" title="小魚乾：陪伴、照顧、番茄鐘、待辦、成就都會給"><img src="sprites/items/coin.png" alt="小魚乾"><b id="coins">0</b></span>
@@ -25,50 +25,6 @@
   </section>
 
   <div id="main" hidden>
-    <section class="hero">
-      <div class="room" id="room">
-        <div class="clouds" aria-hidden="true"></div>
-        <canvas id="preview" aria-hidden="true"></canvas>
-        <div class="room-poops" id="room-poops" aria-hidden="true"></div>
-        <div class="nameplate">
-          <h1 id="pet-name">米克斯</h1>
-          <div class="chips"><span class="chip" id="stage-chip">寶寶</span><span class="chip ghost" id="colour-chip" hidden></span></div>
-        </div>
-        <button class="icon-btn" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖"><i class="ic m" data-ic="share"></i></button>
-      </div>
-
-      <div class="stats px">
-        <div class="bar-row love" title="親密度：摸摸、照顧、一起玩都會增加">
-          <i class="ic m" data-ic="heart"></i><b id="lv">親密 1</b>
-          <div class="pbar"><span id="love-bar"></span></div>
-          <small id="love-next"></small>
-        </div>
-        <div class="bar-row grow" id="grow-row" title="成長：吃東西、陪伴、番茄鐘都會長大">
-          <i class="ic m" data-ic="sprout"></i><b>成長</b>
-          <div class="pbar"><span id="grow-bar"></span></div>
-          <small id="grow-next"></small>
-        </div>
-        <ul class="needs">
-          <li><i class="ic m" data-ic="bowl"></i><span>飽足</span><div class="pbar sm"><span id="m-hunger"></span></div></li>
-          <li><i class="ic m" data-ic="drop"></i><span>清潔</span><div class="pbar sm"><span id="m-clean"></span></div></li>
-          <li><i class="ic m" data-ic="smile"></i><span>心情</span><div class="pbar sm"><span id="m-mood"></span></div></li>
-          <li><i class="ic m" data-ic="bolt"></i><span>精神</span><div class="pbar sm"><span id="m-energy"></span></div></li>
-        </ul>
-        <p class="skill" id="skill"><i class="ic m" data-ic="star"></i><span><b id="skill-name"></b><small id="skill-desc"></small></span></p>
-      </div>
-    </section>
-
-    <ul class="alerts" id="note" hidden></ul>
-
-    <nav class="care" aria-label="照顧">
-      <button class="btn px" id="feed-btn" aria-expanded="false"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
-      <button class="btn px" data-care="bath"><img src="sprites/items/sponge.png" alt="">洗澡</button>
-      <button class="btn px" data-care="sleep"><i class="ic" id="sleep-glyph" data-ic="moon"></i><span id="sleep-label">睡覺</span></button>
-      <button class="btn px" id="hide-btn"><i class="ic" data-ic="hide"></i><span id="hide-label">躲起來</span></button>
-    </nav>
-    <div class="foods px" id="foods" hidden></div>
-    <p class="care-tip"><b>摸摸</b>游標在牠身上來回搓　<b>右鍵</b>照顧選單</p>
-
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
       <button role="tab" aria-selected="false" data-tab="bag"><i class="ic" data-ic="bag"></i>背包</button>
@@ -81,20 +37,61 @@
     </div>
 
     <section id="tab-pets" class="panel">
-      <h3>我的動物<small>點一下換牠出門</small></h3>
+      <section class="hero">
+        <div class="room" id="room">
+          <div class="clouds" aria-hidden="true"></div>
+          <canvas id="preview" aria-hidden="true"></canvas>
+          <div class="room-poops" id="room-poops" aria-hidden="true"></div>
+          <div class="nameplate">
+            <h1 id="pet-name">米克斯</h1>
+            <div class="chips"><span class="chip" id="stage-chip">寶寶</span><span class="chip ghost" id="colour-chip" hidden></span></div>
+          </div>
+          <button class="icon-btn" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖"><i class="ic m" data-ic="share"></i></button>
+        </div>
+
+        <div class="stats px">
+          <div class="bar-row love" title="親密度：摸摸、照顧、一起玩都會增加">
+            <i class="ic m" data-ic="heart"></i><b id="lv">親密 1</b>
+            <div class="pbar"><span id="love-bar"></span></div>
+            <small id="love-next"></small>
+          </div>
+          <div class="bar-row grow" id="grow-row" title="成長：吃東西、陪伴、番茄鐘都會長大">
+            <i class="ic m" data-ic="sprout"></i><b>成長</b>
+            <div class="pbar"><span id="grow-bar"></span></div>
+            <small id="grow-next"></small>
+          </div>
+          <ul class="needs">
+            <li><i class="ic m" data-ic="bowl"></i><span>飽足</span><div class="pbar sm"><span id="m-hunger"></span></div></li>
+            <li><i class="ic m" data-ic="drop"></i><span>清潔</span><div class="pbar sm"><span id="m-clean"></span></div></li>
+            <li><i class="ic m" data-ic="smile"></i><span>心情</span><div class="pbar sm"><span id="m-mood"></span></div></li>
+            <li><i class="ic m" data-ic="bolt"></i><span>精神</span><div class="pbar sm"><span id="m-energy"></span></div></li>
+          </ul>
+          <p class="skill" id="skill"><i class="ic m" data-ic="star"></i><b id="skill-name"></b></p>
+        </div>
+      </section>
+
+      <ul class="alerts" id="note" hidden></ul>
+
+      <nav class="care" aria-label="照顧">
+        <button class="btn px" id="feed-btn" aria-expanded="false"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
+        <button class="btn px" data-care="bath"><img src="sprites/items/sponge.png" alt="">洗澡</button>
+        <button class="btn px" data-care="sleep"><i class="ic" id="sleep-glyph" data-ic="moon"></i><span id="sleep-label">睡覺</span></button>
+        <button class="btn px" id="hide-btn"><i class="ic" data-ic="hide"></i><span id="hide-label">躲起來</span></button>
+      </nav>
+      <div class="foods px" id="foods" hidden></div>
+      <h3>我的動物</h3>
       <div class="grid" id="owned"></div>
       <div class="colours px" id="colours" hidden>
         <span class="colours-label">花色</span>
         <div class="swatches" id="swatches"></div>
       </div>
-      <h3 id="adopt-title">領養<small>陪伴、照顧、釣魚、番茄鐘都能賺小魚乾</small></h3>
+      <h3 id="adopt-title">領養</h3>
       <div class="grid" id="adopt"></div>
     </section>
 
     <section id="tab-shop" class="panel" hidden>
       <div class="rank px" data-rank></div>
       <h3>今天的訂單</h3>
-      <p class="hint" style="margin-top:-2px;margin-bottom:6px">交貨拿小魚乾和名聲。名聲高了牧場會升級，解鎖新種子、食譜和田地。</p>
       <ul class="orders" id="orders"></ul>
       <h3>賣東西<small id="market-note"></small></h3>
       <ul class="list" id="sell"></ul>
@@ -106,14 +103,8 @@
 
     <section id="tab-farm" class="panel" hidden>
       <div class="rank px" data-rank></div>
-      <div class="farm-bar">
-        <button class="btn px sm" id="water-all"><i class="ic m" data-ic="drop"></i>全部澆水</button>
-        <button class="btn px sm" id="farm-open">在網頁上打開</button>
-        <span class="farm-stock" id="farm-stock"></span>
-      </div>
-      <div class="plots" id="plots"></div>
-      <div class="seed-pick px" id="seed-pick" hidden></div>
-      <p class="hint">點空田種種子，點乾掉的田澆水，長好了點一下收成。澆一次水濕 6 小時，乾了就停止生長。肥料讓作物長快一半，掃便便就有。綿羊出門時作物長快 15%，母雞出門時收成可能多一個。</p>
+      <div id="farm-scene"></div>
+      <button class="btn px sm farm-open" id="farm-open">放到網頁上</button>
     </section>
 
     <section id="tab-craft" class="panel" hidden>
@@ -122,7 +113,6 @@
         <button role="radio" data-mode="cook">烹飪</button>
         <button role="radio" data-mode="forge">鍛造</button>
       </div>
-      <p class="hint" id="craft-hint"></p>
       <ul class="recipes" id="recipes"></ul>
     </section>
 
@@ -136,7 +126,6 @@
         <button class="spot pond" data-where="pond"><b>去池塘</b><small>溪哥、鯽魚、吳郭魚</small></button>
         <button class="spot sea" data-where="sea"><b>去海邊</b><small>鯖魚、章魚、螃蟹</small></button>
       </div>
-      <p class="hint">網頁底部會出現釣魚的地方。點水面拋竿，浮標沉下去時點一下，按住收線，拉力太大就放開。有些魚晚上才出現。</p>
 
       <h3>魚缸<small id="tank-count"></small></h3>
       <div class="tank-box px">
@@ -172,7 +161,6 @@
           <label>休息 <select id="pomo-brk"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select> 分鐘</label>
         </div>
       </div>
-      <p class="hint">每完成一輪 +25 小魚乾，寵物也會長大一點。專心時牠會安靜陪你。</p>
 
       <h3>待辦<small id="todo-count"></small></h3>
       <form class="todo-add" id="todo-form">
@@ -201,7 +189,6 @@
 
     <section id="tab-settings" class="panel" hidden>
       <div class="group px">
-        <label class="row toggle"><span>顯示寵物</span><input type="checkbox" id="enabled"><i></i></label>
         <label class="row toggle" id="site-row"><span>在這個網站顯示<small id="site-name"></small></span><input type="checkbox" id="site-on"><i></i></label>
         <div class="row">
           <span>大小</span>
@@ -243,6 +230,7 @@
   <script src="pets.js"></script>
   <script src="shop.js"></script>
   <script src="world.js"></script>
+  <script src="farmscene.js"></script>
   <script src="state.js"></script>
   <script src="share.js"></script>
   <script src="popup.js"></script>
