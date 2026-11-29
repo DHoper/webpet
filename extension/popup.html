@@ -9,6 +9,7 @@
   <header class="top">
     <span class="brand"><i class="ic m" data-ic="paw"></i>網頁寵物</span>
     <span class="streak" id="streak" title="連續簽到天數"></span>
+    <button class="icon-btn gear-btn" id="open-settings" title="設定" aria-label="設定"><i class="ic m" data-ic="gear"></i></button>
     <span class="coins px thin" title="小魚乾：陪伴、照顧、番茄鐘、待辦、成就都會給"><img src="sprites/items/coin.png" alt="小魚乾"><b id="coins">0</b></span>
   </header>
 
@@ -70,12 +71,13 @@
 
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
-      <button role="tab" aria-selected="false" data-tab="shop"><i class="ic" data-ic="shop"></i>商店</button>
       <button role="tab" aria-selected="false" data-tab="bag"><i class="ic" data-ic="bag"></i>背包</button>
+      <button role="tab" aria-selected="false" data-tab="shop"><i class="ic" data-ic="shop"></i>市集</button>
+      <button role="tab" aria-selected="false" data-tab="farm"><i class="ic" data-ic="sprout"></i>農場</button>
+      <button role="tab" aria-selected="false" data-tab="craft"><i class="ic" data-ic="hammer"></i>工坊</button>
       <button role="tab" aria-selected="false" data-tab="fish"><i class="ic" data-ic="fish"></i>釣魚</button>
       <button role="tab" aria-selected="false" data-tab="focus"><i class="ic" data-ic="clock"></i>專注</button>
       <button role="tab" aria-selected="false" data-tab="ach"><i class="ic" data-ic="star"></i>成就</button>
-      <button role="tab" aria-selected="false" data-tab="settings"><i class="ic" data-ic="gear"></i>設定</button>
     </div>
 
     <section id="tab-pets" class="panel">
@@ -90,8 +92,38 @@
     </section>
 
     <section id="tab-shop" class="panel" hidden>
+      <div class="rank px" data-rank></div>
+      <h3>今天的訂單</h3>
+      <p class="hint" style="margin-top:-2px;margin-bottom:6px">交貨拿小魚乾和名聲。名聲高了牧場會升級，解鎖新種子、食譜和田地。</p>
+      <ul class="orders" id="orders"></ul>
+      <h3>賣東西<small id="market-note"></small></h3>
+      <ul class="list" id="sell"></ul>
+      <p class="empty-line" id="sell-empty" hidden>背包裡沒有能賣的東西。</p>
+      <h3>買東西</h3>
       <div class="filters" id="shop-filters" role="radiogroup" aria-label="商品種類"></div>
       <ul class="shop" id="shop"></ul>
+    </section>
+
+    <section id="tab-farm" class="panel" hidden>
+      <div class="rank px" data-rank></div>
+      <div class="farm-bar">
+        <button class="btn px sm" id="water-all"><i class="ic m" data-ic="drop"></i>全部澆水</button>
+        <button class="btn px sm" id="farm-open">在網頁上打開</button>
+        <span class="farm-stock" id="farm-stock"></span>
+      </div>
+      <div class="plots" id="plots"></div>
+      <div class="seed-pick px" id="seed-pick" hidden></div>
+      <p class="hint">點空田種種子，點乾掉的田澆水，長好了點一下收成。澆一次水濕 6 小時，乾了就停止生長。肥料讓作物長快一半，掃便便就有。綿羊出門時作物長快 15%，母雞出門時收成可能多一個。</p>
+    </section>
+
+    <section id="tab-craft" class="panel" hidden>
+      <div class="rank px" data-rank></div>
+      <div class="seg wide" id="craft-seg" role="radiogroup" aria-label="工坊">
+        <button role="radio" data-mode="cook">烹飪</button>
+        <button role="radio" data-mode="forge">鍛造</button>
+      </div>
+      <p class="hint" id="craft-hint"></p>
+      <ul class="recipes" id="recipes"></ul>
     </section>
 
     <section id="tab-bag" class="panel" hidden>
@@ -210,6 +242,7 @@
   <script src="theme.js"></script>
   <script src="pets.js"></script>
   <script src="shop.js"></script>
+  <script src="world.js"></script>
   <script src="state.js"></script>
   <script src="share.js"></script>
   <script src="popup.js"></script>

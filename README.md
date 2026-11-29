@@ -55,6 +55,8 @@ extension/
   theme.js       共用外觀：顏色、像素框、像素圖示、像素字型（小視窗、網頁上、分享圖都用）
   popup.*        小視窗：動物、商店、背包、釣魚、專注、成就、設定
   share.js       分享圖（1080×1080）
+  world.js       牧場系統：農場、工坊（烹飪、鍛造）、市集（行情、訂單）、牧場等級；資料和邏輯，小視窗和網頁共用
+  farm.js        網頁上的農場視窗（右鍵選單「農場」）
   background.js  提醒、番茄鐘、快捷鍵
   sprites/       圖片（atlas.json 記錄每張動畫的位置）
   fonts/px.woff2 俐方體11號（Cubic 11，OFL 授權），只留用到的字
@@ -63,7 +65,7 @@ art/
   jobs.json      每張圖在 PixelLab 的產生紀錄
 ```
 
-素材由 [PixelLab](https://pixellab.ai) 產生。介面字型是 [俐方體11號](https://github.com/ACh-K/Cubic-11)（SIL Open Font License）。
+素材由 [PixelLab](https://pixellab.ai) 產生。牧場系統的物品圖（種子、作物、礦石、工具、料理）目前是 `scripts/placeholders.py` 產生的暫代圖，正式圖做好後用同樣檔名覆蓋即可。介面字型是 [俐方體11號](https://github.com/ACh-K/Cubic-11)（SIL Open Font License）。
 
 改了介面文字、台詞或物品名稱後，要重跑 `python3 scripts/subset-font.py <Cubic_11.ttf 路徑>` 把新用到的字放進字型（步驟寫在檔案開頭）。
 

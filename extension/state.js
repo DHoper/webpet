@@ -60,6 +60,7 @@
   let saveT = 0;
   function save(s, now = false) {
     s.last = s.last || Date.now();
+    globalThis.WEBPET_WORLD?.ensure(s); // 農場、市集、工具
     clearTimeout(saveT);
     const go = () => chrome.storage.local.set({ [KEY]: s });
     if (now) return go();
@@ -174,7 +175,7 @@
 
   function sell(s, item, qty = 1, hooks) {
     const it = ITEMS[item];
-    if (!it || it.kind !== 'loot' || (s.inv[item] || 0) < qty) return false;
+    if (!it || !it.sell || (s.inv[item] || 0) < qty) return false;
     s.inv[item] -= qty;
     earn(s, cart(s, it.sell * qty), 'sell', hooks);
     return true;

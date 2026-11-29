@@ -56,6 +56,7 @@
     lock: ['....aaaa....', '...a....a...', '..a......a..', '..a......a..', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.aaaaa.aaaa.', '.aaaa...aaa.', '.aaaaa.aaaa.', '.aaaaa.aaaa.', '.aaaaaaaaaa.', '............'],
     check: ['............', '............', '..........aa', '.........aaa', '........aaa.', 'aa.....aaa..', 'aaa...aaa...', '.aaa.aaa....', '..aaaaa.....', '...aaa......', '............', '............'],
     plus: ['............', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '............'],
+    hammer: ['............', '..aaaaaaa...', '.aaaaaaaaa..', '.aaaaaaaaa..', '..aaaaaaa...', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '............'],
     poop: ['............', '.....a......', '....aaa.....', '....aaaa....', '...aaaaaa...', '..aaaaaaa...', '..aaaaaaaa..', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '............'],
   };
   const iconCache = {};

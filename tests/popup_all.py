@@ -12,9 +12,13 @@ with sync_playwright() as p:
         sw.evaluate(f"(()=>{{const S=WEBPET_STATE;const s=S.fresh();{setup}s.checkin.last=S.today();s._w='t';return chrome.storage.local.set({{webpet_state:s}})}})()")
         pg = c.new_page(); pg.on('pageerror', lambda e, l=label: errs.append((l, str(e)))); pg.on('console', lambda m, l=label: errs.append((l, m.text)) if m.type == 'error' else None)
         pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(1200)
-        for tab in ['pets', 'shop', 'bag', 'fish', 'focus', 'ach', 'settings']:
-            pg.click(f'[data-tab="{tab}"]'); pg.wait_for_timeout(500)
+        for tab in ['pets', 'bag', 'shop', 'farm', 'craft', 'fish', 'focus', 'ach', 'settings']:
+            pg.click('#open-settings' if tab == 'settings' else f'[data-tab="{tab}"]'); pg.wait_for_timeout(500)
             pg.screenshot(path=f'out/pa_{label}_{tab}.png', full_page=True)
+            if tab == 'craft':
+                pg.click('[data-mode="forge"]'); pg.wait_for_timeout(300); pg.screenshot(path=f'out/pa_{label}_forge.png', full_page=True)
+            if tab == 'farm':  # 點第一塊空田，選種子的地方要出來
+                pg.click('.plot >> nth=0'); pg.wait_for_timeout(200)
         # 老手：把每條魚的按鈕都點一下
         if label == '老手':
             pg.click('[data-tab="fish"]'); pg.wait_for_timeout(300)

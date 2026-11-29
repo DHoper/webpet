@@ -26,7 +26,9 @@ function sizeCanvas(cv, w, h) { cv.width = w * DPR; cv.height = h * DPR; cv.styl
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const icon = (item) => `sprites/items/${item === 'kibble' ? 'bowl' : item}.png`;
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
-const FILTERS = [['all', '全部'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '釣魚']];
+const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '釣魚']];
+const WD = globalThis.WEBPET_WORLD;
+let craftMode = 'cook', pickPlot = null;
 let shopFilter = 'all';
 
 let atlas = { units: {}, anims: [] };
@@ -90,7 +92,8 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'fish') stopTank();
-  ({ pets: renderPets, shop: renderShop, bag: renderBag, fish: renderFish, focus: renderFocus, ach: renderAch, settings: renderSettings })[tab]();
+  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, focus: renderFocus, ach: renderAch, settings: renderSettings })[tab]();
+  renderRank();
 }
 
 // ---------- 畫動物（idle 動畫） ----------
@@ -312,6 +315,10 @@ function goTab(name) {
 }
 for (const t of document.querySelectorAll('[role="tab"]')) t.addEventListener('click', () => goTab(t.dataset.tab));
 for (const b of document.querySelectorAll('[data-goto]')) b.addEventListener('click', () => goTab(b.dataset.goto));
+$('open-settings').addEventListener('click', () => goTab('settings'));
+for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
+$('water-all').addEventListener('click', () => { const n = WD.water(st); save(); render(); toast(n ? `澆了 ${n} 塊田` : '沒有種東西的田'); });
+setInterval(() => { if (st && (tab === 'farm')) renderFarm(); }, 30000); // 農場倒數
 // 方向鍵切分頁
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -383,6 +390,8 @@ function renderPets() {
 
 // ---------- 商店 ----------
 function renderShop() {
+  renderOrders();
+  renderSell();
   const fb = $('shop-filters');
   if (!fb.childElementCount) {
     for (const [k, label] of FILTERS) {
@@ -408,8 +417,10 @@ function renderShop() {
       ${spec.fav === k ? `<span class="tag">最愛</span>` : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
     const btn = li.querySelector('button');
     const owned = it.once && have > 0;
-    btn.disabled = owned || st.coins < it.price;
-    if (owned) btn.textContent = '已經有了';
+    const locked = it.lv && WD.level(st) < it.lv;
+    btn.disabled = owned || locked || st.coins < it.price;
+    if (locked) btn.innerHTML = `${ic('lock', 's')}牧場等級 ${it.lv}`;
+    else if (owned) btn.textContent = '已經有了';
     else if (st.coins < it.price) btn.title = `還差 ${it.price - st.coins} 小魚乾`;
     btn.setAttribute('aria-label', owned ? `${it.name}已經有了` : `用 ${it.price} 小魚乾買${it.name}`);
     btn.addEventListener('click', () => {
@@ -421,6 +432,143 @@ function renderShop() {
   }
 }
 
+// ---------- 牧場等級（市集、農場、工坊上面都有） ----------
+function renderRank() {
+  const lv = WD.level(st), next = WD.nextLevelAt(st), rep = st.market?.rep || 0, prev = WD.LEVELS[lv - 1] || 0;
+  for (const el of document.querySelectorAll('[data-rank]')) {
+    el.innerHTML = `<b>牧場等級 ${lv}</b><div class="pbar"><span style="width:${next ? Math.min(100, ((rep - prev) / (next - prev)) * 100) : 100}%"></span></div><small>${next ? `名聲 ${rep} / ${next}` : `名聲 ${rep}`}</small>`;
+  }
+}
+
+// ---------- 市集：訂單、賣 ----------
+function renderOrders() {
+  const ul = $('orders');
+  ul.innerHTML = '';
+  for (const o of WD.orders(st)) {
+    const it = ITEMS[o.item], have = WD.haveFor(st, o), ok = have >= o.qty;
+    const li = document.createElement('li');
+    if (o.done) li.className = 'done';
+    li.innerHTML = `<img src="${icon(o.item)}" alt=""><div><b>${o.who}要 ${o.item === 'fish' ? '魚' : it.name} ×${o.qty}</b>
+      <small>${o.done ? '已經交了，謝謝！' : `<span class="${ok ? 'have' : 'lack'}">你有 ${have}</span>　獎勵 ${o.reward} 小魚乾、名聲 +${o.rep}`}</small></div>
+      <div class="acts"></div>`;
+    if (!o.done) {
+      const b = document.createElement('button');
+      b.className = 'btn px sm' + (ok ? ' primary' : '');
+      b.textContent = '交貨'; b.disabled = !ok;
+      b.addEventListener('click', () => {
+        const r = WD.deliver(st, o.id, hooks); if (!r) return;
+        save(); render(); toast(r.levelUp ? `交貨完成！牧場升到等級 ${r.levelUp}` : `交貨完成，+${r.reward} 小魚乾`);
+      });
+      li.querySelector('.acts').appendChild(b);
+    }
+    ul.appendChild(li);
+  }
+}
+function renderSell() {
+  const m = WD.market(st), ul = $('sell');
+  const hotName = ITEMS[m.hot]?.name;
+  $('market-note').textContent = `今天的熱門：${hotName}（1.5 倍）${ST.skill(st) === 'cart' ? '，小馬載貨再多 20%' : ''}`;
+  ul.innerHTML = '';
+  const keys = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.sell).sort((a, b) => WD.priceOf(st, b) - WD.priceOf(st, a));
+  $('sell-empty').hidden = keys.length > 0;
+  for (const k of keys) {
+    const it = ITEMS[k], n = st.inv[k], p = WD.priceOf(st, k), up = p > it.sell;
+    const li = document.createElement('li');
+    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `（平常 ${it.sell}，今天${up ? '漲' : '跌'}）` : ''}</small></div><div class="acts"></div>`;
+    const acts = li.querySelector('.acts');
+    const add = (label, q) => {
+      const b = document.createElement('button'); b.innerHTML = label;
+      b.addEventListener('click', () => { const got = WD.sell(st, k, q, hooks); if (got) { save(); render(); toast(`賣了 ${it.name} ×${q}，+${got} 小魚乾`); } });
+      acts.appendChild(b);
+    };
+    add(`賣 1`, 1);
+    if (n > 1) add(`全部`, n);
+    acts.firstChild.className = 'main';
+    ul.appendChild(li);
+  }
+}
+
+// ---------- 農場 ----------
+function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 時 ${m % 60} 分` : `${m} 分`; }
+function renderFarm() {
+  const box = $('plots');
+  box.innerHTML = '';
+  $('water-all').hidden = !st.gear?.can2;
+  $('farm-stock').innerHTML = `<span><img src="${icon('fertilizer')}" alt="">肥料 ${st.inv.fertilizer || 0}</span><span><img src="${icon('seed_carrot')}" alt="">種子 ${Object.keys(st.inv).filter((k) => ITEMS[k]?.kind === 'seed').reduce((a, k) => a + st.inv[k], 0)}</span>`;
+  st.farm.plots.forEach((_, i) => {
+    const f = WD.plotInfo(st, i);
+    const b = document.createElement('button');
+    b.className = 'plot' + (f.empty ? ' empty' : '') + (f.wet ? ' wet' : '');
+    if (f.empty) { b.innerHTML = `<small>空田</small>`; b.setAttribute('aria-label', `第 ${i + 1} 塊田：空的，點一下種東西`); }
+    else {
+      const src = f.stage === 3 ? icon(f.item) : 'sprites/items/leaf.png';
+      const tag = f.ready ? '<span class="tag ready">收成</span>' : !f.wet ? '<span class="tag dry">乾了</span>' : '';
+      b.innerHTML = `${f.fert ? '<span class="tag fert">肥</span>' : ''}${tag}<img class="s${f.stage}" src="${src}" alt=""><small>${f.ready ? ITEMS[f.item].name : !f.wet ? '要澆水' : fmtLeft(f.leftMs)}</small>`;
+      b.setAttribute('aria-label', `第 ${i + 1} 塊田：${ITEMS[f.item].name}，${f.ready ? '可以收成' : f.wet ? `還要 ${fmtLeft(f.leftMs)}` : '乾了，要澆水'}`);
+    }
+    b.addEventListener('click', () => {
+      const g = WD.plotInfo(st, i);
+      if (g.empty) { pickPlot = i; return renderSeedPick(); }
+      if (g.ready) { const r = WD.harvest(st, i, hooks); save(); render(); return toast(`收成 ${ITEMS[r.item].name} ×${r.n}`); }
+      if (!g.wet) { WD.water(st, i); save(); render(); return toast(st.gear?.can2 ? '全部澆好了' : '澆好水了，濕 6 小時'); }
+      if (!g.fert && (st.inv.fertilizer || 0) > 0) { WD.fertilize(st, i); save(); render(); return toast('撒了肥料，長快一半'); }
+      toast(`還要 ${fmtLeft(g.leftMs)}`);
+    });
+    box.appendChild(b);
+  });
+  // 開墾新田
+  const n = st.farm.plots.length;
+  if (n < WD.PLOTS_MAX) {
+    const need = WD.plotNeeds(n), b = document.createElement('button');
+    b.className = 'plot buy';
+    b.innerHTML = `${ic('plus')}<small>開墾</small><small><span class="price">${COIN}${WD.plotCost(n)}</span></small>${need ? `<small>${need.gear && !st.gear?.[need.gear] ? `要${ITEMS[need.gear].name}` : need.lv && WD.level(st) < need.lv ? `等級 ${need.lv}` : ''}</small>` : ''}`;
+    b.addEventListener('click', () => { const r = WD.buyPlot(st, hooks); if (!r.ok) return toast(r.why); save(); render(); toast('開墾了一塊新田'); });
+    box.appendChild(b);
+  }
+  if (pickPlot != null) renderSeedPick(); else $('seed-pick').hidden = true;
+}
+function renderSeedPick() {
+  const box = $('seed-pick');
+  const seeds = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'seed');
+  box.hidden = false;
+  box.innerHTML = `<b>種在第 ${pickPlot + 1} 塊田</b>`;
+  if (!seeds.length) { box.innerHTML += '<small>沒有種子。市集買得到，倉鼠和馬來貘也會帶回來。</small>'; return; }
+  for (const k of seeds) {
+    const b = document.createElement('button');
+    const c = WD.CROPS[ITEMS[k].crop];
+    b.innerHTML = `<img src="${icon(k)}" alt="">${ITEMS[k].name} ×${st.inv[k]}　<small>${c.hours} 小時</small>`;
+    b.addEventListener('click', () => { if (WD.plant(st, pickPlot, k)) { pickPlot = null; save(); render(); toast(`種下${ITEMS[k].name.replace('種子', '')}，記得澆水`); } });
+    box.appendChild(b);
+  }
+}
+
+// ---------- 工坊：烹飪、鍛造 ----------
+function renderCraft() {
+  for (const b of $('craft-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === craftMode));
+  $('craft-hint').textContent = craftMode === 'cook'
+    ? '料理可以餵動物（飽足、心情、成長大加），也很好賣、能交訂單。魚用水桶裡最小的。'
+    : '樹枝（柴犬）加礦石（臘腸挖到）煉成鐵錠，再做成工具。工具做一次就一直有效。';
+  const ul = $('recipes');
+  ul.innerHTML = '';
+  const list = craftMode === 'cook' ? WD.RECIPES : WD.FORGE;
+  for (const r of list) {
+    const it = ITEMS[r.id], c = WD.canMake(st, r);
+    const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
+    const li = document.createElement('li');
+    li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
+    const needs = Object.entries(r.need).map(([k, n]) => `<span class="${(st.inv[k] || 0) >= n ? '' : 'lack'}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</span>`);
+    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; needs.push(`<span class="${have >= r.fish ? '' : 'lack'}"><img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ${have}/${r.fish}</span>`); }
+    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.desc}${it.sell ? `　賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
+    const b = document.createElement('button');
+    b.className = 'btn px sm' + (c.ok ? ' primary' : '');
+    b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
+    b.disabled = !c.ok; if (!c.ok) b.title = c.why;
+    b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
+    li.querySelector('.acts').appendChild(b);
+    ul.appendChild(li);
+  }
+}
+
 // ---------- 背包 ----------
 function renderBag() {
   const box = $('bag');
@@ -429,8 +577,9 @@ function renderBag() {
   for (const [k, n] of Object.entries(st.inv)) if (n > 0 && ITEMS[k]) rows.push({ k, n });
   for (const pl of st.placed) rows.push({ k: pl.item, placed: pl });
   // 分組：放在網頁上的、食物、玩具和小窩、收集品（可以賣）
-  const group = (r) => (r.placed ? 0 : ITEMS[r.k].kind === 'food' ? 1 : ITEMS[r.k].kind === 'loot' ? 3 : 2);
-  const NAMES = ['放在網頁上', '食物', '玩具、小窩、工具', '收集品'];
+  const KG = { food: 1, seed: 3, crop: 4, material: 4, loot: 5 };
+  const group = (r) => (r.placed ? 0 : ITEMS[r.k].dish ? 2 : KG[ITEMS[r.k].kind] ?? 6);
+  const NAMES = ['放在網頁上', '食物', '料理', '種子（拿去農場種）', '作物、材料', '收集品', '玩具、小窩、工具'];
   rows.sort((a, b) => group(a) - group(b));
   let lastGroup = -1;
   for (const r of rows) {
@@ -457,6 +606,11 @@ function renderBag() {
       add('收回', () => { ST.pickup(st, r.placed.id); save(); render(); });
     } else if (it.kind === 'food') {
       add('餵牠', () => care('feed', r.k));
+      if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
+    } else if (it.kind === 'seed') {
+      add('去種', () => goTab('farm'));
+    } else if (it.kind === 'crop' || it.kind === 'material') {
+      if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
     } else if (PLACEABLE[r.k]) {
       const already = st.placed.some((x) => x.item === r.k);
       add('放到網頁', () => {
@@ -473,9 +627,19 @@ function renderBag() {
         add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); }, full || busy);
         if (full) acts.lastChild.title = '母雞身邊的小雞已經滿了'; else if (busy) acts.lastChild.title = '一次孵一顆';
       }
-      add(`賣 <span class="price">${COIN}${ST.skill(st) === 'cart' ? Math.round(it.sell * 1.2) : it.sell}</span>`, () => { ST.sell(st, r.k, 1, hooks); save(); render(); });
+      add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
     }
     box.appendChild(li);
+  }
+  // 工坊做的工具：一直有效，不會用掉
+  const gears = Object.keys(st.gear || {});
+  if (gears.length) {
+    const h = document.createElement('li'); h.className = 'sect'; h.textContent = '工具（一直有效）'; box.appendChild(h);
+    for (const g of gears) {
+      const li = document.createElement('li');
+      li.innerHTML = `<img src="${icon(g)}" alt=""><div><b>${ITEMS[g].name}</b><small>${ITEMS[g].desc}</small></div><div></div>`;
+      box.appendChild(li);
+    }
   }
   for (const e of st.eggs || []) {
     const li = document.createElement('li');
@@ -621,6 +785,7 @@ async function openTank() {
   else toast('打開一般網頁才能在網頁上看魚缸');
 }
 $('tank-open').addEventListener('click', openTank);
+$('farm-open').addEventListener('click', async () => { if (await toTab({ type: 'farm' })) window.close(); else toast('這個分頁不能放寵物，換一個網頁再試'); });
 $('tank-feed').addEventListener('click', () => {
   for (let i = 0; i < 6; i++) flakes.push({ x: 0.3 + Math.random() * 0.4, y: 0.02, t0: performance.now() });
   const was = ST.tankHungry(st);

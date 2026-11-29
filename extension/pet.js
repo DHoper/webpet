@@ -767,14 +767,23 @@
       return once('look', () => { say(`撿到 ${n} 小魚乾！`, 1800, url('sprites/items/coin.png')); earn(n, 'skill'); hearts(1); });
     }
     if (sk === 'forage') // 馬來貘：晚上帶回野果
-      return once(has('trait1') ? 'trait1' : 'look', () => { dropLoot('fruit', '找到的野果（點一下收下）', '收下野果，在背包的食物裡'); say('噗（找到吃的）', 1600); });
+      return once(has('trait1') ? 'trait1' : 'look', () => {
+        // 四分之一是種子（給農場）
+        const seed = Math.random() < 0.25 && globalThis.WEBPET_WORLD?.randomSeed(st);
+        if (seed) { dropLoot(seed, `找到的${ITEMS[seed].name}（點一下收下）`, `收下${ITEMS[seed].name}，可以拿去農場種`); say('噗（找到種子）', 1600); }
+        else { dropLoot('fruit', '找到的野果（點一下收下）', '收下野果，在背包的食物裡'); say('噗（找到吃的）', 1600); }
+      });
     if (sk === 'bamboo') // 小熊貓：採竹子
       return once('stretch', () => { dropLoot('bamboo', '採回來的嫩竹子（點一下收下）', '收下嫩竹子，在背包的食物裡'); say('嘰（給你）', 1600); });
     if (sk === 'clover') // 兔子：四葉幸運草
       return once('look', () => { dropLoot('clover', '四葉幸運草（點一下收下）', '收下四葉幸運草，放進背包了'); say('！', 1400); once('happy'); });
     if (sk === 'hoard') { // 倉鼠：每天一包瓜子
       P().hoardDay = today; save();
-      return once(has('trait1') ? 'trait1' : 'eat', () => { dropLoot('seeds', '囤好的瓜子（點一下收下）', '收下瓜子，在背包的食物裡'); say('吱（分你）', 1600); });
+      return once(has('trait1') ? 'trait1' : 'eat', () => {
+        dropLoot('seeds', '囤好的瓜子（點一下收下）', '收下瓜子，在背包的食物裡'); say('吱（分你）', 1600);
+        const seed = globalThis.WEBPET_WORLD?.randomSeed(st); // 倉鼠還多囤了一包種子
+        if (seed) later(() => dropLoot(seed, `囤的${ITEMS[seed].name}（點一下收下）`, `收下${ITEMS[seed].name}，可以拿去農場種`), 900);
+      });
     }
     if (sk === 'catch') { // 企鵝：每天抓一條海魚，直接進水桶
       P().catchDay = today;
@@ -792,7 +801,12 @@
     setPlan({ kind: 'busy' });
     play('trait1', { onEnd: () => {
       stopPlan();
-      if (Math.random() < 0.6) { dropLoot('treasure', '挖到的寶物（點一下收下）', '收下寶物，放進背包了'); say('挖到了！', 1800); once('happy'); }
+      if (Math.random() < 0.6) {
+        // 三成多是礦石（鍛造材料），其他是寶物
+        const k = globalThis.WEBPET_WORLD?.digLoot() || 'treasure';
+        dropLoot(k, k === 'ore' ? '挖到的礦石（點一下收下）' : '挖到的寶物（點一下收下）', k === 'ore' ? '收下礦石，放進背包了' : '收下寶物，放進背包了');
+        say('挖到了！', 1800); once('happy');
+      }
       else say('什麼都沒有…', 1600);
     } });
   }
@@ -926,8 +940,9 @@
       P().woolAt = Date.now() + (fleece ? 48 : 4) * 3600000; save();
       once('shake', () => {
         say(fleece ? '呣～輕鬆多了' : '涼快多了', 1600);
-        if (fleece) dropLoot('fleece', '剪下來的羊駝毛（點一下收下）', '收下羊駝毛，放進背包了', 'shears');
-        else dropLoot('wool', '剪下來的羊毛（點一下收下）', '收下羊毛，放進背包了', 'shears');
+        const k = fleece ? 'fleece' : 'wool', nm = ITEMS[k].name;
+        dropLoot(k, `剪下來的${nm}（點一下收下）`, `收下${nm}，放進背包了`, 'shears');
+        if (st.gear?.shears2) later(() => dropLoot(k, `剪下來的${nm}（點一下收下）`, `好剪刀多剪了一份${nm}`), 700); // 好剪刀多一份
         gainExp(2);
       });
     }
@@ -1000,6 +1015,8 @@
           st.poops = st.poops.filter((q) => q.id !== p.id);
           if (P()) N().clean = clamp(N().clean + 8);
           grow(2); bump('cleans'); earn(EARN.clean, 'clean');
+          // 便便變肥料（農場用），乳牛兩份
+          const fert = globalThis.WEBPET_WORLD?.poopToFertilizer(st); if (fert) toast(`掃起來做成肥料 ×${fert}，在背包裡`);
         });
       });
     }
@@ -1189,6 +1206,7 @@
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: () => (ST.skill(st) === 'fleece' ? '剪羊駝毛' : '剪羊毛'), icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
+    { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => globalThis.WEBPET_FARM?.open() },
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
     { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },

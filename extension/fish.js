@@ -346,7 +346,7 @@
     setTip('上鉤了！快點一下', true);
     // 暹羅（叫你收竿）：時間長一半，還會喵一聲
     const alert = globalThis.WEBPET_STATE.skill(st()) === 'alert';
-    const win = (900 - 90 * (sh.spec.rare - 1)) * (alert ? 1.5 : 1);
+    const win = (900 - 90 * (sh.spec.rare - 1)) * (alert ? 1.5 : 1) * (st().gear?.rod2 ? 1.3 : 1); // 好釣竿：再長 30%
     if (alert) PG.say('喵！', 700);
     F.biteUntil = performance.now() + win;
     const pet = PG.spec;
@@ -404,7 +404,7 @@
     sh.x = F.bx; sh.y = F.by + 2 * S();
     if (Math.random() < dt * 6) ripple(F.bx, F.by, 0.5);
     if (R.ten >= 1) { landFail('線斷了…'); return; }
-    if (R.prog <= 0 || R.low > 2.2) { landFail('魚跑掉了'); return; }
+    if (R.prog <= 0 || R.low > (st().gear?.rod2 ? 3 : 2.2)) { landFail('魚跑掉了'); return; } // 好釣竿：魚比較不會跑掉
     if (R.prog >= 1) landFish();
   }
   function landFail(msg) {
