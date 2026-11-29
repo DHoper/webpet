@@ -213,6 +213,13 @@ function renderCard() {
     bar.parentElement.parentElement.classList.toggle('low', v < 30);
     bar.parentElement.parentElement.title = `${v}/100`;
   }
+  const sk = globalThis.WEBPET_SKILLS?.[id];
+  $('skill').hidden = !sk;
+  if (sk) {
+    $('skill').classList.toggle('later', baby);
+    $('skill-name').textContent = baby ? `長大後會：${sk.name}` : `技能：${sk.name}`;
+    $('skill-desc').textContent = sk.desc;
+  }
   $('feed-icon').src = icon(spec.food);
   $('sleep-glyph').style.setProperty('--ic', TH.icon(p.sleeping ? 'sun' : 'moon'));
   $('sleep-label').textContent = p.sleeping ? '叫醒' : '睡覺';
@@ -363,7 +370,8 @@ function renderPets() {
     const poor = st.coins < price;
     const b = petTile(id, ST.newPet(id), `<small>${poor ? ic('lock', 's') : ''}${COIN}${price}</small>`);
     b.setAttribute('aria-label', `領養${CATALOG[id].name}，${price} 小魚乾`);
-    if (poor) { b.classList.add('poor'); b.title = `還差 ${price - st.coins} 小魚乾`; }
+    if (globalThis.WEBPET_SKILLS?.[id]) b.title = `技能：${WEBPET_SKILLS[id].name}，${WEBPET_SKILLS[id].desc}`;
+    if (poor) { b.classList.add('poor'); b.title = `還差 ${price - st.coins} 小魚乾。${b.title}`; }
     b.addEventListener('click', () => {
       if (!ST.adopt(st, id, hooks)) return toast(`小魚乾不夠，還差 ${price - st.coins}`);
       save(); render();
@@ -465,7 +473,7 @@ function renderBag() {
         add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); }, full || busy);
         if (full) acts.lastChild.title = '母雞身邊的小雞已經滿了'; else if (busy) acts.lastChild.title = '一次孵一顆';
       }
-      add(`賣 <span class="price">${COIN}${it.sell}</span>`, () => { ST.sell(st, r.k, 1, hooks); save(); render(); });
+      add(`賣 <span class="price">${COIN}${ST.skill(st) === 'cart' ? Math.round(it.sell * 1.2) : it.sell}</span>`, () => { ST.sell(st, r.k, 1, hooks); save(); render(); });
     }
     box.appendChild(li);
   }
@@ -527,7 +535,7 @@ function renderFish() {
   ul.innerHTML = '';
   const full = f.tank.length >= ST.TANK_MAX;
   for (const x of f.bucket) {
-    const price = ST.fishPrice(x);
+    const price = ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * 1.2) : ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
       ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x),
         !hasTank ? '先買魚缸' : !ST.fitsTank(x) ? `太大了，魚缸只放得下 ${ST.TANK_CM} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],

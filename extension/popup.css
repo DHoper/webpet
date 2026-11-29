@@ -79,6 +79,14 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .needs .ic { color: var(--wp-sub); }
 .needs li.low .ic, .needs li.low span { color: var(--wp-warn); }
 
+/* 技能 */
+.skill { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; margin: 4px 0 2px; padding: 6px 0 2px; border-top: 2px dotted var(--wp-line); }
+.skill .ic { color: var(--wp-gold); margin-top: 1px; }
+.skill b { font: 11px/1.6 var(--wp-px); color: var(--wp-goldDeep); margin-right: 6px; }
+.skill small { font-size: 11.5px; color: var(--wp-ink); line-height: 1.5; }
+.skill.later b { color: var(--wp-sub); }
+.skill.later small { color: var(--wp-sub); }
+
 /* 提醒 */
 .alerts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .alerts li { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--wp-warnSoft); color: #A9521F; font-size: 12px;

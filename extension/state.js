@@ -78,7 +78,7 @@
     if (s.fish?.tank?.length) s.fish.dirt = clamp((s.fish.dirt || 0) + 2 * h); // 魚缸慢慢變髒（大約兩天要擦一次）
     for (const [id, p] of Object.entries(s.owned)) {
       const active = id === s.active;
-      const f = active ? 1 : 0.35; // 沒帶出門的動物需求降得慢
+      const f = (active ? 1 : 0.35) * (active && skill(s) === 'calm' ? 0.7 : 1); // 沒帶出門的動物需求降得慢；水豚療癒再慢三成
       const n = p.needs;
       n.hunger = clamp(n.hunger - 6 * h * f);
       n.clean = clamp(n.clean - (3 + (active ? s.poops.length * 2 : 0)) * h * f);
@@ -163,11 +163,20 @@
     return true;
   }
 
+  // 目前出門那隻的技能（寶寶還不會）
+  function skill(s) {
+    const p = s?.owned?.[s.active];
+    if (!p || p.stage === 'baby') return null;
+    return globalThis.WEBPET_SKILLS?.[s.active]?.id || null;
+  }
+  // 小馬載貨：賣東西多 20%
+  const cart = (s, n) => (skill(s) === 'cart' ? Math.round(n * 1.2) : n);
+
   function sell(s, item, qty = 1, hooks) {
     const it = ITEMS[item];
     if (!it || it.kind !== 'loot' || (s.inv[item] || 0) < qty) return false;
     s.inv[item] -= qty;
-    earn(s, it.sell * qty, 'sell', hooks);
+    earn(s, cart(s, it.sell * qty), 'sell', hooks);
     return true;
   }
 
@@ -248,7 +257,7 @@
     if (was === 'focus') {
       s.pomo.round += 1;
       bump(s, 'pomos', 1, hooks);
-      earn(s, EARN.pomodoro, 'pomodoro', hooks);
+      earn(s, EARN.pomodoro + (skill(s) === 'study' ? 15 : 0), 'pomodoro', hooks);
       grow(s, 15, hooks);
     }
     pomoStop(s);
@@ -326,7 +335,7 @@
     return Math.max(1, Math.round(f.sell * (0.7 + 0.6 * t)));
   }
   const takeFish = (s, id, from = 'bucket') => { const l = s.fish[from]; const i = l.findIndex((x) => x.id === id); return i < 0 ? null : l.splice(i, 1)[0]; };
-  function sellFish(s, id, hooks) { const f = takeFish(s, id); if (!f) return 0; const p = fishPrice(f); earn(s, p, 'fish', hooks); return p; }
+  function sellFish(s, id, hooks) { const f = takeFish(s, id); if (!f) return 0; const p = cart(s, fishPrice(f)); earn(s, p, 'fish', hooks); return p; }
   function cookFish(s, id) { if (!takeFish(s, id)) return false; s.inv.fish = (s.inv.fish || 0) + 1; return true; }
   function releaseFish(s, id) { return !!takeFish(s, id); }
   const hasTank = (s) => s.inv.tank > 0;
@@ -368,5 +377,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

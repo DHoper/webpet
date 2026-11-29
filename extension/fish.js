@@ -239,7 +239,7 @@
   // ---------- 魚影 ----------
   function addShadow(x, y) {
     if (!F) return;
-    const f = ST.rollFish({ lucky: F.lucky, where: F.where });
+    const f = ST.rollFish({ lucky: F.lucky || globalThis.WEBPET_STATE.skill(st()) === 'lookout', where: F.where }); // 長頸鹿看得遠：稀有魚多一點
     const spec = FISH[f.sp];
     const t = Math.min(1, (f.cm - 2) / 88);
     const w = (10 + 30 * Math.sqrt(Math.max(0, t))) * S();
@@ -344,11 +344,14 @@
     b.animate([{ scale: 0.3 }, { scale: 1.3 }, { scale: 1 }], { duration: 200 });
     F.bang = b; F.els.push(b);
     setTip('上鉤了！快點一下', true);
-    const win = 900 - 90 * (sh.spec.rare - 1);
+    // 暹羅（叫你收竿）：時間長一半，還會喵一聲
+    const alert = globalThis.WEBPET_STATE.skill(st()) === 'alert';
+    const win = (900 - 90 * (sh.spec.rare - 1)) * (alert ? 1.5 : 1);
+    if (alert) PG.say('喵！', 700);
     F.biteUntil = performance.now() + win;
     const pet = PG.spec;
     const awake = !PG.st?.owned?.[PG.st.active]?.sleeping;
-    if (awake && pet && (pet.fav === 'fish' || pet.cat || pet.group === 'cat')) PG.say('！', 700);
+    if (!alert && awake && pet && (pet.fav === 'fish' || pet.cat || pet.group === 'cat')) PG.say('！', 700);
   }
   function scare(msg) {
     const sh = F.target;
@@ -386,7 +389,8 @@
     const R = F.R, sh = F.target, pull = sh.spec.pull * (0.85 + 0.3 * ((sh.fish.cm - sh.spec.cm[0]) / Math.max(1, sh.spec.cm[1] - sh.spec.cm[0])));
     if (now > R.nextSurge) { R.surge = 0.16 * pull + Math.random() * 0.12 * pull; R.nextSurge = now + rand(500, 1300) / pull; }
     const surge = R.surge * Math.min(1, dt * 6); R.surge -= surge;
-    if (mouse.down) { R.prog += dt * 0.42 / Math.sqrt(pull); R.ten += dt * (0.32 + 0.22 * pull) + surge; }
+    const strong = globalThis.WEBPET_STATE.skill(st()) === 'pull' ? 0.75 : 1; // 哈士奇：拉力上升慢四分之一
+    if (mouse.down) { R.prog += dt * 0.42 / Math.sqrt(pull); R.ten += (dt * (0.32 + 0.22 * pull) + surge) * strong; }
     else { R.ten -= dt * 0.75; R.prog -= dt * 0.04 * pull; R.ten += surge * 0.5; }
     R.ten = Math.max(0, R.ten);
     R.low = R.ten < 0.06 && !mouse.down ? R.low + dt : 0;
@@ -405,6 +409,8 @@
   }
   function landFail(msg) {
     const sh = F.target;
+    // 黃金獵犬（叼回來）：一半機會跳下水把魚叼回來
+    if (sh && globalThis.WEBPET_STATE.skill(st()) === 'retrieve' && Math.random() < 0.5) { PG.say('我去叼！', 1200); return landFish(); }
     F.target = null;
     if (sh) removeShadow(sh, true);
     reset(msg);

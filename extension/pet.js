@@ -446,8 +446,12 @@
   const focusing = () => st?.pomo?.mode === 'focus';
   function decide() {
     const r = Math.random();
-    const lazy = spec.lazy;
-    const night = new Date().getHours() < 6;
+    const hr = new Date().getHours();
+    // 夜行動物（馬來貘、倉鼠）：白天多睡、晚上很有精神
+    const dayNap = spec.nocturnal && hr >= 9 && hr < 18;
+    const nightOwl = spec.nocturnal && (hr >= 20 || hr < 5);
+    const lazy = dayNap ? Math.min(0.95, spec.lazy + 0.35) : nightOwl ? spec.lazy * 0.4 : spec.lazy;
+    const night = hr < 6 && !spec.nocturnal;
     const bed = placedOf('bed');
     if (pendingFood) return goEat();
     // 釣魚時陪在池塘邊
@@ -465,7 +469,7 @@
       give(); return doIdle(2);
     }
     // 需求優先
-    if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
+    if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3) || (dayNap && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) return doPoop();
     if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
@@ -476,7 +480,25 @@
       if (r < 0.9) return doIdle(4 + Math.random() * 6);
       return once('look');
     }
+    if (pendingSkill && !me.surface && ST.skill(st) === pendingSkill) return runSkill(pendingSkill);
     if (settings.pageAware && pageReact()) return;
+    // 暹羅：話很多
+    if (spec.chatty && Math.random() < 0.15) say(pick(Math.random() < 0.5 ? 'pet' : 'happy') || '喵～', 1600);
+    // 黏人程度：游標在畫面上時，黏人的動物會走過去討摸
+    if (!me.surface && mouse.x >= 0 && performance.now() - mouse.moved < 5000 && Math.random() < (spec.social ?? 0.5) * 0.14) {
+      const tx = Math.max(W(), Math.min(VW() - W(), mouse.x - Math.sign(mouse.x - me.x || 1) * W() * 0.5));
+      return walkTo(tx, () => { me.dir = mouse.x > me.x ? 1 : -1; if ((spec.social ?? 0.5) > 0.6) say(pick('pet') || '♪', 1600); once('look', () => doSit(4 + Math.random() * 6)); });
+    }
+    // 長頸鹿：去網頁上高高的圖片旁邊，伸長脖子吃「葉子」
+    if (spec.special === 'browse' && !isBaby() && !me.surface && settings.pageAware && has('trait1') && r < 0.12) {
+      const tree = tallThing();
+      if (tree) return walkTo(tree, () => { say('嫩葉…', 1400); once('trait1', () => { N().hunger = clamp(N().hunger + 4); N().mood = clamp(N().mood + 3); save(); doIdle(2); }); });
+    }
+    // 黃金獵犬：自己把球叼過來，要你丟
+    if (spec.special === 'fetch' && !isBaby() && !me.surface && r < 0.06) {
+      const ball = [...placedEls.values()].find((it) => it.placed.item === 'ball' && !it.surface);
+      if (ball && mouse.x >= 0) { fetchJob = { it: ball, from: Math.max(W(), Math.min(VW() - W(), mouse.x)) }; stepFetch(); if (!fetchJob) return; }
+    }
     // 放在網頁上的玩具、小窩
     const onsen = placedOf('onsen');
     if (!me.surface && onsen && (spec.special === 'onsen' || spec.special === 'swim') && r < 0.1) return goUse(onsen);
@@ -522,6 +544,16 @@
     if (settings.mischief && spec.cat && Math.random() < 0.5) return tryMischief();
     if (settings.pageAware && Math.random() < 0.5) return tryMischief(true);
     doIdle(2);
+  }
+
+  // 長頸鹿頭的高度附近的圖片（下緣在牠頭頂上方一點）→ 回傳要站的 x
+  function tallThing() {
+    const head = floorY() - (unit?.h || 60) * S, low = floorY() - (unit?.h || 60) * S * 0.4;
+    const imgs = Array.from(document.images).slice(0, 80).map((i) => i.getBoundingClientRect())
+      .filter((b) => b.width > 40 && b.bottom > head - 60 && b.bottom < low && b.left < VW() - W() && b.right > W());
+    if (!imgs.length) return null;
+    const b = imgs[Math.floor(Math.random() * imgs.length)];
+    return Math.max(W(), Math.min(VW() - W(), b.left + b.width * (0.2 + Math.random() * 0.6)));
   }
 
   // ---------- 放在網頁上的玩具和小窩 ----------
@@ -609,7 +641,9 @@
         it.x = me.x + me.dir * ((unit.mouth ?? 22) + 4) * S;
         it.placed.x = it.x / VW();
         N().mood = clamp(N().mood + 8); love(2); bump('fetches'); save();
-        hearts(2);
+        hearts(spec.special === 'fetch' ? 3 : 2);
+        // 黃金獵犬：叼球是本能，放下時搖尾巴（叼球動作）
+        if (spec.special === 'fetch' && !isBaby() && has('trait2')) return once('trait2', () => say('再丟一次！', 1500));
         once('happy', () => say(pick('happy') || '再丟一次！', 1500));
       }, true);
     }, true);
@@ -668,7 +702,11 @@
         const waterLover = spec.special === 'onsen' || spec.special === 'swim';
         N().mood = clamp(N().mood + (waterLover ? 10 : 4)); N().clean = clamp(N().clean + 5); save();
         if (spec.special === 'swim') { say(pick('bath') || '噗噗', 1800); hearts(2); return once(isBaby() ? 'happy' : 'trait2', () => doSit(10 + Math.random() * 10)); }
-        if (spec.special === 'onsen' && !isBaby() && has('trait1')) { say(pick('bath') || '好舒服', 1800); hearts(2); return once('trait1', () => doIdle(4)); }
+        if (spec.special === 'onsen' && !isBaby() && has('trait1')) {
+          // 水豚療癒：順便把背包裡的一顆雞蛋泡成溫泉蛋
+          if (ST.skill(st) === 'calm' && (st.inv.egg || 0) > 0) { st.inv.egg -= 1; ST.addLoot(st, 'onsenegg'); save(); later(() => toast('水豚把一顆雞蛋泡成溫泉蛋了，在背包裡'), 1800); }
+          say(pick('bath') || '好舒服', 1800); hearts(2); return once('trait1', () => doIdle(4));
+        }
         return doSit(8 + Math.random() * 8);
       }
       // 球、毛線：撲上去或推一下，球滾出去再追
@@ -702,6 +740,51 @@
     dropLoot('gift', '貓咪送你的小禮物（點一下收下）', '收下小禮物，放進背包了');
     say('喵（給你）', 2000);
     once('happy');
+  }
+  // ---------- 技能（WEBPET_SKILLS）：每分鐘有機會觸發 ----------
+  // 每分鐘擲一次；中了但牠正在忙（走路、玩、耍賴），就記著，等下次有空（decide）再做
+  let pendingSkill = null;
+  function skillTick() {
+    const sk = ST.skill(st);
+    if (!sk || focusing() || P().sleeping) return;
+    const hr = new Date().getHours(), today = ST.today(), r = Math.random();
+    const hit = {
+      twig: r < 0.03, coins: r < 0.025, bamboo: r < 0.025, clover: r < 0.012,
+      forage: (hr >= 19 || hr < 5) && r < 0.04,
+      hoard: r < 0.05 && P().hoardDay !== today,
+      catch: r < 0.05 && P().catchDay !== today,
+    }[sk];
+    if (!hit) return;
+    if (free() && !me.surface) runSkill(sk); else pendingSkill = sk;
+  }
+  function runSkill(sk) {
+    pendingSkill = null;
+    const today = ST.today();
+    if (sk === 'twig') // 柴犬：叼回樹枝
+      return once('look', () => { dropLoot('twig', '叼回來的樹枝（點一下收下）', '收下樹枝，放進背包了'); say('汪（撿到的）', 1600); once('happy'); });
+    if (sk === 'coins') { // 吉娃娃：撿零錢，直接加
+      const n = 5 + Math.floor(Math.random() * 16);
+      return once('look', () => { say(`撿到 ${n} 小魚乾！`, 1800, url('sprites/items/coin.png')); earn(n, 'skill'); hearts(1); });
+    }
+    if (sk === 'forage') // 馬來貘：晚上帶回野果
+      return once(has('trait1') ? 'trait1' : 'look', () => { dropLoot('fruit', '找到的野果（點一下收下）', '收下野果，在背包的食物裡'); say('噗（找到吃的）', 1600); });
+    if (sk === 'bamboo') // 小熊貓：採竹子
+      return once('stretch', () => { dropLoot('bamboo', '採回來的嫩竹子（點一下收下）', '收下嫩竹子，在背包的食物裡'); say('嘰（給你）', 1600); });
+    if (sk === 'clover') // 兔子：四葉幸運草
+      return once('look', () => { dropLoot('clover', '四葉幸運草（點一下收下）', '收下四葉幸運草，放進背包了'); say('！', 1400); once('happy'); });
+    if (sk === 'hoard') { // 倉鼠：每天一包瓜子
+      P().hoardDay = today; save();
+      return once(has('trait1') ? 'trait1' : 'eat', () => { dropLoot('seeds', '囤好的瓜子（點一下收下）', '收下瓜子，在背包的食物裡'); say('吱（分你）', 1600); });
+    }
+    if (sk === 'catch') { // 企鵝：每天抓一條海魚，直接進水桶
+      P().catchDay = today;
+      const f = ST.rollFish({ where: 'sea' });
+      ST.catchFish(st, f.sp, f.cm, hooks); save();
+      const name = globalThis.WEBPET_FISH[f.sp].name;
+      say(`抓到${name}！`, 2200, url(`sprites/fish/${f.sp}.png`)); hearts(2);
+      toast(`企鵝抓到一條 ${f.cm} 公分的${name}，放進水桶了`);
+      return once(has('trait2') ? 'trait2' : 'happy');
+    }
   }
   // 臘腸：在地上挖洞，挖出寶物
   function digTreasure() {
@@ -818,7 +901,8 @@
     }, 3200);
   }
   // 剪羊毛：拿剪刀在羊身上來回剪，剪下一團羊毛
-  const woolReady = () => spec.special === 'wool' && !isBaby() && Date.now() >= (P().woolAt || 0);
+  // 綿羊 4 小時長一次毛；羊駝兩天一次、剪下來是羊駝毛
+  const woolReady = () => ['wool', 'fleece'].includes(ST.skill(st)) && Date.now() >= (P().woolAt || 0);
   function shearScrub(dist, x, y) {
     const now = performance.now();
     if (!hand.bathing) { hand.bathing = true; interrupt(); setPlan({ kind: 'bath', last: now }); play('idle', { loop: true }); }
@@ -838,8 +922,14 @@
     hand.bar.style.width = `${Math.round(p * 100)}%`;
     if (p >= 1) {
       dropHand();
-      P().woolAt = Date.now() + 4 * 3600000; save();
-      once('shake', () => { say('涼快多了', 1600); dropLoot('wool', '剪下來的羊毛（點一下收下）', '收下羊毛，放進背包了', 'shears'); gainExp(2); });
+      const fleece = ST.skill(st) === 'fleece';
+      P().woolAt = Date.now() + (fleece ? 48 : 4) * 3600000; save();
+      once('shake', () => {
+        say(fleece ? '呣～輕鬆多了' : '涼快多了', 1600);
+        if (fleece) dropLoot('fleece', '剪下來的羊駝毛（點一下收下）', '收下羊駝毛，放進背包了', 'shears');
+        else dropLoot('wool', '剪下來的羊毛（點一下收下）', '收下羊毛，放進背包了', 'shears');
+        gainExp(2);
+      });
     }
   }
   // 洗澡：拿海綿在牠身上來回刷，刷夠了牠會甩水
@@ -1097,7 +1187,7 @@
   const MENU = () => [
     ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f].price ? ITEMS[f].name : '餵食', count: ITEMS[f].price ? st.inv[f] : 0, icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
-    ...(woolReady() ? [{ id: 'shear', label: '剪羊毛', icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
+    ...(woolReady() ? [{ id: 'shear', label: () => (ST.skill(st) === 'fleece' ? '剪羊駝毛' : '剪羊毛'), icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
     { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
@@ -1587,6 +1677,8 @@
     water: /(水|海|河|湖|泳|雨|溫泉|飲料|咖啡|茶|water|ocean|sea\b|swim|rain|beach|lake|river|drink|coffee)/i,
     food: /(美食|食譜|料理|餐廳|小吃|甜點|拉麵|火鍋|便當|吃|recipe|food|restaurant|pizza|burger|ramen|cake|dessert)/i,
     animal: /(貓|狗|寵物|動物|萌寵|cat|dog|puppy|kitten|pet\b|animal)/i,
+    cold: /(寒流|下雪|雪地|冰|冷氣團|低溫|冬天|滑雪|snow|ice\b|frozen|winter|ski\b|cold)/i,
+    grass: /(草地|草原|公園|森林|露營|農場|牧場|花園|郊外|park|forest|meadow|garden|camping|farm)/i,
   };
   let topics = {};
   let reacted = {};
@@ -1614,6 +1706,29 @@
         say(k === 'food' ? '好香好香！' : '是朋友！', 1800); hearts(3); once('happy', () => once('happy')); return true;
       }
     }
+    const fears = spec.fears || [];
+    // 有聲音的影片、音樂：怕吵的會嚇到躲開，愛音樂的會跟著唱
+    const media = playingMedia();
+    if (media && fears.includes('loud') && ok('loud', 120000) && Math.random() < 0.6) {
+      reacted.loud = now;
+      const b = media.getBoundingClientRect(), away = b.left + b.width / 2 > VW() / 2 ? -1 : 1;
+      const tx = away < 0 ? W() : VW() - W();
+      if (spec.special === 'brave' && !isBaby() && has('trait1')) { say('好吵…', 1600); return once('trait1', () => walkTo(tx, () => doSit(20), true)), true; }
+      say('好吵…', 1600); once('startle', () => walkTo(tx, () => { me.dir = -away; doSit(20 + Math.random() * 20); }, true)); return true;
+    }
+    if (media && loves.includes('music') && ok('music', 90000) && Math.random() < 0.6) {
+      reacted.music = now;
+      if (spec.special === 'howl' && !isBaby() && has('trait1')) { say('嗷嗚～♪', 2000); hearts(1); once('trait1', () => once('trait1')); return true; }
+      say(spec.cat ? '喵～♪' : '♪', 1800); hearts(1); once('happy', () => once('happy')); return true;
+    }
+    // 冷的、草地的網頁
+    if (topics.cold >= 2 && ok('cold', 120000) && Math.random() < 0.6) {
+      if (fears.includes('cold')) { reacted.cold = now; say(pick('bath') || '好冷！', 1800); return once(has('trait1') && !isBaby() && spec.special === 'brave' ? 'trait1' : 'startle'), true; }
+      if (loves.includes('cold')) { reacted.cold = now; say('涼涼的，好舒服', 1800); hearts(2); once('happy'); return true; }
+    }
+    if (loves.includes('grass') && topics.grass >= 2 && ok('grass', 120000) && Math.random() < 0.5) {
+      reacted.grass = now; say('有草！', 1400); once('eat', () => { N().mood = clamp(N().mood + 4); save(); }); return true;
+    }
     const hr = new Date().getHours();
     if (loves.includes('night') && (hr >= 22 || hr < 5) && ok('night', 600000) && Math.random() < 0.3) { reacted.night = now; say('晚上最有精神了', 1800); once('happy'); return true; }
     if (topics.error && ok('error', 60000)) { reacted.error = now; say('？', 2000); once('look'); return true; }
@@ -1625,8 +1740,18 @@
   }
 
   // 看影片：坐下陪你看，看完伸懶腰
-  let video = null;
-  document.addEventListener('play', (e) => { if (e.target instanceof HTMLVideoElement) video = e.target; }, true);
+  let video = null, lastMedia = null;
+  document.addEventListener('play', (e) => {
+    if (e.target instanceof HTMLVideoElement) video = e.target;
+    if (e.target instanceof HTMLMediaElement) lastMedia = e.target;
+  }, true);
+  // 正在播、有開聲音的影片或音樂（看得到的才算）
+  function playingMedia() {
+    const m = lastMedia;
+    if (!m || m.paused || m.muted || m.volume === 0 || !m.isConnected) return null;
+    if (m instanceof HTMLVideoElement) { const b = m.getBoundingClientRect(); if (b.width < 80 || b.bottom < 0 || b.top > innerHeight) return null; }
+    return m;
+  }
   document.addEventListener('ended', (e) => { if (e.target === video && me.anim === 'sitidle') wakeIfSleeping(() => once('stretch')); }, true);
   function watchVideo() {
     const r = video.getBoundingClientRect();
@@ -1859,11 +1984,12 @@
     ST.tankDaily(st, hooks);
     if (P().sleeping && placedOf('bed')) N().energy = clamp(N().energy + 3);
     bump('minutes');
-    earn(EARN.minute, 'minute');
+    earn(EARN.minute * (ST.skill(st) === 'luck' ? 2 : 1), 'minute');
     grow(1);
     const h = new Date().getHours();
     if (h === 2 && !st.stats.nights) bump('nights');
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
+    skillTick();
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
     // 母雞：偶爾下蛋
     if (spec.special === 'eggs' && !isBaby() && free() && !me.surface && Math.random() < 0.03) {

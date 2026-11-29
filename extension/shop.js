@@ -31,6 +31,10 @@ globalThis.WEBPET_ITEMS = {
   wool: { name: '羊毛', kind: 'loot', sell: 30, desc: '綿羊剪下來的毛' },
   gift: { name: '小禮物', kind: 'loot', sell: 10, desc: '貓咪送你的（小樹葉、毛球…）' },
   treasure: { name: '挖到的寶物', kind: 'loot', sell: 40, desc: '臘腸挖出來的' },
+  twig: { name: '樹枝', kind: 'loot', sell: 8, desc: '柴犬叼回來的，之後可以拿來蓋東西' },
+  clover: { name: '四葉幸運草', kind: 'loot', sell: 60, desc: '兔子找到的，很難得' },
+  fleece: { name: '羊駝毛', kind: 'loot', sell: 45, desc: '比羊毛更軟更暖' },
+  onsenegg: { name: '溫泉蛋', kind: 'loot', sell: 40, desc: '水豚泡溫泉時順便泡好的' },
 };
 
 // 怎麼賺小魚乾
