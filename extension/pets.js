@@ -181,5 +181,5 @@ globalThis.WEBPET_STARTERS = ['cat_grey', 'shiba', 'capy'];
 // 每種動物成年時站著的身高（以貓 36 為準的像素）。畫面上會照這個比例縮放，寶寶跟著成年的比例。
 globalThis.WEBPET_SIZE = {
   cat_grey: 36, cat_calico: 36, british: 36, siamese: 37, shiba: 42, golden: 50, husky: 52, dachshund: 30, chihuahua: 26,
-  rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 38, tapir: 44, cow: 56, sheep: 42, hen: 30, horse: 60, alpaca: 60, giraffe: 80,
+  rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 49, tapir: 55, cow: 56, sheep: 47, hen: 30, horse: 62, alpaca: 56, giraffe: 80,
 };
