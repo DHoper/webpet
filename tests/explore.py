@@ -17,10 +17,10 @@ with sync_playwright() as p:
     pg.click('[data-tab="explore"]'); pg.wait_for_timeout(400)
     cv = pg.locator('#dig-cv'); b = cv.bounding_box()
     # 往下挖一條：第 3 欄從上到下，每格點到挖開
-    col = 3
-    for r in range(5):
-        for k in range(4):
-            pg.mouse.click(b['x'] + (4 + col * 24 + 12) * 2, b['y'] + (22 + r * 19 + 9) * 2); pg.wait_for_timeout(60)
+    for col, r, hits in [(3, 0, 1), (3, 1, 2), (3, 2, 2), (2, 1, 2), (4, 0, 1), (3, 3, 1)]:
+        for k in range(hits):
+            pg.mouse.click(b['x'] + (4 + col * 24 + 12) * 2, b['y'] + (40 + r * 19 + 9) * 2); pg.wait_for_timeout(60)
+    pg.mouse.move(b['x'] + (4 + 1 * 24 + 12) * 2, b['y'] + (40 + 1 * 19 + 9) * 2)
     pg.wait_for_timeout(200)
     pg.screenshot(path='out/ex_dig.png', full_page=True)
     for _ in range(4):

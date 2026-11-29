@@ -374,6 +374,7 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .dig-bar b { color: var(--wp-ink); font-weight: 400; }
 .dig-bar .ic { color: var(--wp-gold); vertical-align: -2px; }
 .dig-bar .btn { margin-left: auto; }
+.dig-bar > span img { width: 20px; height: 20px; vertical-align: -6px; margin-left: 8px; image-rendering: pixelated; }
 .dig-bar .btn img { width: 18px; height: 18px; }
 .dig-stage canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
 #dig-crack { margin-top: 8px; }

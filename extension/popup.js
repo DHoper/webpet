@@ -835,14 +835,16 @@ function renderExplore() {
 }
 
 // 挖掘場：側面剖開的土層。上面是草地，越往下越硬、東西越好
-const DG = { L: 176, H: 122, top: 22, tw: 24, th: 19, x0: 4 };
-const STRATA = [['#B98552', '#A57345', '#CFA06C'], ['#A0694A', '#8A5A3E', '#B47B58'], ['#8E6A5A', '#7A5A4C', '#A27E6C'], ['#6F6573', '#5E5562', '#857B8A'], ['#565068', '#474257', '#6C6582']];
+const DG = { L: 176, H: 138, top: 40, tw: 24, th: 19, x0: 4 };
+const STRATA = [['#C08A55', '#A87445', '#D6A46E'], ['#A66E4B', '#8C5B3D', '#BC845E'], ['#8F6C5C', '#79594B', '#A6816F'], ['#6F6676', '#5C5463', '#877D8E'], ['#555069', '#454056', '#6E6884']];
+const HINT = { ore: '#C9CDD6', rough_s: '#E0A84A', rough_l: '#F0B84E', twig: '#7A5A36', clover: '#7CC452', orebox: '#E05A6A', nugget: '#FFD84A' };
 const digImgs = {};
-function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
+function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = k.startsWith('sprites/') ? k : icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
+const noise = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return { x: DG.x0 + c * DG.tw, y: DG.top + r * DG.th, w: DG.tw, h: DG.th, r }; }
 function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
-  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${st.gear?.scraper ? '　<span class="have">鐵鏟</span>' : ''}`;
+  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${st.gear?.scraper ? `<img src="${icon('scraper')}" alt="鐵鏟" title="鐵鏟：挖一下等於兩下">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const dk = $('dig-drink');
   dk.hidden = !(st.inv.stamina > 0);
   dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
@@ -851,7 +853,7 @@ function renderDig() {
   for (const k of ['rough_s', 'rough_l', 'orebox']) {
     if (!(st.inv[k] > 0)) continue;
     const li = document.createElement('li');
-    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>${k === 'orebox' ? '三顆寶石' : st.inv.charm > 0 ? `有幸運符 ×${st.inv.charm}，這次運氣比較好` : ''}</small></div><div class="acts"><button class="main">${k === 'orebox' ? '打開' : '敲開'}</button></div>`;
+    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${ITEMS[k].name} ×${st.inv[k]}</b></div><div class="acts"><button class="main">${k === 'orebox' ? '打開' : '敲開'}</button></div>`;
     li.querySelector('button').addEventListener('click', () => {
       if (k === 'orebox') { const r = EX.openBox(st); save(); render(); toast(`${r.map((x) => ITEMS[x.gem].name).join('、')}${r.some((x) => x.first) ? '（新發現）' : ''}`); return; }
       const r = EX.crack(st, k); if (!r) return;
@@ -889,44 +891,87 @@ function drawDig(now) {
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
+  const R = EX.ROWS, C = EX.COLS, X1 = DG.x0 + C * DG.tw;
+  // 天空、遠山
+  const sky = g.createLinearGradient(0, 0, 0, DG.top); sky.addColorStop(0, '#BFDFFF'); sky.addColorStop(1, '#E3F1FF');
+  g.fillStyle = sky; g.fillRect(0, 0, DG.L, DG.top);
+  g.fillStyle = '#A9D196'; for (let x = 0; x < DG.L; x++) { const h = 5 + Math.round(3 * Math.sin(x / 15) + 1.5 * Math.sin(x / 6)); g.fillRect(x, DG.top - 4 - h, 1, h); }
   g.save(); g.translate(shake, 0);
-  // 天空、地面
-  px(-2, 0, DG.L + 4, DG.top, '#CFE6FF'); px(-2, DG.top - 5, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 5, DG.L + 4, 1, '#B5E2A1');
-  for (let x = 0; x < DG.L; x += 5) px(x, DG.top - 7 + (x % 3), 1, 2, '#6FB060');
-  px(-2, DG.top, DG.L + 4, DG.H - DG.top, '#3B3346');
-  for (let i = 0; i < EX.COLS * EX.ROWS; i++) {
-    const q = digRect(i), t = e.grid[i], [base, dark, hi] = STRATA[q.r];
-    if (t.open) {   // 挖開的洞
-      px(q.x, q.y, q.w, q.h, '#2C2536'); px(q.x, q.y, q.w, 2, '#231D2B');
-      continue;
+  // 每一層的上緣：高低不平，跟格子無關
+  const edge = (r, x) => r === 0 ? 0 : Math.round((noise(r, Math.floor(x / 3)) - 0.5) * 4);
+  for (let x = -2; x < DG.L + 2; x++) {
+    for (let r = 0; r < R; r++) {
+      const y0 = DG.top + r * DG.th + edge(r, x), y1 = DG.top + (r + 1) * DG.th + (r + 1 < R ? edge(r + 1, x) : 0);
+      px(x, y0, 1, y1 - y0, STRATA[r][0]);
+      if (r > 0) px(x, y0, 1, 1, STRATA[r][2]);
     }
-    px(q.x, q.y, q.w, q.h, base);
-    g.fillStyle = dark; for (let k = 0; k < 6; k++) g.fillRect(q.x + ((i * 7 + k * 5) % (q.w - 3)) + 1, q.y + ((i * 3 + k * 7) % (q.h - 3)) + 1, 2, 1);
-    g.fillStyle = hi; for (let k = 0; k < 3; k++) g.fillRect(q.x + ((i * 11 + k * 9) % (q.w - 2)) + 1, q.y + ((i * 5 + k * 5) % (q.h - 2)) + 1, 1, 1);
-    px(q.x, q.y + q.h - 1, q.w, 1, dark); px(q.x + q.w - 1, q.y, 1, q.h, dark);
-    // 裂痕：被敲過幾下
-    const dmg = EX.HP[q.r] - t.hp;
-    if (dmg > 0) { g.fillStyle = '#2C2536'; const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
-      for (let k = 0; k < dmg * 3; k++) g.fillRect(Math.round(cx - 4 + ((k * 5) % 9)), Math.round(cy - 3 + ((k * 3) % 7)), 1, 1); }
-    // 臘腸犬聞得到：能挖到的格子裡有東西就閃一下
-    if (sniff && t.item && EX.diggable(st, i) && Math.floor(now / 300 + i) % 6 === 0) { px(q.x + q.w / 2, q.y + 3, 1, 3, '#FFF6B0'); px(q.x + q.w / 2 - 1, q.y + 4, 3, 1, '#FFF6B0'); }
-    if (EX.diggable(st, i)) { px(q.x, q.y, q.w, 1, hi); }
+  }
+  px(-2, DG.top + R * DG.th, DG.L + 4, DG.H - DG.top - R * DG.th, STRATA[R - 1][1]);
+  // 土裡的顆粒、小石頭（跟位置綁定）
+  for (let k = 0; k < 260; k++) {
+    const x = Math.floor(noise(k, 1) * DG.L), y = DG.top + 2 + Math.floor(noise(k, 2) * (DG.H - DG.top - 2));
+    const r = Math.min(R - 1, Math.max(0, Math.floor((y - DG.top) / DG.th)));
+    px(x, y, noise(k, 3) > 0.7 ? 2 : 1, 1, STRATA[r][noise(k, 4) > 0.5 ? 1 : 2]);
+    if (noise(k, 5) > 0.93) { px(x, y, 3, 2, '#8E8A86'); px(x, y, 2, 1, '#B4AEA8'); }
+  }
+  // 草地
+  px(-2, DG.top - 4, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 4, DG.L + 4, 1, '#B5E2A1'); px(-2, DG.top + 1, DG.L + 4, 1, '#6E9E57');
+  for (let x = 0; x < DG.L; x += 3) px(x, DG.top - 6 + (x % 2), 1, 2 + (x % 3 ? 0 : 1), '#72B262');
+  // 洞
+  const open = (i) => e.grid[i]?.open;
+  for (let i = 0; i < C * R; i++) {
+    if (!open(i)) continue;
+    const q = digRect(i), c = i % C, r = Math.floor(i / C);
+    px(q.x, q.y, q.w, q.h, '#2E2638');
+    px(q.x, q.y, q.w, 3, '#251E2D');              // 上面比較暗
+    // 邊緣不平：沒挖開的鄰居咬進來
+    const bite = (n) => noise(i, n) > 0.5;
+    if (r === 0) for (let x = 0; x < q.w; x += 3) px(q.x + x, q.y - 1, 2, 2, '#2E2638');   // 地面破口
+    if (c === 0 || !open(i - 1)) for (let y = 0; y < q.h; y += 2) if (bite(y)) px(q.x, q.y + y, 1, 2, STRATA[r][0]);
+    if (c === C - 1 || !open(i + 1)) for (let y = 1; y < q.h; y += 2) if (bite(y + 40)) px(q.x + q.w - 1, q.y + y, 1, 2, STRATA[r][0]);
+    if (r === R - 1 || !open(i + C)) { for (let x = 0; x < q.w; x += 2) if (bite(x + 80)) px(q.x + x, q.y + q.h - 1, 2, 1, STRATA[r][0]); px(q.x + 2, q.y + q.h - 2, q.w - 4, 1, '#3A3146'); }
+    if (r > 0 && !open(i - C)) for (let x = 1; x < q.w; x += 2) if (bite(x + 120)) px(q.x + x, q.y, 1, 1, STRATA[r][1]);
+    if (r === 0 && noise(i, 9) > 0.4) { px(q.x + 6, q.y, 1, 3, '#7A5A36'); px(q.x + 7, q.y + 3, 1, 2, '#7A5A36'); }   // 草根
+  }
+  // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
+  for (let i = 0; i < C * R; i++) {
+    const t = e.grid[i]; if (t.open) continue;
+    const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
+    const dmg = EX.HP[r] - t.hp;
+    if (dmg > 0) {
+      g.fillStyle = '#2E2638'; const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
+      for (let k = 0; k < dmg * 4; k++) g.fillRect(Math.round(cx - 5 + noise(i * 7 + k, 1) * 10), Math.round(cy - 4 + noise(i * 7 + k, 2) * 8), 1, 1);
+      px(cx - 3, cy - 1, 6, 1, '#2E2638'); if (dmg > 1) px(cx - 1, cy - 3, 1, 6, '#2E2638');
+    }
+    // 挖開旁邊的格子才看得到裡面露出一點東西
+    if (dig && t.item) {
+      const c = t.item.startsWith('gem_') ? ['#7FE0F0', '#E07FD8', '#9FF07F', '#F07F7F'][ITEMS[t.item].tier - 1] : HINT[t.item] || '#ddd';
+      const hx = q.x + 4 + Math.floor(noise(i, 11) * (q.w - 8)), hy = q.y + 4 + Math.floor(noise(i, 12) * (q.h - 8));
+      px(hx, hy, 2, 1, c); px(hx + 1, hy + 1, 1, 1, c);
+      if (Math.floor(now / 400 + i) % 7 === 0) px(hx - 1, hy - 1, 1, 1, '#fff');
+    }
+    if (sniff && t.item && dig && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + q.w / 2, sy = q.y + 3; px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }
   }
   g.restore();
+  // 動物站在地面上，最後挖的那一欄旁邊
+  const last = e.grid.reduce((a, t, i) => (t.open ? i : a), -1);
+  const col = last >= 0 ? last % C : 3, pim = digImg(`sprites/thumbs/${st.active}.png`);
+  if (pim) { const w = pim.naturalWidth / 2, h = pim.naturalHeight / 2, x = DG.x0 + col * DG.tw + DG.tw / 2 - w / 2 + (col < C - 1 ? 10 : -10), bob = Math.floor(now / 500) % 2;
+    g.drawImage(pim, Math.round(x), Math.round(DG.top - h + 2 - bob * 0), Math.round(w), Math.round(h)); }
   // 游標
   if (digHover >= 0 && !e.grid[digHover].open) {
-    const q = digRect(digHover), ok = EX.diggable(st, digHover), c = ok ? '#FFF2A8' : 'rgba(255,255,255,.35)';
+    const q = digRect(digHover), ok = EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
     px(q.x, q.y, q.w, 1, c); px(q.x, q.y + q.h - 1, q.w, 1, c); px(q.x, q.y, 1, q.h, c); px(q.x + q.w - 1, q.y, 1, q.h, c);
   }
   // 碎土
-  for (let k = digFx.length - 1; k >= 0; k--) { const p = digFx[k]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += 0.18; if (p.life > 26) { digFx.splice(k, 1); continue; } px(p.x, p.y, 1, 1, p.c); }
+  for (let k = digFx.length - 1; k >= 0; k--) { const p = digFx[k]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += 0.18; if (p.life > 26) { digFx.splice(k, 1); continue; } px(p.x, p.y, p.life % 3 ? 1 : 2, 1, p.c); }
   // 挖到的東西彈出來
   const pp = digFx.got;
   if (pp) {
     const t = (now - pp.t) / 900;
     if (t >= 1) digFx.got = null;
     else { const im = digImg(pp.k); const y = pp.y - 28 * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2); g.globalAlpha = t > .75 ? (1 - t) / .25 : 1;
-      if (im) { const s = 18 / Math.max(im.naturalWidth, im.naturalHeight); g.drawImage(im, Math.round(pp.x - im.naturalWidth * s / 2), Math.round(y - im.naturalHeight * s), Math.round(im.naturalWidth * s), Math.round(im.naturalHeight * s)); }
+      if (im) { const sc = 18 / Math.max(im.naturalWidth, im.naturalHeight); g.drawImage(im, Math.round(pp.x - im.naturalWidth * sc / 2), Math.round(y - im.naturalHeight * sc), Math.round(im.naturalWidth * sc), Math.round(im.naturalHeight * sc)); }
       g.globalAlpha = 1; }
   }
 }

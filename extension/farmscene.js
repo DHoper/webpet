@@ -11,7 +11,8 @@
     { top: 54, w: 132, th: 7, sh: 4 },
   ];
   const GAP = 4, PER = 4;
-  const SINK = { carrot_2: 10 };               // 紅蘿蔔的根要埋進土裡，只露出頭
+  const SINK = { carrot_2: 6 };                // 紅蘿蔔埋進土裡，只露出頭
+  const PLANTS = 2;                            // 一塊田種一排兩株
   const SOIL = {
     dry: { top: '#D2A274', hi: '#DFB487', line: '#BC8B5E', slope: '#A9754B', dark: '#865A38' },
     wet: { top: '#8E6446', hi: '#A07352', line: '#7A5339', slope: '#6E4A31', dark: '#523521' },
@@ -48,7 +49,7 @@
     .fs-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; }
     .fs-stage .hit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; pointer-events: none; }
     .fs-stage .hit:focus-visible { outline: 2px solid var(--wp-pink); outline-offset: 0; }
-    .fs-status { min-height: 15px; text-align: center; color: var(--wp-sub); }
+    .fs-status { min-height: 15px; text-align: center; color: var(--wp-sub); font: 11px/1.4 var(--wp-px); }
     .fs-status b { color: var(--wp-ink); font-weight: 400; }
   `;
 
@@ -83,7 +84,7 @@
       if (!IMG[k]) { const i = new Image(); i.src = o.url(k); i.onload = () => { dirty = true; }; IMG[k] = i; }
       return IMG[k].complete && IMG[k].naturalWidth ? IMG[k] : null;
     };
-    const cropKey = (f) => (f.ready ? `${f.crop}_2` : f.t >= 0.5 ? `${f.crop}_1` : f.t >= 0.15 ? 'sprout' : null);
+    const cropKey = (f) => (f.ready ? `${f.crop}_2` : f.t >= 0.5 ? `${f.crop}_1` : null);   // 0.15–0.5 是手畫的小芽
 
     // ---------- 狀態 ----------
     let tool = 'auto', seed = null, hover = -1, dirty = true, alive = true, raf = 0;
@@ -299,16 +300,28 @@
       const top = ROWS[2].top - 5, bot = ROWS[0].top + ROWS[0].th + ROWS[0].sh + 3;
       for (let y = top; y < bot; y++) {
         const k = (y - top) / (bot - top), w = ROWS[2].w + 10 + (ROWS[0].w + 6 - ROWS[2].w - 10) * k;
-        px(L / 2 - w / 2, y, Math.round(w), 1, y % 3 === 0 ? FURROW_D : FURROW);
+        px(L / 2 - w / 2, y, Math.round(w), 1, FURROW);
       }
+      g.fillStyle = FURROW_D;
+      for (let k = 0; k < 160; k++) {
+        const y = top + ((k * 29) % (bot - top)), kk = (y - top) / (bot - top), w = ROWS[2].w + 10 + (ROWS[0].w + 6 - ROWS[2].w - 10) * kk;
+        g.fillRect(Math.round(L / 2 - w / 2 + ((k * 53) % Math.max(1, Math.floor(w)))), y, k % 3 ? 1 : 2, 1);
+      }
+      g.fillStyle = '#A57A55';
+      for (let k = 0; k < 50; k++) { const y = top + ((k * 17) % (bot - top)), kk = (y - top) / (bot - top), w = ROWS[2].w + 10 + (ROWS[0].w + 6 - ROWS[2].w - 10) * kk; g.fillRect(Math.round(L / 2 - w / 2 + ((k * 71) % Math.max(1, Math.floor(w)))), y, 1, 1); }
       px(L / 2 - (ROWS[0].w + 6) / 2, bot, ROWS[0].w + 6, 1, '#6E8F4E');
     }
     function lockedPlot(i, next, now) {
       const r = rect(i);
-      // 沒開墾：草叢，下一塊有木樁和繩子圍起來
-      px(r.x, r.y, r.w, r.th + r.sh, '#8CC37A');
-      g.fillStyle = '#79B36A';
-      for (let k = 0; k < r.w; k += 3) g.fillRect(r.x + k, r.y + ((k * 7) % (r.th + r.sh - 1)), 1, 2);
+      // 沒開墾：硬土地，長了雜草、有小石頭；下一塊用木樁和繩子圍起來
+      g.fillStyle = '#7F5A3C';
+      for (let k = 0; k < 10; k++) g.fillRect(r.x + ((i * 13 + k * 7) % (r.w - 2)), r.y + 2 + ((k * 5 + i) % (r.th + r.sh - 3)), 2, 1);
+      g.fillStyle = '#A9A094';
+      for (let k = 0; k < 3; k++) g.fillRect(r.x + 3 + ((i * 11 + k * 13) % (r.w - 6)), r.y + 3 + ((k * 7 + i * 3) % (r.th + r.sh - 5)), 2, 1);
+      for (let k = 0; k < 3; k++) {   // 雜草
+        const wx = r.x + 4 + ((i * 17 + k * 11) % (r.w - 8)), wy = r.y + r.th + ((k * 3 + i) % r.sh);
+        px(wx, wy - 2, 1, 2, '#6FA552'); px(wx - 1, wy - 1, 1, 1, '#83B862'); px(wx + 1, wy - 3, 1, 3, '#5E9446');
+      }
       if (next) {
         const hl = hover === i;
         px(r.x, r.y - 4, 2, r.th + r.sh + 4, '#B98B5C'); px(r.x + r.w - 2, r.y - 4, 2, r.th + r.sh + 4, '#B98B5C');
@@ -331,10 +344,22 @@
       for (let yy = y + 2; yy < y + r.th; yy += 2) for (let xx = r.x + 2 + (yy % 4 === 0 ? 1 : 0); xx < r.x + r.w - 2; xx += 4) g.fillRect(xx, yy, 2, 1);
       if (f.wet) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(r.x + 3, y + 2, 2, 1); g.fillRect(r.x + r.w - 7, y + r.th - 3, 3, 1); }
       if (f.fert) { g.fillStyle = '#F2EEE0'; for (let k = 0; k < 7; k++) g.fillRect(r.x + 3 + ((k * 11) % (r.w - 6)), y + 2 + ((k * 5) % (r.th - 3)), 1, 1); }
-      if (!f.empty && f.t < 0.15) {   // 剛種：一個小土堆和兩顆種子
-        const mx = Math.round(cx(i)) - 4;
-        px(mx + 1, y + r.th - 5, 6, 1, c.hi); px(mx, y + r.th - 4, 8, 2, c.slope);
-        px(mx + 2, y + r.th - 6, 1, 1, '#6B4A2A'); px(mx + 5, y + r.th - 6, 1, 1, '#6B4A2A');
+      if (!f.empty && f.t >= 0.15 && f.t < 0.5) {   // 小芽：兩片葉子，越長越高
+        const tall = f.t > 0.32 ? 1 : 0;
+        for (const [n, pxx] of plantXs(r).entries()) {
+          const mx = Math.round(pxx), base = y + r.th - 2, sw = Math.sin(now / 700 + i + n * 2) > 0.6 ? 1 : 0;
+          px(mx, base - 3 - tall, 1, 3 + tall, '#3E7A2E');
+          px(mx - 3 + sw, base - 5 - tall, 3, 2, '#7CC452'); px(mx - 2 + sw, base - 6 - tall, 2, 1, '#A6DE6E');
+          px(mx + 1 + sw, base - 5 - tall, 3, 2, '#6BB446'); px(mx + 1 + sw, base - 6 - tall, 2, 1, '#A6DE6E');
+          px(mx - 1, base, 3, 1, c.slope);
+        }
+      }
+      if (!f.empty && f.t < 0.15) {   // 剛種：每株一個小土堆
+        for (const pxx of plantXs(r)) {
+          const mx = Math.round(pxx) - 4;
+          px(mx + 2, y + r.th - 5, 4, 1, c.hi); px(mx + 1, y + r.th - 4, 6, 1, c.top); px(mx, y + r.th - 3, 8, 2, c.slope); px(mx + 1, y + r.th - 1, 6, 1, c.dark);
+          px(mx + 3, y + r.th - 6, 1, 1, '#5A3A20'); px(mx + 5, y + r.th - 5, 1, 1, '#5A3A20');
+        }
       }
     }
     function ridgeSlope(i, f) {
@@ -351,41 +376,40 @@
       try { cropImg(i, f, now, k, im, r, w, h); } finally { g.restore(); }
     }
     function cropImg(i, f, now, k, im, r, w, h) {
-      const base = r.y + r.th - 1 + (SINK[k] ?? 2);
-      let x = Math.round(cx(i) - w / 2), y = base - h;
+      const base = r.y + r.th - 2 + (SINK[k] ?? 1);
       const sq = squash[i] && now - squash[i] < 300 ? (now - squash[i]) / 300 : 1;
-      if (sq < 1) {   // 剛冒出來：從土裡彈上來
-        const s = Math.min(1, sq * 1.4), sh = Math.round(h * s);
-        g.drawImage(im, 0, 0, w, h, x, base - sh, w, sh);
-        return;
-      }
-      // 風吹：上半部隔一陣子往旁邊偏 1 格，每塊田不同步
-      const sway = Math.sin(now / 700 + i * 1.7) > 0.55 ? 1 : 0;
-      const cut = Math.round(h * 0.55);
-      g.drawImage(im, 0, 0, w, cut, x + sway, y, w, cut);
-      g.drawImage(im, 0, cut, w, h - cut, x, y + cut, w, h - cut);
-      if (f.ready) {  // 閃光
-        const p = Math.floor(now / 180 + i * 3) % 12;
-        if (p < 3) { const sx = x + 6 + ((i * 7 + Math.floor(now / 2160) * 5) % (w - 12)), sy = y + 4 + ((i * 5) % 10); g.fillStyle = '#FFF8C8'; g.fillRect(sx, sy - 1, 1, 3); g.fillRect(sx - 1, sy, 3, 1); }
-      }
+      plantXs(r).forEach((pxx, n) => {
+        const x = Math.round(pxx - w / 2) + (n ? 0 : 0), y = base - h - (n % 2 ? 1 : 0);   // 第二株往後一點點，有前後感
+        if (sq < 1) {   // 剛冒出來：從土裡彈上來
+          const sh = Math.max(1, Math.round(h * Math.min(1, sq * 1.4 - n * 0.15)));
+          if (sh > 0) g.drawImage(im, 0, 0, w, h, x, y + h - sh, w, sh);
+          return;
+        }
+        // 風吹：上半部隔一陣子往旁邊偏 1 格，每株不同步
+        const sway = Math.sin(now / 700 + i * 1.7 + n * 2.3) > 0.6 ? 1 : 0;
+        const cut = Math.round(h * 0.5);
+        g.drawImage(im, 0, 0, w, cut, x + sway, y, w, cut);
+        g.drawImage(im, 0, cut, w, h - cut, x, y + cut, w, h - cut);
+        if (f.ready && Math.floor(now / 180 + i * 3 + n * 5) % 14 < 2) {   // 閃光
+          const sx = x + 3 + ((i * 7 + n * 5) % Math.max(1, w - 6)), sy = y + 2 + ((i * 5 + n * 3) % Math.max(1, h - 8));
+          g.fillStyle = '#FFF8C8'; g.fillRect(sx, sy - 1, 1, 3); g.fillRect(sx - 1, sy, 3, 1);
+        }
+      });
     }
+    function plantXs(r) { return Array.from({ length: PLANTS }, (_, n) => r.x + (r.w * (n + 0.5)) / PLANTS); }
     function badge(i, f, now) {
       if (f.empty || f.ready || f.wet) return;
-      // 乾了：田上冒一個水滴泡泡
-      const r = rect(i), x = Math.round(cx(i)) + 6, y = r.y - 20 + Math.round(Math.sin(now / 300 + i));
-      px(x - 1, y, 9, 9, '#fff'); px(x, y - 1, 7, 11, '#fff'); px(x + 1, y + 10, 2, 1, '#fff'); px(x + 1, y + 11, 1, 1, '#fff');
-      px(x + 3, y + 1, 1, 1, '#4C9BE0'); px(x + 2, y + 2, 3, 2, '#4C9BE0'); px(x + 1, y + 4, 5, 3, '#4C9BE0'); px(x + 2, y + 7, 3, 1, '#4C9BE0'); px(x + 2, y + 4, 1, 1, '#BFE1FA');
+      // 乾了：田角落一顆小水滴（土的顏色本來就變淺），不畫大泡泡
+      const r = rect(i), x = r.x + r.w - 5, y = r.y - 6 + (Math.floor(now / 400 + i) % 2);
+      px(x + 1, y, 1, 1, '#2B5E8C'); px(x, y + 1, 3, 1, '#2B5E8C'); px(x - 1, y + 2, 5, 2, '#2B5E8C'); px(x, y + 4, 3, 1, '#2B5E8C');
+      px(x + 1, y + 1, 1, 1, '#6CB8F0'); px(x, y + 2, 3, 2, '#6CB8F0'); px(x, y + 2, 1, 1, '#D2ECFF');
     }
     function cursor(i, now) {
       if (i < 0) return;
-      const r = rect(i), b = Math.floor(now / 250) % 2;
-      const x0 = r.x - 2 - b, y0 = r.y - 14 - b, x1 = r.x + r.w + 1 + b, y1 = r.y + r.th + r.sh + b;
-      const c = '#FFF2A8', d = '#C58A1B';
-      for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
-        px(x, y, 1, 1, d); px(x + sx, y, 3 * sx > 0 ? 3 : 1, 1, c); px(x, y + sy, 1, 3, c);
-        if (sx < 0) px(x - 3, y, 3, 1, c);
-        if (sy < 0) px(x, y - 3, 1, 3, c);
-      }
+      const r = rect(i), on = Math.floor(now / 300) % 2;
+      const c = on ? '#FFF2A8' : '#F6C445';
+      const x0 = r.x - 1, y0 = r.y - 1, w = r.w + 2, h = r.th + r.sh + 2;
+      px(x0, y0, w, 1, c); px(x0, y0 + h - 1, w, 1, c); px(x0, y0, 1, h, c); px(x0 + w - 1, y0, 1, h, c);
     }
     function drawFx(now) {
       for (let k = fx.length - 1; k >= 0; k--) {

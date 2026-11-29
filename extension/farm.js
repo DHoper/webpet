@@ -74,10 +74,12 @@
   }
   function onKey(e) { if (e.key === 'Escape' && FM) { e.stopPropagation(); close(); } }
   function place() {
-    const r = FM.box.getBoundingClientRect();
-    FM.x = Math.max(4, Math.min(innerWidth - (r.width || 324) - 4, FM.x));
-    FM.y = Math.max(4, Math.min(innerHeight - (r.height || 260) - 4, FM.y));
-    FM.box.style.transform = `translate(${FM.x}px, ${FM.y}px)`;
+    const w = FM.box.offsetWidth || 380, h = FM.box.offsetHeight || 340;
+    const k = Math.min(1, (innerWidth - 8) / w, (innerHeight - 8) / h);   // 視窗太窄就整個縮小，不要被切掉
+    FM.x = Math.max(4, Math.min(innerWidth - w * k - 4, FM.x));
+    FM.y = Math.max(4, Math.min(innerHeight - h * k - 4, FM.y));
+    FM.box.style.transformOrigin = '0 0';
+    FM.box.style.transform = `translate(${FM.x}px, ${FM.y}px)${k < 1 ? ` scale(${k.toFixed(3)})` : ''}`;
   }
   function draw() {
     if (!FM) return;
