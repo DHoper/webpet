@@ -142,19 +142,24 @@
     F = { cx, where, side: me.x < cx ? -1 : 1, phase: 'ready', shadows: [], els: [], t: performance.now(), last: performance.now(), idle: performance.now(), lucky: /水|海|湖|河|魚|釣|water|sea|lake|river|fish/i.test(document.title) };
     const r0 = pondRect();
     F.pond = img(POND.img, 'pond');
+    layer.insertBefore(F.pond, PG.petEl); // 寵物站在池塘前面
     F.pond.style.width = `${r0.w}px`; F.pond.style.height = `${r0.h}px`;
     F.pond.animate([{ transform: `translate(${r0.x}px,${r0.y}px) scaleY(.1)`, opacity: 0 }, { transform: `translate(${r0.x}px,${r0.y}px) scaleY(1)`, opacity: 1 }],
       { duration: 360, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     F.shadowBox = el('div', '');
     F.line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     F.line.setAttribute('class', 'fline');
-    F.line.innerHTML = '<path fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5"/>';
+    // 竿身：深色外框＋竹色，用線畫才能做得夠長，被拉的時候會彎
+    F.line.innerHTML = '<path class="pole-o" fill="none" stroke="#6b4a2e" stroke-linecap="round"/><path class="pole-i" fill="none" stroke="#dcb57c" stroke-linecap="round"/>'
+      + '<path class="fl" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5"/>';
     layer.appendChild(F.line);
-    F.path = F.line.querySelector('path');
+    F.path = F.line.querySelector('.fl');
+    F.poleO = F.line.querySelector('.pole-o'); F.poleI = F.line.querySelector('.pole-i');
+    F.bend = 0;
     F.bob = img('sprites/items/bobber.png', 'bobber');
     F.bob.hidden = true;
     // 釣竿插在岸邊（寵物那一側），竿尖伸到水面上
-    F.rod = img('sprites/items/rod_hand.png', 'rod');
+    F.rod = img('sprites/items/rod_grip.png', 'rod'); // 握把和捲線器
     F.aim = el('div', 'aim'); F.aim.hidden = true;
     F.panel = el('div', 'fpanel');
     F.panel.innerHTML = '<div class="row"><span class="msg"></span><span class="hint">Esc 收竿</span><button class="fclose" title="收竿（Esc）" aria-label="收竿">×</button></div>';
@@ -284,19 +289,24 @@
   }
 
   // ---------- 拋竿、浮標 ----------
-  // 竿尖：釣竿以握把（游標位置）為中心轉動
-  // 釣竿握把插在岸上的位置；竿子朝水面那一側
-  const rodSize = () => 38 * S();
+  // 釣竿：握把插在岸邊（寵物那一側），竿身斜斜伸到水面上方，長度約水面寬度的一半
+  const gripK = () => S() * 1.2;               // 握把圖（30×31）放大倍數
+  const rodSize = () => 31 * gripK();
   function rodBase() {
     const r = pondRect(), left = F.side < 0;
-    return [left ? r.wx0 + 2 * S() : r.wx1 - 2 * S(), r.wy0 + (r.wy1 - r.wy0) * 0.3];
+    return [left ? r.wx0 - 6 * S() : r.wx1 + 6 * S(), r.wy0 + (r.wy1 - r.wy0) * 0.45];
   }
-  function rodTip() {
-    const rs = rodSize(), dir = F.side < 0 ? 1 : -1, a = ((F?.rodAng) || 0) * dir * Math.PI / 180;
-    const dx = 0.69 * rs * dir, dy = -0.8 * rs;
-    const [bx, by] = rodBase();
-    return [bx + dx * Math.cos(a) - dy * Math.sin(a), by + dx * Math.sin(a) + dy * Math.cos(a)];
+  // 握把上端（竿身從這裡開始）
+  function poleStart() {
+    const [bx, by] = rodBase(), k = gripK(), dir = F.side < 0 ? 1 : -1;
+    return [bx + 23 * k * dir, by - 28 * k];
   }
+  function poleTip() {
+    const r = pondRect(), [sx, sy] = poleStart(), dir = F.side < 0 ? 1 : -1;
+    const L = Math.max(70 * S(), (r.wx1 - r.wx0) * 0.55), a = 32 * Math.PI / 180;
+    return [sx + Math.cos(a) * L * dir, sy - Math.sin(a) * L + (F.bend || 0) * 0.7];
+  }
+  const rodTip = () => poleTip();
   function cast(x, y) {
     F.phase = 'cast';
     F.bx = x; F.by = y;
@@ -354,7 +364,7 @@
     F.phase = 'ready';
     F.dip = null;
     F.bob.hidden = true;
-    F.rodAng = 0;
+    F.bendTo = 0;
     setTip(msg || '點水面，把浮標拋過去');
   }
 
@@ -382,7 +392,7 @@
     F.tenEl.style.width = `${Math.min(100, R.ten * 100)}%`;
     F.tenEl.className = R.ten > 0.78 ? 'high' : R.ten > 0.5 ? 'mid' : '';
     F.progEl.style.width = `${Math.max(0, Math.min(100, R.prog * 100))}%`;
-    F.rodAng = 6 + R.ten * 22; // 竿子被拉彎向水面
+    F.bendTo = (8 + R.ten * 26) * S(); // 竿子被拉彎向水面
     // 魚往池塘中間掙扎，浮標跟著
     F.bx += (Math.sin(now / 160) * 10 * S() * dt) * pull;
     if (!inWater(F.bx, F.by, 6 * S())) F.bx += (F.cx - F.bx) * dt * 2;
@@ -467,10 +477,18 @@
     if (F) root.host.dataset.fish = F.phase + (F.R && F.phase === 'reel' ? ` ${F.R.ten.toFixed(2)} ${F.R.prog.toFixed(2)}` : '') + (F.phase === 'wait' ? ` ${F.target?.state || '-'} ${F.target ? Math.round(F.target.x)+','+Math.round(F.target.y)+'>'+Math.round(F.target.tx)+','+Math.round(F.target.ty) : ''} ${F.shadows.map((s) => s.state[0]).join('')}` : '');
     if (!F) return;
     // 岸邊的釣竿
-    const rs = rodSize(), [rbx, rby] = rodBase(), dir = F.side < 0 ? 1 : -1;
-    F.rod.style.width = F.rod.style.height = `${rs}px`;
-    F.rod.style.transform = `translate(${rbx - rs * 0.2}px, ${rby - rs * 0.85}px) scaleX(${dir}) rotate(${(F.rodAng || 0)}deg)`;
-    const [tx, ty] = rodTip();
+    const k = gripK(), [rbx, rby] = rodBase(), dir = F.side < 0 ? 1 : -1;
+    F.rod.style.width = `${30 * k}px`; F.rod.style.height = `${31 * k}px`;
+    F.rod.style.transformOrigin = `${1 * k}px ${29 * k}px`;
+    F.rod.style.transform = `translate(${rbx - 1 * k}px, ${rby - 29 * k}px) scaleX(${dir})`;
+    // 竿彎：上鉤時大彎，啄餌時小抖
+    const want = F.phase === 'reel' ? (F.bendTo || 0) : F.phase === 'bite' ? 12 * S() : (F.dip && now - F.dip.t0 < F.dip.ms ? Math.sin(Math.min(1, (now - F.dip.t0) / F.dip.ms) * Math.PI) * 5 * S() : 0);
+    F.bend += (want - F.bend) * Math.min(1, dt * 10);
+    const [sx, sy] = poleStart(), [tx, ty] = poleTip();
+    const cx = sx + (tx - sx) * 0.55, cy = sy + (ty - sy) * 0.55 - (F.bend > 0 ? 0 : 0) + F.bend * 0.45;
+    const pd = `M${sx.toFixed(1)},${sy.toFixed(1)} Q${cx.toFixed(1)},${(cy - 10 * S() + F.bend * 0.3).toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}`;
+    F.poleO.setAttribute('d', pd); F.poleO.setAttribute('stroke-width', String(3.2 * S()));
+    F.poleI.setAttribute('d', pd); F.poleI.setAttribute('stroke-width', String(1.6 * S()));
     // 準備拋竿時，游標在水面上顯示落點
     const aimOn = F.phase === 'ready' && inWater(mouse.x, mouse.y, 4 * S());
     F.aim.hidden = !aimOn;
@@ -494,7 +512,7 @@
     } else F.path.setAttribute('d', '');
     if (F.bang) F.bang.style.transform = `translate(${F.bx - 4}px, ${F.by - 26 * S()}px)`;
     // 狀態面板固定在池塘上方
-    F.panel.style.transform = `translate(${Math.round(r.x + r.w / 2)}px, ${Math.round(Math.min(r.y + r.h * 0.4 - rodSize() * 0.9, r.y) - 6)}px) translate(-50%, -100%)`;
+    F.panel.style.transform = `translate(${Math.round(r.x + r.w / 2)}px, ${Math.round(Math.min(ty, sy, r.y) - 12 * S())}px) translate(-50%, -100%)`;
     requestAnimationFrame(loop);
   }
 
@@ -733,7 +751,7 @@
     }
     if (!F) return null;
     const r = pondRect(), w = PG.W();
-    const x = F.side < 0 ? r.wx0 - w * 0.45 : r.wx1 + w * 0.45;
+    const x = F.side < 0 ? r.x + r.w * 0.06 - w * 0.3 : r.x + r.w * 0.94 + w * 0.3; // 池塘旁邊的岸上
     return { x: Math.max(w * 0.4, Math.min(VW() - w * 0.4, x)), face: F.side < 0 ? 1 : -1 };
   }
   globalThis.WEBPET_FISHING = { start, spot, stop: () => stop(false), active: () => !!F, openTank, closeTank, tankOpen: () => !!A };
