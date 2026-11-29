@@ -3,7 +3,7 @@
 const path = require('path'), assert = require('assert');
 const EXT = path.join(__dirname, '..', 'extension');
 globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
-for (const f of ['pets.js', 'shop.js', 'world.js', 'state.js']) require(path.join(EXT, f));
+for (const f of ['pets.js', 'shop.js', 'world.js', 'explore.js', 'state.js']) require(path.join(EXT, f));
 const W = WEBPET_WORLD, ST = WEBPET_STATE;
 const s = ST.fresh(); W.ensure(s);
 s.owned.cow = ST.newPet('cow', 'adult'); s.active = 'cow';
@@ -39,5 +39,23 @@ ok(W.level(s) === lv0 + 1, '名聲到 90 升等級 3');
 s.owned.horse = ST.newPet('horse', 'adult'); s.active = 'horse'; s.inv.wool = 1;
 const base = W.priceOf(s, 'wool'); s.active = 'cow'; const noCart = W.priceOf(s, 'wool');
 ok(base > noCart, `小馬出門賣羊毛比較貴（${base} > ${noCart}）`);
+// 探索：挖掘 → 原石 → 寶石；鍛造鐵鏟；料理當便當 → 旅行 → 紀念品 → 名聲
+const EX = WEBPET_EXPLORE;
+const e = EX.ensure(s);
+ok(e.energy === 8 && e.grid.length === 35, '每天 8 點體力、7×5 的挖掘場');
+ok(!EX.dig(s, 14).ok, '不能直接挖第三層（要從上面挖下去）');
+const top = EX.dig(s, 0); ok(top.ok && top.broke && e.grid[0].open, '最上面一層一下就挖開');
+ok(EX.diggable(s, 7), '挖開之後下面那格可以挖');
+s.gear.scraper = true; const r2 = EX.dig(s, 7); ok(r2.broke, '有鐵鏟，第二層（2 下）一下就開');
+s.inv.rough_l = 1; const c = EX.crack(s, 'rough_l'); ok(c && s.inv[c.gem] >= 1 && !s.inv.rough_l, `敲開大原石 → ${ITEMS_name(c.gem)}`);
+s.inv.omurice = 1; s.market.rep = Math.max(s.market.rep, 30);
+s.owned.giraffe = ST.newPet('giraffe', 'adult');
+ok(!EX.canGo(s, 'tw', s.active).ok, '出門中的那隻不能去旅行');
+const rep0 = s.market.rep;
+ok(EX.go(s, 'tw', 'giraffe', 'omurice').ok && !s.inv.omurice, '長頸鹿帶蛋包飯去台灣環島');
+ok(!EX.comeBack(s), '時間還沒到不能打開行李');
+s.explore.trip.end = Date.now() - 1;
+const back = EX.comeBack(s); ok(back && back.got.length >= 2 && s.market.rep > rep0, `回來帶了 ${back && back.got.length} 個紀念品（貴便當多一個），名聲增加`);
+function ITEMS_name(k) { return WEBPET_ITEMS[k]?.name; }
 console.log('PROBLEMS', problems);
 process.exit(problems ? 1 : 0);

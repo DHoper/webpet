@@ -45,6 +45,7 @@
     sun: ['.....aa.....', '.a...aa...a.', '..a......a..', '....aaaa....', '...aaaaaa...', 'aa.aaaaaa.aa', 'aa.aaaaaa.aa', '...aaaaaa...', '....aaaa....', '..a......a..', '.a...aa...a.', '.....aa.....'],
     hide: ['..........aa', '..........aa', '....a.....aa', '....aa....aa', 'aaaaaaa...aa', 'aaaaaaaa..aa', 'aaaaaaa...aa', '....aa....aa', '....a.....aa', '..........aa', '..........aa', '............'],
     share: ['.....aa.....', '....aaaa....', '...aaaaaa...', '..aa.aa.aa..', '.....aa.....', '.....aa.....', '.....aa.....', 'aa...aa...aa', 'aa........aa', 'aa........aa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa'],
+    gem: ['............', '..aaaaaaaa..', '.aa..aa..aa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aa.aaaa.aa.', '..aa.aa.aa..', '...aa..aa...', '....aaaa....', '.....aa.....', '............', '............'],
     flag: ['.aaaaaaa....', '.aaaaaaaaa..', '.aaaaaaaaaaa', '.aaaaaaaaa..', '.aaaaaaa....', '.a..........', '.a..........', '.a..........', '.a..........', '.a..........', 'aaa.........', '............'],
     x: ['............', '............', '..aa....aa..', '..aaa..aaa..', '...aaaaaa...', '....aaaa....', '....aaaa....', '...aaaaaa...', '..aaa..aaa..', '..aa....aa..', '............', '............'],
     heart: ['............', '.aaa....aaa.', 'aaaaa..aaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...', '....aaaa....', '.....aa.....', '............'],

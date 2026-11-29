@@ -118,7 +118,7 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .foods small { color: var(--wp-sub); align-self: center; padding: 0 4px; }
 
 /* ---------- 分頁 ---------- */
-.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(8, 1fr); margin: 0 -12px 10px; padding: 6px 8px 0;
+.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(9, 1fr); margin: 0 -12px 10px; padding: 6px 8px 0;
         background: var(--wp-paper); border-bottom: 2px solid var(--wp-line); }
 .tabs button { display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; border: 0; background: none; cursor: pointer; font-size: 11px; color: var(--wp-sub);
                margin-bottom: -2px; border-bottom: 2px solid transparent; }
@@ -368,3 +368,25 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 #tab-pets > .hero { margin-top: 0; }
 .tabs [data-tab="pets"] { position: relative; }
 .tabs [data-tab="pets"].warn::after { content: ''; position: absolute; top: 4px; right: 10px; width: 6px; height: 6px; background: var(--wp-warn); box-shadow: 0 0 0 2px var(--wp-paper); }
+
+#ex-seg { grid-template-columns: repeat(3, 1fr); }
+.dig-bar { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
+.dig-bar b { color: var(--wp-ink); font-weight: 400; }
+.dig-bar .ic { color: var(--wp-gold); vertical-align: -2px; }
+.dig-bar .btn { margin-left: auto; }
+.dig-bar .btn img { width: 18px; height: 18px; }
+.dig-stage canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
+#dig-crack { margin-top: 8px; }
+.trip-now { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px; align-items: center; padding: 8px; background: var(--wp-panel); margin-bottom: 8px; }
+.trip-now img { width: 48px; height: 48px; object-fit: contain; }
+.trip-now b { font: 11px/1.6 var(--wp-px); font-weight: 400; }
+.trip-now small { color: var(--wp-sub); font-size: 11.5px; }
+.trip-pick { display: flex; gap: 8px; margin-bottom: 8px; }
+.trip-pick label { flex: 1; display: grid; gap: 2px; font: 11px/1.4 var(--wp-px); color: var(--wp-sub); }
+.trip-pick select { font: 12px var(--wp-sans); padding: 4px; border: 0; background: var(--wp-panel); box-shadow: inset 0 0 0 2px var(--wp-line); color: var(--wp-ink); }
+.book { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
+.book .cell { display: grid; justify-items: center; align-content: start; gap: 1px; padding: 4px 2px 3px; background: var(--wp-panel); min-height: 50px; }
+.book .cell img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.book .cell.no img { filter: brightness(0) opacity(.18); }
+.book .cell small { font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--wp-ink); }
+.grid .away { opacity: .5; }

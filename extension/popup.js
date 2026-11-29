@@ -25,8 +25,9 @@ const DPR = Math.max(1, Math.round(window.devicePixelRatio || 1));
 function sizeCanvas(cv, w, h) { cv.width = w * DPR; cv.height = h * DPR; cv.style.width = `${w}px`; cv.style.height = `${h}px`; return cv; }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const icon = (item) => `sprites/items/${item === 'kibble' ? 'bowl' : item}.png`;
+function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 時 ${m % 60} 分` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
-const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '釣魚']];
+const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '道具']];
 const WD = globalThis.WEBPET_WORLD;
 let craftMode = 'cook';
 let shopFilter = 'all';
@@ -93,7 +94,7 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'fish') stopTank();
-  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, focus: renderFocus, ach: renderAch, settings: renderSettings })[tab]();
+  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -358,10 +359,13 @@ function renderPets() {
   const own = $('owned');
   own.innerHTML = '';
   for (const [id, p] of Object.entries(st.owned)) {
-    const b = petTile(id, p, `<small>${p.stage === 'baby' ? '寶寶' : '成年'}　${ic('heart', 's')}${ST.level(p)}</small>`);
+    const away = st.explore?.trip?.pet === id;
+    const b = petTile(id, p, `<small>${away ? '旅行中' : `${p.stage === 'baby' ? '寶寶' : '成年'}　${ic('heart', 's')}${ST.level(p)}`}</small>`);
     b.setAttribute('aria-pressed', String(id === st.active));
+    if (away) b.classList.add('away');
     b.addEventListener('click', () => {
       if (id === st.active) return;
+      if (away) return toast(`${CATALOG[id].name}去旅行了，回來才能出門`);
       st.active = id; save(); render();
       toast(`換${CATALOG[id].name}出門`);
     });
@@ -544,9 +548,9 @@ function renderBag() {
   for (const [k, n] of Object.entries(st.inv)) if (n > 0 && ITEMS[k]) rows.push({ k, n });
   for (const pl of st.placed) rows.push({ k: pl.item, placed: pl });
   // 分組：放在網頁上的、食物、玩具和小窩、收集品（可以賣）
-  const KG = { food: 1, seed: 3, crop: 4, material: 4, loot: 5 };
+  const KG = { food: 1, seed: 3, crop: 4, material: 4, loot: 5, gem: 5, souvenir: 7 };
   const group = (r) => (r.placed ? 0 : ITEMS[r.k].dish ? 2 : KG[ITEMS[r.k].kind] ?? 6);
-  const NAMES = ['放在網頁上', '食物', '料理', '種子（拿去農場種）', '作物、材料', '收集品', '玩具、小窩、工具'];
+  const NAMES = ['放在網頁上', '食物', '料理', '種子', '作物、材料', '收集品', '玩具、小窩、工具', '紀念品'];
   rows.sort((a, b) => group(a) - group(b));
   let lastGroup = -1;
   for (const r of rows) {
@@ -818,6 +822,168 @@ $('todo-clear').addEventListener('click', () => { ST.clearDone(st); save(); rend
 $('remind-on').addEventListener('change', (e) => { st.remind.on = e.target.checked; save(); });
 $('remind-water').addEventListener('change', (e) => { st.remind.water = +e.target.value; save(); });
 $('remind-stand').addEventListener('change', (e) => { st.remind.stand = +e.target.value; save(); });
+
+// ---------- 探索：挖掘、旅行、收藏 ----------
+const EX = globalThis.WEBPET_EXPLORE;
+let exMode = 'dig', digFx = [], digHover = -1, digRaf = 0, tripPet = null, tripBento = null;
+for (const b of $('ex-seg').children) b.addEventListener('click', () => { exMode = b.dataset.mode; renderExplore(); });
+function renderExplore() {
+  EX.ensure(st);
+  for (const b of $('ex-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === exMode));
+  $('ex-dig').hidden = exMode !== 'dig'; $('ex-trip').hidden = exMode !== 'trip'; $('ex-book').hidden = exMode !== 'book';
+  if (exMode === 'dig') renderDig(); else if (exMode === 'trip') renderTrip(); else renderBook();
+}
+
+// 挖掘場：側面剖開的土層。上面是草地，越往下越硬、東西越好
+const DG = { L: 176, H: 122, top: 22, tw: 24, th: 19, x0: 4 };
+const STRATA = [['#B98552', '#A57345', '#CFA06C'], ['#A0694A', '#8A5A3E', '#B47B58'], ['#8E6A5A', '#7A5A4C', '#A27E6C'], ['#6F6573', '#5E5562', '#857B8A'], ['#565068', '#474257', '#6C6582']];
+const digImgs = {};
+function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
+function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return { x: DG.x0 + c * DG.tw, y: DG.top + r * DG.th, w: DG.tw, h: DG.th, r }; }
+function renderDig() {
+  const e = EX.ensure(st), max = EX.maxEnergy(st);
+  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${st.gear?.scraper ? '　<span class="have">鐵鏟</span>' : ''}`;
+  const dk = $('dig-drink');
+  dk.hidden = !(st.inv.stamina > 0);
+  dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
+  // 原石、寶箱
+  const ul = $('dig-crack'); ul.innerHTML = '';
+  for (const k of ['rough_s', 'rough_l', 'orebox']) {
+    if (!(st.inv[k] > 0)) continue;
+    const li = document.createElement('li');
+    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>${k === 'orebox' ? '三顆寶石' : st.inv.charm > 0 ? `有幸運符 ×${st.inv.charm}，這次運氣比較好` : ''}</small></div><div class="acts"><button class="main">${k === 'orebox' ? '打開' : '敲開'}</button></div>`;
+    li.querySelector('button').addEventListener('click', () => {
+      if (k === 'orebox') { const r = EX.openBox(st); save(); render(); toast(`${r.map((x) => ITEMS[x.gem].name).join('、')}${r.some((x) => x.first) ? '（新發現）' : ''}`); return; }
+      const r = EX.crack(st, k); if (!r) return;
+      save(); render(); toast(`敲出${ITEMS[r.gem].name}！${r.first ? '新發現' : ''}`);
+    });
+    ul.appendChild(li);
+  }
+  if (!digRaf) digRaf = requestAnimationFrame(drawDig);
+}
+$('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); render(); toast('體力 +4'); } });
+(() => {
+  const cv = $('dig-cv');
+  sizeCanvas(cv, DG.L * 2, DG.H * 2);
+  const at = (ev) => { const b = cv.getBoundingClientRect(), x = ((ev.clientX - b.left) / b.width) * DG.L, y = ((ev.clientY - b.top) / b.height) * DG.H;
+    const c = Math.floor((x - DG.x0) / DG.tw), r = Math.floor((y - DG.top) / DG.th); return c >= 0 && c < EX.COLS && r >= 0 && r < EX.ROWS ? r * EX.COLS + c : -1; };
+  cv.addEventListener('pointermove', (e) => { digHover = at(e); });
+  cv.addEventListener('pointerleave', () => { digHover = -1; });
+  cv.addEventListener('click', (e) => {
+    const i = at(e); if (i < 0) return;
+    const r = EX.dig(st, i, hooks);
+    if (!r.ok) return toast(r.why);
+    const q = digRect(i);
+    for (let k = 0; k < (r.broke ? 14 : 6); k++) digFx.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 2.2, life: 0, c: STRATA[q.r][Math.floor(Math.random() * 3)] });
+    digFx.shake = performance.now();
+    if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.first ? '！新發現' : ''}`); }
+    save(); renderDig(); $('coins').textContent = st.coins; renderRank();
+  });
+})();
+function drawDig(now) {
+  digRaf = 0;
+  const cv = $('dig-cv');
+  if (tab !== 'explore' || exMode !== 'dig' || !cv.isConnected) return;
+  digRaf = requestAnimationFrame(drawDig);
+  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = ST.skill(st) === 'dig';
+  g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
+  const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
+  g.save(); g.translate(shake, 0);
+  // 天空、地面
+  px(-2, 0, DG.L + 4, DG.top, '#CFE6FF'); px(-2, DG.top - 5, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 5, DG.L + 4, 1, '#B5E2A1');
+  for (let x = 0; x < DG.L; x += 5) px(x, DG.top - 7 + (x % 3), 1, 2, '#6FB060');
+  px(-2, DG.top, DG.L + 4, DG.H - DG.top, '#3B3346');
+  for (let i = 0; i < EX.COLS * EX.ROWS; i++) {
+    const q = digRect(i), t = e.grid[i], [base, dark, hi] = STRATA[q.r];
+    if (t.open) {   // 挖開的洞
+      px(q.x, q.y, q.w, q.h, '#2C2536'); px(q.x, q.y, q.w, 2, '#231D2B');
+      continue;
+    }
+    px(q.x, q.y, q.w, q.h, base);
+    g.fillStyle = dark; for (let k = 0; k < 6; k++) g.fillRect(q.x + ((i * 7 + k * 5) % (q.w - 3)) + 1, q.y + ((i * 3 + k * 7) % (q.h - 3)) + 1, 2, 1);
+    g.fillStyle = hi; for (let k = 0; k < 3; k++) g.fillRect(q.x + ((i * 11 + k * 9) % (q.w - 2)) + 1, q.y + ((i * 5 + k * 5) % (q.h - 2)) + 1, 1, 1);
+    px(q.x, q.y + q.h - 1, q.w, 1, dark); px(q.x + q.w - 1, q.y, 1, q.h, dark);
+    // 裂痕：被敲過幾下
+    const dmg = EX.HP[q.r] - t.hp;
+    if (dmg > 0) { g.fillStyle = '#2C2536'; const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
+      for (let k = 0; k < dmg * 3; k++) g.fillRect(Math.round(cx - 4 + ((k * 5) % 9)), Math.round(cy - 3 + ((k * 3) % 7)), 1, 1); }
+    // 臘腸犬聞得到：能挖到的格子裡有東西就閃一下
+    if (sniff && t.item && EX.diggable(st, i) && Math.floor(now / 300 + i) % 6 === 0) { px(q.x + q.w / 2, q.y + 3, 1, 3, '#FFF6B0'); px(q.x + q.w / 2 - 1, q.y + 4, 3, 1, '#FFF6B0'); }
+    if (EX.diggable(st, i)) { px(q.x, q.y, q.w, 1, hi); }
+  }
+  g.restore();
+  // 游標
+  if (digHover >= 0 && !e.grid[digHover].open) {
+    const q = digRect(digHover), ok = EX.diggable(st, digHover), c = ok ? '#FFF2A8' : 'rgba(255,255,255,.35)';
+    px(q.x, q.y, q.w, 1, c); px(q.x, q.y + q.h - 1, q.w, 1, c); px(q.x, q.y, 1, q.h, c); px(q.x + q.w - 1, q.y, 1, q.h, c);
+  }
+  // 碎土
+  for (let k = digFx.length - 1; k >= 0; k--) { const p = digFx[k]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += 0.18; if (p.life > 26) { digFx.splice(k, 1); continue; } px(p.x, p.y, 1, 1, p.c); }
+  // 挖到的東西彈出來
+  const pp = digFx.got;
+  if (pp) {
+    const t = (now - pp.t) / 900;
+    if (t >= 1) digFx.got = null;
+    else { const im = digImg(pp.k); const y = pp.y - 28 * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2); g.globalAlpha = t > .75 ? (1 - t) / .25 : 1;
+      if (im) { const s = 18 / Math.max(im.naturalWidth, im.naturalHeight); g.drawImage(im, Math.round(pp.x - im.naturalWidth * s / 2), Math.round(y - im.naturalHeight * s), Math.round(im.naturalWidth * s), Math.round(im.naturalHeight * s)); }
+      g.globalAlpha = 1; }
+  }
+}
+
+// 旅行
+function renderTrip() {
+  const box = $('ex-trip'), info = EX.tripInfo(st), e = EX.ensure(st);
+  box.innerHTML = '';
+  if (info) {
+    const pet = CATALOG[info.pet]?.name || '';
+    const d = document.createElement('div');
+    d.className = 'trip-now px';
+    d.innerHTML = `<img src="${petThumb(info.pet)}" alt=""><div><b>${pet}在${info.trip.name}</b><div class="pbar"><span style="width:${Math.round(info.t * 100)}%"></span></div>
+      <small>${info.done ? '回來了' : `還要 ${fmtLeft(info.leftMs)}`}</small></div>${info.done ? '<button class="btn px">打開行李</button>' : ''}`;
+    d.querySelector('button')?.addEventListener('click', () => {
+      const r = EX.comeBack(st, hooks); if (!r) return;
+      save(); render();
+      toast(`${CATALOG[r.pet]?.name || ''}帶回 ${r.got.map((k) => ITEMS[k].name).join('、')}，還有 ${r.coins} 小魚乾${r.first.length ? '（新收藏）' : ''}`);
+    });
+    box.appendChild(d);
+  } else {
+    const pets = EX.travelers(st), bentos = EX.bentos(st);
+    if (!pets.includes(tripPet)) tripPet = pets[0] || null;
+    if (!bentos.includes(tripBento)) tripBento = bentos[0] || null;
+    const pick = document.createElement('div');
+    pick.className = 'trip-pick';
+    pick.innerHTML = `<label>誰去<select id="trip-pet">${pets.map((id) => `<option value="${id}"${id === tripPet ? ' selected' : ''}>${CATALOG[id].name}</option>`).join('') || '<option>（要第二隻長大的動物）</option>'}</select></label>
+      <label>便當<select id="trip-bento">${bentos.map((k) => `<option value="${k}"${k === tripBento ? ' selected' : ''}>${ITEMS[k].name} ×${st.inv[k]}</option>`).join('') || '<option>（工坊做料理）</option>'}</select></label>`;
+    pick.querySelector('#trip-pet').addEventListener('change', (ev) => { tripPet = ev.target.value; renderTrip(); });
+    pick.querySelector('#trip-bento').addEventListener('change', (ev) => { tripBento = ev.target.value; });
+    box.appendChild(pick);
+  }
+  const ul = document.createElement('ul'); ul.className = 'list trips';
+  for (const t of EX.TRIPS) {
+    const got = t.pool.filter((k) => e.found[`sv_${k}`]).length;
+    const c = EX.canGo(st, t.id, tripPet);
+    const li = document.createElement('li');
+    const hrs = EX.tripHours(st, t, tripPet);
+    li.innerHTML = `<img src="${icon(`sv_${t.pool[0]}`)}" alt=""><div><b>${t.name}</b><small>${fmtLeft(hrs * 3600000)}　收藏 ${got}/${t.pool.length}</small></div><div class="acts"><button class="main"${c.ok ? '' : ' disabled'} title="${esc(c.why || '')}">${WD.level(st) < t.lv ? `${ic('lock', 's')}等級 ${t.lv}` : '出發'}</button></div>`;
+    li.querySelector('button').addEventListener('click', () => { const r = EX.go(st, t.id, tripPet, tripBento); if (!r.ok) return toast(r.why); save(); render(); toast(`${CATALOG[tripPet].name}出發去${t.name}了`); });
+    ul.appendChild(li);
+  }
+  box.appendChild(ul);
+  if (!info) { const why = EX.canGo(st, 'tw', tripPet); if (!why.ok && why.why) { const p = document.createElement('p'); p.className = 'empty-line'; p.textContent = why.why; box.insertBefore(p, ul); } }
+}
+// 收藏：寶石、紀念品，沒拿到的是剪影
+function renderBook() {
+  const box = $('ex-book'), e = EX.ensure(st);
+  const sect = (title, keys) => {
+    const n = keys.filter((k) => e.found[k]).length;
+    let h = `<h3>${title}<small>${n} / ${keys.length}</small></h3><div class="book">`;
+    for (const k of keys) { const f = e.found[k]; h += `<div class="cell${f ? '' : ' no'}" title="${f ? esc(ITEMS[k].name) : '？'}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
+    return h + '</div>';
+  };
+  box.innerHTML = sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
+}
+function petThumb(id) { return `sprites/thumbs/${id}.png`; }
 
 // ---------- 成就 ----------
 function renderAch() {

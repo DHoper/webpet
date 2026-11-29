@@ -31,6 +31,7 @@
       <button role="tab" aria-selected="false" data-tab="shop"><i class="ic" data-ic="shop"></i>市集</button>
       <button role="tab" aria-selected="false" data-tab="farm"><i class="ic" data-ic="sprout"></i>農場</button>
       <button role="tab" aria-selected="false" data-tab="craft"><i class="ic" data-ic="hammer"></i>工坊</button>
+      <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>探索</button>
       <button role="tab" aria-selected="false" data-tab="fish"><i class="ic" data-ic="fish"></i>釣魚</button>
       <button role="tab" aria-selected="false" data-tab="focus"><i class="ic" data-ic="clock"></i>專注</button>
       <button role="tab" aria-selected="false" data-tab="ach"><i class="ic" data-ic="star"></i>成就</button>
@@ -119,6 +120,21 @@
     <section id="tab-bag" class="panel" hidden>
       <ul class="list" id="bag"></ul>
       <div class="empty px" id="bag-empty" hidden><i class="ic" data-ic="bag"></i><p>背包是空的</p><button class="btn px" data-goto="shop">去商店逛逛</button></div>
+    </section>
+
+    <section id="tab-explore" class="panel" hidden>
+      <div class="seg wide" id="ex-seg" role="radiogroup" aria-label="探索">
+        <button role="radio" data-mode="dig">挖掘</button>
+        <button role="radio" data-mode="trip">旅行</button>
+        <button role="radio" data-mode="book">收藏</button>
+      </div>
+      <div id="ex-dig">
+        <div class="dig-bar"><span class="dig-energy" id="dig-energy"></span><button class="btn px sm" id="dig-drink"></button></div>
+        <div class="dig-stage"><canvas id="dig-cv" width="176" height="122" aria-label="挖掘場"></canvas></div>
+        <ul class="list" id="dig-crack"></ul>
+      </div>
+      <div id="ex-trip" hidden></div>
+      <div id="ex-book" hidden></div>
     </section>
 
     <section id="tab-fish" class="panel" hidden>
@@ -230,6 +246,7 @@
   <script src="pets.js"></script>
   <script src="shop.js"></script>
   <script src="world.js"></script>
+  <script src="explore.js"></script>
   <script src="farmscene.js"></script>
   <script src="state.js"></script>
   <script src="share.js"></script>

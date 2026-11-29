@@ -25,6 +25,8 @@ Chrome 路徑預設 `/usr/bin/google-chrome`，其他位置用環境變數 `CHRO
 | `drag_items.py` | 拖曳放好的東西、放上圖片、掉回地上、寵物跳上去用 | `python3 drag_items.py` |
 | `popup_all.py` | 小視窗每一頁、新手與老手存檔、水桶按鈕 | `python3 popup_all.py` |
 | `share_cards.py` | 三種分享圖輸出成 PNG | `python3 share_cards.py` |
+| `farm_scene.py` | 農場畫面：各種狀態的田、拖曳澆水、選種子拖過去連種、全部收成；小視窗和網頁上的農場視窗 | `python3 farm_scene.py` |
+| `explore.py` | 探索：挖掘（往下挖一條、敲原石）、旅行（出發、回來打開行李）、收藏頁 | `python3 explore.py` |
 | `world_test.js` | 牧場系統的邏輯（不開瀏覽器）：便便→肥料→種田→烹飪→訂單→升級、鍛造→鋤頭→開墾、小馬加價 | `node world_test.js` |
 | `skills.py` | 動物技能真的會觸發（把擴充功能那邊的亂數固定成很小，等一分鐘） | `python3 skills.py penguin,shiba,chihuahua` |
 | `compat.py` | 嚴格 CSP、420 寬窄視窗、600 張卡片的重網頁 CPU | `python3 compat.py` |
