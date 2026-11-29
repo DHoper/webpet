@@ -337,12 +337,13 @@ function renderShop() {
     li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name}</b><small>${it.desc}${have || placedNow ? `　（有 ${have + (placedNow ? 1 : 0)}）` : ''}</small></div>
       <div class="acts"><button><span class="price">${COIN}${it.price}</span></button></div>`;
     const btn = li.querySelector('button');
-    btn.disabled = st.coins < it.price;
+    btn.disabled = st.coins < it.price || (it.once && have > 0);
+    if (it.once && have > 0) btn.textContent = '已經有了';
     btn.setAttribute('aria-label', `用 ${it.price} 小魚乾買${it.name}`);
     btn.addEventListener('click', () => {
       if (!ST.buy(st, k)) return toast('小魚乾不夠');
       save(); render();
-      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : `買了${it.name}`);
+      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : k === 'tank' ? '買了魚缸，到「釣魚」頁把魚放進去' : `買了${it.name}`);
     });
     box.appendChild(li);
   }
@@ -380,6 +381,8 @@ function renderBag() {
         toast(`${it.name}放好了，牠會自己去玩`);
       }, already);
       if (already) acts.firstChild.title = '同一種一次放一個';
+    } else if (r.k === 'tank') {
+      add('打開魚缸', () => openTank());
     } else if (it.kind === 'loot') {
       if (r.k === 'egg' && st.owned.hen) {
         const full = ST.chicksOf(st) >= ST.MAX_CHICKS, busy = st.eggs.length > 0;
@@ -468,7 +471,7 @@ function renderFish() {
   }
 }
 // 魚缸畫面（小視窗裡）
-const tankImg = new Image(); tankImg.src = 'sprites/items/tank.png';
+const tankImg = new Image(); tankImg.src = 'sprites/items/aquarium.png';
 const fishImgs = {};
 let tankLoop = 0, tankFish = [], flakes = [], wipe = 0;
 function stopTank() { cancelAnimationFrame(tankLoop); tankLoop = 0; }
@@ -477,8 +480,8 @@ function startTank(has) {
   if (!has) { stopTank(); g.clearRect(0, 0, cv.width, cv.height); return; }
   if (tankLoop) return;
   let last = performance.now();
-  const K = 4, TW = 44 * K, TH = 35 * K, X0 = Math.round((cv.width - TW) / 2), Y0 = cv.height - TH - 6;
-  const WX = X0 + TW * 0.07, WY = Y0 + TH * 0.2, WW = TW * 0.86, WH = TH * 0.56;
+  const TW = cv.width, TH = cv.height, X0 = 0, Y0 = 0;
+  const WX = 0, WY = TH * 0.06, WW = TW, WH = TH * 0.76;
   const tick = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // 魚跟存檔同步
@@ -498,7 +501,7 @@ function startTank(has) {
       if (Math.abs(dx) > 0.01) f.dir = dx > 0 ? 1 : -1;
       if (fl && Math.abs(fl.x - f.x) < 0.06 && Math.abs(fl.y - f.y) < 0.12) fl.eaten = true;
       f.ph += dt * 3;
-      const fw = Math.max(16, Math.min(WW * 0.4, (7 + 13 * Math.sqrt(Math.min(1, f.cm / 90))) * 3));
+      const fw = Math.round((16 + 34 * Math.sqrt(Math.min(1, f.cm / 60))) * 1.5);
       if (!im.complete) continue;
       g.save();
       g.translate(WX + f.x * WW, WY + f.y * WH + Math.sin(f.ph) * 1.5);
@@ -517,17 +520,19 @@ function startTank(has) {
   };
   tankLoop = requestAnimationFrame(tick);
 }
-// 餵魚、擦魚缸：魚缸放在網頁上就到網頁上做；不然在小視窗直接做
-const tankOnPage = () => st.placed.some((p) => p.item === 'tank');
-$('tank-feed').addEventListener('click', async () => {
-  if (tankOnPage() && await toTab({ type: 'care', action: 'tankfeed' })) { toast('到網頁上點魚缸撒飼料'); setTimeout(() => window.close(), 900); return; }
+// 餵魚、擦魚缸：在小視窗直接做；想好好看魚就在網頁上打開大魚缸
+async function openTank() {
+  if (await toTab({ type: 'tank' })) { setTimeout(() => window.close(), 300); }
+  else toast('打開一般網頁才能在網頁上看魚缸');
+}
+$('tank-open').addEventListener('click', openTank);
+$('tank-feed').addEventListener('click', () => {
   for (let i = 0; i < 6; i++) flakes.push({ x: 0.3 + Math.random() * 0.4, y: 0.02, t0: performance.now() });
   const was = ST.tankHungry(st);
   ST.feedTank(st, hooks); save(); renderFish();
   toast(was ? '魚吃得好開心' : '撒了飼料');
 });
-$('tank-clean').addEventListener('click', async () => {
-  if (tankOnPage() && await toTab({ type: 'care', action: 'tankclean' })) { toast('到網頁上拿海綿擦魚缸'); setTimeout(() => window.close(), 900); return; }
+$('tank-clean').addEventListener('click', () => {
   wipe = 1; ST.cleanTank(st, hooks); save(); renderFish();
   toast('魚缸擦得亮晶晶');
 });

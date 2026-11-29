@@ -425,6 +425,7 @@
     const spot = globalThis.WEBPET_FISHING?.spot();
     if (spot && !me.surface) {
       if (Math.abs(me.x - spot.x) > W() * 0.6) return walkTo(spot.x, () => { me.dir = spot.face; doSit(20 + Math.random() * 30); });
+      if (spot.tank && (spec.cat || spec.fav === 'fish') && r < 0.2) { me.dir = spot.face; say('魚…', 1400); return once('look', () => doSit(8 + Math.random() * 10)); }
       if (r < 0.75) { me.dir = spot.face; return doSit(15 + Math.random() * 30); }
     }
     // 乳牛：每天一瓶牛奶（早上六點後第一次有空時）
@@ -499,7 +500,7 @@
   const placedEls = new Map(); // id -> item
   function placedOf(item) { return st.placed.find((p) => p.item === item); }
   function renderPlaced() {
-    for (const [id, it] of placedEls) if (!st.placed.some((p) => p.id === id)) { if (it.placed.item === 'tank') globalThis.WEBPET_FISHING?.unmountTank(it); removeItem(it); placedEls.delete(id); }
+    for (const [id, it] of placedEls) if (!st.placed.some((p) => p.id === id)) { removeItem(it); placedEls.delete(id); }
     for (const p of st.placed) {
       if (placedEls.has(p.id)) continue;
       const it = addItem(p.item, p.x * VW(), { size: PLACED_SIZE[p.item] || 28, id: p.id });
@@ -507,7 +508,6 @@
       it.el.title = `${ITEMS[p.item].name}（拖曳可以移動）`;
       it.placed = p;
       if (p.item === 'ball' || p.item === 'yarn') it.el.style.transformOrigin = '50% 55%';
-      if (p.item === 'tank') globalThis.WEBPET_FISHING?.mountTank(it);
       it.el.addEventListener('pointerdown', (e) => dragPlaced(e, it));
       placedEls.set(p.id, it);
     }
@@ -588,13 +588,6 @@
       me.dir = it.x >= me.x ? 1 : -1;
       if (kind === 'bed') { say('', 1400, url('sprites/items/bed.png')); return doSleep(60 + Math.random() * 60); }
       if (kind === 'cushion') { N().mood = clamp(N().mood + 3); save(); return doSit(15 + Math.random() * 25); }
-      if (kind === 'tank') {
-        // 看魚：貓會伸手撥玻璃，其他動物坐著看
-        if (!(st.fish?.tank?.length)) return once('look');
-        if (spec.cat && !isBaby()) { say('魚…', 1400); return once('swipe', () => doSit(6 + Math.random() * 8)); }
-        if (spec.fav === 'fish') say('魚！', 1400);
-        return doSit(6 + Math.random() * 10);
-      }
       if (kind === 'onsen') {
         // 水豚泡湯最開心；其他動物坐一下
         const waterLover = spec.special === 'onsen' || spec.special === 'swim';
@@ -969,8 +962,6 @@
     closeMenu();
     globalThis.WEBPET_FISHING?.stop();
     if (!P() || (me.mode === 'hidden' && !target)) return;
-    const FI = globalThis.WEBPET_FISHING;
-    if ((kind === 'fishfood' || target === 'tank') && !FI?.tankEl()) { toast('先到背包把魚缸放到網頁上'); return; }
     if (kind === 'food') { food = ITEMS[food]?.kind === 'food' ? food : baseFood(); if (!canServe(food)) return; }
     const el = document.createElement('div');
     el.className = 'hand';
@@ -1002,7 +993,6 @@
     if (!hand) return;
     moveHand();
     hand.t = performance.now();
-    if (hand.kind === 'sponge' && hand.target === 'tank') { if (globalThis.WEBPET_FISHING?.scrubTank(Math.hypot(dx, dy), e.clientX, e.clientY, hand)) { if (hand.scrub >= 1) { dropHand(); } } return; }
     if (hand.kind === 'sponge' && me.mode === 'free' && onPet(e.clientX, e.clientY)) bathScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
     else if (hand.kind === 'shears' && me.mode === 'free' && onPet(e.clientX, e.clientY)) shearScrub(Math.hypot(dx, dy), e.clientX, e.clientY);
   }, { capture: true, passive: true });
@@ -1016,11 +1006,7 @@
       const food = hand.food;
       dropHand();
       serveFood(food, e.clientX, e.clientY);
-    } else if (hand.kind === 'fishfood') {
-      if (!globalThis.WEBPET_FISHING?.sprinkle(e.clientX, e.clientY)) dropHand();
-      else hand.t = performance.now();
-    } else if (hand.target === 'tank') { if (!globalThis.WEBPET_FISHING?.overTank(e.clientX, e.clientY)) dropHand(); }
-    else if (!onPet(e.clientX, e.clientY)) dropHand(); // 海綿：點旁邊＝收起來
+    } else if (!onPet(e.clientX, e.clientY)) dropHand(); // 海綿：點旁邊＝收起來
   }, true);
   for (const t of ['click', 'mouseup', 'pointerup', 'contextmenu']) {
     addEventListener(t, (e) => {
@@ -1038,6 +1024,7 @@
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: '剪羊毛', icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => '⚑', run: () => startRace() }] : []),
+    ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
     { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), glyph: () => (P().sleeping ? '☀' : '☾'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'hide', label: '躲起來', glyph: () => '⇥', run: () => hide(me.x < VW() / 2 ? -1 : 1, true, true) },
@@ -1766,7 +1753,7 @@
   chrome.runtime.onMessage.addListener((msg) => {
     if (!P()) return;
     if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true, true);
-    if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => startHand('fishfood'), tankclean: () => startHand('sponge', null, 'tank'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
+    if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind' && free()) {
       if (msg.kind === 'water') { say('喝水時間！', 3000); drinkHere(false); }
       else { say('起來動一動～', 3000); once('stretch'); }

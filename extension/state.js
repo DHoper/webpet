@@ -47,6 +47,8 @@
     s.remind = { ...base.remind, ...s.remind };
     for (const k of Object.keys(base)) if (s[k] === undefined) s[k] = base[k];
     s.fish = { ...base.fish, ...s.fish };
+    // 舊版魚缸是放在網頁地上的物品：收回背包（現在改成按鈕打開）
+    if (s.placed.some((p) => p.item === 'tank')) { s.placed = s.placed.filter((p) => p.item !== 'tank'); s.inv.tank = Math.max(1, s.inv.tank || 0); }
     // 舊版的魚種編號換成新的
     const OLD = globalThis.WEBPET_FISH_OLD || {};
     for (const l of [s.fish.bucket, s.fish.tank]) for (const f of l) if (OLD[f.sp]) f.sp = OLD[f.sp];
@@ -153,6 +155,7 @@
   function buy(s, item, qty = 1) {
     const it = ITEMS[item];
     if (!it || !it.price) return false;
+    if (it.once && s.inv[item] > 0) return false; // 魚缸這類只要一個
     if (!spend(s, it.price * qty)) return false;
     s.inv[item] = (s.inv[item] || 0) + qty;
     return true;
@@ -324,7 +327,7 @@
   function sellFish(s, id, hooks) { const f = takeFish(s, id); if (!f) return 0; const p = fishPrice(f); earn(s, p, 'fish', hooks); return p; }
   function cookFish(s, id) { if (!takeFish(s, id)) return false; s.inv.fish = (s.inv.fish || 0) + 1; return true; }
   function releaseFish(s, id) { return !!takeFish(s, id); }
-  const hasTank = (s) => (s.inv.tank > 0) || s.placed.some((p) => p.item === 'tank');
+  const hasTank = (s) => s.inv.tank > 0;
   const TANK_CM = 60; // 魚缸放得下的最大尺寸
   const fitsTank = (f) => f.cm <= TANK_CM;
   function toTank(s, id, hooks) {

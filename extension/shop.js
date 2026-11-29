@@ -23,7 +23,7 @@ globalThis.WEBPET_ITEMS = {
   // 小窩
   bed: { name: '軟軟小床', kind: 'home', price: 200, desc: '想睡時會走去床上睡，精神恢復更快' },
   cushion: { name: '坐墊', kind: 'home', price: 120, desc: '喜歡坐在上面發呆' },
-  tank: { name: '魚缸', kind: 'home', price: 200, desc: '釣到的魚可以養在裡面，放到網頁上會看到魚游來游去' },
+  tank: { name: '魚缸', kind: 'tool', price: 200, once: true, desc: '釣到的魚可以養在裡面，在網頁上打開來看魚游來游去' },
   onsen: { name: '溫泉桶', kind: 'home', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
   // 收集品（賣掉換小魚乾）
   egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，可以賣，也可以孵出小雞' },
@@ -92,7 +92,7 @@ globalThis.WEBPET_ACHIEVEMENTS = [
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
 globalThis.WEBPET_SHOP = ['can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
-globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', cushion: 'home', onsen: 'home', tank: 'home' };
+globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', cushion: 'home', onsen: 'home' };
 
 // 釣得到的魚（圖是電子雞的 FI 系列）。where：pond 池塘、sea 海邊；rare 越大越難遇到；cm 大小範圍；pull 拉力；night 只在晚上（19～5 點）
 globalThis.WEBPET_FISH = {
