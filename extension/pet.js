@@ -72,6 +72,7 @@
              display: flex; gap: 8px; align-items: center; box-shadow: 0 10px 30px rgba(40,20,20,.3); pointer-events: none;
              opacity: 0; translate: 0 10px; transition: opacity .25s, translate .25s; }
     .toast.show { opacity: 1; translate: 0 0; }
+    .toast.up { bottom: auto; top: 18px; } /* 釣魚時池塘在底部，提示改到上面 */
     .toast b { color: #ffd479; }
     .medal { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, #f3b93f 60%, #c98a1d); box-shadow: inset 0 -2px 0 #a8701a; }
     .coin { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 2px;
@@ -202,16 +203,23 @@
     }
   }
 
+  // 只在值有變的時候才寫 style，閒置時幾乎不碰 DOM（省 CPU）
+  function css(el, prop, v) {
+    const c = el._css || (el._css = {});
+    if (c[prop] === v) return;
+    c[prop] = v;
+    el.style[prop] = v;
+  }
   function drawSprite(el, sheet, u, anim, frame, x, foot, dir) {
     const w = CELL * S;
     const row = atlas.anims.indexOf(anim);
-    const cols = Math.max(...Object.values(u.frames));
-    el.style.width = el.style.height = `${w}px`;
-    if (el.dataset.sheet !== sheet) { el.style.backgroundImage = `url("${sheet}")`; el.dataset.sheet = sheet; }
-    el.style.backgroundSize = `${cols * w}px ${atlas.anims.length * w}px`;
-    el.style.backgroundPosition = `${-frame * w}px ${-row * w}px`;
+    const cols = u._cols || (u._cols = Math.max(...Object.values(u.frames)));
+    css(el, 'width', `${w}px`); css(el, 'height', `${w}px`);
+    css(el, 'backgroundImage', `url("${sheet}")`);
+    css(el, 'backgroundSize', `${cols * w}px ${atlas.anims.length * w}px`);
+    css(el, 'backgroundPosition', `${-frame * w}px ${-row * w}px`);
     const top = foot - (u.ground + 1) * S;
-    el.style.transform = `translate(${Math.round((x - w / 2) * 100) / 100}px, ${Math.round(top * 100) / 100}px) scaleX(${dir})`;
+    css(el, 'transform', `translate(${Math.round((x - w / 2) * 100) / 100}px, ${Math.round(top * 100) / 100}px) scaleX(${dir})`);
   }
 
   // ---------- 說話、特效 ----------
@@ -225,8 +233,8 @@
     sayTimer = setTimeout(() => sayEl.classList.remove('show'), ms);
   }
   function placeSay() {
-    sayEl.style.left = `${me.x}px`;
-    sayEl.style.top = `${me.foot - (unit.ground - 6) * S - 10}px`;
+    css(sayEl, 'left', `${Math.round(me.x)}px`);
+    css(sayEl, 'top', `${Math.round(me.foot - (unit.ground - 6) * S - 10)}px`);
   }
 
   function fxSprite(src, x, y, size, keyframes, ms) {
@@ -294,7 +302,7 @@
   function placeItem(it) {
     const base = it.surface ? it.surface.getBoundingClientRect().top : floorY();
     if (it.carried) { it.x = me.x + me.dir * ((unit?.mouth ?? 22) - 2) * S; it.lift = (isBaby() ? 8 : 12) * S; }
-    it.el.style.transform = `translate(${it.x - it.size / 2}px, ${base - (it.h || it.size) + 2 - (it.lift || 0)}px)`;
+    css(it.el, 'transform', `translate(${Math.round((it.x - it.size / 2) * 10) / 10}px, ${Math.round((base - (it.h || it.size) + 2 - (it.lift || 0)) * 10) / 10}px)`);
   }
   function removeItem(it, sparkle) {
     items.delete(it);
@@ -348,6 +356,7 @@
   let toastTimer = 0;
   function toast(html) {
     toastEl.querySelector('.t').innerHTML = html;
+    toastEl.classList.toggle('up', !!globalThis.WEBPET_FISHING?.active());
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
@@ -412,6 +421,12 @@
     const night = new Date().getHours() < 6;
     const bed = placedOf('bed');
     if (pendingFood) return goEat();
+    // 釣魚時陪在池塘邊
+    const spot = globalThis.WEBPET_FISHING?.spot();
+    if (spot && !me.surface) {
+      if (Math.abs(me.x - spot.x) > W() * 0.6) return walkTo(spot.x, () => { me.dir = spot.face; doSit(20 + Math.random() * 30); });
+      if (r < 0.75) { me.dir = spot.face; return doSit(15 + Math.random() * 30); }
+    }
     // 乳牛：每天一瓶牛奶（早上六點後第一次有空時）
     if (spec.special === 'milk' && !isBaby() && !me.surface && P().milkDay !== ST.today() && new Date().getHours() >= 6) {
       P().milkDay = ST.today(); save();
@@ -656,7 +671,7 @@
       const r = el.getBoundingClientRect();
       if (x < r.left + W() * 0.3 || x > r.right - W() * 0.3) continue;
       if (y < r.top - 50 * S || y > r.top + Math.min(r.height * 0.5, 40 * S)) continue;
-      if (floorY() - r.top > Math.min(innerHeight * 0.75, 460) || r.top < 60) continue; // 太高跳不上去
+      if (floorY() - r.top > innerHeight * 0.8 || r.top < 60) continue; // 太高跳不上去
       return el;
     }
     return null;
@@ -1310,9 +1325,7 @@
   function topIsVisible(el, r) {
     // 上緣中間往下一點點，最上面的東西要是它（或它裡面的東西）
     const x = Math.max(1, Math.min(VW() - 2, r.left + r.width / 2)), y = r.top + 3;
-    host.style.visibility = 'hidden';
     const hit = document.elementFromPoint(x, y);
-    host.style.visibility = '';
     return !!hit && (hit === el || el.contains(hit));
   }
   function scanPlatforms() {
@@ -1320,6 +1333,7 @@
     pageBg = getComputedStyle(document.body || document.documentElement).backgroundColor;
     const out = [];
     const list = document.querySelectorAll(PLATFORM_SEL);
+    host.style.visibility = 'hidden'; // 檢查「上緣有沒有被蓋住」時，先把寵物自己藏起來（整次掃描只切一次）
     for (let i = 0; i < list.length && out.length < 60 && i < 4000; i++) {
       const el = list[i];
       if (host.contains(el)) continue;
@@ -1335,6 +1349,7 @@
       if (out.some((o) => o.contains(el) && Math.abs(o.getBoundingClientRect().top - r.top) < 4)) continue;
       out.push(el);
     }
+    host.style.visibility = '';
     platforms = out;
   }
 
@@ -1582,13 +1597,15 @@
   let nextZ = 0;
   function loop(now) {
     if (!chrome.runtime?.id) { host.remove(); return; } // 擴充功能被移除或重新載入：這份舊的自己退場
+    // 平常 30fps 就夠（像素動畫本身才 8～12fps）；被拎著、在空中時才跑滿，拖曳才跟手
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     if (!settings.enabled || !unit || document.fullscreenElement || (settings.blocked || []).includes(location.hostname)) {
-      host.style.display = 'none';
-      return requestAnimationFrame(loop);
+      css(host, 'display', 'none');
+      // 關掉時不每一格都跑，半秒看一次就好
+      return setTimeout(() => requestAnimationFrame(loop), 500);
     }
-    host.style.display = '';
+    css(host, 'display', '');
     stepAnim(dt);
     if (hand && now - hand.t > 30000) dropHand(); // 拿著東西太久沒動：收起來
     if (rub?.active && me.plan?.kind !== 'rub' && now - rub.t > 700) rub = null;
@@ -1632,13 +1649,19 @@
     }
 
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
-    host.dataset.state = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`;
+    const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`;
+    if (host.dataset.state !== stTxt) host.dataset.state = stTxt;
     stepPlaced(dt);
     stepFetch();
     for (const it of items) placeItem(it);
     stepFollowers(dt);
     placeSay();
-    requestAnimationFrame(loop);
+    next();
+  }
+  // 平常 30fps 就夠（像素動畫本身才 8～12fps），不用每一格都叫瀏覽器重畫；被拎著、在空中、手上拿東西時才跑滿，拖曳才跟手
+  function next() {
+    if (me.mode === 'held' || me.mode === 'air' || hand || race) requestAnimationFrame(loop);
+    else setTimeout(() => requestAnimationFrame(loop), 26);
   }
 
   // ---------- 小雞跟著母雞 ----------
@@ -1691,7 +1714,7 @@
   }
   function applyPet(force) {
     computeScale();
-    if (!P() || !atlas.units[st.active]) { spec = null; unit = null; host.style.display = 'none'; return; }
+    if (!P() || !atlas.units[st.active]) { spec = null; unit = null; css(host, 'display', 'none'); return; }
     const key = unitKey() + '|' + (P().colour || '') + '|' + settings.size;
     if (!force && key === shownKey && unit) return;
     shownKey = key;
@@ -1773,7 +1796,7 @@
     }
     save();
   }, 60000);
-  setInterval(() => { if (settings.pageAware && unit && document.visibilityState === "visible") scanPlatforms(); }, 3000);
+  setInterval(() => { if (settings.pageAware && settings.enabled && unit && me.mode === 'free' && document.visibilityState === 'visible' && !(settings.blocked || []).includes(location.hostname)) scanPlatforms(); }, 3000);
 
   // 給 fish.js（釣魚、魚缸）用的介面
   globalThis.WEBPET_PAGE = {

@@ -195,7 +195,7 @@ select { font: inherit; font-size: 12px; border: 1px solid var(--line); border-r
 
 /* 釣魚 */
 .fish-btns { display: grid; gap: 6px; }
-.fish-go button.sea { background: #5fa8d3; border-color: #4b93be; }
+.fish-go button.primary.sea { background: #5fa8d3 !important; border-color: #4b93be !important; box-shadow: 0 2px 0 #3f86b0 !important; }
 .fish-go { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 10px; border-radius: 14px; background: #e8f4fb; border: 1px solid #cfe6f3; }
 .fish-go button { display: flex; align-items: center; gap: 4px; border-radius: 12px; padding: 6px 12px 6px 6px; cursor: pointer; font-weight: 800; font-size: 13px; white-space: nowrap; border: 1px solid; }
 .fish-go img { width: 28px; height: 28px; image-rendering: pixelated; }

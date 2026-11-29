@@ -325,8 +325,12 @@
   function cookFish(s, id) { if (!takeFish(s, id)) return false; s.inv.fish = (s.inv.fish || 0) + 1; return true; }
   function releaseFish(s, id) { return !!takeFish(s, id); }
   const hasTank = (s) => (s.inv.tank > 0) || s.placed.some((p) => p.item === 'tank');
+  const TANK_CM = 60; // 魚缸放得下的最大尺寸
+  const fitsTank = (f) => f.cm <= TANK_CM;
   function toTank(s, id, hooks) {
     if (!hasTank(s) || s.fish.tank.length >= TANK_MAX) return false;
+    const f0 = s.fish.bucket.find((x) => x.id === id);
+    if (!f0 || !fitsTank(f0)) return false;
     const f = takeFish(s, id); if (!f) return false;
     f.inTank = Date.now();
     s.fish.tank.push(f);
@@ -342,7 +346,7 @@
     const counts = now - (s.fish.fedAt || 0) > 4 * 3600000;
     s.fish.fedAt = now;
     if (counts) {
-      for (const f of s.fish.tank) { const max = FISH()[f.sp].cm[1] * 1.15; f.cm = Math.min(max, Math.round((f.cm + 0.3) * 10) / 10); }
+      for (const f of s.fish.tank) { const max = Math.min(TANK_CM, FISH()[f.sp].cm[1] * 1.15); f.cm = Math.max(f.cm, Math.min(max, Math.round((f.cm + 0.3) * 10) / 10)); }
       bump(s, 'tankFeeds', 1, hooks);
     }
     tankDaily(s, hooks);
@@ -359,5 +363,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

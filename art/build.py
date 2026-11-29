@@ -127,3 +127,5 @@ def build():
 
 if __name__ == '__main__':
     build()
+    import optimize  # 圖片無損壓縮（需要 pyoxipng）
+    optimize.main('../extension')

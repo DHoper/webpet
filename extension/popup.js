@@ -406,10 +406,10 @@ for (const b of document.querySelectorAll('.fish-btns button')) b.addEventListen
   if (await toTab({ type: 'fish', where: b.dataset.where })) { toast('到網頁上點水面拋竿'); setTimeout(() => window.close(), 900); }
   else toast('打開一般網頁才能釣魚');
 });
-function fishRow(f, acts) {
+function fishRow(f, acts, note) {
   const sp = FISH[f.sp];
   const li = document.createElement('li');
-  li.innerHTML = `<img src="${fishIcon(f.sp)}" alt=""><div><b>${sp.name}</b><small><span class="r${sp.rare}">${RARE[sp.rare].name}</span>　${f.cm} 公分</small></div><div class="acts"></div>`;
+  li.innerHTML = `<img src="${fishIcon(f.sp)}" alt=""><div><b>${sp.name}</b><small><span class="r${sp.rare}">${RARE[sp.rare].name}</span>　${f.cm} 公分${note ? `・${note}` : ''}</small></div><div class="acts"></div>`;
   const box = li.querySelector('.acts');
   for (const [label, fn, dis, title, cls] of acts) {
     const b = document.createElement('button');
@@ -444,11 +444,12 @@ function renderFish() {
   for (const x of f.bucket) {
     const price = ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
-      ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full, !hasTank ? '先買魚缸' : full ? '魚缸滿了' : '放進魚缸'],
+      ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x),
+        !hasTank ? '先買魚缸' : !ST.fitsTank(x) ? `太大了，魚缸只放得下 ${ST.TANK_CM} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
       [`<span class="price">${COIN}${price}</span>`, () => { ST.sellFish(st, x.id, hooks); save(); render(); }, false, `賣掉，${price} 小魚乾`],
-      ['×', () => { ST.releaseFish(st, x.id); save(); render(); toast('放回池塘了'); }, false, '放生', 'x'],
-    ]));
+      ['×', () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${FISH[x.sp].where === 'sea' ? '海裡' : '池塘'}了`); }, false, '放生', 'x'],
+    ], hasTank && !ST.fitsTank(x) ? '太大，魚缸放不下' : ''));
   }
   $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
   $('bucket-empty').hidden = f.bucket.length > 0;

@@ -144,13 +144,12 @@
     requestAnimationFrame(loop);
   }
   function petToPond() {
-    const me = PG.me;
-    if (!PG.free() && !(me.plan && (me.plan.kind === 'wait' || me.plan.kind === 'walk'))) return;
-    const r = pondRect();
-    const side = me.x < F.cx ? -1 : 1;
-    const tx = Math.max(PG.W() * 0.4, Math.min(VW() - PG.W() * 0.4, side < 0 ? r.x + r.w * 0.06 - PG.W() * 0.25 : r.x + r.w * 0.94 + PG.W() * 0.25));
+    // 寵物有空就走到釣竿旁邊坐著（之後 pet.js 的 decide 會讓牠一直陪在池塘邊）
+    const me = PG.me, sp = spot();
+    if (me.mode !== 'free' || me.surface || PG.st?.owned?.[PG.st.active]?.sleeping) return;
+    if (me.plan && !['wait', 'walk', 'sit'].includes(me.plan.kind)) return;
     PG.stopPlan();
-    PG.wakeIfSleeping(() => PG.walkTo(tx, () => { me.dir = -side; PG.doSit(60 + Math.random() * 60); }));
+    PG.walkTo(sp.x, () => { me.dir = sp.face; PG.doSit(30 + Math.random() * 30); });
   }
   function stop(byUser) {
     if (!F) return;
@@ -257,7 +256,7 @@
   // ---------- 拋竿、浮標 ----------
   // 竿尖：釣竿以握把（游標位置）為中心轉動
   // 釣竿握把插在岸上的位置；竿子朝水面那一側
-  const rodSize = () => 30 * S();
+  const rodSize = () => 38 * S();
   function rodBase() {
     const r = pondRect(), left = F.side < 0;
     return [left ? r.wx0 + 2 * S() : r.wx1 - 2 * S(), r.wy0 + (r.wy1 - r.wy0) * 0.3];
@@ -384,7 +383,9 @@
     const sz = 36 * S();
     const fx = img(fishSrc(sh.fish.sp), 'fx-fish');
     fx.style.width = fx.style.height = `${sz}px`;
-    const x1 = Math.max(80, Math.min(VW() - 80, x0)), y1 = pondRect().y - sz * 0.6;
+    // 魚跳出水面，落在岸上寵物腳邊
+    const sp = spot();
+    const x1 = Math.max(80, Math.min(VW() - 80, sp ? sp.x + (F.side < 0 ? 1 : -1) * PG.W() * 0.5 : x0)), y1 = innerHeight - sz * 0.55;
     fx.animate([
       { transform: `translate(${x0 - sz / 2}px, ${y0 - sz / 2}px) rotate(-30deg) scale(.4)` },
       { transform: `translate(${(x0 + x1) / 2 - sz / 2}px, ${y1 - 60 * S()}px) rotate(10deg) scale(1)`, offset: 0.5 },
@@ -392,7 +393,7 @@
     ], { duration: 650, easing: 'ease-out', fill: 'forwards' });
     ripple(x0, y0, 2);
     setTimeout(() => fx.remove(), 2600);
-    showCard(r, x1, y1 - sz);
+    const pr = pondRect(); showCard(r, pr.x + pr.w / 2, pr.y - 30 * S());
     // 寵物反應
     const pet = PG.spec;
     if (pet && !PG.st?.owned?.[PG.st.active]?.sleeping) {
@@ -585,5 +586,12 @@
     if (msg?.type === 'fish') { if (msg.stop) stop(true); else start(msg.where); }
   });
 
-  globalThis.WEBPET_FISHING = { start, stop: () => stop(false), active: () => !!F, mountTank, unmountTank, sprinkle, scrubTank, overTank, tankEl: () => T?.it.el || null };
+  // 寵物陪釣的位置：釣竿旁邊、岸上
+  function spot() {
+    if (!F) return null;
+    const r = pondRect(), w = PG.W();
+    const x = F.side < 0 ? r.wx0 - w * 0.45 : r.wx1 + w * 0.45;
+    return { x: Math.max(w * 0.4, Math.min(VW() - w * 0.4, x)), face: F.side < 0 ? 1 : -1 };
+  }
+  globalThis.WEBPET_FISHING = { start, spot, stop: () => stop(false), active: () => !!F, mountTank, unmountTank, sprinkle, scrubTank, overTank, tankEl: () => T?.it.el || null };
 })();
