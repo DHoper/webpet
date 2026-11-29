@@ -133,11 +133,27 @@
   function computeScale() {
     const dpr = window.devicePixelRatio || 1;
     const want = { s: 1.5, m: 2, l: 3 }[settings.size] || 2;
-    // 依動物的實際大小縮放（倉鼠小、長頸鹿高），仍取整數倍裝置像素保持清楚
-    const h = atlas?.units?.[st?.active]?.h, real = globalThis.WEBPET_SIZE?.[st?.active];
-    const k = h && real ? real / h : 1;
-    const device = Math.max(1, Math.round(want * dpr * k));
+    // 先定貓（身高 36 的基準）的整數倍率，其他動物都從這個倍率換算再取整數，
+    // 不然每隻各自四捨五入，「小」在 1 倍螢幕上會有一半的動物只剩貓的一半大
+    const base = Math.max(1, Math.round(want * dpr));
+    const id = st?.active, units = atlas?.units || {};
+    const h = units[id]?.h, real = globalThis.WEBPET_SIZE?.[id];
+    let device = Math.max(1, Math.round(base * (h && real ? real / h : 1)));
+    // 寶寶：有些寶寶的圖畫得跟成年差不多大（小馬寶寶甚至比較高），所以另外挑倍率，
+    // 讓寶寶在畫面上最接近成年的 75%，而且不會比成年高
+    const bh = P()?.stage === 'baby' ? units[id + '_baby']?.h : 0;
+    if (bh && h) device = babyDevice(bh, h * device, device);
     S = device / dpr;
+  }
+
+  // 寶寶的整數倍率：在 1..max 裡挑寶寶身高最接近成年 75% 的，不超過成年（popup.js 同一條規則）
+  function babyDevice(babyH, adultPx, max) {
+    let best = 1, err = Infinity;
+    for (let d = max; d >= 1; d--) {
+      const r = (babyH * d) / adultPx;
+      if (r <= 1 && Math.abs(r - 0.75) < err) { err = Math.abs(r - 0.75); best = d; }
+    }
+    return best;
   }
 
   // ---------- 角色狀態 ----------

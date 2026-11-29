@@ -147,7 +147,14 @@ function animate(cv, id, p, size) {
         const b = bboxOf(img, row, n);
         const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
         const W = cv.width, H = cv.height;
-        const k = Math.max(1, Math.min(Math.floor((W * 0.94) / w), Math.floor((H * 0.92) / h), Math.round(adultK)));
+        let k = Math.max(1, Math.min(Math.floor((W * 0.94) / w), Math.floor((H * 0.92) / h), Math.round(adultK)));
+        // 寶寶最接近成年的 75% 高、不超過成年（跟網頁上同一條規則）
+        if (key !== id) {
+          const adult = adultH * Math.max(1, Math.round(adultK));
+          let best = 1, err = Infinity;
+          for (let d = k; d >= 1; d--) { const r = (h * d) / adult; if (r <= 1 && Math.abs(r - 0.75) < err) { err = Math.abs(r - 0.75); best = d; } }
+          k = best;
+        }
         fit = { b, k, dx: Math.round((W - w * k) / 2), dy: Math.round(H - H * 0.04 - h * k) };
       }
       const { b, k, dx, dy } = fit;
