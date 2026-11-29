@@ -1,0 +1,27 @@
+import os
+import tempfile
+from playwright.sync_api import sync_playwright
+ext = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "extension"); errs=[]
+with sync_playwright() as p:
+    c = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), headless=False,
+        args=["--headless=new", "--no-sandbox", f"--disable-extensions-except={ext}", f"--load-extension={ext}"], viewport={"width": 404, "height": 900})
+    sw = c.service_workers[0] if c.service_workers else c.wait_for_event('serviceworker')
+    eid = sw.url.split('/')[2]
+    for label, setup in [('新手', "s.owned.capy=S.newPet('capy','baby');s.active='capy';"),
+                         ('老手', "for(const id of WEBPET_READY)s.owned[id]=S.newPet(id,'adult');s.active='hen';s.coins=99999;s.inv.egg=3;s.inv.tank=1;S.incubate(s);for(const sp of Object.keys(WEBPET_FISH))S.catchFish(s,sp,WEBPET_FISH[sp].cm[1]);")]:
+        sw.evaluate(f"(()=>{{const S=WEBPET_STATE;const s=S.fresh();{setup}s.checkin.last=S.today();s._w='t';return chrome.storage.local.set({{webpet_state:s}})}})()")
+        pg = c.new_page(); pg.on('pageerror', lambda e, l=label: errs.append((l, str(e)))); pg.on('console', lambda m, l=label: errs.append((l, m.text)) if m.type == 'error' else None)
+        pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(1200)
+        for tab in ['pets', 'shop', 'bag', 'fish', 'focus', 'ach', 'settings']:
+            pg.click(f'[data-tab="{tab}"]'); pg.wait_for_timeout(500)
+            pg.screenshot(path=f'out/pa_{label}_{tab}.png', full_page=True)
+        # 老手：把每條魚的按鈕都點一下
+        if label == '老手':
+            pg.click('[data-tab="fish"]'); pg.wait_for_timeout(300)
+            for i in range(6):
+                b = pg.locator('#bucket li .acts button:not([disabled])').first
+                if b.count(): b.click(); pg.wait_for_timeout(150)
+            pg.click('[data-tab="bag"]'); pg.wait_for_timeout(300)
+            pg.screenshot(path=f'out/pa_{label}_bag2.png', full_page=True)
+        pg.close()
+    print('ERR', errs)
