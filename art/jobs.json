@@ -1478,5 +1478,28 @@
   "clover": "75c48491-67d0-4eba-ac68-f3f81c26e3f4 (第 1 張)",
   "fleece": "4bfd71d8-b9b4-4c3e-ae34-90f885e93d48 (第 1 張)",
   "onsenegg": "526afa4a-ed89-4b3d-a019-655435052ca4 (第 2 張)"
+ },
+ "ranch_items": {
+  "說明": "create_image_pixflux 32×32，各 1 張；種子袋＝seedpack(e598cb5c) 疊作物圖",
+  "e598cb5c": "seedpack",
+  "9615c1c6": "tomato",
+  "f14e7652": "strawberry",
+  "24fe6c6e": "rice",
+  "636890e6": "ore",
+  "1ef314f6": "ingot",
+  "49ed1597": "fertilizer",
+  "2dcdc5f1": "hoe",
+  "b08c38b8": "can2",
+  "84f3683c": "rod2",
+  "11490dfe": "pot",
+  "e43b68d1": "shears2",
+  "6096a2ef": "omurice",
+  "f047247b": "berrymilk",
+  "e5945c87": "cornsoup",
+  "eeaded8b": "pudding",
+  "bef648aa": "fishsoup",
+  "652d3e6c": "salad",
+  "de4d4612": "carrotcake",
+  "308a5ab2": "sushi"
  }
 }

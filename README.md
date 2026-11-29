@@ -65,7 +65,7 @@ art/
   jobs.json      每張圖在 PixelLab 的產生紀錄
 ```
 
-素材由 [PixelLab](https://pixellab.ai) 產生。牧場系統的物品圖（種子、作物、礦石、工具、料理）目前是 `scripts/placeholders.py` 產生的暫代圖，正式圖做好後用同樣檔名覆蓋即可。介面字型是 [俐方體11號](https://github.com/ACh-K/Cubic-11)（SIL Open Font License）。
+素材由 [PixelLab](https://pixellab.ai) 產生。之後新增物品還沒有圖時，可以先跑 `scripts/placeholders.py` 產生暫代圖，正式圖做好後用同樣檔名覆蓋即可。介面字型是 [俐方體11號](https://github.com/ACh-K/Cubic-11)（SIL Open Font License）。
 
 改了介面文字、台詞或物品名稱後，要重跑 `python3 scripts/subset-font.py <Cubic_11.ttf 路徑>` 把新用到的字放進字型（步驟寫在檔案開頭）。
 
