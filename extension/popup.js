@@ -385,6 +385,7 @@ function goTab(name) {
   if (GROUPS[grp]) {
     sub.innerHTML = GROUPS[grp].map(([k, label]) => `<button role="tab" data-sub="${k}" aria-selected="${k === name}">${label}</button>`).join('');
     for (const b of sub.children) b.addEventListener('click', () => goTab(b.dataset.sub));
+    applySubDots();
   }
   for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== `tab-${tab}`;
   renderPanel();
@@ -496,7 +497,11 @@ function tabDots(petAlert) {
   const a = st.angle, trip = globalThis.WEBPET_EXPLORE.tripInfo(st);
   const on = { pets: petAlert || canClaim || anyMade, ranch: crops || tank, explore: !!(a?.bite || ANG.full(a)) || !!trip?.done, collect: false, items: false, focus: false };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
+  subDots = { farm: crops, tank, fish: !!(a?.bite || ANG.full(a)), trip: !!trip?.done };
+  applySubDots();
 }
+let subDots = {};
+const applySubDots = () => { for (const b of $('subtabs').children) b.classList.toggle('warn', !!subDots[b.dataset.sub]); };
 function renderStrip() {
   const box = $('pet-strip');
   let needCare = 0, ready = 0;
