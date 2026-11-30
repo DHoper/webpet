@@ -2343,6 +2343,8 @@
     const who = C[settings.who] || null, pool = [...C.any[slot], ...C.any[slot], ...C.any.all];
     if (who) { pool.push(...who[slot], ...who[slot], ...who[slot]); if (wd === 1 && h < 12 && who.mon) pool.push(...who.mon, ...who.mon); if (wd === 5 && h >= 13 && who.fri) pool.push(...who.fri, ...who.fri); }
     let l = pool[Math.floor(Math.random() * pool.length)];
+    const bf = globalThis.WEBPET_HOME?.bestFriend?.(st, st.active);
+    if (bf && bf.lv >= 2 && Math.random() < 0.12) l = `想${st.owned[bf.id]?.nick || globalThis.WEBPET_CATALOG[bf.id]?.name}了`;
     const hol = globalThis.WEBPET_HOLIDAY?.today();
     if (hol && Math.random() < 0.4) l = hol.lines[Math.floor(Math.random() * hol.lines.length)];
     const cry = globalThis.WEBPET_CRY?.[spec.group] ?? globalThis.WEBPET_CRY?.[st.active] ?? '';

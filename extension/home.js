@@ -32,14 +32,44 @@
   };
   const working = (p) => p.stage !== 'baby' && p.needs.hunger >= 20 && p.needs.mood >= 20 && !p.away;
 
+  // ---------- 朋友：一起住在家裡的動物每天變熟一點；最好的朋友越熟，生產越快 ----------
+  const FR = [[0, '認識'], [20, '朋友'], [50, '好朋友'], [90, '死黨']];
+  const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const frLv = (pts) => FR.reduce((l, [m], i) => (pts >= m ? i : l), 0);
+  function friendsTick(s) {
+    const d = ST().today();
+    if (s.friendDay === d) return;
+    s.friendDay = d;
+    s.friends = s.friends || {};
+    const home = Object.keys(s.owned).filter((id) => id !== s.active && s.explore?.trip?.pet !== id && s.owned[id].stage !== 'baby');
+    for (let i = 0; i < home.length; i++) for (let j = i + 1; j < home.length; j++) {
+      const a = home[i], b = home[j], k = pairKey(a, b);
+      s.friends[k] = Math.min(100, (s.friends[k] || 0) + 3 + (CAT[a]?.group && CAT[a].group === CAT[b]?.group ? 1 : 0));
+    }
+  }
+  // 這隻最熟的朋友
+  function bestFriend(s, id) {
+    let best = null;
+    for (const [k, v] of Object.entries(s.friends || {})) {
+      const [a, b] = k.split('|');
+      if ((a !== id && b !== id) || !s.owned[a] || !s.owned[b]) continue;
+      if (!best || v > best.pts) best = { id: a === id ? b : a, pts: v };
+    }
+    if (!best || best.pts < FR[1][0]) return null;
+    const lv = frLv(best.pts);
+    return { ...best, lv, name: FR[lv][1], next: FR[lv + 1]?.[0] ?? null };
+  }
+  const speed = (s, id) => 1 - 0.05 * (bestFriend(s, id)?.lv || 0);   // 朋友 -5%、好朋友 -10%、死黨 -15%
+
   // 時間經過：每隻在家的動物照進度生產
   function tick(s, now = Date.now()) {
+    friendsTick(s);
     for (const [id, p] of Object.entries(s.owned)) {
       const m = makeOf(id); if (!m) continue;
       p.home = p.home || { t: now, n: 0 };
       if (s.explore?.trip?.pet === id) { p.home.t = now; continue; }   // 去旅行了
       if (!working(p) || p.home.n >= CAP) { p.home.t = now; continue; } // 停工、滿了：時間不累積
-      const every = m.h * H;
+      const every = m.h * H * speed(s, id);
       while (now - p.home.t >= every && p.home.n < CAP) { p.home.n++; p.home.t += every; }
       if (p.home.n >= CAP) p.home.t = now;
     }
@@ -48,7 +78,7 @@
   function nextIn(s, id, now = Date.now()) {
     const m = makeOf(id), p = s.owned[id];
     if (!m || !p?.home || !working(p) || p.home.n >= CAP) return null;
-    return Math.max(0, p.home.t + m.h * H - now);
+    return Math.max(0, p.home.t + m.h * H * speed(s, id) - now);
   }
   // 收下做好的東西
   function collect(s, id, hooks) {
@@ -124,5 +154,5 @@
     return n;
   }
 
-  globalThis.WEBPET_HOME = { MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, careAll, needs };
+  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, careAll, needs };
 })();

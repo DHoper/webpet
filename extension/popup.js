@@ -214,7 +214,7 @@ $('ob-go').addEventListener('click', () => {
 function renderCard() {
   globalThis.WEBPET_HOME.tick(st);
   const id = V(), p = st.owned[id], spec = CATALOG[id], out = id === st.active;
-  renderStrip();
+  renderStrip(); renderBff(id);
   const hasColour = (atlas.units[id]?.colours || []).includes(p.colour) && spec.colours?.[p.colour];
   $('pet-name').textContent = p.nick || spec.name;
   $('colour-chip').hidden = !hasColour;
@@ -450,6 +450,13 @@ $('collect-all').addEventListener('click', () => { const g = HM.collectAll(st, h
 $("pet-strip").addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 const HM = globalThis.WEBPET_HOME;
 // 頭像列：點一隻，上面的狀態格就換成那隻
+function renderBff(id) {
+  const f = globalThis.WEBPET_HOME.bestFriend(st, id), el = $('bff');
+  el.hidden = !f;
+  if (!f) return;
+  el.innerHTML = `<img src="sprites/thumbs/${f.id}.png" alt="">${f.name}`;
+  el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；在家生產快 ${f.lv * 5}%`;
+}
 function renderStrip() {
   const box = $('pet-strip');
   let needCare = 0, ready = 0;
