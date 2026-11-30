@@ -481,7 +481,7 @@ function stripEdges() { const e = $('pet-strip'); e.classList.toggle('more-l', e
 $('pet-strip').addEventListener('scroll', stripEdges, { passive: true });
 $('pet-strip').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const ids = Object.keys(st.owned), i = ids.indexOf(V());
+  const ids = Object.keys(st.owned).sort((x, y) => (y === st.active) - (x === st.active)), i = ids.indexOf(V());
   viewId = ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length]; render();
   $('pet-strip').querySelector('[aria-selected="true"]')?.focus();
 });
@@ -515,7 +515,8 @@ function renderStrip() {
   const box = $('pet-strip');
   let needCare = 0, ready = 0;
   box.innerHTML = '';
-  for (const [id, p] of Object.entries(st.owned)) {
+  // 放出來的那隻排第一個，其他照領養順序
+  for (const [id, p] of Object.entries(st.owned).sort(([a], [b]) => (b === st.active) - (a === st.active))) {
     const w = HM.needs(p), want = w.hungry || w.dirty || w.sad, n = p.home?.n || 0;
     if (want) needCare++;
     ready += n;
