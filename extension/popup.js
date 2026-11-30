@@ -500,16 +500,10 @@ function renderBff(id) {
 }
 // 分頁上的小點：有東西在等你（收成、魚餓、大魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
-  const W = ST.weekly(st), canClaim = W.list.some((g) => !g.done && ST.goalProg(st, g) >= g.n);
-  const anyMade = Object.keys(st.owned).some((id) => st.owned[id].home?.n > 0);
-  let crops = false;
-  try { crops = (st.farm?.plots || []).some((_, i) => WD.plotInfo(st, i).ready); } catch { /* 還沒有農場 */ }
-  const tank = ST.hasTank(st) && (ST.tankHungry(st) || (st.fish.dirt || 0) > 60);
-  const a = st.angle, trip = globalThis.WEBPET_EXPLORE.tripInfo(st);
-  const bucketFull = st.fish.bucket.length >= 38;
-  const on = { pets: petAlert || canClaim || anyMade, ranch: crops || tank, explore: !!(a?.bite || ANG.full(a)) || !!trip?.done || bucketFull, collect: false, items: false, focus: false };
+  const al = ST.alerts(st), fishing = al.bite || al.creel || al.bucket;
+  const on = { pets: petAlert || al.goal || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, collect: false, items: false, focus: false };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
-  subDots = { farm: crops, tank, fish: !!(a?.bite || ANG.full(a)) || bucketFull, trip: !!trip?.done };
+  subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip };
   applySubDots();
 }
 let subDots = {};

@@ -634,5 +634,27 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  // 有東西在等你：工具列徽章、分頁小點都看這一份，才不會一邊亮一邊不亮
+  function alerts(s, now = Date.now()) {
+    const W = globalThis.WEBPET_WORLD, A = globalThis.WEBPET_ANGLE, H = globalThis.WEBPET_HOME;
+    let crops = false;
+    try { crops = (s.farm?.plots || []).some((_, i) => W.plotInfo(s, i, now).ready); } catch { /* 還沒有農場 */ }
+    let goal = false;
+    try { goal = weekly(s, now).list.some((g) => !g.done && goalProg(s, g) >= g.n); } catch { /* 舊存檔 */ }
+    const made = Object.values(s.owned).map((p) => p.home?.n || 0);
+    return {
+      bite: !!(s.angle?.bite && s.angle.bite.until > now),
+      creel: !!(s.angle && A?.full(s.angle)),
+      bucket: (s.fish?.bucket?.length || 0) >= 38,
+      trip: !!(s.explore?.trip && now >= s.explore.trip.end),
+      crops,
+      tank: hasTank(s) && s.fish.tank.length > 0 && (tankHungry(s) || (s.fish.dirt || 0) > 60),
+      made: made.some((n) => n > 0),
+      madeFull: made.some((n) => n >= (H?.CAP || Infinity)),
+      goal,
+    };
+  }
+  const badgeCount = (a) => ['trip', 'creel', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
+
+  globalThis.WEBPET_STATE = { alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();
