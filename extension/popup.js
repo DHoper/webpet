@@ -625,8 +625,11 @@ function renderShop() {
   const box = $('shop');
   box.innerHTML = '';
   // 目前這隻最愛的排前面
+  // 最愛的排前面，牠不吃的食物排後面
+  const noEat = (k) => ITEMS[k].kind === 'food' && !WEBPET_EATS(st.active, k);
+  const eater = (k) => Object.keys(st.owned).find((id) => id !== st.active && WEBPET_EATS(id, k));
   const list = SHOP.filter((k) => shopFilter === 'all' || ITEMS[k].kind === shopFilter)
-    .sort((a, b) => (b === spec.fav) - (a === spec.fav));
+    .sort((a, b) => (b === spec.fav) - (a === spec.fav) || noEat(a) - noEat(b));
   for (const k of list) {
     const it = ITEMS[k];
     const have = (st.inv[k] || 0) + (st.placed.some((x) => x.item === k) ? 1 : 0);
@@ -635,7 +638,7 @@ function renderShop() {
     li.title = it.desc || '';
     const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時` : '';
     li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${info}${have ? `${info ? '　' : ''}<span class="have">有 ${have}</span>` : ''}</small>
-      ${spec.fav === k ? `<span class="tag">最愛</span>` : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
+      ${spec.fav === k ? `<span class="tag">最愛</span>` : noEat(k) ? `<span class="tag no">${eater(k) ? `給${nameOf(eater(k))}` : `${nameOf(st.active)}不吃`}</span>` : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
     const btn = li.querySelector('button');
     const owned = it.once && have > 0;
     const locked = it.lv && WD.level(st) < it.lv;
@@ -708,15 +711,21 @@ function renderSell() {
   for (const k of keys) {
     const it = ITEMS[k], n = st.inv[k], p = WD.priceOf(st, k), up = p > it.sell;
     const li = document.createElement('li');
-    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `（平常 ${it.sell}，今天${up ? '漲' : '跌'}）` : ''}</small></div><div class="acts"></div>`;
+    const need = WD.orders(st).filter((o) => !o.done && o.item === k).reduce((a, o) => a + o.qty, 0);
+    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}${need ? `　<span class="rare">訂單要 ${need}</span>` : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `（平常 ${it.sell}，今天${up ? '漲' : '跌'}）` : ''}</small></div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
     const add = (label, q) => {
       const b = document.createElement('button'); b.innerHTML = label;
+      if (!q) { b.disabled = true; b.title = '今天的訂單要用'; }
       b.addEventListener('click', () => { const got = WD.sell(st, k, q, hooks); if (got) { save(); render(); toast(`賣了 ${it.name} ×${q}，+${got} 小魚乾`); } });
       acts.appendChild(b);
     };
-    add(`賣 1`, 1);
-    if (n > 1) add(`全部`, n);
+    if (need && n <= need) add('留著交貨', 0);
+    else {
+      add(`賣 1`, 1);
+      if (need && n - need > 1) add(`賣多的 ${n - need}`, n - need);   // 訂單要的留下來
+      else if (!need && n > 1) add(`全部`, n);
+    }
     acts.firstChild.className = 'main';
     ul.appendChild(li);
   }
