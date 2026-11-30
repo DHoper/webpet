@@ -137,4 +137,10 @@ globalThis.WEBPET_FISH = {
 };
 // 舊版存檔的魚換成新的編號
 globalThis.WEBPET_FISH_OLD = { mosquito: 'fi04', zacco: 'fi05', crucian: 'fi03', tilapia: 'fi01', kuhua: 'fi05', carp: 'fi02', bass: 'fi09', catfish: 'fi07', goldfish: 'fi10', ayu: 'fi08', koi: 'fi10', eel: 'fi06', salmon: 'fi11' };
+// 水域：之後加溪流、湖、港口……只要在這裡加一筆，魚的 where 指過來，再準備一張水域圖（water 是圖裡水面的比例範圍）
+// unlock：{ level: 牧場等級 } 或 { dex: 圖鑑種數 }；title：網頁標題符合時，右鍵「釣魚」會直接去這裡
+globalThis.WEBPET_WATERS = {
+  pond: { name: '池塘', icon: 'fi02', img: 'sprites/items/pond.png', w: 102, h: 39, water: { x0: 0.2, x1: 0.8, y0: 0.47, y1: 0.9 }, sky: '#DCEBFF', ground: '#A6DDB4' },
+  sea: { name: '海邊', icon: 'fi15', img: 'sprites/items/sea.png', w: 129, h: 34, water: { x0: 0.15, x1: 0.85, y0: 0.34, y1: 0.8 }, sky: '#FFE9C7', ground: '#FFDDA3', release: '海裡', title: /海|沙灘|海灘|beach|ocean|\bsea\b/i },
+};
 globalThis.WEBPET_RARE = { 1: { w: 50, name: '常見' }, 2: { w: 18, name: '少見' }, 3: { w: 5, name: '稀有' }, 4: { w: 0.8, name: '傳說' } };

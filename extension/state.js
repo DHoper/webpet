@@ -347,6 +347,14 @@
     const cm = Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * t) * 10) / 10;
     return { sp, cm };
   }
+  // 水域開放了沒：開了回 true，沒開回原因
+  function waterOpen(s, k) {
+    const w = globalThis.WEBPET_WATERS[k];
+    if (!w) return false;
+    if (w.unlock?.level && level(s) < w.unlock.level) return `牧場等級 ${w.unlock.level}`;
+    if (w.unlock?.dex && Object.keys(s.fish.dex).length < w.unlock.dex) return `圖鑑 ${w.unlock.dex} 種`;
+    return true;
+  }
   // ---------- 每週釣魚大賽：指定一種魚，比這週釣到的最大尺寸 ----------
   const DERBY_T = [0.5, 0.75, 0.95];        // 銅、銀、金：在這種魚的尺寸範圍裡要到多大
   const DERBY_PRIZE = [60, 160, 400];
@@ -357,7 +365,7 @@
   function derby(s, now = Date.now()) {
     const w = weekNo(now);
     if (!s.derby || s.derby.week !== w) {
-      const pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 2 && !FISH()[k].night);
+      const W = globalThis.WEBPET_WATERS, pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 2 && !FISH()[k].night && !W[FISH()[k].where]?.unlock);
       s.derby = { week: w, sp: pool[(w * 7) % pool.length], best: 0, got: 0 };
     }
     return s.derby;
@@ -495,5 +503,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

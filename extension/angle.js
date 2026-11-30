@@ -64,10 +64,7 @@
   if (!PG) return;
   const { layer, url } = PG;
   const TH = globalThis.WEBPET_THEME;
-  const SPOTS = {
-    pond: { img: 'sprites/items/pond.png', w: 102, h: 39, water: { x0: 0.2, x1: 0.8, y0: 0.47, y1: 0.9 }, name: '池塘' },
-    sea: { img: 'sprites/items/sea.png', w: 129, h: 34, water: { x0: 0.15, x1: 0.85, y0: 0.34, y1: 0.8 }, name: '海邊' },
-  };
+  const SPOTS = globalThis.WEBPET_WATERS;
   const css = document.createElement('style');
   css.textContent = `
     .ang { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
@@ -339,6 +336,8 @@
   Object.defineProperty(globalThis.WEBPET_ANGLE, 'begin', { value: (where) => {
     const s = PG.st; if (!s) return;
     if (s.angle) { if (s.angle.min) setMin(false); return; }
+    // 沒指定：網頁標題符合哪個水域就去那裡，不然去上次的地方
+    if (!where) where = Object.keys(SPOTS).find((k) => SPOTS[k].title?.test(document.title) && ST().waterOpen(s, k) === true) || (ST().waterOpen(s, s.castWhere) === true ? s.castWhere : 'pond');
     start(s, where, /水|海|湖|河|魚|釣|water|sea|lake|river|fish/i.test(document.title));
     PG.save(); wake();
     PG.say('來釣魚！', 1400);

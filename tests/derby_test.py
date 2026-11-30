@@ -11,5 +11,8 @@ with sync_playwright() as p:
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(800)
     pg.evaluate("goTab('fish')"); pg.wait_for_timeout(400)
     pg.screenshot(path='out/derby.png', clip={'x': 0, 'y': 0, 'width': 404, 'height': 360})
+    pg.evaluate("WATERS.river={name:'溪流',icon:'fi05',img:'sprites/items/pond.png',w:102,h:39,water:{x0:.2,x1:.8,y0:.47,y1:.9},sky:'#DCEBFF',ground:'#A6DDB4',unlock:{level:3}};WATERS.lake={name:'湖',icon:'fi09',img:'sprites/items/pond.png',w:102,h:39,water:{x0:.2,x1:.8,y0:.47,y1:.9},sky:'#DCEBFF',ground:'#A6DDB4',unlock:{dex:15}};render()"); pg.wait_for_timeout(300)
+    pg.screenshot(path='out/waters4.png', clip={'x': 0, 'y': 0, 'width': 404, 'height': 400})
+    pg.evaluate("delete WATERS.river; delete WATERS.lake; render()")
     c0 = pg.evaluate("st.coins"); pg.click('#derby-claim'); pg.wait_for_timeout(200)
     print('derby', pg.evaluate("st.derby"), 'coins +', pg.evaluate("st.coins") - c0, 'btn', pg.locator('#derby-claim').count(), errs)

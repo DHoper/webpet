@@ -748,11 +748,12 @@ function renderBag() {
 const fishIcon = (sp) => `sprites/fish/${sp}.png`;
 // 垂釣：在小視窗選地方就開始，網頁右下角會出現池塘
 const ANG = globalThis.WEBPET_ANGLE;
+const WATERS = globalThis.WEBPET_WATERS;
 let castWhere = 'pond';
-for (const b of document.querySelectorAll('.cast-where [data-where]')) b.addEventListener('click', () => { castWhere = b.dataset.where; renderFish(); });
 $('cast-go').addEventListener('click', () => {
+  if (ST.waterOpen(st, castWhere) !== true) return;
   ANG.start(st, castWhere); st.castWhere = castWhere; save(); render();
-  toast(`${nameOf(st.active)}在${castWhere === 'sea' ? '海邊' : '池塘'}釣魚`);
+  toast(`${nameOf(st.active)}在${WATERS[castWhere].name}釣魚`);
 });
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
 // 每週釣魚大賽
@@ -760,7 +761,7 @@ function renderDerby() {
   const d = ST.derby(st), f = FISH[d.sp], n = ST.derbyTier(st);
   const left = ST.derbyLeft(), days = Math.ceil(left / 864e5);
   const medal = (i) => `<span class="md m${i}${n > i ? ' on' : ''}" title="${ST.derbyLine(d.sp, i)} 公分以上：${ST.DERBY_PRIZE[i]} 小魚乾">${['銅', '銀', '金'][i]}</span>`;
-  $('derby').innerHTML = `<img src="${fishIcon(d.sp)}" alt=""><div class="dy-main"><b>本週大賽・${f.name}</b><small>${d.best ? `紀錄 ${d.best} 公分` : `${FISH[d.sp].where === 'sea' ? '海邊' : '池塘'}，比最大條`}・剩 ${days > 1 ? `${days} 天` : `${Math.max(1, Math.ceil(left / 3600e3))} 小時`}</small></div>
+  $('derby').innerHTML = `<img src="${fishIcon(d.sp)}" alt=""><div class="dy-main"><b>本週大賽・${f.name}</b><small>${d.best ? `紀錄 ${d.best} 公分` : `${WATERS[FISH[d.sp].where].name}，比最大條`}・剩 ${days > 1 ? `${days} 天` : `${Math.max(1, Math.ceil(left / 3600e3))} 小時`}</small></div>
     <div class="dy-md">${[0, 1, 2].map(medal).join('')}</div>${n > d.got ? '<button class="btn px sm primary" id="derby-claim">領獎</button>' : ''}`;
   $('derby-claim')?.addEventListener('click', () => { const c = ST.derbyClaim(st, hooks); save(); render(); if (c) toast(`大賽獎金 +${c} 小魚乾`); });
 }
@@ -770,7 +771,9 @@ function renderAngle() {
   $('angle').hidden = !a;
   if (!a) return;
   $('angle').dataset.where = a.where;
-  $('ang-where').textContent = a.where === 'sea' ? '海邊' : '池塘';
+  const W = WATERS[a.where] || WATERS.pond;
+  $('ang-where').textContent = W.name;
+  $('angle').style.cssText = `--w-img:url('${W.img}');--w-bw:${W.w * 2}px;--w-sky:${W.sky};--w-ground:${W.ground}`;
   const m = ANG.mins(a);
   $('ang-time').textContent = m < 60 ? `釣了 ${m} 分` : `釣了 ${Math.floor(m / 60)} 小時 ${m % 60} 分`;
   const box = $('ang-creel'); box.innerHTML = '';
@@ -807,12 +810,19 @@ function renderFish() {
   const f = st.fish;
   const hasTank = ST.hasTank(st);
   // 兩個釣點：各自的圖鑑進度
-  // 釣點：記得上次選的；各自的圖鑑進度
-  if (!renderFish.seen) { castWhere = st.castWhere || 'pond'; renderFish.seen = true; }
-  for (const b of document.querySelectorAll('.cast-where [data-where]')) {
-    const all = Object.keys(FISH).filter((k) => FISH[k].where === b.dataset.where);
-    b.querySelector('small').textContent = `${all.filter((k) => f.dex[k]).length}/${all.length}`;
-    b.setAttribute('aria-checked', String(b.dataset.where === castWhere));
+  // 釣點：從 WATERS 長出來，水域變多就自動往下排；沒開的顯示條件
+  if (!renderFish.seen) { castWhere = ST.waterOpen(st, st.castWhere) === true ? st.castWhere : 'pond'; renderFish.seen = true; }
+  const cw = $('cast-where');
+  cw.innerHTML = '';
+  for (const [k, W] of Object.entries(WATERS)) {
+    const all = Object.keys(FISH).filter((x) => FISH[x].where === k), open = ST.waterOpen(st, k);
+    const b = document.createElement('button');
+    b.setAttribute('role', 'radio'); b.dataset.where = k;
+    b.setAttribute('aria-checked', String(k === castWhere));
+    b.innerHTML = `<img src="${fishIcon(W.icon)}" alt=""><span>${W.name}<small>${open === true ? `${all.filter((x) => f.dex[x]).length}/${all.length}` : `${ic('lock')}${open}`}</small></span>`;
+    if (open !== true) { b.disabled = true; b.title = `${open}開放`; }
+    b.addEventListener('click', () => { castWhere = k; renderFish(); });
+    cw.appendChild(b);
   }
   // 水桶
   const ul = $('bucket');
@@ -825,7 +835,7 @@ function renderFish() {
         !hasTank ? '先買魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
       [`<span class="price">${COIN}${price}</span>`, () => { ST.sellFish(st, x.id, hooks); save(); render(); }, false, `賣掉，${price} 小魚乾`],
-      [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${FISH[x.sp].where === 'sea' ? '海裡' : '池塘'}了`); }, false, '放生', 'x'],
+      [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${WATERS[FISH[x.sp].where].release || WATERS[FISH[x.sp].where].name}了`); }, false, '放生', 'x'],
     ]));
   }
   $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
@@ -882,13 +892,13 @@ function renderDex() {
     const d = f.dex[sp], spec = FISH[sp];
     const div = document.createElement('div');
     if (!d) div.className = 'unk';
-    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : `${spec.where === 'sea' ? '海邊' : '池塘'}${spec.night ? '，晚上才會出現' : ''}`;
+    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : `${WATERS[spec.where].name}${spec.night ? '，晚上才會出現' : ''}`;
     if (d) {
       div.classList.add('got'); div.tabIndex = 0; div.setAttribute('role', 'button');
       div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`));
       div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
     }
-    div.innerHTML = `<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${spec.where === 'sea' ? '海邊' : '池塘'}，${RARE[spec.rare].name}`}</small>`;
+    div.innerHTML = `<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${WATERS[spec.where].name}，${RARE[spec.rare].name}`}</small>`;
     dex.appendChild(div);
   }
 }

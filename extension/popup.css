@@ -432,8 +432,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 /* 垂釣中 */
 .angle { display: grid; gap: 6px; padding: 6px 8px 8px; border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; position: relative; isolation: isolate; overflow: hidden; }
-.angle::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('sprites/items/pond.png') right -20px bottom -8px / 204px auto no-repeat, linear-gradient(#DCEBFF 0 55%, #A6DDB4 55%); image-rendering: pixelated; opacity: .55; }
-.angle[data-where="sea"]::before { background: url('sprites/items/sea.png') right -30px bottom -6px / 258px auto no-repeat, linear-gradient(#FFE9C7 0 55%, #FFDDA3 55%); }
+.angle::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--w-img) right -20px bottom -8px / var(--w-bw) auto no-repeat, linear-gradient(var(--w-sky) 0 55%, var(--w-ground) 55%); image-rendering: pixelated; opacity: .55; }
 .ang-head { display: flex; align-items: center; gap: 8px; }
 .ang-head b { font: 22px/1.1 var(--wp-px); font-weight: 400; }
 .ang-head span { flex: 1; color: var(--wp-sub); font-size: 12px; }
@@ -468,9 +467,9 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .md.on.m0 { background: #E2A46A; color: #fff; } .md.on.m1 { background: #B9C2D0; color: #fff; } .md.on.m2 { background: var(--wp-gold); color: var(--wp-ink); }
 
 /* 釣點 + 拋竿 */
-.cast { display: flex; align-items: center; gap: 8px; padding: 4px; margin-bottom: 8px; }
-.cast-where { display: flex; gap: 4px; flex: 1; }
-.cast-where button { flex: 1; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 6px; border: 0; cursor: pointer; text-align: left;
+.cast { display: grid; gap: 6px; padding: 4px; margin-bottom: 8px; }
+.cast-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; }
+.cast-where button { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 6px; border: 0; cursor: pointer; text-align: left;
   background: var(--wp-well); color: var(--wp-sub); font: 14px/1 var(--wp-px); }
 .cast-where button img { width: 28px; height: 28px; image-rendering: pixelated; opacity: .55; }
 .cast-where button span { display: grid; gap: 2px; }
@@ -478,4 +477,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .cast-where button[aria-checked="true"] { background: var(--wp-panel); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-ink); }
 .cast-where button[aria-checked="true"] img { opacity: 1; }
 .cast-where button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
-#cast-go { height: 40px; padding: 0 16px; font-size: 14px; }
+#cast-go { height: 36px; font-size: 14px; }
+.cast-where button:disabled { cursor: default; opacity: .7; }
+.cast-where button small .ic { width: 10px; height: 10px; margin-right: 2px; vertical-align: -1px; }

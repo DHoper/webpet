@@ -197,7 +197,7 @@
     const nw = text(g, f.name, 64, 752, 88, C.ink);
     chip(g, rare.name, 64 + nw + 28, 740, rc[0], rc[1], rc[2], 33);
     text(g, `${d?.best ?? f.cm[0]} 公分`, 64, 852, 66, C.pinkDeep);
-    text(g, `${f.where === 'sea' ? '海邊' : '池塘'}${f.night ? '，晚上才出現' : ''}，${f.desc}`, 64, 920, 33, C.sub);
+    text(g, `${globalThis.WEBPET_WATERS[f.where]?.name || ''}${f.night ? '，晚上才出現' : ''}，${f.desc}`, 64, 920, 33, C.sub);
     const got = Object.keys(st.fish?.dex || {}).length, all = Object.keys(FISH()).length;
     text(g, `圖鑑 ${got}/${all}`, SIZE - 64, 652, 33, C.skyDeep, 'right');
     footer(g, '在網頁底部釣魚');
