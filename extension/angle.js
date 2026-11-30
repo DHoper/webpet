@@ -291,10 +291,13 @@
       s.d.style.transform = `translate(${sx - w / 2}px,${sy - w * 0.19}px)`;
     });
     // 牌子：在哪、魚簍、釣多久
-    const tw = Math.max(R.w, 240);
-    V.tag.style.width = `${tw}px`;
-    const th = V.tag.offsetHeight;
-    V.tag.style.transform = `translate(${VW() - tw - 16}px,${R.y - th - R.h * 0.2}px)`;
+    // 牌子位置：只有大小或內容變了才量高度（每格量會逼瀏覽器重排）
+    const tw = Math.max(R.w, 240), msgOn = !V.msg.hidden, key = `${tw}|${R.y}|${msgOn}|${V.R ? 1 : 0}|${V.head}`;
+    if (V.tagKey !== key) {
+      V.tagKey = key;
+      V.tag.style.width = `${tw}px`;
+      V.tag.style.transform = `translate(${VW() - tw - 16}px,${R.y - V.tag.offsetHeight - R.h * 0.2}px)`;
+    }
     V.tag.classList.toggle('hot', bite);
     const isFull = ANG().full(a);
     const head = `${R.P.name}|${a.got.length}|${isFull}|${ANG().mins(a)}`;

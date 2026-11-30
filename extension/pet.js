@@ -2147,6 +2147,7 @@
   // ---------- 主迴圈 ----------
   let lastT = performance.now();
   let nextZ = 0;
+  let lastStTxt = 0;
   function loop(now) {
     if (!chrome.runtime?.id) { host.remove(); return; } // 擴充功能被移除或重新載入：這份舊的自己退場
     // 平常 30fps 就夠（像素動畫本身才 8～12fps）；被拎著、在空中時才跑滿，拖曳才跟手
@@ -2202,8 +2203,8 @@
     }
 
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
-    const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`;
-    if (host.dataset.state !== stTxt) host.dataset.state = stTxt;
+    // 給測試讀的狀態：改 host 屬性會讓網頁重算樣式，所以最多 0.15 秒寫一次
+    if (now - lastStTxt > 150) { lastStTxt = now; const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`; if (host.dataset.state !== stTxt) host.dataset.state = stTxt; }
     stepPlaced(dt);
     stepFetch();
     for (const it of items) placeItem(it);

@@ -282,6 +282,8 @@
   }
   function stepAq(now) {
     if (!A) return;
+    // 沒有飼料在掉、沒在擦的時候 30fps 就夠
+    if (!A.flakes.length && !A.tool && now - A.last < 30) { requestAnimationFrame(stepAq); return; }
     const dt = Math.min(0.05, (now - A.last) / 1000); A.last = now;
     if ((A.t = (A.t || 0) + dt) > 0.5) { A.t = 0; syncAq(); }
     const s = st();
