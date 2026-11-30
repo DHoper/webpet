@@ -141,7 +141,7 @@
     V.bang = el('div', 'ang-bang'); V.bang.textContent = '!'; V.bang.hidden = true;
     V.tag = el('div', 'ang-tag');
     V.tag.innerHTML = `<div class="row"><b class="where"></b><span class="creel"></span><span class="n"></span><span class="t"></span>
-      <button class="mn" title="縮小" aria-label="縮小">${icon('hide')}</button><button class="x" title="收竿" aria-label="收竿">${icon('x')}</button></div><div class="msg" hidden></div>`;
+      <button class="mn" title="縮小" aria-label="縮小">${icon('minus')}</button><button class="x" title="收竿" aria-label="收竿">${icon('x')}</button></div><div class="msg" hidden></div>`;
     V.tag.querySelector('.mn').addEventListener('click', () => setMin(true));
     V.tag.querySelector('.x').addEventListener('click', () => end());
     V.msg = V.tag.querySelector('.msg');
