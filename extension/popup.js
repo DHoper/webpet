@@ -878,6 +878,27 @@ function renderTank() {
       ['撈出來', () => { ST.fromTank(st, x.id); save(); render(); }],
     ]));
   }
+  // 裝飾
+  $('decor-h').hidden = $('decor').hidden = !has;
+  const placed = st.fish.decor || [], owned = st.fish.decorOwned || {}, dmax = ST.decorMax(st);
+  $('decor-count').textContent = `${placed.length}/${dmax}`;
+  const dbox = $('decor');
+  dbox.innerHTML = '';
+  for (const [k, d] of Object.entries(globalThis.WEBPET_DECOR)) {
+    const on = placed.some((x) => x.k === k), have = !!owned[k];
+    const b = document.createElement('button');
+    b.className = `dc${on ? ' on' : ''}${have ? '' : ' buy'}`;
+    b.innerHTML = `<img src="sprites/decor/${k}.png" alt=""><b>${d.name}</b><small>${have ? (on ? '在魚缸裡' : '收著') : `${COIN}${d.price}`}</small><i>+${d.pt}</i>`;
+    b.title = have ? (on ? '拿出來' : '放進魚缸') : `買下來（觀賞 +${d.pt}）`;
+    if (!have && st.coins < d.price) b.disabled = true;
+    if (have && !on && placed.length >= dmax) { b.disabled = true; b.title = '魚缸放不下了'; }
+    b.addEventListener('click', () => {
+      if (!have) { if (ST.buyDecor(st, k)) toast((st.fish.decor || []).some((x) => x.k === k) ? `${d.name}放進魚缸了` : `買了${d.name}，魚缸滿了先收著`); }
+      else ST.placeDecor(st, k, !on);
+      save(); render();
+    });
+    dbox.appendChild(b);
+  }
   startTank(has);
 }
 $('tank-up').addEventListener('click', () => { if (ST.upgradeTank(st)) { save(); render(); toast(`魚缸加大了，可以養 ${ST.tankMax(st)} 條`); } });
@@ -907,6 +928,7 @@ const tankImg = new Image(); tankImg.src = 'sprites/items/aquarium.png';
 const fishImgs = {};
 let tankLoop = 0, tankFish = [], flakes = [], wipe = 0;
 function stopTank() { cancelAnimationFrame(tankLoop); tankLoop = 0; }
+const decorImgs = {};
 function startTank(has) {
   const cv = $('tank-cv'), g = cv.getContext('2d');
   if (!has) { stopTank(); g.clearRect(0, 0, cv.width, cv.height); return; }
@@ -923,6 +945,10 @@ function startTank(has) {
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, cv.width, cv.height);
     if (tankImg.complete) g.drawImage(tankImg, X0, Y0, TW, TH);
+    for (const d of st.fish.decor || []) {
+      const im = decorImgs[d.k] || (decorImgs[d.k] = Object.assign(new Image(), { src: `sprites/decor/${d.k}.png` }));
+      if (im.complete && im.naturalWidth) { const s = 1.5 * 0.8, w = im.naturalWidth * s; g.drawImage(im, Math.round(d.x * TW - w / 2), Math.round(TH * 0.94 - im.naturalHeight * s), w, im.naturalHeight * s); }
+    }
     if (night) { g.fillStyle = 'rgba(24,34,90,.32)'; g.fillRect(0, 0, TW, TH); }
     for (const f of tankFish) {
       const im = fishImgs[f.sp] || (fishImgs[f.sp] = Object.assign(new Image(), { src: fishIcon(f.sp) }));

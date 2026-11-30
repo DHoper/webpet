@@ -480,3 +480,16 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 #cast-go { height: 36px; font-size: 14px; }
 .cast-where button:disabled { cursor: default; opacity: .7; }
 .cast-where button small .ic { width: 10px; height: 10px; margin-right: 2px; vertical-align: -1px; }
+
+/* 魚缸裝飾 */
+.decor { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.dc { position: relative; display: grid; justify-items: center; gap: 1px; padding: 4px 2px 5px; border: 0; cursor: pointer; background: var(--wp-panel); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.dc img { width: 48px; height: 48px; image-rendering: pixelated; }
+.dc b { font: 11px/1.2 var(--wp-px); font-weight: 400; }
+.dc small { font-size: 10px; color: var(--wp-sub); display: inline-flex; align-items: center; gap: 1px; }
+.dc small img { width: 14px; height: 14px; }
+.dc i { position: absolute; top: 3px; right: 4px; font: 10px/1 var(--wp-px); font-style: normal; color: var(--wp-sub); }
+.dc.on { box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-goldSoft); }
+.dc.buy > img { opacity: .6; }
+.dc:disabled { cursor: default; opacity: .5; }
+.dc:not(:disabled):hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }

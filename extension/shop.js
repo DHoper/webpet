@@ -143,4 +143,14 @@ globalThis.WEBPET_WATERS = {
   pond: { name: '池塘', icon: 'fi02', img: 'sprites/items/pond.png', w: 102, h: 39, water: { x0: 0.2, x1: 0.8, y0: 0.47, y1: 0.9 }, sky: '#DCEBFF', ground: '#A6DDB4' },
   sea: { name: '海邊', icon: 'fi15', img: 'sprites/items/sea.png', w: 129, h: 34, water: { x0: 0.15, x1: 0.85, y0: 0.34, y1: 0.8 }, sky: '#FFE9C7', ground: '#FFDDA3', release: '海裡', title: /海|沙灘|海灘|beach|ocean|\bsea\b/i },
 };
+// 魚缸裝飾：買了放進魚缸，加觀賞值；bub＝會冒泡泡
+globalThis.WEBPET_DECOR = {
+  shells: { name: '海星貝殼', price: 120, pt: 1 },
+  coral: { name: '粉珊瑚', price: 200, pt: 2 },
+  arch: { name: '石拱門', price: 250, pt: 2 },
+  helmet: { name: '潛水頭盔', price: 300, pt: 2, bub: true },
+  chest: { name: '寶箱', price: 350, pt: 2, bub: true },
+  castle: { name: '小城堡', price: 400, pt: 3 },
+  ship: { name: '沉船', price: 500, pt: 3 },
+};
 globalThis.WEBPET_RARE = { 1: { w: 50, name: '常見' }, 2: { w: 18, name: '少見' }, 3: { w: 5, name: '稀有' }, 4: { w: 0.8, name: '傳說' } };

@@ -26,6 +26,8 @@
     .aq-head .state { margin-left: 4px; color: var(--wp-mintDeep); }
     .aq-head .state.warn { color: #B8562A; }
     .aq-head .sp { flex: 1; }
+    .aq-decor { position: absolute; left: 0; top: 0; image-rendering: pixelated; cursor: grab; touch-action: none; }
+    .aq-decor.drag { cursor: grabbing; filter: drop-shadow(0 0 2px #fff); }
     .aq-glass.night::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(24,34,90,.32); }
     .aq-glass.night .aq-fish.nocturnal { filter: drop-shadow(0 0 4px #CFF6FF) drop-shadow(0 0 2px #fff); }
     .aq-x { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; background: var(--wp-well); color: var(--wp-sub); }
@@ -229,8 +231,38 @@
       { duration: 1400 + (py / A.h) * 2200, easing: 'ease-in', fill: 'forwards' }).finished.then(() => b.remove()).catch(() => b.remove());
   }
   function fishW(cm) { return Math.round((16 + 34 * Math.sqrt(Math.min(1, cm / 60))) * A.k); }
+  // 裝飾：放在沙上，可以左右拖；會冒泡的偶爾冒一串
+  function syncDecor(s) {
+    const want = s?.fish?.decor || [];
+    A.decor = A.decor || new Map();
+    for (const [k, d] of A.decor) if (!want.some((x) => x.k === k)) { d.e.remove(); A.decor.delete(k); }
+    for (const x of want) {
+      let d = A.decor.get(x.k);
+      if (!d) {
+        const e = img(`sprites/decor/${x.k}.png`, 'aq-decor', A.glass);
+        A.glass.insertBefore(e, A.glass.querySelector('.aq-dirt'));
+        d = { e, k: x.k }; A.decor.set(x.k, d);
+        e.addEventListener('pointerdown', (ev) => {
+          if (A.tool) return;
+          ev.preventDefault(); ev.stopPropagation();
+          e.setPointerCapture(ev.pointerId); e.classList.add('drag');
+          const mv = (m) => { const [lx] = local(m); ST.moveDecor(st(), x.k, lx); placeDecorEl(d, st().fish.decor.find((o) => o.k === x.k).x); };
+          const up = () => { e.removeEventListener('pointermove', mv); e.removeEventListener('pointerup', up); e.classList.remove('drag'); PG.save(); };
+          e.addEventListener('pointermove', mv); e.addEventListener('pointerup', up);
+        });
+      }
+      if (!d.e.classList.contains('drag')) placeDecorEl(d, x.x);
+    }
+  }
+  function placeDecorEl(d, x) {
+    const nw = d.e.naturalWidth || 48, nh = d.e.naturalHeight || 48, k = A.k * 0.8;
+    d.e.style.width = `${nw * k}px`; d.e.style.height = `${nh * k}px`;
+    d.e.style.transform = `translate(${x * A.w - (nw * k) / 2}px, ${A.h * 0.95 - nh * k}px)`;
+    d.x = x;
+  }
   function syncAq() {
     const s = st();
+    syncDecor(s);
     const list = s?.fish?.tank || [];
     for (const [id, f] of A.fish) if (!list.some((x) => x.id === id)) { f.e.remove(); A.fish.delete(id); }
     for (const x of list) {
@@ -287,6 +319,7 @@
       else A.info.box.style.transform = `translate(${Math.max(4, Math.min(A.w - 180, f.x * A.w - 60))}px, ${Math.max(4, f.y * A.h - f.w / 2 - 44)}px)`;
     }
     if (A.fish.size && Math.random() < dt * 1.2) bubble(0.05 + Math.random() * 0.9, 0.85);
+    for (const d of A.decor?.values() || []) if (globalThis.WEBPET_DECOR[d.k]?.bub && Math.random() < dt * 0.5) for (let i = 0; i < 3; i++) setTimeout(() => A && bubble(d.x + (Math.random() - 0.5) * 0.02, 0.8, i > 0), i * 140);
     requestAnimationFrame(stepAq);
   }
 
