@@ -503,9 +503,10 @@ function tabDots(petAlert) {
   try { crops = (st.farm?.plots || []).some((_, i) => WD.plotInfo(st, i).ready); } catch { /* 還沒有農場 */ }
   const tank = ST.hasTank(st) && (ST.tankHungry(st) || (st.fish.dirt || 0) > 60);
   const a = st.angle, trip = globalThis.WEBPET_EXPLORE.tripInfo(st);
-  const on = { pets: petAlert || canClaim || anyMade, ranch: crops || tank, explore: !!(a?.bite || ANG.full(a)) || !!trip?.done, collect: false, items: false, focus: false };
+  const bucketFull = st.fish.bucket.length >= 38;
+  const on = { pets: petAlert || canClaim || anyMade, ranch: crops || tank, explore: !!(a?.bite || ANG.full(a)) || !!trip?.done || bucketFull, collect: false, items: false, focus: false };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
-  subDots = { farm: crops, tank, fish: !!(a?.bite || ANG.full(a)), trip: !!trip?.done };
+  subDots = { farm: crops, tank, fish: !!(a?.bite || ANG.full(a)) || bucketFull, trip: !!trip?.done };
   applySubDots();
 }
 let subDots = {};

@@ -71,6 +71,7 @@ async function badge() {
     let n = 0;
     if (s.explore?.trip && now >= s.explore.trip.end) n++;
     if (s.angle && globalThis.WEBPET_ANGLE.full(s.angle)) n++;
+    if ((s.fish?.bucket?.length || 0) >= 38) n++;   // 水桶快滿了
     if ((s.farm?.plots || []).some((_, i) => globalThis.WEBPET_WORLD.plotInfo(s, i, now).ready)) n++;
     if (S.hasTank(s) && s.fish.tank.length && (S.tankHungry(s) || (s.fish.dirt || 0) > 60)) n++;
     if (Object.values(s.owned).some((p) => (p.home?.n || 0) >= globalThis.WEBPET_HOME.CAP)) n++;
