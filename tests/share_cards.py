@@ -15,7 +15,7 @@ with sync_playwright() as p:
         d = pg.evaluate(f"{js}.then(c=>c.toDataURL('image/png'))")
         open(f'out/share_{name}.png', 'wb').write(base64.b64decode(d.split(',')[1]))
     pg.screenshot(path='out/share_head.png', clip={'x':0,'y':0,'width':404,'height':200})
-    pg.click('.tabs [data-tab="ach"]'); pg.wait_for_timeout(300)
+    pg.evaluate("goTab('ach')"); pg.wait_for_timeout(300)
     pg.click('#share-pet'); pg.wait_for_timeout(1200)
     pg.screenshot(path='out/share_modal.png')
     print('ERR', errs)

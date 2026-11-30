@@ -98,7 +98,7 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'fish') stopTank();
-  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
+  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -355,12 +355,15 @@ const PSELS = ['pomo-focus', 'pomo-brk', 'remind-water', 'remind-stand'];
 for (const id of PSELS) pixelSelect($(id));
 const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 
-// 分頁：上面 6 個大分類，牧場、探索底下再分子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
+// 分頁：上面 6 個大分類，背包、牧場、探索、圖鑑底下再分子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
+// 背包：自己的東西和買賣／牧場：種、做／探索：出門拿東西回來／圖鑑：收集進度
 const GROUPS = {
-  ranch: [['farm', '農場'], ['craft', '工坊'], ['shop', '市集']],
-  explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行'], ['book', '收藏']],
+  items: [['bag', '背包'], ['shop', '市集']],
+  ranch: [['farm', '農場'], ['craft', '工坊']],
+  explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行']],
+  collect: [['dex', '魚'], ['book', '寶物'], ['ach', '成就']],
 };
-const lastSub = { ranch: 'farm', explore: 'dig' };
+const lastSub = { items: 'bag', ranch: 'farm', explore: 'dig', collect: 'dex' };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
@@ -818,7 +821,9 @@ function renderFish() {
   }
   $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
   $('bucket-empty').hidden = f.bucket.length > 0;
-  // 圖鑑
+}
+function renderDex() {
+  const f = st.fish;
   const dex = $('dex');
   dex.innerHTML = '';
   const ids = Object.keys(FISH);
@@ -1252,8 +1257,7 @@ async function share(make, name) {
     $('share-dl').focus();
   } catch (e) { toast('做圖失敗了，再試一次'); console.error(e); }
 }
-$('card-share').addEventListener('click', () => $('share-pet').click());
-$('share-pet').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.pet(st, atlas), `我的${CATALOG[st.active]?.name || '寵物'}`));
+$('card-share').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.pet(st, atlas), `我的${nameOf(st.active)}`));
 $('share-close').addEventListener('click', () => { $('share-modal').hidden = true; });
 $('share-modal').addEventListener('click', (e) => { if (e.target.id === 'share-modal') $('share-modal').hidden = true; });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('share-modal').hidden) $('share-modal').hidden = true; });

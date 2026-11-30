@@ -28,11 +28,11 @@
     <div class="navbar">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
-        <button role="tab" aria-selected="false" data-tab="bag"><i class="ic" data-ic="bag"></i>背包</button>
+        <button role="tab" aria-selected="false" data-tab="items"><i class="ic" data-ic="bag"></i>背包</button>
         <button role="tab" aria-selected="false" data-tab="ranch"><i class="ic" data-ic="sprout"></i>牧場</button>
         <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>探索</button>
         <button role="tab" aria-selected="false" data-tab="focus"><i class="ic" data-ic="clock"></i>專注</button>
-        <button role="tab" aria-selected="false" data-tab="ach"><i class="ic" data-ic="star"></i>成就</button>
+        <button role="tab" aria-selected="false" data-tab="collect"><i class="ic" data-ic="star"></i>圖鑑</button>
       </div>
       <div class="subtabs" id="subtabs" role="tablist" hidden></div>
     </div>
@@ -125,7 +125,7 @@
 
     <section id="tab-bag" class="panel" hidden>
       <ul class="list" id="bag"></ul>
-      <div class="empty px" id="bag-empty" hidden><i class="ic" data-ic="bag"></i><p>背包是空的</p><button class="btn px" data-goto="shop">去商店逛逛</button></div>
+      <div class="empty px" id="bag-empty" hidden><i class="ic" data-ic="bag"></i><p>背包是空的</p><button class="btn px" data-goto="shop">去市集</button></div>
     </section>
 
     <section id="tab-explore" class="panel" hidden>
@@ -150,10 +150,14 @@
         <p class="ang-state" id="ang-state"></p>
       </div>
 
+      <h3>水桶<small id="bucket-count"></small></h3>
+      <ul class="list" id="bucket"></ul>
+      <p class="empty-line" id="bucket-empty" hidden>水桶是空的</p>
+
       <h3>魚缸<small id="tank-count"></small></h3>
       <div class="tank-box px">
         <canvas id="tank-cv" width="312" height="156" aria-label="魚缸"></canvas>
-        <p class="tank-none" id="tank-none" hidden>商店買得到魚缸，釣到的魚可以養在裡面。</p>
+        <p class="tank-none" id="tank-none" hidden>還沒有魚缸<button class="btn px sm" data-goto="shop">去市集</button></p>
       </div>
       <div class="tank-acts" id="tank-acts">
         <button class="btn px sm" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
@@ -163,14 +167,12 @@
       <p class="tank-state" id="tank-state"></p>
       <ul class="list" id="tank-list"></ul>
 
-      <h3>水桶<small id="bucket-count"></small></h3>
-      <ul class="list" id="bucket"></ul>
-      <p class="empty-line" id="bucket-empty" hidden>水桶是空的。去釣魚吧！</p>
-
-      <h3>圖鑑<small id="dex-count"></small></h3>
-      <div class="dex" id="dex"></div>
     </section>
 
+    <section id="tab-dex" class="panel" hidden>
+      <h3>魚<small id="dex-count"></small></h3>
+      <div class="dex" id="dex"></div>
+    </section>
     <section id="tab-focus" class="panel" hidden>
       <div class="pomo px">
         <div class="pomo-mode" id="pomo-mode">準備好就開始</div>
@@ -194,7 +196,7 @@
       <button class="text-btn" id="todo-clear" hidden>清掉已完成</button>
 
       <h3>提醒</h3>
-      <label class="row toggle"><span>喝水、起身提醒<small>時間到會跳通知，寵物也會提醒你</small></span><input type="checkbox" id="remind-on"><i></i></label>
+      <label class="row toggle"><span>喝水、起身提醒</span><input type="checkbox" id="remind-on"><i></i></label>
       <div class="row remind-opts">
         <label>喝水每 <select id="remind-water"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select> 分</label>
         <label>起身每 <select id="remind-stand"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="90">90</option></select> 分</label>
@@ -203,8 +205,7 @@
 
     <section id="tab-ach" class="panel" hidden>
       <div class="ach-head px">
-        <div><b id="ach-count"></b><small>每解鎖一個 +50 小魚乾，點已解鎖的可以做成分享圖</small></div>
-        <button class="btn px sm" id="share-pet"><i class="ic m" data-ic="share"></i>分享寵物</button>
+        <div><b id="ach-count"></b><small>每個 +50 小魚乾</small></div>
         <div class="pbar gold"><span id="ach-bar"></span></div>
       </div>
       <ul class="ach" id="ach"></ul>
@@ -229,18 +230,17 @@
             <button role="radio" data-who="other">其他</button>
           </div>
         </div>
-        <label class="row toggle"><span>網頁互動<small>站在圖片上、撲游標、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
-        <label class="row toggle"><span>調皮模式<small>貓會把小圖示撥下去、假裝按按鈕（只是動畫，不會真的按）</small></span><input type="checkbox" id="mischief"><i></i></label>
+        <label class="row toggle"><span>網頁互動<small>站上圖片、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
+        <label class="row toggle"><span>調皮模式<small>撥圖示、假裝按按鈕（只是動畫）</small></span><input type="checkbox" id="mischief"><i></i></label>
       </div>
       <h3>玩法</h3>
       <dl class="howto px">
-        <dt>來回搓</dt><dd>摸摸牠</dd>
-        <dt>拖曳</dt><dd>拎起來；用力甩出螢幕外＝躲起來，Alt+P 叫回來</dd>
-        <dt>甩向左右邊</dt><dd>躲起來，點露出來的頭叫回來</dd>
-        <dt>右鍵、長按</dt><dd>照顧選單：餵食、洗澡、釣魚、睡覺</dd>
+        <dt>按住來回搓</dt><dd>摸摸牠</dd>
+        <dt>拖曳</dt><dd>拎起來；甩出螢幕外＝躲起來</dd>
+        <dt>右鍵、長按</dt><dd>照顧選單：餵食、洗澡、農場、釣魚、待著、躲起來</dd>
         <dt>玩具、小窩</dt><dd>放到網頁上後可以拖曳換位置，球可以丟出去</dd>
         <dt><kbd>Alt</kbd> + <kbd>P</kbd></dt><dd>躲起來、叫回來</dd>
-        <dt><kbd>Esc</kbd></dt><dd>放下手上的東西、釣魚時收竿</dd>
+        <dt><kbd>Esc</kbd></dt><dd>放下手上的東西</dd>
       </dl>
       <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">說明與原始碼（GitHub）</a>
     </section>
