@@ -1431,7 +1431,6 @@
     petEl.classList.remove('grabbing');
     if (!p.grabbed) {
       if (p.menu || p.rub) return;
-      if (me.mode === 'hidden') return comeBack();
       return poke();
     }
     const a = p.samples[0], b = p.samples[p.samples.length - 1];
@@ -1494,28 +1493,6 @@
   }
 
   let hiddenSide = 0;
-  function hide(side, walk, stay = false) {
-    if (walk && me.mode === 'free') {
-      // 從選單或快捷鍵：先跑到螢幕邊再躲
-      stopPlan();
-      me.surface = null; me.foot = floorY();
-      walkTo(side < 0 ? -W() : VW() + W(), null, true);
-      me.plan.hideSide = side;
-      me.plan.stay = stay;
-      return;
-    }
-    hiddenSide = side;
-    me.mode = 'hidden'; me.vx = me.vy = 0; me.surface = null; me.foot = floorY();
-    me.dir = -side;
-    me.x = side < 0 ? -W() * 0.5 : VW() + W() * 0.5;
-    play('look', { loop: true, fps: 6 });
-    bump('hides');
-    // 不管是甩出去還是叫牠躲：完全藏好、不探頭、不自己跑回來（怕同事老闆看到），
-    // 要從選單「叫回來」、小視窗或快捷鍵 Alt+P 叫才出來；所有分頁一起躲
-    me.hideStay = true;
-    me.returnAt = 0;
-    if (typeof stay !== 'number') chrome.storage.local.set({ webpet_hidden: side, webpet_hidden_at: Date.now() });
-  }
   function stepHidden(now) {
     // 整隻在畫面外，不探頭
     me.x = hiddenSide < 0 ? -W() * 1.2 : VW() + W() * 1.2;
@@ -1525,17 +1502,6 @@
     me.x = side < 0 ? -W() * 0.6 : VW() + W() * 0.6; me.dir = -side;
     walkTo(side < 0 ? W() * 1.4 : VW() - W() * 1.4, () => once('happy', () => hearts(2)), true);
   }
-  function comeBack() {
-    if (me.mode !== 'hidden') return;
-    me.mode = 'free';
-    me.returnAt = 0;
-    if (me.hideStay) chrome.storage.local.set({ webpet_hidden: 0 });
-    me.hideStay = false;
-    chrome.storage.local.set({ webpet_hidden: 0 });
-    const tx = hiddenSide < 0 ? W() * 1.4 : VW() - W() * 1.4;
-    walkTo(tx, () => once('happy', () => hearts(2)), true);
-  }
-
   // ---------- 換分頁：寵物從旁邊跑進來 ----------
   let hiddenSince = 0;
   document.addEventListener('visibilitychange', () => {
@@ -2183,12 +2149,11 @@
         const d = p.x - me.x;
         if (Math.abs(d) <= speed * dt + 1) {
           me.x = p.x; me.plan = null;
-          if (p.hideSide) hide(p.hideSide, false, p.stay);
-          else if (p.then) p.then();
+          if (p.then) p.then();
         } else {
           me.dir = d > 0 ? 1 : -1;
           me.x += me.dir * speed * dt;
-          if (!p.hideSide) { const [lo, hi] = bounds(); if (me.x < lo - 2 || me.x > hi + 2) { me.x = Math.max(lo, Math.min(hi, me.x)); me.plan = null; } }
+          { const [lo, hi] = bounds(); if ((me.x < lo - 2 && me.dir < 0) || (me.x > hi + 2 && me.dir > 0)) { me.x = Math.max(lo, Math.min(hi, me.x)); me.plan = null; } } // 從畫面外走進來可以，往外走就停
         }
       } else if (p.kind === 'race') stepRace(dt);
       else if (p.kind === 'rub' && now - p.last > 700) endRub();
