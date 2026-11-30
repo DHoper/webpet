@@ -314,11 +314,12 @@
     }
   }
   function zzz() {
-    const x = me.x + me.dir * 16 * S, y = me.foot - (unit.ground - 18) * S;
+    // 從頭的位置冒出來：躺著的時候頭大約在身體高度一半、朝向的那一側
+    const x = me.x + me.dir * W() * 0.22, y = me.foot - W() * 0.32;
     const el = document.createElement('div');
     el.className = 'fx';
     el.textContent = 'z';
-    el.style.cssText += `font: 800 ${8 * S}px/1 system-ui; color: #9aa7d6; text-shadow: 0 1px 0 #fff;`;
+    el.style.cssText += `font: 800 ${Math.max(11, 7 * S)}px/1 system-ui; color: #7C78B0; text-shadow: 0 1px 0 #fff, 1px 0 0 #fff;`;
     layer.appendChild(el);
     el.animate([{ transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 },
                 { transform: `translate(${x + 8}px,${y - 20}px) scale(1)`, opacity: 1, offset: .3 },
