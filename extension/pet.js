@@ -2212,6 +2212,7 @@
     stepFetch();
     for (const it of items) placeItem(it);
     stepFollowers(dt);
+    stepVisitor(dt);
     placeSay();
     next();
   }
@@ -2260,6 +2261,62 @@
       drawSprite(f.el, chickSheet, chickUnit, f.anim, f.frame, f.x, floorY(), f.dir);
     });
   }
+
+  // ---------- 好朋友來串門子：從旁邊走進來，兩隻面對面冒愛心，再走掉 ----------
+  let visitor = null, visitAt = 0;
+  const VISIT_LINES = ['是{n}！', '{n}來了', '嗨，{n}', '{n}～'];
+  function tryVisit(force) {
+    if (visitor || !unit || isBaby() || P().sleeping || settings.stay || me.mode !== 'free' || me.surface || hand || race || document.hidden) return false;
+    if (!force && (Date.now() - visitAt < 20 * 60000 || Math.random() > 0.15)) return false;
+    const bf = globalThis.WEBPET_HOME?.bestFriend?.(st, st.active);
+    if (!bf || bf.lv < 1 || !atlas.units[bf.id]) return false;
+    if (globalThis.WEBPET_EXPLORE?.tripInfo?.(st)?.pet === bf.id) return false;   // 牠在旅行
+    const fu = atlas.units[bf.id], from = me.x > VW() / 2 ? -1 : 1;   // 從比較遠的那邊進來
+    const el = document.createElement('div'); el.className = 'sprite follower';
+    layer.insertBefore(el, petEl);
+    visitor = { id: bf.id, u: fu, sheet: sheetFor(bf.id, st.owned[bf.id]?.colour), el, x: from < 0 ? -W() : VW() + W(), from, dir: -from, phase: 'in', anim: 'walk', frame: 1, t: 0, until: 0 };
+    visitAt = Date.now();
+    // 牠停下來，轉頭看朋友走過來（正在吃東西、玩玩具就不打斷）
+    const pl = me.plan;
+    if (!pl || (pl.kind === 'walk' && !pl.then) || (pl.kind === 'wait' && !pl.after)) { interrupt(); me.dir = from; doIdle(9); }
+    return true;
+  }
+  function stepVisitor(dt) {
+    const v = visitor; if (!v) return;
+    const gap = W() * 0.85, spot = me.x + v.from * gap, now = performance.now();
+    if (me.mode === 'hidden' || me.mode === 'held' || me.mode === 'air') v.phase = 'out';
+    let anim = 'idle';
+    if (v.phase === 'in') {
+      const d = spot - v.x;
+      if (Math.abs(d) > 4) { v.dir = Math.sign(d); v.x += v.dir * Math.min(Math.abs(d), (Math.abs(d) > 300 * S ? 160 : 80) * S * dt); anim = Math.abs(d) > 300 * S && v.u.frames.run ? 'run' : 'walk'; }
+      else if (!v.arrived) v.arrived = now;
+      if (Math.abs(d) <= 4 && now - v.arrived > 8000) v.phase = 'out';   // 牠一直在忙：算了
+      else if (Math.abs(d) <= 4 && (free() || (me.plan?.kind === 'wait' && !me.plan.after))) {
+        v.phase = 'greet'; v.until = now + 4200; v.dir = -v.from;
+        interrupt(); me.dir = v.from; doIdle(4.2);
+        const nm = st.owned[v.id]?.nick || globalThis.WEBPET_CATALOG[v.id]?.name || '';
+        say(VISIT_LINES[Math.floor(Math.random() * VISIT_LINES.length)].replace('{n}', nm), 2200);
+        hearts(3);
+        setTimeout(() => { if (!visitor) return; fxSprite(url('sprites/items/heart.png'), visitor.x, me.foot - (visitor.u.ground - 10) * S, 14 * S,
+          (x, y) => [{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 1 }, { transform: `translate(${x}px,${y - 30 * S}px) scale(1)`, opacity: 0 }], 1100); }, 500);
+      }
+    } else if (v.phase === 'greet') {
+      v.dir = Math.sign(me.x - v.x) || v.dir;
+      anim = has('happy', v.u) && now > v.until - 2600 && now < v.until - 1600 ? 'happy' : 'idle';
+      if (now > v.until) v.phase = 'out';
+    } else {
+      const edge = v.from < 0 ? -W() * 1.2 : VW() + W() * 1.2, d = edge - v.x;
+      v.dir = Math.sign(d); v.x += v.dir * 90 * S * dt; anim = 'walk';
+      if (Math.abs(d) < 8 || (v.dir > 0 ? v.x > edge : v.x < edge)) { v.el.remove(); visitor = null; return; }
+    }
+    if (!v.u.frames[anim]) anim = 'idle';
+    if (v.anim !== anim) { v.anim = anim; v.frame = 1; }
+    v.t += dt;
+    const fps = FPS[anim] || 14;
+    while (v.t > 1 / fps) { v.t -= 1 / fps; v.frame++; if (v.frame >= v.u.frames[anim]) v.frame = 1; }
+    drawSprite(v.el, v.sheet, v.u, v.anim, v.frame, v.x, floorY(), v.dir);
+  }
+  setInterval(() => tryVisit(false), 60000);
 
   // ---------- 載入、設定變更 ----------
   let sheet = '';
@@ -2324,6 +2381,7 @@
     }
     if (!P()) return;
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
+    if (msg?.type === 'visit') return void tryVisit(true);   // 測試用：好朋友馬上來
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式
       const T = { hurdles, measureUp, links: () => hurdles({ sel: 'a[href]', minW: 24, minH: 10, solid: false, say: '蹦！', onTop: (el, next) => once(has('trait1') ? 'trait1' : 'happy', next) }), slide: slideOnTop, graze: grazePic, paper: () => { P().paperDay = ''; morningPaper(); }, spit: () => { has('trait2') && once('trait2'); setTimeout(spitSplat, 350); }, sheep: () => countSheep(true),
                   knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); }, snow: () => fx('snow'), confetti: () => fx('confetti'), hearts: () => fx('hearts') };
@@ -2423,7 +2481,7 @@
     get st() { return st; }, get S() { return S; }, get WS() { return WS; }, get spec() { return spec; }, get unit() { return unit; }, get hand() { return hand; },
     me, layer, root, url, VW, W, floorY, save, toast, say, hearts, earn, bump, love, gainExp, pick, isBaby, has, free, interrupt,
     walkTo, doSit, doIdle, once, setPlan, stopPlan, play, wakeIfSleeping, addItem, removeItem, items, placedOf, placedEls, hooks, dropHand, closeMenu,
-    mouse, get petEl() { return petEl; },
+    mouse, get petEl() { return petEl; }, tryVisit,
   };
 
   (async () => {
