@@ -452,3 +452,17 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .creel .slot img { width: 80%; height: 80%; object-fit: contain; image-rendering: pixelated; }
 .ang-state { margin: 0; font-size: 12px; color: var(--wp-ink); background: rgba(255,255,255,.8); padding: 2px 4px; justify-self: start; }
 .ang-state.hot { background: var(--wp-gold); font: 13px/1.3 var(--wp-px); }
+
+/* 魚缸頁 */
+.tank-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 6px; font-size: 12px; }
+.tank-head #tank-count { font: 18px/1 var(--wp-px); }
+.tank-head #tank-score { flex: 1; color: var(--wp-sub); white-space: nowrap; display: flex; align-items: baseline; gap: 6px; }
+.tank-head #tank-score small { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; }
+.tank-head #tank-score small img, .tank-head .price img { width: 16px; height: 16px; }
+.tank-head #tank-score b { color: var(--wp-ink); font-weight: 400; font: 14px/1 var(--wp-px); }
+.rare.shiny { background: linear-gradient(90deg, #FFD36E, #F7A4C0, #9FD4F5); color: var(--wp-ink); }
+.rare.fry { background: var(--wp-mintSoft, #DDF3E4); color: var(--wp-mintDeep); }
+.list b em { font-style: normal; font-weight: 400; color: var(--wp-sub); font-size: 11px; margin-left: 4px; }
+.list li.naming { display: flex; align-items: center; gap: 8px; }
+.fname { display: flex; gap: 6px; flex: 1; }
+.fname input { flex: 1; min-width: 0; font: 14px/1 var(--wp-px); padding: 4px 6px 2px; border: 0; box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-panel); color: var(--wp-ink); }

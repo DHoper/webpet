@@ -88,6 +88,7 @@
     }
     globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
     globalThis.WEBPET_ANGLE?.tick(s, now);  // 垂釣：魚自己上鉤
+    tankBreed(s, now);                       // 魚缸：一天看一次有沒有生魚苗
   }
 
   function earn(s, n, why, hooks) {
@@ -336,6 +337,8 @@
   }
   function fishPrice(fish) {
     const f = FISH()[fish.sp];
+    if (fish.fry) return Math.max(1, Math.round(f.sell * 0.2));      // 魚苗還沒長大，不值錢
+    if (fish.hue != null) return Math.round(fishPrice({ ...fish, hue: null }) * 3); // 色變：三倍
     const t = (fish.cm - f.cm[0]) / Math.max(1, f.cm[1] - f.cm[0]);
     return Math.max(1, Math.round(f.sell * (0.7 + 0.6 * t)));
   }
@@ -344,12 +347,23 @@
   function cookFish(s, id) { if (!takeFish(s, id)) return false; s.inv.fish = (s.inv.fish || 0) + 1; return true; }
   function releaseFish(s, id) { return !!takeFish(s, id); }
   const hasTank = (s) => s.inv.tank > 0;
-  const TANK_CM = 60; // 魚缸放得下的最大尺寸
-  const fitsTank = (f) => f.cm <= TANK_CM;
+  const TANK_CM = 60; // 魚缸放得下的最大尺寸（加大一次 +30）
+  // 加大魚缸：最多兩次，6 → 10 → 14 條
+  const TANK_UP = [600, 1500];
+  const tankUps = (s) => Math.min(TANK_UP.length, s.inv.tankup || 0);
+  const tankMax = (s) => TANK_MAX + 4 * tankUps(s);
+  const tankCm = (s) => TANK_CM + 30 * tankUps(s);
+  const fitsTank = (f, s) => f.cm <= (s ? tankCm(s) : TANK_CM);
+  function upgradeTank(s) {
+    const n = tankUps(s);
+    if (!hasTank(s) || n >= TANK_UP.length || !spend(s, TANK_UP[n])) return false;
+    s.inv.tankup = n + 1;
+    return true;
+  }
   function toTank(s, id, hooks) {
-    if (!hasTank(s) || s.fish.tank.length >= TANK_MAX) return false;
+    if (!hasTank(s) || s.fish.tank.length >= tankMax(s)) return false;
     const f0 = s.fish.bucket.find((x) => x.id === id);
-    if (!f0 || !fitsTank(f0)) return false;
+    if (!f0 || !fitsTank(f0, s)) return false;
     const f = takeFish(s, id); if (!f) return false;
     f.inTank = Date.now();
     s.fish.tank.push(f);
@@ -365,22 +379,68 @@
     const counts = now - (s.fish.fedAt || 0) > 4 * 3600000;
     s.fish.fedAt = now;
     if (counts) {
-      for (const f of s.fish.tank) { const max = Math.min(TANK_CM, FISH()[f.sp].cm[1] * 1.15); f.cm = Math.max(f.cm, Math.min(max, Math.round((f.cm + 0.3) * 10) / 10)); }
+      for (const f of s.fish.tank) {
+        const sp = FISH()[f.sp];
+        if (f.fry) {   // 魚苗長得快：大約三天（九次餵食）長大
+          f.cm = Math.round((f.cm + sp.cm[0] * 0.08) * 10) / 10;
+          if (f.cm >= sp.cm[0]) { f.cm = sp.cm[0]; delete f.fry; bump(s, 'fryGrown', 1, hooks); }
+          continue;
+        }
+        const max = Math.min(tankCm(s), sp.cm[1] * 1.15);
+        f.cm = Math.max(f.cm, Math.min(max, Math.round((f.cm + 0.3) * 10) / 10));
+      }
       bump(s, 'tankFeeds', 1, hooks);
     }
     tankDaily(s, hooks);
     return true;
   }
   function cleanTank(s, hooks) { s.fish.dirt = 0; bump(s, 'tankCleans', 1, hooks); tankDaily(s, hooks); }
-  // 魚缸照顧得好（有餵、不髒）：每天一次，每條魚給一點小魚乾
+  // 觀賞值：越稀有、色變、養得越大越好看；魚苗還不算
+  const RARE_PT = { 1: 1, 2: 2, 3: 4, 4: 8 };
+  function tankScore(s) {
+    let n = 0;
+    for (const f of s.fish.tank) {
+      if (f.fry) continue;
+      const sp = FISH()[f.sp];
+      n += RARE_PT[sp.rare] + (f.hue != null ? 4 : 0) + (f.cm >= sp.cm[1] ? 1 : 0);
+    }
+    return n;
+  }
+  const tankCared = (s) => s.fish.tank.length > 0 && !tankHungry(s) && (s.fish.dirt || 0) <= 60;
+  // 繁殖：一天看一次。照顧得好、還有空位時，同種有兩條大魚就可能生魚苗；魚苗少數會色變
+  function tankBreed(s, now = Date.now(), hooks) {
+    const d = today();
+    if (!hasTank(s) || s.fish.breedDay === d) return null;
+    s.fish.breedDay = d;
+    if (!tankCared(s) || s.fish.tank.length >= tankMax(s)) return null;
+    const by = {};
+    for (const f of s.fish.tank) if (!f.fry) (by[f.sp] = by[f.sp] || []).push(f);
+    const pairs = Object.entries(by).filter(([, l]) => l.length >= 2);
+    if (!pairs.length) return null;
+    const [sp, l] = pairs[Math.floor(Math.random() * pairs.length)];
+    if (Math.random() > (l.length >= 3 ? 0.45 : 0.3)) return null;
+    const parentHue = l.find((f) => f.hue != null)?.hue;
+    const hue = parentHue != null && Math.random() < 0.5 ? parentHue : Math.random() < 0.08 ? 40 + Math.floor(Math.random() * 28) * 10 : null;
+    const fry = { id: now + Math.random(), sp, cm: Math.round(FISH()[sp].cm[0] * 0.35 * 10) / 10, at: now, inTank: now, fry: true };
+    if (hue != null) { fry.hue = hue; const dx = s.fish.dex[sp]; if (dx) dx.shiny = (dx.shiny || 0) + 1; }
+    s.fish.tank.push(fry);
+    s.fish.news = (s.fish.news || 0) + 1;
+    bump(s, 'fry', 1, hooks);
+    if (hue != null) bump(s, 'shinyFish', 1, hooks);
+    hooks?.fry?.(fry);
+    return fry;
+  }
+  // 魚缸照顧得好（有餵、不髒）：每天一次，照觀賞值給小魚乾
   function tankDaily(s, hooks) {
     const d = today();
-    if (s.fish.tankDay === d || !s.fish.tank.length || tankHungry(s) || s.fish.dirt > 60) return 0;
+    if (s.fish.tankDay === d || !tankCared(s)) return 0;
+    const sc = tankScore(s);
+    if (!sc) return 0;
     s.fish.tankDay = d;
-    const n = EARN.tankDay * s.fish.tank.length;
+    const n = EARN.tankDay * sc;
     earn(s, n, 'tank', hooks);
     return n;
   }
 
-  globalThis.WEBPET_STATE = { adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

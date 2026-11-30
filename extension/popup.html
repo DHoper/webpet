@@ -114,6 +114,20 @@
       <button class="btn px sm farm-open" id="farm-open">放到網頁上</button>
     </section>
 
+    <section id="tab-tank" class="panel" hidden>
+      <div class="tank-head px" id="tank-head"><span id="tank-count"></span><span id="tank-score" title="越稀有、色變、養到最大都加分；每天照顧好就有小魚乾"></span><button class="btn px sm" id="tank-up"></button></div>
+      <div class="tank-box px">
+        <canvas id="tank-cv" width="312" height="156" aria-label="魚缸"></canvas>
+        <p class="tank-none" id="tank-none" hidden>還沒有魚缸<button class="btn px sm" data-goto="shop">去市集</button></p>
+      </div>
+      <div class="tank-acts" id="tank-acts">
+        <button class="btn px sm" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
+        <button class="btn px sm" id="tank-clean"><img src="sprites/items/sponge.png" alt="">擦玻璃</button>
+        <button class="btn px sm" id="tank-open">在網頁上打開</button>
+      </div>
+      <p class="tank-state" id="tank-state"></p>
+      <ul class="list" id="tank-list"></ul>
+    </section>
     <section id="tab-craft" class="panel" hidden>
       <div class="rank px" data-rank></div>
       <div class="seg wide" id="craft-seg" role="radiogroup" aria-label="工坊">
@@ -154,18 +168,6 @@
       <ul class="list" id="bucket"></ul>
       <p class="empty-line" id="bucket-empty" hidden>水桶是空的</p>
 
-      <h3>魚缸<small id="tank-count"></small></h3>
-      <div class="tank-box px">
-        <canvas id="tank-cv" width="312" height="156" aria-label="魚缸"></canvas>
-        <p class="tank-none" id="tank-none" hidden>還沒有魚缸<button class="btn px sm" data-goto="shop">去市集</button></p>
-      </div>
-      <div class="tank-acts" id="tank-acts">
-        <button class="btn px sm" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
-        <button class="btn px sm" id="tank-clean"><img src="sprites/items/sponge.png" alt="">擦玻璃</button>
-        <button class="btn px sm" id="tank-open">在網頁上打開</button>
-      </div>
-      <p class="tank-state" id="tank-state"></p>
-      <ul class="list" id="tank-list"></ul>
 
     </section>
 

@@ -26,6 +26,8 @@
     .aq-head .state { margin-left: 4px; color: var(--wp-mintDeep); }
     .aq-head .state.warn { color: #B8562A; }
     .aq-head .sp { flex: 1; }
+    .aq-glass.night::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(24,34,90,.32); }
+    .aq-glass.night .aq-fish.nocturnal { filter: drop-shadow(0 0 4px #CFF6FF) drop-shadow(0 0 2px #fff); }
     .aq-x { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; background: var(--wp-well); color: var(--wp-sub); }
     .aq-x:hover, .aq-x:focus-visible { background: var(--wp-goldSoft); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-ink); outline: none; }
     .aq-x .ic { width: 12px; height: 12px; }
@@ -90,7 +92,7 @@
         <button class="aq-btn" data-tool="food" aria-pressed="false" title="點水面撒飼料"><img alt="">餵魚</button>
         <button class="aq-btn" data-tool="sponge" aria-pressed="false" title="在玻璃上來回擦"><img alt="">擦玻璃</button>
         <button class="aq-x" title="關閉（Esc）" aria-label="關閉魚缸"><i class="ic" style='--ic:${globalThis.WEBPET_THEME.icon('x')}'></i></button></div>
-      <div class="aq-glass"><div class="aq-dirt"></div><div class="aq-empty" hidden>魚缸是空的。<br>到小視窗「釣魚」頁，把水桶裡的魚放進來。</div></div>`;
+      <div class="aq-glass"><div class="aq-dirt"></div><div class="aq-empty" hidden>魚缸是空的</div></div>`;
     box.querySelector('[data-tool="food"] img').src = url('sprites/items/fishfood.png');
     box.querySelector('[data-tool="sponge"] img').src = url('sprites/items/sponge.png');
     const glass = box.querySelector('.aq-glass');
@@ -211,7 +213,8 @@
     const sp = FISH[rec.sp];
     const days = Math.max(1, Math.round((Date.now() - (rec.inTank || rec.at)) / 86400000));
     const box = el('div', 'aq-info', A.glass);
-    box.innerHTML = `<b>${sp.name}</b>　${rec.cm} 公分<small>養了 ${days} 天，${sp.desc}</small>`;
+    const tag = `${rec.hue != null ? '・色變' : ''}${rec.fry ? '・魚苗' : ''}`;
+    box.innerHTML = `<b>${rec.nick ? `${rec.nick}（${sp.name}）` : sp.name}</b>　${rec.cm} 公分${tag}<small>養了 ${days} 天，${sp.desc}</small>`;
     A.info = { box, f, until: performance.now() + 3500 };
     f.wiggle = performance.now();
     f.pause = performance.now() + 1500;
@@ -233,11 +236,13 @@
     for (const x of list) {
       const have = A.fish.get(x.id);
       if (have) { have.cm = x.cm; have.w = fishW(x.cm); continue; }
-      const e = img(fishSrc(x.sp), 'aq-fish', A.glass);
+      const e = img(fishSrc(x.sp), `aq-fish${FISH[x.sp].night ? ' nocturnal' : ''}`, A.glass);
+      if (x.hue != null) e.style.filter = `hue-rotate(${x.hue}deg) saturate(1.3)`;
       const spd = 0.05 + Math.random() * 0.04;
       A.fish.set(x.id, { id: x.id, e, cm: x.cm, w: fishW(x.cm), x: 0.15 + Math.random() * 0.7, y: SWIM.y0 + Math.random() * (SWIM.y1 - SWIM.y0), tx: 0.5, ty: 0.4, dir: Math.random() < 0.5 ? -1 : 1, face: 1, next: 0, ph: Math.random() * 6, spd, pause: 0 });
     }
-    A.box.querySelector('.cnt').textContent = `${list.length}/${ST.TANK_MAX}`;
+    A.box.querySelector('.cnt').textContent = `${list.length}/${ST.tankMax(s)}　觀賞 ${ST.tankScore(s)}`;
+    A.glass.classList.toggle('night', ST.isNight());
     A.box.querySelector('.aq-empty').hidden = list.length > 0;
     const hungry = ST.tankHungry(s), dirty = (s.fish.dirt || 0) > 60;
     const stEl = A.box.querySelector('.state');

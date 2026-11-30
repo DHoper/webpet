@@ -80,9 +80,11 @@ async function load() {
   ST.tickEggs(st, hooks);
   ST.tankDaily(st, hooks);
   const bonus = ST.checkin(st, hooks);
+  const fry = st.fish.news || 0; st.fish.news = 0;
   save();
   render();
   if (bonus) toast(`今日簽到 +${bonus} 小魚乾`);
+  if (fry) setTimeout(() => toast(`魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`), bonus ? 2600 : 0);
 }
 
 function render() {
@@ -97,8 +99,8 @@ function render() {
 }
 
 function renderPanel() {
-  if (tab !== 'fish') stopTank();
-  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
+  if (tab !== 'tank') stopTank();
+  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -359,7 +361,7 @@ const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 // 背包：自己的東西和買賣／牧場：種、做／探索：出門拿東西回來／圖鑑：收集進度
 const GROUPS = {
   items: [['bag', '背包'], ['shop', '市集']],
-  ranch: [['farm', '農場'], ['craft', '工坊']],
+  ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
   explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行']],
   collect: [['dex', '魚'], ['book', '寶物'], ['ach', '成就']],
 };
@@ -770,7 +772,8 @@ function renderAngle() {
 function fishRow(f, acts, note) {
   const sp = FISH[f.sp];
   const li = document.createElement('li');
-  li.innerHTML = `<img src="${fishIcon(f.sp)}" alt=""><div><b>${sp.name}</b><small><span class="rare r${sp.rare}">${RARE[sp.rare].name}</span>${f.cm} 公分${note ? `，${note}` : ''}</small></div><div class="acts"></div>`;
+  const tags = `${f.hue != null ? '<span class="rare shiny">色變</span>' : ''}${f.fry ? '<span class="rare fry">魚苗</span>' : ''}`;
+  li.innerHTML = `<img src="${fishIcon(f.sp)}" alt=""${hueStyle(f)}><div><b>${f.nick ? `${esc(f.nick)}<em>${sp.name}</em>` : sp.name}</b><small><span class="rare r${sp.rare}">${RARE[sp.rare].name}</span>${tags}${f.cm} 公分${note ? `，${note}` : ''}</small></div><div class="acts"></div>`;
   const box = li.querySelector('.acts');
   for (const [label, fn, dis, title, cls] of acts) {
     const b = document.createElement('button');
@@ -787,33 +790,20 @@ function renderFish() {
   renderAngle();
   const f = st.fish;
   const hasTank = ST.hasTank(st);
-  // 魚缸
-  $('tank-none').hidden = hasTank;
-  $('tank-cv').hidden = !hasTank;
-  $('tank-acts').hidden = !hasTank;
-  $('tank-count').textContent = hasTank ? `${f.tank.length}/${ST.TANK_MAX} 條` : '';
-  const hungry = ST.tankHungry(st), dirty = f.dirt > 60;
-  $('tank-state').textContent = !hasTank ? '' : !f.tank.length ? '把水桶裡的魚放進來' : hungry ? '魚餓了，撒點飼料' : dirty ? '玻璃髒了，擦一擦' : '魚很有精神';
   // 兩個釣點：各自的圖鑑進度
   for (const b of document.querySelectorAll('.spot')) {
     const all = Object.keys(FISH).filter((k) => FISH[k].where === b.dataset.where);
     b.querySelector('small').textContent = `圖鑑 ${all.filter((k) => f.dex[k]).length}/${all.length} 種`;
   }
-  $('tank-state').className = `tank-state${hungry || dirty ? ' warn' : ''}`;
-  $('tank-feed').disabled = !f.tank.length;
-  const tl = $('tank-list');
-  tl.innerHTML = '';
-  for (const x of f.tank) tl.appendChild(fishRow(x, [['撈出來', () => { ST.fromTank(st, x.id); save(); render(); }]]));
-  startTank(hasTank);
   // 水桶
   const ul = $('bucket');
   ul.innerHTML = '';
-  const full = f.tank.length >= ST.TANK_MAX;
+  const full = f.tank.length >= ST.tankMax(st);
   for (const x of f.bucket) {
     const price = ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * 1.2) : ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
-      ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x),
-        !hasTank ? '先買魚缸' : !ST.fitsTank(x) ? `太大了，魚缸只放得下 ${ST.TANK_CM} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
+      ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x, st),
+        !hasTank ? '先買魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
       [`<span class="price">${COIN}${price}</span>`, () => { ST.sellFish(st, x.id, hooks); save(); render(); }, false, `賣掉，${price} 小魚乾`],
       [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${FISH[x.sp].where === 'sea' ? '海裡' : '池塘'}了`); }, false, '放生', 'x'],
@@ -822,6 +812,47 @@ function renderFish() {
   $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
   $('bucket-empty').hidden = f.bucket.length > 0;
 }
+// ---------- 魚缸（牧場） ----------
+let fishNaming = null;
+function renderTank() {
+  const f = st.fish, has = ST.hasTank(st);
+  $('tank-none').hidden = has;
+  $('tank-cv').hidden = !has;
+  $('tank-acts').hidden = !has;
+  $('tank-head').hidden = !has;
+  const max = ST.tankMax(st), ups = ST.tankUps(st);
+  $('tank-count').textContent = `${f.tank.length}/${max} 條`;
+  const sc = ST.tankScore(st);
+  $('tank-score').innerHTML = `觀賞 <b>${sc}</b><small>${COIN}${sc * (globalThis.WEBPET_EARN.tankDay || 2)}/天</small>`;
+  const up = $('tank-up');
+  up.hidden = ups >= ST.TANK_UP.length;
+  if (!up.hidden) { const p = ST.TANK_UP[ups]; up.innerHTML = `加大 <span class="price">${COIN}${p}</span>`; up.title = `加大到 ${max + 4} 條、${ST.tankCm(st) + 30} 公分以下`; up.disabled = st.coins < p; }
+  const hungry = ST.tankHungry(st), dirty = f.dirt > 60, fry = f.tank.filter((x) => x.fry).length;
+  $('tank-state').textContent = !has ? '' : !f.tank.length ? '從釣魚頁的水桶放魚進來' : hungry ? '魚餓了' : dirty ? '玻璃髒了' : fry ? `${fry} 條魚苗正在長大` : '';
+  $('tank-state').className = `tank-state${hungry || dirty ? ' warn' : ''}`;
+  $('tank-feed').disabled = !f.tank.length;
+  const tl = $('tank-list');
+  tl.innerHTML = '';
+  for (const x of f.tank) {
+    if (fishNaming === x.id) {
+      const li = document.createElement('li');
+      li.className = 'naming';
+      li.innerHTML = `<img src="${fishIcon(x.sp)}" alt=""${hueStyle(x)}><form class="fname"><input maxlength="8" autocomplete="off" aria-label="魚的名字" placeholder="${FISH[x.sp].name}"><button class="btn px sm">好</button></form>`;
+      const inp = li.querySelector('input'); inp.value = x.nick || '';
+      li.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); x.nick = inp.value.replace(/[<>&"]/g, '').trim().slice(0, 8); fishNaming = null; save(); render(); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fishNaming = null; render(); } });
+      tl.appendChild(li); setTimeout(() => inp.focus(), 0);
+      continue;
+    }
+    tl.appendChild(fishRow(x, [
+      [ic('pen'), () => { fishNaming = x.id; render(); }, false, '取名', 'x'],
+      ['撈出來', () => { ST.fromTank(st, x.id); save(); render(); }],
+    ]));
+  }
+  startTank(has);
+}
+$('tank-up').addEventListener('click', () => { if (ST.upgradeTank(st)) { save(); render(); toast(`魚缸加大了，可以養 ${ST.tankMax(st)} 條`); } });
+const hueStyle = (x) => (x.hue != null ? ` style="filter:hue-rotate(${x.hue}deg) saturate(1.3)"` : '');
 function renderDex() {
   const f = st.fish;
   const dex = $('dex');
@@ -857,11 +888,13 @@ function startTank(has) {
   const tick = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // 魚跟存檔同步
-    tankFish = st.fish.tank.map((x) => tankFish.find((y) => y.id === x.id) || { id: x.id, sp: x.sp, cm: x.cm, x: Math.random(), y: 0.3 + Math.random() * 0.4, tx: 0.5, ty: 0.5, dir: 1, next: 0, ph: Math.random() * 6 });
+    tankFish = st.fish.tank.map((x) => Object.assign(tankFish.find((y) => y.id === x.id) || { id: x.id, sp: x.sp, x: Math.random(), y: 0.3 + Math.random() * 0.4, tx: 0.5, ty: 0.5, dir: 1, next: 0, ph: Math.random() * 6 }, { cm: x.cm, hue: x.hue }));
+    const night = ST.isNight();
     const hungry = ST.tankHungry(st);
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, cv.width, cv.height);
     if (tankImg.complete) g.drawImage(tankImg, X0, Y0, TW, TH);
+    if (night) { g.fillStyle = 'rgba(24,34,90,.32)'; g.fillRect(0, 0, TW, TH); }
     for (const f of tankFish) {
       const im = fishImgs[f.sp] || (fishImgs[f.sp] = Object.assign(new Image(), { src: fishIcon(f.sp) }));
       const fl = flakes.find((k) => !k.eaten);
@@ -878,7 +911,10 @@ function startTank(has) {
       g.save();
       g.translate(WX + f.x * WW, WY + f.y * WH + Math.sin(f.ph) * 1.5);
       g.scale(f.dir, 1);
+      // 色變用色相旋轉；晚上夜行魚會發光
+      g.filter = [f.hue != null ? `hue-rotate(${f.hue}deg) saturate(1.3)` : '', night && FISH[f.sp].night ? 'drop-shadow(0 0 3px #CFF6FF)' : ''].join(' ').trim() || 'none';
       g.drawImage(im, -fw / 2, -fw / 2, fw, fw);
+      g.filter = 'none';
       g.restore();
     }
     g.fillStyle = '#d9894f';
