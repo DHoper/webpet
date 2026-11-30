@@ -320,7 +320,7 @@
       const rec = PG.st.derby?.sp === f.sp && PG.st.derby.best === f.cm;
       if (!V.R) say(`+ ${spec.name} ${f.cm} 公分${rec ? '・大賽新紀錄' : ''}`, rec ? 4000 : 2600, rec);
       // 坐在池塘邊的寵物看到魚上來：愛吃魚的會很興奮
-      const nearby = Math.abs(PG.me.x - (V.R ? 0 : rect().x)) < PG.W() * 2 && PG.me.mode === 'free' && !PG.st.owned[PG.st.active]?.sleeping;
+      const nearby = Math.abs(PG.me.x - (V.R ? 0 : rect().x)) < PG.W() * 2 && PG.me.mode === 'free' && !PG.st.owned[PG.st.active]?.sleeping && PG.st.pomo?.mode !== 'focus';   // 專心時不吵
       if (nearby && Math.random() < 0.5) { const fishy = PG.spec?.cat || PG.spec?.fav === 'fish'; PG.say(fishy ? '魚！' : rec ? '好大！' : '釣到了', 900); if (fishy && PG.has('happy')) PG.once('happy'); }
     }
     V.lastGot = a.got.length;

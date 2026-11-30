@@ -2325,7 +2325,7 @@
     const k = (await chrome.storage.local.get('webpet_greet')).webpet_greet;
     if (k === h.key) return;
     chrome.storage.local.set({ webpet_greet: h.key });
-    later(() => { if (!settings.enabled || P()?.sleeping) return; say(h.lines[0], 3000); once('happy'); if (h.fx) fx(h.fx); }, 1800);
+    later(() => { if (!settings.enabled || P()?.sleeping || focusing()) return; say(h.lines[0], 3000); once('happy'); if (h.fx) fx(h.fx); }, 1800);
   }
   function fx(kind, n = kind === 'snow' ? 46 : 36) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // 系統設了減少動態：不撒滿畫面的特效
