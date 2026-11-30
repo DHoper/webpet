@@ -1232,8 +1232,19 @@ $('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); ren
     const c = Math.floor((x - DG.x0) / DG.tw), r = Math.floor((y - DG.top) / DG.th); return c >= 0 && c < EX.COLS && r >= 0 && r < EX.ROWS ? r * EX.COLS + c : -1; };
   cv.addEventListener('pointermove', (e) => { digHover = at(e); });
   cv.addEventListener('pointerleave', () => { digHover = -1; });
-  cv.addEventListener('click', (e) => {
-    const i = at(e); if (i < 0) return;
+  // 鍵盤：方向鍵移格子、Enter/空白鍵挖
+  cv.tabIndex = 0;
+  cv.addEventListener('focus', () => { if (digHover < 0) digHover = Math.floor(EX.COLS / 2); });
+  cv.addEventListener('blur', () => { digHover = -1; });
+  cv.addEventListener('keydown', (e) => {
+    const C = EX.COLS, R = EX.ROWS, i = Math.max(0, digHover), c = i % C, r = Math.floor(i / C);
+    const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (mv) { e.preventDefault(); digHover = Math.min(R - 1, Math.max(0, r + mv[1])) * C + Math.min(C - 1, Math.max(0, c + mv[0])); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); digAt(i); }
+  });
+  cv.addEventListener('click', (e) => digAt(at(e)));
+  function digAt(i) {
+    if (i < 0) return;
     const r = EX.dig(st, i, hooks);
     if (!r.ok) return toast(r.why);
     digPetGo(i % EX.COLS);
@@ -1242,7 +1253,7 @@ $('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); ren
     digFx.shake = performance.now();
     if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
-  });
+  }
 })();
 // 挖掘場上的動物：走到你挖的那一欄上面，做挖洞的動作；沒事就待著
 const digPet = { x: 88, tx: 88, dir: 1, f: 0, ft: 0, anim: 'idle', digUntil: 0, digNext: false, img: null, key: '' };
@@ -1356,8 +1367,8 @@ function drawDig(now) {
   g.restore();
   drawDigPet(g, now);
   // 游標
-  if (digHover >= 0 && !e.grid[digHover].open) {
-    const q = digRect(digHover), ok = EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
+  if (digHover >= 0 && (!e.grid[digHover].open || document.activeElement === cv)) {
+    const q = digRect(digHover), ok = !e.grid[digHover].open && EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
     px(q.x, q.y, q.w, 1, c); px(q.x, q.y + q.h - 1, q.w, 1, c); px(q.x, q.y, 1, q.h, c); px(q.x + q.w - 1, q.y, 1, q.h, c);
   }
   // 還沒挖過、游標也不在上面：第一排中間那格輕輕閃，看得出從哪裡開始挖

@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 python3 csp_server.py >/dev/null 2>&1 & SRV=$!
 sleep 1
-for t in popup_all oldsave tank_breed decor_test buyer_test weekly_test derby_test backup_test angle_test farm_scene; do
+for t in popup_all oldsave tank_breed decor_test buyer_test weekly_test derby_test backup_test angle_test farm_scene a11y_test; do
   printf '%-12s ' "$t"; timeout 200 python3 $t.py 2>&1 | grep -v proxy | grep -E "ERR|PROBLEMS|^\[|coins|after reel|derby" | tail -1 | cut -c1-120
 done
 printf '%-12s ' menu; timeout 150 python3 menu_click.py cat_grey 2>&1 | grep "ERR" | tail -1

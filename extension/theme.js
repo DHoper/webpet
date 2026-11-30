@@ -12,7 +12,7 @@
     well: '#ECE9F6',   // 凹下去的地方（進度條底、分頁列）
     line: '#D9D5EC',
     ink: '#33305A',    // 字：深靛藍，不用黑
-    sub: '#7D79A0',
+    sub: '#69658E',
     pink: '#FF6F9E', pinkSoft: '#FFE7F0', pinkDeep: '#D9487A',   // 親密、主要按鈕
     gold: '#F6B93B', goldSoft: '#FFF3D1', goldDeep: '#B9781A',   // 小魚乾、成就
     mint: '#4FBF90', mintSoft: '#DDF4EA', mintDeep: '#2F8F68',   // 成長、狀態好

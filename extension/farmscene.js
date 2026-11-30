@@ -237,7 +237,7 @@
     }
 
     // ---------- 文字 ----------
-    const fmtLeft = (ms) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 時 ${m % 60} 分` : `${m} 分`; };
+    const fmtLeft = (ms) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60} 分` : `${m} 分`; };
     function plotLabel(i) {
       const s = st(), n = s.farm.plots.length;
       if (i >= n) {
