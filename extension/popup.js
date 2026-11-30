@@ -251,7 +251,7 @@ function renderCard() {
   $('feed-icon').src = icon(st.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : spec.food);
   const away = st.explore?.trip?.pet === id;
   $('out-label').textContent = out ? (settings.enabled ? '躲起來' : '叫回來') : away ? '旅行中' : '放出來';
-  $('out-glyph').style.setProperty('--ic', TH.icon(out ? 'hide' : 'paw'));
+  $('out-glyph').style.setProperty('--ic', TH.icon(out && settings.enabled ? 'hide' : 'paw'));
   $('out-btn').disabled = away;
   for (const b of document.querySelectorAll('[data-hm]')) {
     const w = globalThis.WEBPET_HOME.needs(p);
