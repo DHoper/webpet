@@ -472,7 +472,22 @@ function renderStrip() {
   $('collect-all').innerHTML = `${ic('bag', 's')}${ready || ''}`;
   $('collect-all').disabled = !ready;
 }
+// 本週目標
+function renderWeekly() {
+  const W = ST.weekly(st), left = Math.ceil(ST.derbyLeft() / 864e5);
+  const done = W.list.filter((g) => g.done).length;
+  let h = `<div class="wk-head"><b>本週目標</b><small>${done}/3・剩 ${left} 天${W.all ? '' : `・全完成再 +${ST.WEEK_ALL}`}</small></div>`;
+  W.list.forEach((g, i) => {
+    const p = ST.goalProg(st, g), ok = p >= g.n;
+    h += `<div class="wk-row${g.done ? ' done' : ''}"><span class="wk-name">${ST.goalName(g)}</span><div class="pbar sm"><span style="width:${(p / g.n) * 100}%"></span></div><small>${p}/${g.n}</small>${
+      g.done ? `<i class="ic s" style="--ic:${globalThis.WEBPET_THEME.icon('check')}"></i>` : ok ? `<button class="btn px sm primary" data-wk="${i}">${COIN}${ST.WEEK_PRIZE}</button>` : W.swapped ? '<span class="wk-sp"></span>' : `<button class="wk-swap" data-swap="${i}" title="換一個（每週一次）" aria-label="換一個目標">換</button>`}</div>`;
+  });
+  $('weekly').innerHTML = h;
+  for (const b of $('weekly').querySelectorAll('[data-wk]')) b.addEventListener('click', () => { const c = ST.claimGoal(st, +b.dataset.wk, hooks); save(); render(); if (c) toast(`本週目標 +${c} 小魚乾`); });
+  for (const b of $('weekly').querySelectorAll('[data-swap]')) b.addEventListener('click', () => { if (ST.swapGoal(st, +b.dataset.swap)) { save(); render(); } });
+}
 function renderPets() {
+  renderWeekly();
   // 鸚鵡：教牠說話（牠會一直重複）
   const tp = st.owned[V()], teach = CATALOG[V()]?.special === 'fly';
   $('teach').hidden = !teach;
@@ -516,7 +531,7 @@ function renderPets() {
   for (const id of left) {
     const price = ST.adoptPrice(st);
     const poor = st.coins < price;
-    const b = petTile(id, ST.newPet(id), `<small>${poor ? ic('lock', 's') : ''}${COIN}${price}</small>`);
+    const b = petTile(id, ST.newPet(id), ''); // 價錢都一樣，寫在標題上
     b.setAttribute('aria-label', `領養${CATALOG[id].name}，${price} 小魚乾`);
     if (globalThis.WEBPET_SKILLS?.[id]) b.title = `技能：${WEBPET_SKILLS[id].name}，${WEBPET_SKILLS[id].desc}`;
     if (poor) { b.classList.add('poor'); b.title = `還差 ${price - st.coins} 小魚乾。${b.title}`; }
@@ -587,6 +602,19 @@ function renderRank() {
 function renderOrders() {
   const ul = $('orders');
   ul.innerHTML = '';
+  // 魚販（每週）
+  const fb = ST.buyer(st), fsp = FISH[fb.sp], ok = st.fish.bucket.filter((x) => ST.buyerWants(st, x)).sort((a, b) => a.cm - b.cm);
+  const li0 = document.createElement('li');
+  if (fb.got >= fb.want) li0.className = 'done';
+  li0.innerHTML = `<img src="${fishIcon(fb.sp)}" alt=""><div><b>魚販收 ${fsp.name}　${fb.min} 公分以上</b><small>${fb.got >= fb.want ? '這週收滿了' : `<span class="${ok.length ? 'have' : 'lack'}">水桶有 ${ok.length}</span>　三倍價・還收 ${fb.want - fb.got} 條`}</small></div><div class="acts"></div>`;
+  if (fb.got < fb.want) {
+    const b = document.createElement('button');
+    b.className = 'btn px sm' + (ok.length ? ' primary' : ''); b.disabled = !ok.length;
+    b.textContent = ok.length ? `賣 ${ok[0].cm} 公分` : '賣';
+    b.addEventListener('click', () => { const p = ST.sellToBuyer(st, ok[0].id, hooks); if (p) { save(); render(); toast(`魚販收走了，+${p} 小魚乾`); } });
+    li0.querySelector('.acts').appendChild(b);
+  }
+  ul.appendChild(li0);
   for (const o of WD.orders(st)) {
     const it = ITEMS[o.item], have = WD.haveFor(st, o), ok = have >= o.qty;
     const li = document.createElement('li');
@@ -829,12 +857,13 @@ function renderFish() {
   ul.innerHTML = '';
   const full = f.tank.length >= ST.tankMax(st);
   for (const x of f.bucket) {
-    const price = ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * 1.2) : ST.fishPrice(x);
+    const wants = ST.buyerWants(st, x);
+    const price = wants ? ST.buyerPrice(x) : ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * 1.2) : ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
       ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x, st),
         !hasTank ? '先買魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
-      [`<span class="price">${COIN}${price}</span>`, () => { ST.sellFish(st, x.id, hooks); save(); render(); }, false, `賣掉，${price} 小魚乾`],
+      [`<span class="price">${COIN}${price}</span>`, () => { if (wants) { ST.sellToBuyer(st, x.id, hooks); toast(`魚販收走了，+${price} 小魚乾`); } else ST.sellFish(st, x.id, hooks); save(); render(); }, false, wants ? `賣給魚販，${price} 小魚乾` : `賣掉，${price} 小魚乾`, wants ? 'buyer' : ''],
       [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${WATERS[FISH[x.sp].where].release || WATERS[FISH[x.sp].where].name}了`); }, false, '放生', 'x'],
     ]));
   }

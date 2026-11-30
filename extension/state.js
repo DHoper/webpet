@@ -355,6 +355,76 @@
     if (w.unlock?.dex && Object.keys(s.fish.dex).length < w.unlock.dex) return `圖鑑 ${w.unlock.dex} 種`;
     return true;
   }
+  // ---------- 每週目標：每週一換三個，照統計數字的增加量算；可以換掉一個 ----------
+  const GOALS = [
+    { k: 'minutes', t: [240, 480], name: (n) => `陪伴 ${n} 分鐘` },
+    { k: 'pets', t: [40, 80], name: (n) => `摸摸 ${n} 次` },
+    { k: 'feeds', t: [8, 15], name: (n) => `餵食 ${n} 次` },
+    { k: 'caught', t: [15, 30], name: (n) => `釣到 ${n} 條魚` },
+    { k: 'pomos', t: [4, 10], name: (n) => `完成 ${n} 輪番茄鐘` },
+    { k: 'todos', t: [6, 15], name: (n) => `完成 ${n} 項待辦` },
+    { k: 'harvests', t: [8, 16], name: (n) => `收成 ${n} 次` },
+    { k: 'cooked', t: [3, 6], name: (n) => `做 ${n} 道料理` },
+    { k: 'digs', t: [15, 30], name: (n) => `挖 ${n} 格` },
+    { k: 'trips', t: [2, 4], name: (n) => `出門旅行 ${n} 次` },
+  ];
+  const WEEK_PRIZE = 100, WEEK_ALL = 200;
+  function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+  function pickGoal(s, R, not) {
+    const pool = GOALS.filter((g) => !not.includes(g.k));
+    const g = pool[Math.floor(R() * pool.length)];
+    const n = Math.round((g.t[0] + R() * (g.t[1] - g.t[0])) / (g.t[1] > 50 ? 10 : 1)) * (g.t[1] > 50 ? 10 : 1);
+    return { k: g.k, n, base: s.stats[g.k] || 0, done: false };
+  }
+  function weekly(s, now = Date.now()) {
+    const w = weekNo(now);
+    if (!s.weekly || s.weekly.week !== w) {
+      const R = seeded(`wk${w}`), list = [];
+      while (list.length < 3) list.push(pickGoal(s, R, list.map((x) => x.k)));
+      s.weekly = { week: w, list, swapped: false, all: false };
+    }
+    return s.weekly;
+  }
+  const goalName = (g) => GOALS.find((x) => x.k === g.k).name(g.n);
+  const goalProg = (s, g) => Math.max(0, Math.min(g.n, (s.stats[g.k] || 0) - g.base));
+  function claimGoal(s, i, hooks) {
+    const W = weekly(s), g = W.list[i];
+    if (!g || g.done || goalProg(s, g) < g.n) return 0;
+    g.done = true;
+    let c = WEEK_PRIZE;
+    if (!W.all && W.list.every((x) => x.done)) { W.all = true; c += WEEK_ALL; bump(s, 'weeksDone', 1, hooks); }
+    earn(s, c, 'weekly', hooks);
+    return c;
+  }
+  function swapGoal(s, i) {
+    const W = weekly(s), g = W.list[i];
+    if (!g || g.done || W.swapped) return false;
+    W.list[i] = pickGoal(s, Math.random, W.list.map((x) => x.k));
+    W.swapped = true;
+    return true;
+  }
+  // ---------- 魚販：每週指定一種魚、最小尺寸，三倍價收三條 ----------
+  function buyer(s, now = Date.now()) {
+    const w = weekNo(now);
+    if (!s.buyer || s.buyer.week !== w) {
+      const R = seeded(`fb${w}`), W = globalThis.WEBPET_WATERS;
+      const pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 3 && !W[FISH()[k].where]?.unlock && k !== derby(s, now).sp);
+      const sp = pool[Math.floor(R() * pool.length)], f = FISH()[sp];
+      s.buyer = { week: w, sp, min: Math.round(f.cm[0] + (f.cm[1] - f.cm[0]) * 0.4), want: 3, got: 0 };
+    }
+    return s.buyer;
+  }
+  const buyerWants = (s, x) => { const b = buyer(s); return b.got < b.want && x.sp === b.sp && x.cm >= b.min && !x.fry; };
+  const buyerPrice = (x) => fishPrice(x) * 3;
+  function sellToBuyer(s, id, hooks) {
+    const x = s.fish.bucket.find((f) => f.id === id);
+    if (!x || !buyerWants(s, x)) return 0;
+    takeFish(s, id);
+    const p = buyerPrice(x);
+    buyer(s).got++;
+    earn(s, p, 'buyer', hooks);
+    return p;
+  }
   // ---------- 每週釣魚大賽：指定一種魚，比這週釣到的最大尺寸 ----------
   const DERBY_T = [0.5, 0.75, 0.95];        // 銅、銀、金：在這種魚的尺寸範圍裡要到多大
   const DERBY_PRIZE = [60, 160, 400];
@@ -525,5 +595,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

@@ -86,6 +86,7 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'sea_king', name: '深海傳說', desc: '在海邊釣到皇帶魚', test: (s, st) => !!st.fish?.dex?.fi29 },
   { id: 'tank_full', name: '滿缸', desc: '魚缸養滿 6 條魚', test: (s, st) => (st.fish?.tank || []).length >= 6 },
   { id: 'tank_feed_7', name: '魚缸管理員', desc: '餵魚 7 次', test: (s) => s.tankFeeds >= 7 },
+  { id: 'week_1', name: '說到做到的一週', desc: '完成一週的三個目標', test: (s) => s.weeksDone >= 1 },
   { id: 'derby_gold', name: '大賽冠軍', desc: '在每週釣魚大賽拿到金牌', test: (s) => s.derbyGold >= 1 },
   { id: 'fry_1', name: '添丁', desc: '魚缸裡生了第一條魚苗', test: (s) => s.fry >= 1 },
   { id: 'fry_grown', name: '拉拔長大', desc: '把魚苗養大', test: (s) => s.fryGrown >= 1 },
