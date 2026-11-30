@@ -2322,7 +2322,7 @@
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式
       const T = { hurdles, measureUp, links: () => hurdles({ sel: 'a[href]', minW: 24, minH: 10, solid: false, say: '蹦！', onTop: (el, next) => once(has('trait1') ? 'trait1' : 'happy', next) }), slide: slideOnTop, graze: grazePic, paper: () => { P().paperDay = ''; morningPaper(); }, spit: () => { has('trait2') && once('trait2'); setTimeout(spitSplat, 350); }, sheep: () => countSheep(true),
-                  knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); } };
+                  knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); }, snow: () => fx('snow'), confetti: () => fx('confetti'), hearts: () => fx('hearts') };
       interrupt(); T[msg.name]?.(); return;
     }
     if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
@@ -2343,9 +2343,35 @@
     const who = C[settings.who] || null, pool = [...C.any[slot], ...C.any[slot], ...C.any.all];
     if (who) { pool.push(...who[slot], ...who[slot], ...who[slot]); if (wd === 1 && h < 12 && who.mon) pool.push(...who.mon, ...who.mon); if (wd === 5 && h >= 13 && who.fri) pool.push(...who.fri, ...who.fri); }
     let l = pool[Math.floor(Math.random() * pool.length)];
+    const hol = globalThis.WEBPET_HOLIDAY?.today();
+    if (hol && Math.random() < 0.4) l = hol.lines[Math.floor(Math.random() * hol.lines.length)];
     const cry = globalThis.WEBPET_CRY?.[spec.group] ?? globalThis.WEBPET_CRY?.[st.active] ?? '';
     if (cry && Math.random() < 0.5) l = l.replace(/[！～]?$/, (m) => ` ${cry}${m || '～'}`);
     return l;
+  }
+  // 節日：一天第一次出現時打招呼（所有分頁只一次），聖誕下雪、過年撒紙花、情人節飄愛心
+  async function holidayGreet() {
+    const h = globalThis.WEBPET_HOLIDAY?.today();
+    if (!h) return;
+    const k = (await chrome.storage.local.get('webpet_greet')).webpet_greet;
+    if (k === h.key) return;
+    chrome.storage.local.set({ webpet_greet: h.key });
+    later(() => { if (!settings.enabled || P()?.sleeping) return; say(h.lines[0], 3000); once('happy'); if (h.fx) fx(h.fx); }, 1800);
+  }
+  function fx(kind, n = kind === 'snow' ? 46 : 36) {
+    const COL = { snow: ['#fff'], confetti: ['#F2C14E', '#E96B6B', '#6BB7E9', '#7ED09B', '#B58BE0'], hearts: ['#F28CA8'] }[kind];
+    if (!COL) return;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div'), sz = kind === 'snow' ? 3 + Math.round(Math.random() * 3) : 4 + Math.round(Math.random() * 3);
+      d.style.cssText = `position:fixed;left:0;top:0;pointer-events:none;width:${sz}px;height:${sz}px;background:${COL[i % COL.length]};${kind === 'snow' ? 'box-shadow:0 0 0 1px rgba(120,140,190,.35)' : ''}`;
+      if (kind === 'hearts') { d.style.background = 'none'; d.style.width = d.style.height = 'auto'; d.style.font = '14px/1 sans-serif'; d.style.color = COL[0]; d.textContent = '♥'; }
+      layer.appendChild(d);
+      const x0 = Math.random() * VW(), drift = (Math.random() - 0.5) * 120, dur = (kind === 'snow' ? 5000 : 3200) + Math.random() * 2500;
+      const up = kind === 'hearts';
+      const y0 = up ? innerHeight + 10 : -10 - Math.random() * 80, y1 = up ? innerHeight * (0.2 + Math.random() * 0.4) : innerHeight + 10;
+      d.animate([{ transform: `translate(${x0}px,${y0}px) rotate(0)`, opacity: 1 }, { transform: `translate(${x0 + drift}px,${y1}px) rotate(${kind === 'confetti' ? 540 : 0}deg)`, opacity: up ? 0 : 0.9 }],
+        { duration: dur, delay: Math.random() * 1500, easing: up ? 'ease-out' : 'linear', fill: 'both' }).finished.then(() => d.remove()).catch(() => d.remove());
+    }
   }
   function cheerTick() {
     // 15～25 分鐘一句；專心時、睡覺、躲起來、在忙都不講
@@ -2403,7 +2429,15 @@
       if (P()) ST.decay(st);
       (document.body || document.documentElement).appendChild(host);
       applyPet(true);
-      if (P()) { const bonus = ST.checkin(st, hooks); save(); if (bonus) later(() => toast(`今日簽到 +${bonus} 小魚乾`), 800); }
+      if (P()) {
+        const bonus = ST.checkin(st, hooks), hol = ST.holidayGift(st, hooks), ann = ST.anniversaries(st, hooks);
+        save();
+        if (bonus) later(() => toast(`今日簽到 +${bonus} 小魚乾`), 800);
+        if (hol) later(() => toast(`${hol.name}禮物 +${hol.gift} 小魚乾`), 3400);
+        const mine = ann.find((a) => a.id === st.active);
+        if (mine) later(() => { say(`來家裡 ${mine.text}了！`, 3000); once('happy', () => hearts(4)); fx('confetti'); }, 2400);
+        holidayGreet();
+      }
       scanTopics();
       setTimeout(scanTopics, 4000);
       if (l.webpet_hidden) { chrome.storage.local.remove(['webpet_hidden', 'webpet_hidden_at']); if (settings.enabled) { settings = { ...settings, enabled: false }; saveSettings(); } } // 舊版的躲起來

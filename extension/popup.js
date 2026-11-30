@@ -81,15 +81,19 @@ async function load() {
   ST.tankDaily(st, hooks);
   const bonus = ST.checkin(st, hooks);
   const fry = st.fish.news || 0; st.fish.news = 0;
+  const hol = ST.holidayGift(st, hooks), ann = ST.anniversaries(st, hooks);
   save();
   render();
-  if (bonus) toast(`今日簽到 +${bonus} 小魚乾`);
-  if (fry) setTimeout(() => toast(`魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`), bonus ? 2600 : 0);
+  // 好消息排隊一個一個跳
+  const news = [bonus && `今日簽到 +${bonus} 小魚乾`, hol && `${hol.name}快樂！禮物 +${hol.gift} 小魚乾`,
+    ...ann.map((a) => `${nameOf(a.id)}來家裡 ${a.text}了！+50 小魚乾`), fry && `魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`].filter(Boolean);
+  news.forEach((t, i) => setTimeout(() => toast(t), i * 2600));
 }
 
 function render() {
   $('coins').textContent = st.coins;
-  $('streak').textContent = st.checkin.streak > 1 ? `連續 ${st.checkin.streak} 天` : '';
+  const hol = globalThis.WEBPET_HOLIDAY.today();
+  $('streak').textContent = hol ? hol.name : st.checkin.streak > 1 ? `連續 ${st.checkin.streak} 天` : '';
   const none = !st.active;
   $('onboard').hidden = !none;
   $('main').hidden = none;
