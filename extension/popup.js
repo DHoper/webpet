@@ -1003,17 +1003,26 @@ function renderDex() {
   dex.innerHTML = '';
   const ids = Object.keys(FISH);
   $('dex-count').textContent = `${Object.keys(f.dex).length}/${ids.length} 種`;
-  for (const sp of ids) {
+  // 照水域分段（之後水域變多也清楚）
+  let lastW = null;
+  for (const sp of [...ids].sort((x, y) => Object.keys(WATERS).indexOf(FISH[x].where) - Object.keys(WATERS).indexOf(FISH[y].where))) {
     const d = f.dex[sp], spec = FISH[sp];
+    if (spec.where !== lastW) {
+      lastW = spec.where;
+      const inW = ids.filter((k) => FISH[k].where === lastW);
+      const h = document.createElement('h4'); h.className = 'dex-h';
+      h.innerHTML = `${WATERS[lastW]?.name || lastW}<small>${inW.filter((k) => f.dex[k]).length}/${inW.length}</small>`;
+      dex.appendChild(h);
+    }
     const div = document.createElement('div');
     if (!d) div.className = 'unk';
-    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : `${WATERS[spec.where].name}${spec.night ? '，晚上才會出現' : ''}`;
+    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : spec.night ? '晚上才會出現' : '';
     if (d) {
       div.classList.add('got'); div.tabIndex = 0; div.setAttribute('role', 'button');
       div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`));
       div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
     }
-    div.innerHTML = `${d?.shiny ? '<i class="shiny" title="養出過色變">✦</i>' : ''}<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${WATERS[spec.where].name}，${RARE[spec.rare].name}`}</small>`;
+    div.innerHTML = `${d?.shiny ? '<i class="shiny" title="養出過色變">✦</i>' : ''}<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : RARE[spec.rare].name}</small>`;
     dex.appendChild(div);
   }
 }
