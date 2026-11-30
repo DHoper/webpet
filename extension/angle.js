@@ -36,7 +36,7 @@
     for (let i = 0; i < Math.min(mins, 720) && !full(a); i++) {
       const tm = a.last + (i + 1) * 60000;
       if (Math.random() > BITE * (sk === 'alert' ? 1.15 : 1)) continue;
-      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky });
+      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky || sk === 'lookout' });   // 長頸鹿看得遠
       if (FISH()[f.sp].rare >= 3) {
         if (!a.bite && now - tm < LIVE) a.bite = { ...f, until: tm + LIVE * (sk === 'alert' ? 2 : 1) }; // 暹羅會叫你：等久一倍
         else a.lost++;
@@ -52,7 +52,7 @@
     const a = s.angle;
     if (!a?.bite) return null;
     const f = a.bite; a.bite = null;
-    if (!ok) { a.lost++; return null; }
+    if (!ok && !(ST().skill(s) === 'retrieve' && Math.random() < 0.5)) { a.lost++; return null; }   // 黃金獵犬：線斷了也一半機會叼回來
     return land(s, f, hooks);
   }
   const mins = (a, now = Date.now()) => Math.floor((now - a.t0) / 60000);
@@ -218,14 +218,15 @@
     const r = ANG().reel(PG.st, ok, PG.hooks);
     PG.save();
     V.msg.textContent = '';
-    if (!ok) { say(why, 2400); PG.say('可惜', 1200); return; }
+    if (!r) { say(why, 2400); PG.say('可惜', 1200); return; }
+    if (!ok) PG.say('叼回來了！', 1400);
     const f = globalThis.WEBPET_FISH[sp], rare = globalThis.WEBPET_RARE[f.rare];
     const rec = PG.st.derby?.sp === sp && PG.st.derby.best === r.fish.cm;
     say(`${f.name} ${r.fish.cm} 公分　${rare.name}${r.isNew ? '・新發現' : r.isBest ? '・最大紀錄' : ''}${rec ? '・大賽新紀錄' : ''}`, 5000, true);
     jump(sp, V.bobAt, V.creelAt());
     ripple(V.bobAt[0], V.bobAt[1], 2);
     PG.hearts(3); PG.love(2);
-    PG.say(PG.spec?.cat || PG.spec?.fav === 'fish' ? '魚！' : '好厲害！', 1400);
+    if (ok) PG.say(PG.spec?.cat || PG.spec?.fav === 'fish' ? '魚！' : '好厲害！', 1400);
   }
 
   // ---------- 每一格 ----------
