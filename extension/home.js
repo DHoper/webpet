@@ -88,7 +88,14 @@
     for (let k = 0; k < p.home.n; k++) {
       if (m.coins) got.coins += m.coins[0] + Math.floor(Math.random() * (m.coins[1] - m.coins[0] + 1));
       else if (m.fish) { const f = ST().rollFish({ where: 'sea' }); ST().catchFish(s, f.sp, f.cm, hooks); got.fish.push(f); }
-      else { const it = m.item || m.pick(s); got.items[it] = (got.items[it] || 0) + 1; ST().addLoot(s, it); }
+      else {
+        const it = m.item || m.pick(s);
+        // 好剪刀：羊毛、羊駝毛多一份；擠奶、剪毛也算成就
+        const n = (it === 'wool' || it === 'fleece') && s.gear?.shears2 ? 2 : 1;
+        got.items[it] = (got.items[it] || 0) + n; ST().addLoot(s, it, n);
+        if (it === 'milk') ST().bump(s, 'milks', 1, hooks);
+        if (it === 'wool' || it === 'fleece') ST().bump(s, 'shears', 1, hooks);
+      }
     }
     if (got.coins) ST().earn(s, got.coins, 'skill', hooks);
     p.home.n = 0;
