@@ -921,6 +921,8 @@ function renderFish() {
     ]));
   }
   $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
+  const plain = f.bucket.filter((x) => FISH[x.sp].rare <= 2 && x.hue == null);
+  $('bucket-sell').hidden = plain.length < 2;
   $('bucket-empty').hidden = f.bucket.length > 0;
 }
 // ---------- 魚缸（牧場） ----------
@@ -985,6 +987,14 @@ function renderTank() {
 }
 $('tank-up').addEventListener('click', () => { if (ST.upgradeTank(st)) { save(); render(); toast(`魚缸加大了，可以養 ${ST.tankMax(st)} 條`); } });
 const hueStyle = (x) => (x.hue != null ? ` style="filter:hue-rotate(${x.hue}deg) saturate(1.3)"` : '');
+$('bucket-sell').addEventListener('click', () => {
+  let sum = 0, n = 0;
+  for (const x of [...st.fish.bucket]) {
+    if (FISH[x.sp].rare > 2 || x.hue != null) continue;
+    sum += ST.buyerWants(st, x) ? ST.sellToBuyer(st, x.id, hooks) : ST.sellFish(st, x.id, hooks); n++;
+  }
+  if (n) { save(); render(); toast(`賣了 ${n} 條，+${sum} 小魚乾`); }
+});
 function renderDex() {
   const f = st.fish;
   const dex = $('dex');

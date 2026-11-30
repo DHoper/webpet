@@ -532,3 +532,4 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .tabs [role="tab"] { position: relative; }
 #subtabs [role="tab"] { position: relative; }
 #subtabs [role="tab"].warn::after { content: ''; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; background: var(--wp-warn); }
+.h3-act { margin-left: auto; font: 11px/1 var(--wp-px); }
