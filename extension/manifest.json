@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "網頁寵物",
-  "version": "0.17.2",
+  "version": "0.17.3",
   "description": "住在網頁底部的像素小動物：搓揉摸摸、拿食物餵、拿海綿洗澡、甩出去會自己走回來。從寶寶養到長大，還能釣魚、養魚缸、孵小雞、跟小馬賽跑，加上番茄鐘和提醒。",
   "homepage_url": "https://github.com/DHoper/webpet",
   "icons": {

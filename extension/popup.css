@@ -211,16 +211,6 @@ h3 small { font: 11.5px/1.3 var(--wp-sans); color: var(--wp-sub); }
 .egg-time { color: var(--wp-mintDeep) !important; }
 
 /* ---------- 釣魚 ---------- */
-.spots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.spot { position: relative; display: grid; align-content: start; justify-items: start; gap: 0; height: 84px; padding: 6px 8px; cursor: pointer; text-align: left;
-        border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; background: none; overflow: hidden; isolation: isolate; }
-.spot::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg) center 100% / var(--bgw) auto no-repeat, linear-gradient(var(--top) 0 50%, var(--bot) 50%); image-rendering: pixelated; }
-.spot.pond { --bg: url('sprites/items/pond.png'); --bgw: 204px; --top: #DCEBFF; --bot: #A6DDB4; }
-.spot.sea { --bg: url('sprites/items/sea.png'); --bgw: 258px; --top: #FFE9C7; --bot: #FFDDA3; }
-.spot b { font: 22px/1.1 var(--wp-px); font-weight: 400; text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff; }
-.spot small { font-size: 11px; color: var(--wp-ink); background: rgba(255,255,255,.8); padding: 0 3px; }
-.spot:hover { border-image-source: var(--wp-f-pick); }
-.spot:active { transform: translateY(2px); }
 .tank-box { position: relative; padding: 2px; }
 .tank-box canvas { display: block; width: 312px; height: 156px; margin: 0 auto; image-rendering: pixelated; box-shadow: 0 0 0 4px #D8A57E, 0 -2px 0 4px #E6BB93; }
 .tank-none { margin: 0; padding: 20px 12px; text-align: center; color: var(--wp-sub); font-size: 12px; }
@@ -476,3 +466,16 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dy-md { display: flex; gap: 2px; }
 .md { width: 20px; height: 20px; display: grid; place-items: center; font: 11px/1 var(--wp-px); color: var(--wp-line); background: var(--wp-well); border-radius: 50%; }
 .md.on.m0 { background: #E2A46A; color: #fff; } .md.on.m1 { background: #B9C2D0; color: #fff; } .md.on.m2 { background: var(--wp-gold); color: var(--wp-ink); }
+
+/* 釣點 + 拋竿 */
+.cast { display: flex; align-items: center; gap: 8px; padding: 4px; margin-bottom: 8px; }
+.cast-where { display: flex; gap: 4px; flex: 1; }
+.cast-where button { flex: 1; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 6px; border: 0; cursor: pointer; text-align: left;
+  background: var(--wp-well); color: var(--wp-sub); font: 14px/1 var(--wp-px); }
+.cast-where button img { width: 28px; height: 28px; image-rendering: pixelated; opacity: .55; }
+.cast-where button span { display: grid; gap: 2px; }
+.cast-where button small { font: 10px/1 var(--wp-px); color: var(--wp-sub); }
+.cast-where button[aria-checked="true"] { background: var(--wp-panel); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.cast-where button[aria-checked="true"] img { opacity: 1; }
+.cast-where button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
+#cast-go { height: 40px; padding: 0 16px; font-size: 14px; }

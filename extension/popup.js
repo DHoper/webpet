@@ -748,9 +748,11 @@ function renderBag() {
 const fishIcon = (sp) => `sprites/fish/${sp}.png`;
 // 垂釣：在小視窗選地方就開始，網頁右下角會出現池塘
 const ANG = globalThis.WEBPET_ANGLE;
-for (const b of document.querySelectorAll('.spots [data-where]')) b.addEventListener('click', () => {
-  ANG.start(st, b.dataset.where); save(); render();
-  toast(`${nameOf(st.active)}去${b.dataset.where === 'sea' ? '海邊' : '池塘'}釣魚了`);
+let castWhere = 'pond';
+for (const b of document.querySelectorAll('.cast-where [data-where]')) b.addEventListener('click', () => { castWhere = b.dataset.where; renderFish(); });
+$('cast-go').addEventListener('click', () => {
+  ANG.start(st, castWhere); st.castWhere = castWhere; save(); render();
+  toast(`${nameOf(st.active)}在${castWhere === 'sea' ? '海邊' : '池塘'}釣魚`);
 });
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
 // 每週釣魚大賽
@@ -764,7 +766,7 @@ function renderDerby() {
 }
 function renderAngle() {
   const a = st.angle;
-  document.querySelector('.spots').hidden = !!a;
+  $('cast').hidden = !!a;
   $('angle').hidden = !a;
   if (!a) return;
   $('angle').dataset.where = a.where;
@@ -805,9 +807,12 @@ function renderFish() {
   const f = st.fish;
   const hasTank = ST.hasTank(st);
   // 兩個釣點：各自的圖鑑進度
-  for (const b of document.querySelectorAll('.spot')) {
+  // 釣點：記得上次選的；各自的圖鑑進度
+  if (!renderFish.seen) { castWhere = st.castWhere || 'pond'; renderFish.seen = true; }
+  for (const b of document.querySelectorAll('.cast-where [data-where]')) {
     const all = Object.keys(FISH).filter((k) => FISH[k].where === b.dataset.where);
-    b.querySelector('small').textContent = `圖鑑 ${all.filter((k) => f.dex[k]).length}/${all.length} 種`;
+    b.querySelector('small').textContent = `${all.filter((k) => f.dex[k]).length}/${all.length}`;
+    b.setAttribute('aria-checked', String(b.dataset.where === castWhere));
   }
   // 水桶
   const ul = $('bucket');
