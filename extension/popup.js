@@ -513,7 +513,7 @@ function renderStrip() {
     const b = document.createElement('button');
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === V()));
     b.className = `ps${id === st.active && settings.enabled ? ' out' : ''}${st.explore?.trip?.pet === id ? ' away' : ''}`;
-    b.title = nameOf(id);
+    b.title = [nameOf(id), id === st.active && settings.enabled ? '在網頁上' : st.explore?.trip?.pet === id ? '旅行中' : '', w.hungry ? '餓了' : w.dirty ? '髒了' : w.sad ? '心情不好' : '', n ? `做好 ${n} 份` : ''].filter(Boolean).join('・');
     b.innerHTML = `<img src="sprites/thumbs/${id}.png" alt="${nameOf(id)}"${p.stage === 'baby' ? ' class="baby"' : ''}>${n ? `<em>${n}</em>` : want ? '<i></i>' : ''}`;
     b.addEventListener('click', () => { viewId = id; render(); });
     box.appendChild(b);
