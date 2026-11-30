@@ -21,7 +21,7 @@
     seed_carrot: { name: '紅蘿蔔種子', kind: 'seed', price: 6, crop: 'carrot', desc: '2 小時長好，兔子和小馬最愛' },
     seed_hay: { name: '牧草種子', kind: 'seed', price: 4, crop: 'hay', desc: '1 小時長好，牛羊羊駝的食物' },
     seed_corn: { name: '玉米種子', kind: 'seed', price: 6, crop: 'corn', desc: '4 小時長好，雞的最愛', lv: 2 },
-    seed_tomato: { name: '番茄種子', kind: 'seed', price: 10, crop: 'tomato', desc: '3 小時長好，做料理用', lv: 2 },
+    seed_tomato: { name: '番茄種子', kind: 'seed', price: 10, crop: 'tomato', desc: '3 小時長好，做料理用' },
     seed_strawberry: { name: '草莓種子', kind: 'seed', price: 16, crop: 'strawberry', desc: '6 小時長好，很好賣', lv: 3 },
     seed_rice: { name: '稻米種子', kind: 'seed', price: 12, crop: 'rice', desc: '8 小時長好，做飯用', lv: 4 },
     tomato: { name: '番茄', kind: 'food', crop: true, price: 0, sell: 18, hunger: 20, mood: 6, growth: 3, desc: '自己種的，可以吃也可以做料理' },
@@ -260,7 +260,10 @@
     const d = today();
     if (s.market.day !== d) {
       const R = rng('order' + d + level(s));
-      const pool = ORDER_POOL.filter((o) => !o.lv || level(s) >= o.lv);
+      // 只出做得到的：雞蛋要有母雞、牛奶要有乳牛……（或背包裡本來就有）
+      const SRC = { egg: 'hen', milk: 'cow', wool: 'sheep', twig: 'shiba', fleece: 'alpaca' };
+      const can = (k) => !SRC[k] || s.owned?.[SRC[k]] || (s.inv?.[k] || 0) > 0;
+      const pool = ORDER_POOL.filter((o) => (!o.lv || level(s) >= o.lv) && can(o.item));
       const list = [];
       while (list.length < 3 && pool.length) {
         const o = pool.splice(Math.floor(R() * pool.length), 1)[0];

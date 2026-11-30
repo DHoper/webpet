@@ -725,7 +725,7 @@ function renderSell() {
 // ---------- 農場 ----------
 let farmScene = null;
 function renderFarm() {
-  if (!farmScene) farmScene = WEBPET_FARMSCENE.mount($('farm-scene'), { url: (p) => p, st: () => st, world: WD, items: ITEMS, save, toast, hooks, onChange: () => { $('coins').textContent = st.coins; renderRank(); } });
+  if (!farmScene) farmScene = WEBPET_FARMSCENE.mount($('farm-scene'), { url: (p) => p, st: () => st, world: WD, items: ITEMS, save, toast, hooks, goShop: () => goTab('shop'), onChange: () => { $('coins').textContent = st.coins; renderRank(); } });
   else farmScene.sync();
 }
 

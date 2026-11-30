@@ -45,6 +45,7 @@
     .fs-seeds { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; background: var(--wp-well); }
     .fs-seeds .fs-tool { height: 26px; }
     .fs-seeds .none { color: var(--wp-sub); font: 11.5px/1.4 var(--wp-sans); padding: 2px; }
+    .fs-seeds .go-shop { border: 0; cursor: pointer; font: 11px/1 var(--wp-px); padding: 5px 8px 3px; background: var(--wp-ink); color: var(--wp-paper); margin-left: 6px; }
     .fs-stage { position: relative; width: ${L * SCALE}px; height: ${H * SCALE}px; margin: 0 auto; touch-action: none; }
     .fs-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; }
     .fs-stage .hit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; pointer-events: none; }
@@ -111,7 +112,8 @@
     });
     function renderSeeds() {
       const box = $('.fs-seeds'), list = seedsHave();
-      box.innerHTML = list.length ? '' : '<span class="none">沒有種子，市集買得到。</span>';
+      box.innerHTML = list.length ? '' : `<span class="none">沒有種子</span>${o.goShop ? '<button class="go-shop">去市集買</button>' : ''}`;
+      box.querySelector('.go-shop')?.addEventListener('click', () => o.goShop());
       for (const k of list) {
         const b = document.createElement('button');
         b.className = 'fs-tool'; b.setAttribute('aria-pressed', String(k === seed));
