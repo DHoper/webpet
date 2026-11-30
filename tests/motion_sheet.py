@@ -25,7 +25,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(250)
         grab('走')
         m, a, x, y = st(pg); pg.mouse.move(x, y - 20); pg.mouse.down(); pg.mouse.move(x, y - 160, steps=6); pg.wait_for_timeout(350); grab('拎'); pg.mouse.up(); pg.wait_for_timeout(1500); grab('落地後')
-        sw.evaluate("chrome.tabs.query({}).then(ts=>Promise.all(ts.map(t=>chrome.tabs.sendMessage(t.id,{type:'trick',name:'nap'}).catch(()=>0))))"); pg.wait_for_timeout(2500); grab('睡')
+        sw.evaluate("chrome.tabs.query({}).then(ts=>Promise.all(ts.map(t=>chrome.tabs.sendMessage(t.id,{type:'trick',name:'nap'}).catch(()=>0))))"); pg.wait_for_timeout(4500); grab('睡')
         rows.append((pid, shots)); pg.close()
 W = 200 * 4 + 10 * 3; H = 210 * len(rows)
 sheet = Image.new('RGB', (W, H), 'white')

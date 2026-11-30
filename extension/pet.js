@@ -442,7 +442,18 @@
     play('sit', { onEnd: () => { play('sitidle'); setPlan({ kind: 'wait', until: performance.now() + sec * 1000, after: (n) => stand(n) }); } });
   }
 
+  let perching = false;
   function doSleep(sec) {
+    // 鳥：先飛到網頁上的平台再睡（像停在樹枝上），不要倒在地上
+    if (spec?.special === 'fly' && !isBaby() && !me.surface && me.mode === 'free' && settings.pageAware && !settings.stay && !perching) {
+      scanPlatforms();
+      if (platforms.length) {
+        const el = platforms[Math.floor(Math.random() * platforms.length)], q = el.getBoundingClientRect();
+        perching = true;
+        return flyTo(q.left + W() * 0.5 + Math.random() * Math.max(1, q.width - W()), q.top, el, () => doSleep(sec));
+      }
+    }
+    perching = false;
     P().sleeping = true; save();
     setPlan({ kind: 'busy' });
     play('sleep', { onEnd: () => { play('sleeploop'); setPlan({ kind: 'sleep', until: performance.now() + sec * 1000 }); } });
