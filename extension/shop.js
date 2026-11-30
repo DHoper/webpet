@@ -48,7 +48,7 @@ globalThis.WEBPET_EARN = {
   todo: 5,          // 完成一項待辦（每天最多 10 項有獎勵）
   achievement: 50,
   race: 20,         // 跑贏小馬
-  tankDay: 2,       // 魚缸照顧得好：每天每條魚  // 解鎖成就
+  tankDay: 2,       // 魚缸照顧得好：每天 觀賞值 × 2
   grow: 100,        // 寶寶長大
 };
 
