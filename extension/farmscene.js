@@ -17,7 +17,7 @@
     dry: { top: '#D2A274', hi: '#DFB487', line: '#BC8B5E', slope: '#A9754B', dark: '#865A38' },
     wet: { top: '#8E6446', hi: '#A07352', line: '#7A5339', slope: '#6E4A31', dark: '#523521' },
   };
-  const FURROW = '#946A47', FURROW_D = '#7D5839';
+  const FURROW = '#946A47', FURROW_D = '#7D5839', OUT = '#3E272B';   // OUT：描邊色，跟 PixelLab 素材的深色輪廓一樣
 
   function rect(i) {
     const r = ROWS[Math.floor(i / PER)], c = i % PER;
@@ -91,7 +91,7 @@
     const fx = [];          // 粒子：{ x, y, vx, vy, life, max, c, kind }
     const pops = [];        // 收成飛起來的作物：{ k, x, y, t }
     const squash = {};      // 剛種下/收成的田晃一下：i -> 開始時間
-    const clouds = [{ x: 20, y: 7, w: 22 }, { x: 110, y: 13, w: 16 }];
+    const clouds = [{ x: 40, y: 4, w: 14 }, { x: 130, y: 9, w: 10 }];
     let fly = { x: 40, y: 30, t: 0 };
 
     const st = () => o.st();
@@ -275,27 +275,16 @@
     // ---------- 畫 ----------
     const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     function background(now) {
-      // 天空
-      const sky = g.createLinearGradient(0, 0, 0, 34);
-      sky.addColorStop(0, '#BFDFFF'); sky.addColorStop(1, '#E6F2FF');
-      g.fillStyle = sky; g.fillRect(0, 0, L, 34);
-      // 雲慢慢飄
-      for (const c of clouds) {
-        const x = ((c.x + now / 900) % (L + 40)) - 30;
-        px(x + 3, c.y, c.w - 6, 1, '#fff'); px(x, c.y + 1, c.w, 3, '#fff'); px(x + 4, c.y - 1, 6, 1, '#fff'); px(x + 2, c.y + 4, c.w - 4, 1, '#E3EEFA');
-      }
-      // 遠山、樹叢
-      g.fillStyle = '#9FCB8E';
-      for (let x = 0; x < L; x++) { const h = 6 + Math.round(3 * Math.sin(x / 13) + 2 * Math.sin(x / 5.3)); g.fillRect(x, 30 - h, 1, h); }
-      g.fillStyle = '#79B36F';
-      for (let x = 0; x < L; x++) { const h = 3 + Math.round(2 * Math.sin(x / 7 + 1) + Math.sin(x / 2.7)); g.fillRect(x, 32 - h, 1, h + 2); }
-      // 草地
-      px(0, 32, L, H - 32, '#93CF7F');
-      g.fillStyle = '#86C474';
-      for (let k = 0; k < 70; k++) { const x = (k * 53) % L, y = 34 + ((k * 37) % (H - 36)); g.fillRect(x, y, 2, 1); g.fillRect(x + 1, y - 1, 1, 1); }
-      // 籬笆
-      for (let x = 4; x < L; x += 12) { px(x, 26, 3, 10, '#C99F72'); px(x, 26, 3, 1, '#E2C29A'); px(x + 2, 27, 1, 9, '#A97E55'); }
-      px(0, 29, L, 2, '#D9B386'); px(0, 33, L, 2, '#D9B386'); px(0, 31, L, 1, '#B38A5F'); px(0, 35, L, 1, '#B38A5F');
+      const bg = img('sprites/farm/bg.png');
+      if (bg) {
+        g.drawImage(bg, 0, -50);
+        // 雲慢慢飄（背景圖本身的雲不動，再加兩朵會動的）
+        for (const c of clouds) {
+          const x = ((c.x + now / 900) % (L + 40)) - 30;
+          px(x + 3, c.y, c.w - 6, 1, '#fff'); px(x, c.y + 1, c.w, 3, '#fff'); px(x + 2, c.y + 4, c.w - 4, 1, '#DCEBFF');
+        }
+        px(0, 82, L, H - 82, '#4E8A3E');
+      } else { px(0, 0, L, 34, '#BFDFFF'); px(0, 34, L, H - 34, '#93CF7F'); }
       // 田的底（畝跟畝之間的溝）：梯形，往後變窄
       const top = ROWS[2].top - 5, bot = ROWS[0].top + ROWS[0].th + ROWS[0].sh + 3;
       for (let y = top; y < bot; y++) {
@@ -309,7 +298,12 @@
       }
       g.fillStyle = '#A57A55';
       for (let k = 0; k < 50; k++) { const y = top + ((k * 17) % (bot - top)), kk = (y - top) / (bot - top), w = ROWS[2].w + 10 + (ROWS[0].w + 6 - ROWS[2].w - 10) * kk; g.fillRect(Math.round(L / 2 - w / 2 + ((k * 71) % Math.max(1, Math.floor(w)))), y, 1, 1); }
-      px(L / 2 - (ROWS[0].w + 6) / 2, bot, ROWS[0].w + 6, 1, '#6E8F4E');
+      // 田地外框（跟素材一樣的深色描邊）
+      g.fillStyle = OUT;
+      for (let y = top; y < bot; y++) { const k = (y - top) / (bot - top), w = ROWS[2].w + 10 + (ROWS[0].w + 6 - ROWS[2].w - 10) * k; g.fillRect(Math.round(L / 2 - w / 2) - 1, y, 1, 1); g.fillRect(Math.round(L / 2 + w / 2), y, 1, 1); }
+      px(L / 2 - (ROWS[2].w + 10) / 2, top - 1, ROWS[2].w + 10, 1, OUT);
+      px(L / 2 - (ROWS[0].w + 6) / 2 - 1, bot, ROWS[0].w + 8, 1, OUT);
+      px(L / 2 - (ROWS[0].w + 6) / 2, bot + 1, ROWS[0].w + 6, 1, 'rgba(0,0,0,.18)');
     }
     function lockedPlot(i, next, now) {
       const r = rect(i);
@@ -339,6 +333,10 @@
       const y = r.y + sq;
       px(r.x + 1, y, r.w - 2, 1, c.hi);
       px(r.x, y + 1, r.w, r.th - 1, c.top);
+      px(r.x + 1, y + 1, 1, r.th - 2, c.hi);                 // 左上受光
+      px(r.x + r.w - 2, y + 1, 1, r.th - 1, c.line);         // 右邊背光
+      px(r.x + 1, y - 1, r.w - 2, 1, OUT); px(r.x - 1, y + 1, 1, r.th + r.sh - 2, OUT); px(r.x + r.w, y + 1, 1, r.th + r.sh - 2, OUT);
+      px(r.x, y, 1, 1, OUT); px(r.x + r.w - 1, y, 1, 1, OUT);
       // 耙過的紋路
       g.fillStyle = c.line;
       for (let yy = y + 2; yy < y + r.th; yy += 2) for (let xx = r.x + 2 + (yy % 4 === 0 ? 1 : 0); xx < r.x + r.w - 2; xx += 4) g.fillRect(xx, yy, 2, 1);
@@ -360,7 +358,7 @@
         for (let k = 0; k < r.w * 1.5; k++) { const sx = r.x + 1 + ((k * 7) % (r.w - 3)), sy = top + 1 + ((k * 3) % (r.th - 3)); px(sx, sy, 2, 1, k % 3 ? '#E9CF7C' : '#B9963F'); }
         if (seed) for (const x of xs) { px(Math.round(x) - 2, bot - 3, 5, 2, c.top); px(Math.round(x), bot - 3, 1, 1, '#B3262E'); }   // 稻草撥開一個洞，種在裡面
       } else if (f.crop === 'tomato') {   // 支架：每株一根竹竿
-        for (const x of xs) { const sx = Math.round(x) + 4; px(sx, top - (seed ? 10 : 22), 1, (seed ? 10 : 22) + r.th - 3, '#B98A52'); px(sx, top - (seed ? 10 : 22), 1, 1, '#E2C08A'); }
+        for (const x of xs) { const sx = Math.round(x) + 4, hgt = seed ? 10 : 22; px(sx - 1, top - hgt - 1, 3, hgt + r.th - 1, OUT); px(sx, top - hgt, 1, hgt + r.th - 3, '#C99A5E'); px(sx, top - hgt, 1, 1, '#E8C894'); }
         for (const x of xs) { const mx = Math.round(x); px(mx - 3, bot - 2, 6, 2, c.slope); px(mx - 2, bot - 3, 4, 1, c.hi); if (seed) px(mx - 1, bot - 3, 1, 1, '#5A3A20'); }
       } else if (f.crop === 'corn') {   // 培土：每株一個大土堆
         for (const x of xs) { const mx = Math.round(x); px(mx - 4, bot - 2, 9, 3, c.slope); px(mx - 3, bot - 3, 7, 1, c.top); px(mx - 2, bot - 4, 5, 1, c.hi); if (seed) { px(mx - 1, bot - 4, 1, 1, '#E8C43A'); px(mx + 1, bot - 3, 1, 1, '#E8C43A'); } }
@@ -380,8 +378,12 @@
     function ridgeSlope(i, f) {
       const r = rect(i), c = f.crop === 'rice' ? SOIL.wet : SOIL[f.wet ? 'wet' : 'dry'];
       px(r.x, r.y + r.th, r.w, r.sh - 1, c.slope);
-      px(r.x + 1, r.y + r.th + r.sh - 1, r.w - 2, 1, c.dark);
-      px(r.x, r.y + r.th, 1, r.sh - 1, c.dark); px(r.x + r.w - 1, r.y + r.th, 1, r.sh - 1, c.dark);
+      px(r.x, r.y + r.th, r.w, 1, c.dark);                                        // 畝頂和前坡的交界
+      px(r.x + 1, r.y + r.th + r.sh - 2, r.w - 2, 1, c.dark);
+      g.fillStyle = c.dark; for (let k = 3; k < r.w - 3; k += 5) g.fillRect(r.x + k + (r.y % 3), r.y + r.th + 2, 2, 1);   // 土塊
+      px(r.x + 1, r.y + r.th + r.sh - 1, r.w - 2, 1, OUT);                         // 下緣描邊
+      px(r.x - 1, r.y + r.th + r.sh - 1, 1, 1, 'rgba(0,0,0,0)');
+      px(r.x + 1, r.y + r.th + r.sh, r.w - 2, 1, 'rgba(40,20,10,.25)');           // 落在溝裡的影子
     }
     function crop(i, f, now) {
       const k = cropKey(f); if (!k) return;

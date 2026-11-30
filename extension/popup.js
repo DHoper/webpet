@@ -1039,9 +1039,9 @@ function drawDig(now) {
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
   const R = EX.ROWS, C = EX.COLS, X1 = DG.x0 + C * DG.tw;
   // 天空、遠山
-  const sky = g.createLinearGradient(0, 0, 0, DG.top); sky.addColorStop(0, '#BFDFFF'); sky.addColorStop(1, '#E3F1FF');
-  g.fillStyle = sky; g.fillRect(0, 0, DG.L, DG.top);
-  g.fillStyle = '#A9D196'; for (let x = 0; x < DG.L; x++) { const h = 5 + Math.round(3 * Math.sin(x / 15) + 1.5 * Math.sin(x / 6)); g.fillRect(x, DG.top - 4 - h, 1, h); }
+  const bgi = digImg('sprites/farm/bg.png');
+  if (bgi) g.drawImage(bgi, 0, 14, DG.L, DG.top, 0, 0, DG.L, DG.top);   // 跟農場同一張背景（天空、遠山）
+  else { px(0, 0, DG.L, DG.top, '#CFE6FF'); }
   g.save(); g.translate(shake, 0);
   // 每一層的上緣：高低不平，跟格子無關
   const edge = (r, x) => r === 0 ? 0 : Math.round((noise(r, Math.floor(x / 3)) - 0.5) * 4);
@@ -1061,7 +1061,7 @@ function drawDig(now) {
     if (noise(k, 5) > 0.93) { px(x, y, 3, 2, '#8E8A86'); px(x, y, 2, 1, '#B4AEA8'); }
   }
   // 草地
-  px(-2, DG.top - 4, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 4, DG.L + 4, 1, '#B5E2A1'); px(-2, DG.top + 1, DG.L + 4, 1, '#6E9E57');
+  px(-2, DG.top - 4, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 4, DG.L + 4, 1, '#B5E2A1'); px(-2, DG.top + 1, DG.L + 4, 1, '#3E272B');
   for (let x = 0; x < DG.L; x += 3) px(x, DG.top - 6 + (x % 2), 1, 2 + (x % 3 ? 0 : 1), '#72B262');
   // 洞
   const open = (i) => e.grid[i]?.open;
@@ -1069,6 +1069,10 @@ function drawDig(now) {
     if (!open(i)) continue;
     const q = digRect(i), c = i % C, r = Math.floor(i / C);
     px(q.x, q.y, q.w, q.h, '#2E2638');
+    // 洞的輪廓：跟素材一樣的深色描邊，鄰格也挖開就不畫那一邊
+    if (c === 0 || !open(i - 1)) px(q.x, q.y, 1, q.h, '#3E272B');
+    if (c === C - 1 || !open(i + 1)) px(q.x + q.w - 1, q.y, 1, q.h, '#3E272B');
+    if (r === R - 1 || !open(i + C)) px(q.x, q.y + q.h - 1, q.w, 1, '#3E272B');
     px(q.x, q.y, q.w, 3, '#251E2D');              // 上面比較暗
     // 邊緣不平：沒挖開的鄰居咬進來
     const bite = (n) => noise(i, n) > 0.5;
