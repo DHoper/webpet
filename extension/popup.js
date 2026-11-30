@@ -265,12 +265,12 @@ function renderCard() {
   }
   const n = out ? st.poops.length : 0;
   const alerts = [];
-  if (n) alerts.push(['poop', `地上有 ${n} 坨便便，到網頁上點一下就能掃掉`]);
-  if (p.needs.hunger < 25) alerts.push(['bowl', '牠肚子餓了']);
-  else if (p.needs.clean < 25) alerts.push(['drop', '身上髒髒的，幫牠洗個澡']);
-  if (p.needs.energy < 20 && !p.sleeping) alerts.push(['moon', '牠好睏']);
+  if (n) alerts.push(['poop', `地上有 ${n} 坨便便`]);
+  if (p.needs.hunger < 25) alerts.push(['bowl', '肚子餓了']);
+  else if (p.needs.clean < 25) alerts.push(['drop', '髒髒的']);
+  if (p.needs.energy < 20 && !p.sleeping) alerts.push(['moon', '好睏']);
   $('note').hidden = !alerts.length;
-  document.querySelector('[data-tab="pets"]').classList.toggle('warn', alerts.length > 0);
+  tabDots(alerts.length > 0);
   $('note').innerHTML = alerts.map(([i, t]) => `<li>${ic(i, 'm')}${t}</li>`).join('');
   $('room-poops').innerHTML = '<img src="sprites/items/poop.png" alt="">'.repeat(Math.min(3, n));
   const sig = `${id}|${p.stage}|${p.colour}|${p.sleeping}`;
@@ -485,6 +485,17 @@ function renderBff(id) {
   if (!f) return;
   el.innerHTML = `<img src="sprites/thumbs/${f.id}.png" alt="">${f.name}`;
   el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；在家生產快 ${f.lv * 5}%`;
+}
+// 分頁上的小點：有東西在等你（收成、魚餓、大魚上鉤、旅行回來、目標可以領）
+function tabDots(petAlert) {
+  const W = ST.weekly(st), canClaim = W.list.some((g) => !g.done && ST.goalProg(st, g) >= g.n);
+  const anyMade = Object.keys(st.owned).some((id) => st.owned[id].home?.n > 0);
+  let crops = false;
+  try { crops = (st.farm?.plots || []).some((_, i) => WD.plotInfo(st, i).ready); } catch { /* 還沒有農場 */ }
+  const tank = ST.hasTank(st) && (ST.tankHungry(st) || (st.fish.dirt || 0) > 60);
+  const a = st.angle, trip = globalThis.WEBPET_EXPLORE.tripInfo(st);
+  const on = { pets: petAlert || canClaim || anyMade, ranch: crops || tank, explore: !!(a?.bite || ANG.full(a)) || !!trip?.done, collect: false, items: false, focus: false };
+  for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
 }
 function renderStrip() {
   const box = $('pet-strip');

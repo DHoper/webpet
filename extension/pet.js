@@ -1508,7 +1508,7 @@
     if (document.visibilityState === 'hidden') { hiddenSince = performance.now(); return; }
     if (!hiddenSince || performance.now() - hiddenSince < 1500) return;
     hiddenSince = 0;
-    if (!unit || !P() || P().sleeping || me.mode !== 'free' || hand || race || globalThis.WEBPET_FISHING?.active()) return;
+    if (!unit || !P() || P().sleeping || me.mode !== 'free' || hand || race || settings.stay || globalThis.WEBPET_ANGLE?.onPage?.() || globalThis.WEBPET_FISHING?.tankOpen?.()) return;
     interrupt();
     const side = Math.random() < 0.5 ? -1 : 1;
     me.surface = null; me.foot = floorY(); me.vx = me.vy = 0;

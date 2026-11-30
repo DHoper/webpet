@@ -361,7 +361,7 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 
 #tab-pets > .hero { margin-top: 0; }
 .tabs [data-tab="pets"] { position: relative; }
-.tabs [data-tab="pets"].warn::after { content: ''; position: absolute; top: 4px; right: 10px; width: 6px; height: 6px; background: var(--wp-warn); box-shadow: 0 0 0 2px var(--wp-paper); }
+.tabs [role="tab"].warn::after { content: ''; position: absolute; top: 4px; right: 10px; width: 6px; height: 6px; background: var(--wp-warn); box-shadow: 0 0 0 2px var(--wp-paper); }
 
 .dig-bar { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
 .dig-bar b { color: var(--wp-ink); font-weight: 400; }
@@ -529,3 +529,4 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .pet-strip.more-l { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px); mask-image: linear-gradient(90deg, transparent 0, #000 18px); }
 .pet-strip.more-r { -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 18px); mask-image: linear-gradient(270deg, transparent 0, #000 18px); }
 .pet-strip.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); }
+.tabs [role="tab"] { position: relative; }
