@@ -2327,6 +2327,7 @@
     later(() => { if (!settings.enabled || P()?.sleeping) return; say(h.lines[0], 3000); once('happy'); if (h.fx) fx(h.fx); }, 1800);
   }
   function fx(kind, n = kind === 'snow' ? 46 : 36) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // 系統設了減少動態：不撒滿畫面的特效
     const COL = { snow: ['#fff'], confetti: ['#F2C14E', '#E96B6B', '#6BB7E9', '#7ED09B', '#B58BE0'], hearts: ['#F28CA8'] }[kind];
     if (!COL) return;
     for (let i = 0; i < n; i++) {
