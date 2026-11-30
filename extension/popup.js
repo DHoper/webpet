@@ -900,7 +900,8 @@ function renderFish() {
     const b = document.createElement('button');
     b.setAttribute('role', 'radio'); b.dataset.where = k;
     b.setAttribute('aria-checked', String(k === castWhere));
-    b.innerHTML = `<img src="${fishIcon(W.icon)}" alt=""><span>${W.name}<small>${open === true ? `${all.filter((x) => f.dex[x]).length}/${all.length}` : `${ic('lock')}${open}`}</small></span>`;
+    const tags = open === true ? `${FISH[ST.derby(st).sp].where === k ? '<i class="wt" title="本週大賽的魚在這裡">賽</i>' : ''}${FISH[ST.buyer(st).sp].where === k && ST.buyer(st).got < 3 ? '<i class="wt" title="魚販要的魚在這裡">收</i>' : ''}` : '';
+    b.innerHTML = `<img src="${fishIcon(W.icon)}" alt=""><span>${W.name}<small>${open === true ? `${all.filter((x) => f.dex[x]).length}/${all.length}` : `${ic('lock')}${open}`}</small></span>${tags ? `<em class="wts">${tags}</em>` : ''}`;
     if (open !== true) { b.disabled = true; b.title = `${open}開放`; }
     b.addEventListener('click', () => { castWhere = k; renderFish(); });
     cw.appendChild(b);
@@ -960,7 +961,7 @@ function renderTank() {
     tl.appendChild(fishRow(x, [
       [ic('pen'), () => { fishNaming = x.id; render(); }, false, '取名', 'x'],
       ['撈出來', () => { ST.fromTank(st, x.id); save(); render(); }],
-    ]));
+    ], x.fry ? `${FISH[x.sp].cm[0]} 公分長大` : ''));
   }
   // 裝飾
   $('decor-h').hidden = $('decor').hidden = !has;

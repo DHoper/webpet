@@ -533,3 +533,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 #subtabs [role="tab"] { position: relative; }
 #subtabs [role="tab"].warn::after { content: ''; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; background: var(--wp-warn); }
 .h3-act { margin-left: auto; font: 11px/1 var(--wp-px); }
+.cast-where button { position: relative; }
+.wts { position: absolute; top: 3px; right: 4px; display: flex; gap: 2px; font-style: normal; }
+.wt { font: 10px/1 var(--wp-px); font-style: normal; padding: 2px 3px 1px; background: var(--wp-gold); color: var(--wp-ink); }
