@@ -539,3 +539,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dex-h { grid-column: 1 / -1; margin: 8px 2px 2px; font: 12px/1.2 var(--wp-px); font-weight: 400; color: var(--wp-ink); display: flex; gap: 6px; align-items: baseline; }
 .dex-h:first-child { margin-top: 0; }
 .dex-h small { color: var(--wp-sub); font-size: 11px; }
+.ach .ach-h { grid-column: 1 / -1; background: none; box-shadow: none; padding: 8px 2px 2px; font: 12px/1.2 var(--wp-px); color: var(--wp-ink); display: flex; gap: 6px; align-items: baseline; min-height: 0; }
+.ach .ach-h small { color: var(--wp-sub); font-size: 11px; }
+.ach li.ach-h { display: flex; }

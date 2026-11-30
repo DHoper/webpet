@@ -1432,7 +1432,21 @@ function renderAch() {
   $('ach-bar').style.width = `${(n / ACH.length) * 100}%`;
   const box = $('ach');
   box.innerHTML = '';
-  for (const a of [...ACH].sort((x, y) => !!got[y.id] - !!got[x.id])) {
+  // 分類：照顧、在網頁上、牧場、釣魚和魚缸、專注
+  const CAT = (id) => /^(first_pet|pet_|first_feed|feed_|fav_|first_bath|clean_|grow_)/.test(id) ? 0
+    : /^(throw|hide|platform|pounce|drink|watch|night|hour|fetch|race)/.test(id) ? 1
+    : /^(adopt|rich|egg|milk|wool)/.test(id) ? 2
+    : /^(fish|dex|salmon|sea_|tank|derby|fry|shiny)/.test(id) ? 3 : 4;
+  const CN = ['照顧', '在網頁上', '牧場', '釣魚、魚缸', '專注、每天'];
+  let lastC = -1;
+  for (const a of [...ACH].sort((x, y) => CAT(x.id) - CAT(y.id) || !!got[y.id] - !!got[x.id])) {
+    if (CAT(a.id) !== lastC) {
+      lastC = CAT(a.id);
+      const inC = ACH.filter((x) => CAT(x.id) === lastC);
+      const h = document.createElement('li'); h.className = 'ach-h';
+      h.innerHTML = `${CN[lastC]}<small>${inC.filter((x) => got[x.id]).length}/${inC.length}</small>`;
+      box.appendChild(h);
+    }
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
     li.innerHTML = `<span class="medal">${ic(got[a.id] ? 'star' : 'lock')}</span><div><b>${a.name}</b><small>${a.desc}</small></div>`;
