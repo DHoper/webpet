@@ -615,7 +615,7 @@ function renderShop() {
     btn.addEventListener('click', () => {
       if (!ST.buy(st, k)) return toast('小魚乾不夠');
       save(); render();
-      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : k === 'tank' ? '買了魚缸，到「釣魚」頁把魚放進去' : `買了${it.name}`);
+      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : k === 'tank' ? '買了魚缸（在牧場）' : `買了${it.name}`);
     });
     box.appendChild(li);
   }
