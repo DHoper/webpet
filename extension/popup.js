@@ -942,7 +942,8 @@ function renderTank() {
   up.hidden = ups >= ST.TANK_UP.length;
   if (!up.hidden) { const p = ST.TANK_UP[ups]; up.innerHTML = `加大 <span class="price">${COIN}${p}</span>`; up.title = `加大到 ${max + 4} 條、${ST.tankCm(st) + 30} 公分以下`; up.disabled = st.coins < p; }
   const hungry = ST.tankHungry(st), dirty = f.dirt > 60, fry = f.tank.filter((x) => x.fry).length;
-  $('tank-state').textContent = !has ? '' : !f.tank.length ? '從釣魚頁的水桶放魚進來' : hungry ? '魚餓了' : dirty ? '玻璃髒了' : fry ? `${fry} 條魚苗正在長大` : '';
+  $('tank-state').textContent = !has ? '' : !f.tank.length ? '還沒有魚' : hungry ? '魚餓了' : dirty ? '玻璃髒了' : fry ? `${fry} 條魚苗正在長大` : '';
+  if (has && !f.tank.length) { const b = document.createElement('button'); b.className = 'text-btn'; b.textContent = '去水桶挑'; b.addEventListener('click', () => goTab('fish')); $('tank-state').append(' ', b); }
   $('tank-state').className = `tank-state${hungry || dirty ? ' warn' : ''}`;
   $('tank-feed').disabled = !f.tank.length;
   const tl = $('tank-list');
@@ -1380,7 +1381,8 @@ function renderTrip() {
       r.appendChild(g); pick.appendChild(r);
     };
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: `sprites/thumbs/${id}.png` })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
-    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有', (k) => { tripBento = k; });
+    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有<button class="text-btn" data-go="craft">去工坊做</button>', (k) => { tripBento = k; });
+    pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
     box.appendChild(pick);
   }
   const ul = document.createElement('ul'); ul.className = 'list trips';
