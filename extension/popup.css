@@ -335,7 +335,9 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .recipes small { display: block; font-size: 11px; color: var(--wp-sub); line-height: 1.35; }
 .recipes .need { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .recipes .need span { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; padding: 0 4px 0 0; background: var(--wp-mintSoft); color: var(--wp-mintDeep); }
-.recipes .need span.lack { background: var(--wp-warnSoft); color: #A9521F; }
+.recipes .need span.lack, .recipes .need button.lack { background: var(--wp-warnSoft); color: #A9521F; }
+.recipes .need button.lack { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-size: 11px; padding: 0 4px 0 0; border: 0; cursor: pointer; box-shadow: inset 0 -1px 0 #E0A27A; }
+.recipes .need button.lack:hover { background: #FFE0C8; }
 .recipes .need img { width: 18px; height: 18px; }
 .recipes li.locked { background: var(--wp-well); box-shadow: none; }
 .recipes li.locked > img { filter: grayscale(1) opacity(.45); }
@@ -544,3 +546,4 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .ach li.ach-h { display: flex; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .shop .tag.no { background: var(--wp-well); color: var(--wp-sub); }
+.tp-none .text-btn { box-shadow: none; background: none; height: auto; padding: 0 2px; text-decoration: underline; color: var(--wp-ink); }

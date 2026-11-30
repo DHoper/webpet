@@ -744,20 +744,35 @@ function renderCraft() {
   const ul = $('recipes');
   ul.innerHTML = '';
   const list = craftMode === 'cook' ? WD.RECIPES : WD.FORGE;
-  for (const r of list) {
+  // 能做的排前面，再來是還缺材料的，鎖住的、已經有的放最後
+  const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]) ? 2 : 1; };
+  const order = list.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  // 缺的材料點一下去拿
+  const SRC = { ore: 'dig', twig: 'dig', clover: 'dig' };
+  const MAKER = { egg: 'hen', milk: 'cow', wool: 'sheep', fleece: 'alpaca' };   // 動物產的：還沒養就去領養
+  const srcOf = (k) => MAKER[k] ? (st.owned[MAKER[k]] ? '' : 'pets')
+    : SRC[k] || (ITEMS[k]?.price && SHOP.includes(k) ? 'shop' : Object.values(WD.CROPS).some((c) => c.item === k) ? 'farm' : '');
+  const SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養' };
+  for (const r of order) {
     const it = ITEMS[r.id], c = WD.canMake(st, r);
     const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
     const li = document.createElement('li');
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
-    const needs = Object.entries(r.need).map(([k, n]) => `<span class="${(st.inv[k] || 0) >= n ? '' : 'lack'}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</span>`);
-    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; needs.push(`<span class="${have >= r.fish ? '' : 'lack'}"><img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ${have}/${r.fish}</span>`); }
-    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
+    const needs = Object.entries(r.need).map(([k, n]) => {
+      const ok = (st.inv[k] || 0) >= n, go = !ok && !lockedLv && srcOf(k);
+      return go ? `<button type="button" class="lack" data-src="${go}" title="${SRC_NAME[go]}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</button>`
+        : `<span class="${ok ? '' : 'lack'}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</span>`;
+    });
+    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ${have}/${r.fish}`;
+      needs.push(have >= r.fish ? `<span>${t}</span>` : lockedLv ? `<span class="lack">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="去釣">${t}</button>`); }
+    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}${it.dish ? '　可當便當' : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
     b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
     b.disabled = !c.ok; if (!c.ok) b.title = c.why;
     b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
     li.querySelector('.acts').appendChild(b);
+    for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => goTab(g.dataset.src));
     ul.appendChild(li);
   }
 }
@@ -1427,7 +1442,7 @@ function renderTrip() {
       r.appendChild(g); pick.appendChild(r);
     };
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: `sprites/thumbs/${id}.png` })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
-    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有<button class="text-btn" data-go="craft">去工坊做</button>', (k) => { tripBento = k; });
+    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理　<button class="text-btn" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
     pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
     box.appendChild(pick);
   }
