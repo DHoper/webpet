@@ -56,8 +56,10 @@
     return land(s, f, hooks);
   }
   const mins = (a, now = Date.now()) => Math.floor((now - a.t0) / 60000);
+  // 魚簍倒空：魚早就進水桶了，這裡只是清空計數，繼續釣
+  function empty(s) { if (!s.angle) return false; s.angle.got = []; s.angle.last = Date.now(); return true; }
 
-  globalThis.WEBPET_ANGLE = { CAP, LIVE, start, stop, tick, reel, full, mins };
+  globalThis.WEBPET_ANGLE = { CAP, LIVE, start, stop, tick, reel, full, mins, empty };
 
   // ======================= 網頁上的池塘 =======================
   const PG = globalThis.WEBPET_PAGE;
@@ -73,7 +75,7 @@
     .ang-sh { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 50%; background: rgba(40,60,90,.3); }
     .ang-bang { position: fixed; left: 0; top: 0; pointer-events: none; font: 30px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-ink);
                 text-shadow: 3px 0 var(--wp-gold), -3px 0 var(--wp-gold), 0 3px var(--wp-gold), 0 -3px var(--wp-gold); }
-    .ang-tag { position: fixed; left: 0; top: 0; pointer-events: auto; display: grid; gap: 4px; padding: 2px 4px 4px; box-sizing: border-box;
+    .ang-tag { position: fixed; left: 0; top: 0; pointer-events: auto; max-width: calc(100vw - 32px); display: grid; gap: 4px; padding: 2px 4px 4px; box-sizing: border-box;
                border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; filter: drop-shadow(0 3px 0 rgba(51,48,90,.2));
                color: var(--wp-ink); font: 12px/1.3 var(--wp-px); -webkit-font-smoothing: none; user-select: none; }
     .ang-tag .row { display: flex; align-items: center; gap: 6px; min-height: 24px; }
@@ -81,7 +83,8 @@
     .ang-tag .creel { display: flex; gap: 1px; flex: 1; min-width: 0; overflow: hidden; }
     .ang-tag .creel img { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
     .ang-tag .n { white-space: nowrap; }
-    .ang-tag .n.full { background: var(--wp-gold); padding: 1px 3px 0; }
+    .ang-tag .n.full { background: var(--wp-gold); padding: 1px 3px 0; cursor: pointer; }
+    .ang-tag .n.full:hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }
     .ang-tag .t { color: var(--wp-sub); white-space: nowrap; }
     .ang-tag button { all: unset; display: grid; place-items: center; width: 24px; height: 24px; flex: none; cursor: pointer; color: var(--wp-sub); background: var(--wp-well); }
     .ang-tag button:hover, .ang-tag button:focus-visible { color: var(--wp-ink); background: var(--wp-goldSoft); box-shadow: inset 0 0 0 2px var(--wp-ink); }
@@ -144,6 +147,7 @@
       <button class="mn" title="縮小" aria-label="縮小">${icon('minus')}</button><button class="x" title="收竿" aria-label="收竿">${icon('x')}</button></div><div class="msg" hidden></div>`;
     V.tag.querySelector('.mn').addEventListener('click', () => setMin(true));
     V.tag.querySelector('.x').addEventListener('click', () => end());
+    V.tag.querySelector('.n').addEventListener('click', () => { if (ANG().full(A())) { ANG().empty(PG.st); PG.save(); PG.say('再來！', 900); } });
     V.msg = V.tag.querySelector('.msg');
     V.els.push(V.pond, V.svg, V.grip, V.bob, V.bang, V.tag, ...V.sh.map((s) => s.d));
     V.pond.animate([{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { duration: 300, easing: 'ease-out' });
@@ -296,8 +300,8 @@
     const tw = Math.max(R.w, 240), msgOn = !V.msg.hidden, key = `${tw}|${R.y}|${msgOn}|${V.R ? 1 : 0}|${V.head}`;
     if (V.tagKey !== key) {
       V.tagKey = key;
-      V.tag.style.width = `${tw}px`;
-      V.tag.style.transform = `translate(${VW() - tw - 16}px,${R.y - V.tag.offsetHeight - R.h * 0.2}px)`;
+      V.tag.style.minWidth = `${tw}px`;   // 內容比較長時可以再寬一點，量實際寬度靠右對齊
+      V.tag.style.transform = `translate(${VW() - V.tag.offsetWidth - 16}px,${R.y - V.tag.offsetHeight - R.h * 0.2}px)`;
     }
     V.tag.classList.toggle('hot', bite);
     const isFull = ANG().full(a);
@@ -306,7 +310,7 @@
       V.head = head;
       V.tag.querySelector('.where').textContent = R.P.name;
       V.tag.querySelector('.creel').innerHTML = a.got.slice(-6).map((f) => `<img src="${url(`sprites/fish/${f.sp}.png`)}" alt="" title="${globalThis.WEBPET_FISH[f.sp].name} ${f.cm} 公分">`).join('');
-      const n = V.tag.querySelector('.n'); n.textContent = isFull ? '魚簍滿了' : `${a.got.length}/${CAP}`; n.classList.toggle('full', isFull);
+      const n = V.tag.querySelector('.n'); n.textContent = isFull ? '滿了・倒掉' : `${a.got.length}/${CAP}`; n.classList.toggle('full', isFull); n.title = isFull ? '魚簍滿了；魚都在水桶裡，倒空繼續釣' : '';
       const m = ANG().mins(a); V.tag.querySelector('.t').textContent = m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 小時 ${m % 60} 分`;
     }
     // 自己上鉤的：魚跳進魚簍

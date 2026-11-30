@@ -30,7 +30,7 @@ const DPR = Math.max(1, Math.round(window.devicePixelRatio || 1));
 function sizeCanvas(cv, w, h) { cv.width = w * DPR; cv.height = h * DPR; cv.style.width = `${w}px`; cv.style.height = `${h}px`; return cv; }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const icon = (item) => `sprites/items/${item === 'kibble' ? 'bowl' : item}.png`;
-function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 時 ${m % 60} 分` : `${m} 分`; }
+function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
 const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '道具']];
 const WD = globalThis.WEBPET_WORLD;
@@ -844,6 +844,7 @@ $('cast-go').addEventListener('click', () => {
   ANG.start(st, castWhere); st.castWhere = castWhere; save(); render();
   toast(`${nameOf(st.active)}在${WATERS[castWhere].name}釣魚`);
 });
+$('ang-empty').addEventListener('click', () => { ANG.empty(st); save(); render(); });
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
 // 每週釣魚大賽
 function renderDerby() {
@@ -874,6 +875,7 @@ function renderAngle() {
   }
   $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
   $('ang-state').textContent = a.bite ? '大魚上鉤了！到網頁上點浮標' : ANG.full(a) ? '魚簍滿了' : '';
+  $('ang-empty').hidden = !ANG.full(a);
   $('ang-state').hidden = !a.bite && !ANG.full(a);
 }
 function fishRow(f, acts, note) {
