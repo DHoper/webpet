@@ -410,22 +410,72 @@ function petTile(id, p, extra) {
   animate(b.querySelector('canvas'), id, p, 58);
   return b;
 }
+const ICON = (k) => (k === 'coin' ? 'sprites/items/coin.png' : icon(k));
+function gotText(g) {
+  const parts = Object.entries(g.items).map(([k, v]) => `${ITEMS[k]?.name || k}×${v}`);
+  if (g.coins) parts.push(`${g.coins} 小魚乾`);
+  if (g.fish.length) parts.push(`${g.fish.length} 條魚`);
+  return `收下 ${parts.join('、')}`;
+}
+$('care-all').addEventListener('click', () => { const n = HM.careAll(st, hooks); save(); render(); toast(n ? '大家都照顧好了' : '大家都很好'); });
+$('collect-all').addEventListener('click', () => { const g = HM.collectAll(st, hooks); save(); render(); toast(gotText(g)); });
+// 家：每隻動物一列——狀態、做好的東西、餵／洗／玩、放出來
+const HM = globalThis.WEBPET_HOME;
 function renderPets() {
+  HM.tick(st);
   const own = $('owned');
   own.innerHTML = '';
-  for (const [id, p] of Object.entries(st.owned)) {
-    const away = st.explore?.trip?.pet === id;
-    const b = petTile(id, p, `<small>${away ? '旅行中' : `${p.stage === 'baby' ? '寶寶　' : ''}${ic('heart', 's')}${ST.level(p)}`}</small>`);
-    b.setAttribute('aria-pressed', String(id === st.active));
-    if (away) b.classList.add('away');
-    b.addEventListener('click', () => {
-      if (id === st.active) return;
-      if (away) return toast(`${CATALOG[id].name}去旅行了，回來才能出門`);
-      st.active = id; save(); render();
-      toast(`換${CATALOG[id].name}出門`);
+  let needCare = 0, ready = 0;
+  const bar = (v, k) => `<i class="nb ${v < 30 ? 'low' : v < 55 ? 'mid' : ''}" title="${k} ${Math.round(v)}"><b style="width:${Math.round(v)}%"></b></i>`;
+  const short = (ms) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.round(m / 60)}時` : `${m}分`; };
+  const rank = ([id, p]) => (id === st.active ? 0 : p.home?.n ? 1 : Object.values(HM.needs(p)).some(Boolean) ? 2 : 3);
+  for (const [id, p] of Object.entries(st.owned).sort((a, b) => rank(a) - rank(b))) {
+    const away = st.explore?.trip?.pet === id, out = id === st.active, w = HM.needs(p), m = HM.makeOf(id);
+    if (w.hungry || w.dirty || w.sad) needCare++;
+    ready += p.home?.n || 0;
+    const li = document.createElement('li');
+    li.className = `hm${out ? ' out' : ''}${away ? ' away' : ''}`;
+    const tag = away ? '旅行中' : out ? '在網頁上' : p.stage === 'baby' ? '寶寶' : '';
+    // 做好的東西：有就顯示圖示×數量（點了收下）；沒有就顯示多久後好
+    let prod = '';
+    if (m && p.stage !== 'baby') {
+      const ik = m.coins ? 'coin' : m.fish ? 'fish' : m.item || 'treasure';
+      if (p.home?.n) prod = `<button class="hm-prod ready" title="收下"><img src="${ICON(ik)}" alt="">×${p.home.n}</button>`;
+      else { const t = HM.nextIn(st, id); prod = `<span class="hm-prod${t == null ? ' stop' : ''}" title="${esc(m.skill.name)}"><img src="${ICON(ik)}" alt="">${t == null ? (away ? '' : '停工') : short(t)}</span>`; }
+    } else prod = '<span class="hm-prod"></span>';
+    li.innerHTML = `<img class="hm-pic${p.stage === 'baby' ? ' baby' : ''}" src="sprites/thumbs/${id}.png" alt="">
+      <div class="hm-main"><b>${esc(p.nick || CATALOG[id].name)}</b>${tag ? `<small>${tag}</small>` : ''}<span class="hm-needs">${bar(p.needs.hunger, '飽足')}${bar(p.needs.clean, '清潔')}${bar(p.needs.mood, '心情')}</span></div>
+      ${prod}
+      <span class="hm-acts">
+        <button data-a="feed" title="餵" ${w.hungry ? 'class="want"' : ''}>${ic('bowl', 's')}</button>
+        <button data-a="bath" title="洗" ${w.dirty ? 'class="want"' : ''}>${ic('drop', 's')}</button>
+        <button data-a="play" title="玩" ${w.sad ? 'class="want"' : ''}>${ic('smile', 's')}</button>
+      </span>
+      <button class="hm-out" ${out || away ? 'disabled' : ''} title="放到網頁上陪你">${out ? ic('paw', 's') : '放出來'}</button>`;
+    li.querySelector('.hm-prod.ready')?.addEventListener('click', () => {
+      const g = HM.collect(st, id, hooks); if (!g) return;
+      save(); render(); toast(gotText(g));
     });
-    own.appendChild(b);
+    for (const b of li.querySelectorAll('[data-a]')) b.addEventListener('click', () => {
+      const a = b.dataset.a, r = HM[a](st, id, hooks), nm = CATALOG[id].name;
+      if (!r) return;
+      if (r.full) return toast(`${nm}吃不下了`);
+      if (r.clean) return toast(`${nm}已經很乾淨`);
+      if (r.tired) return toast(`${nm}剛玩過，${fmtLeft(r.left)}後再玩`);
+      save(); render();
+      toast(a === 'feed' ? `${nm}吃了${ITEMS[r.food]?.name || '飼料'}${r.fav ? '（最愛的！）' : ''}` : a === 'bath' ? `${nm}洗好了${r.hated ? '（有點不開心）' : ''}` : `陪${nm}玩了一下`);
+    });
+    li.querySelector('.hm-out').addEventListener('click', () => {
+      if (out || away) return;
+      st.active = id; save(); render();
+      toast(`${CATALOG[id].name}到網頁上陪你了`);
+    });
+    own.appendChild(li);
   }
+  $('care-all').innerHTML = `${ic('heart', 's')}全部照顧${needCare ? ` ${needCare}` : ''}`;
+  $('care-all').disabled = !needCare;
+  $('collect-all').innerHTML = `全部收下${ready ? ` ${ready}` : ''}`;
+  $('collect-all').disabled = !ready;
   // 花色
   const spec = CATALOG[st.active], p = ST.pet(st);
   // 只列出真的有畫好的花色

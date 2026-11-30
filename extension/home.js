@@ -1,0 +1,128 @@
+// 家：所有養的動物都住在家裡（小視窗），不用放到網頁上也會照常生產、需要照顧。
+// 網頁上「放出來」的那隻是陪你的：會長親密、陪伴值，在網頁上偶爾還會額外叼東西給你（pet.js 的技能）。
+//   生產：長大、有「生產型」技能的動物，每隔一段時間做出一份東西放著，最多放 3 份，等你來收。
+//         肚子太餓或心情太差就停工（照顧好才會繼續）。
+//   照顧：小視窗裡一鍵餵、洗、陪玩，簡單就好；「全部照顧」一次處理所有需要的動物。
+// 純邏輯，小視窗、網頁共用。存在每隻動物的 p.home = { t, n }。
+(() => {
+  const ST = () => globalThis.WEBPET_STATE;
+  const ITEMS = globalThis.WEBPET_ITEMS, CAT = globalThis.WEBPET_CATALOG;
+  const H = 3600000, CAP = 3;
+  const clamp = (v) => Math.max(0, Math.min(100, v));
+
+  // 技能 id → 在家做什麼、多久一份
+  const MAKE = {
+    gift: { h: 4, item: 'gift' },
+    twig: { h: 3, item: 'twig' },
+    dig: { h: 4, pick: () => (Math.random() < 0.5 ? 'ore' : Math.random() < 0.6 ? 'twig' : 'treasure') },
+    coins: { h: 3, coins: [8, 20] },
+    eggs: { h: 6, item: 'egg' },
+    milk: { h: 24, item: 'milk' },
+    wool: { h: 8, item: 'wool' },
+    fleece: { h: 48, item: 'fleece' },
+    forage: { h: 4, pick: (s) => (Math.random() < 0.25 ? globalThis.WEBPET_WORLD?.randomSeed?.(s) || 'fruit' : 'fruit') },
+    catch: { h: 24, fish: true },
+    bamboo: { h: 4, item: 'bamboo' },
+    clover: { h: 12, item: 'clover' },
+    hoard: { h: 24, item: 'seeds' },
+  };
+  const makeOf = (id) => {
+    const sk = globalThis.WEBPET_SKILLS?.[id];
+    return sk && MAKE[sk.id] ? { ...MAKE[sk.id], skill: sk } : null;
+  };
+  const working = (p) => p.stage !== 'baby' && p.needs.hunger >= 20 && p.needs.mood >= 20 && !p.away;
+
+  // 時間經過：每隻在家的動物照進度生產
+  function tick(s, now = Date.now()) {
+    for (const [id, p] of Object.entries(s.owned)) {
+      const m = makeOf(id); if (!m) continue;
+      p.home = p.home || { t: now, n: 0 };
+      if (s.explore?.trip?.pet === id) { p.home.t = now; continue; }   // 去旅行了
+      if (!working(p) || p.home.n >= CAP) { p.home.t = now; continue; } // 停工、滿了：時間不累積
+      const every = m.h * H;
+      while (now - p.home.t >= every && p.home.n < CAP) { p.home.n++; p.home.t += every; }
+      if (p.home.n >= CAP) p.home.t = now;
+    }
+  }
+  // 下一份還要多久（ms）；滿了或停工回傳 null
+  function nextIn(s, id, now = Date.now()) {
+    const m = makeOf(id), p = s.owned[id];
+    if (!m || !p?.home || !working(p) || p.home.n >= CAP) return null;
+    return Math.max(0, p.home.t + m.h * H - now);
+  }
+  // 收下做好的東西
+  function collect(s, id, hooks) {
+    const m = makeOf(id), p = s.owned[id];
+    if (!m || !p?.home?.n) return null;
+    const got = { items: {}, coins: 0, fish: [] };
+    for (let k = 0; k < p.home.n; k++) {
+      if (m.coins) got.coins += m.coins[0] + Math.floor(Math.random() * (m.coins[1] - m.coins[0] + 1));
+      else if (m.fish) { const f = ST().rollFish({ where: 'sea' }); ST().catchFish(s, f.sp, f.cm, hooks); got.fish.push(f); }
+      else { const it = m.item || m.pick(s); got.items[it] = (got.items[it] || 0) + 1; ST().addLoot(s, it); }
+    }
+    if (got.coins) ST().earn(s, got.coins, 'skill', hooks);
+    p.home.n = 0;
+    p.love = (p.love || 0) + 1;
+    return got;
+  }
+  function collectAll(s, hooks) {
+    const out = { items: {}, coins: 0, fish: [] };
+    for (const id of Object.keys(s.owned)) {
+      const g = collect(s, id, hooks); if (!g) continue;
+      out.coins += g.coins; out.fish.push(...g.fish);
+      for (const [k, v] of Object.entries(g.items)) out.items[k] = (out.items[k] || 0) + v;
+    }
+    return out;
+  }
+
+  // ---------- 照顧（小視窗用，簡單版） ----------
+  const baseFood = (id) => (CAT[id]?.food === 'greens' ? 'greens' : 'kibble');
+  // 餵：背包有牠最愛的就用最愛的，沒有就用基本飼料（免費）
+  function feed(s, id, hooks) {
+    const p = s.owned[id], spec = CAT[id];
+    if (!p) return null;
+    if (p.needs.hunger >= 95) return { full: true };
+    const fav = s.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : null;
+    const food = fav || baseFood(id), it = ITEMS[food];
+    if (fav) { s.inv[fav]--; if (!s.inv[fav]) delete s.inv[fav]; }
+    p.needs.hunger = clamp(p.needs.hunger + (it?.hunger || 40));
+    p.needs.mood = clamp(p.needs.mood + (it?.mood || 6) * (fav ? 2 : 1));
+    p.love = (p.love || 0) + (fav ? 3 : 1);
+    ST().bump(s, 'feeds', 1, hooks);
+    ST().grow(s, (it?.growth || 5) * (fav ? 1.5 : 1), hooks, id);
+    return { food, fav: !!fav };
+  }
+  function bath(s, id, hooks) {
+    const p = s.owned[id]; if (!p) return null;
+    if (p.needs.clean >= 95) return { clean: true };
+    p.needs.clean = 100;
+    p.needs.mood = clamp(p.needs.mood + (CAT[id]?.hates?.includes('bath') ? -4 : 4));
+    ST().bump(s, 'baths', 1, hooks); ST().grow(s, 4, hooks, id);
+    return { hated: !!CAT[id]?.hates?.includes('bath') };
+  }
+  // 陪玩：心情加，消耗一點精神；同一隻 20 分鐘一次
+  function play(s, id, hooks) {
+    const p = s.owned[id]; if (!p) return null;
+    const now = Date.now();
+    if (now - (p.playedAt || 0) < 20 * 60000) return { tired: true, left: 20 * 60000 - (now - (p.playedAt || 0)) };
+    p.playedAt = now;
+    p.needs.mood = clamp(p.needs.mood + 18); p.needs.energy = clamp(p.needs.energy - 8);
+    p.love = (p.love || 0) + 2;
+    ST().grow(s, 3, hooks, id);
+    return { ok: true };
+  }
+  // 哪些需要照顧（給「全部照顧」和紅點用）
+  const needs = (p) => ({ hungry: p.needs.hunger < 50, dirty: p.needs.clean < 50, sad: p.needs.mood < 40 });
+  function careAll(s, hooks) {
+    let n = 0;
+    for (const [id, p] of Object.entries(s.owned)) {
+      const w = needs(p);
+      if (w.hungry && feed(s, id, hooks)?.food) n++;
+      if (w.dirty) { const b = bath(s, id, hooks); if (b && !b.clean) n++; }
+      if (w.sad && play(s, id, hooks)?.ok) n++;
+    }
+    return n;
+  }
+
+  globalThis.WEBPET_HOME = { MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, careAll, needs };
+})();

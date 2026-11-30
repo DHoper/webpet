@@ -86,6 +86,7 @@
       n.mood = clamp(n.mood - (4 + (n.hunger < 25 ? 4 : 0)) * h * f);
       n.energy = clamp(n.energy + (p.sleeping || !active ? 22 : -5) * h);
     }
+    globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
   }
 
   function earn(s, n, why, hooks) {
