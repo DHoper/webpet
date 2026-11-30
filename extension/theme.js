@@ -56,6 +56,8 @@
     smile: ['...aaaaaa...', '..aaaaaaaa..', '.aaaaaaaaaa.', 'aaa.aaaa.aaa', 'aaa.aaaa.aaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aa.aaaaaa.aa', 'aaa......aaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...'],
     lock: ['....aaaa....', '...a....a...', '..a......a..', '..a......a..', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.aaaaa.aaaa.', '.aaaa...aaa.', '.aaaaa.aaaa.', '.aaaaa.aaaa.', '.aaaaaaaaaa.', '............'],
     check: ['............', '............', '..........aa', '.........aaa', '........aaa.', 'aa.....aaa..', 'aaa...aaa...', '.aaa.aaa....', '..aaaaa.....', '...aaa......', '............', '............'],
+    pen: ['............', '.........aa.', '........aaaa', '.......aaaa.', '......aaaa..', '.....aaaa...', '....aaaa....', '...aaaa.....', '..aaaa......', '..aaa.......', '.aa.........', '............'],
+    pin: ['............', '....aaaa....', '...aaaaaa...', '...aa..aa...', '...aa..aa...', '...aaaaaa...', '....aaaa....', '.....aa.....', '.....aa.....', '.....aa.....', '..aaaaaaaa..', '............'],
     plus: ['............', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '............'],
     hammer: ['............', '..aaaaaaa...', '.aaaaaaaaa..', '.aaaaaaaaa..', '..aaaaaaa...', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '.....aa.....', '............'],
     poop: ['............', '.....a......', '....aaa.....', '....aaaa....', '...aaaaaa...', '..aaaaaaa...', '..aaaaaaaa..', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '............'],

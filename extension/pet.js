@@ -68,11 +68,11 @@
     .menu[hidden] { display: none; }
     .menu button { all: unset; position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 54px; height: 56px; padding: 0 4px; box-sizing: border-box;
                    color: var(--wp-ink); cursor: pointer; text-align: center; white-space: nowrap; }
-    .menu button:hover, .menu button:focus-visible { background: var(--wp-pinkSoft); box-shadow: inset 0 0 0 2px var(--wp-pink); color: var(--wp-pinkDeep); }
+    .menu button:hover, .menu button:focus-visible { background: var(--wp-goldSoft); box-shadow: inset 0 0 0 2px var(--wp-ink); color: var(--wp-ink); }
     .menu img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
     .menu .glyph { width: 32px; height: 32px; display: grid; place-items: center; }
     .menu .glyph .ic { width: 24px; height: 24px; color: var(--wp-sub); }
-    .menu em { position: absolute; top: 2px; right: 2px; min-width: 14px; padding: 2px 2px 1px; font-style: normal; text-align: center; color: #fff; background: var(--wp-pink); }
+    .menu em { position: absolute; top: 2px; right: 2px; min-width: 14px; padding: 2px 2px 1px; font-style: normal; text-align: center; color: var(--wp-ink); background: var(--wp-gold); font: 10px/1 var(--wp-px); }
     .menu .sep { width: 2px; margin: 6px 1px; background: var(--wp-line); }
     .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 10px 3px 6px;
              border: 6px solid transparent; border-image: var(--wp-f-dark) 3 fill / 6px / 0 stretch; color: #fff;
@@ -373,7 +373,7 @@
     const before = ST.level(p);
     p.love = (p.love || 0) + n;
     const after = ST.level(p);
-    if (after > before) { toast(`和${spec.name}的親密度升到 <b>${after}</b> 級！`); hearts(5); }
+    if (after > before) { toast(`和${P().nick || spec.name}的親密度升到 <b>${after}</b> 級！`); hearts(5); }
   }
   function bump(stat, n = 1) { ST.bump(st, stat, n, hooks); save(); }
   function earn(n, why) { ST.earn(st, n, why, hooks); save(); }
@@ -392,7 +392,7 @@
       .finished.then(() => el.remove());
   }
   function growUp() {
-    toast(`${spec.name}長大了！　+${EARN.grow} 小魚乾`);
+    toast(`${P().nick || spec.name}長大了！　+${EARN.grow} 小魚乾`);
     applyPet(true);
     hearts(6);
     once('happy');
@@ -488,6 +488,8 @@
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) return doPoop();
     if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
+    // 待著：原地坐、發呆、理毛，不走動
+    if (settings.stay) return r < 0.12 && has('groom') ? once('groom', () => doSit(8 + Math.random() * 10)) : r < 0.6 ? doSit(12 + Math.random() * 25) : doIdle(4 + Math.random() * 6);
     // 番茄鐘專心時段：安靜陪在旁邊，不搗蛋、不亂跳
     if (focusing()) {
       if (r < 0.5) return doSit(20 + Math.random() * 30);
@@ -522,7 +524,8 @@
       const pl = st.placed[Math.floor(Math.random() * st.placed.length)];
       return goUse(pl);
     }
-    // 一般閒逛
+    // 一般閒逛（鳥：常常直接飛過去）
+    if (r < 0.34 && spec.special === 'fly' && !isBaby() && Math.random() < 0.6) return flutter(1 + Math.floor(Math.random() * 2));
     if (r < 0.34) {
       const span = (me.surface ? me.surface.getBoundingClientRect().width : VW()) * (0.2 + Math.random() * 0.5);
       let tx = me.x + (Math.random() < 0.5 ? -1 : 1) * span;
@@ -1224,7 +1227,7 @@
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && hand) dropHand(); if (e.key === 'Escape' && race) { raceClear(); stopPlan(); play('idle'); } }, true);
 
   // ---------- 照顧選單（右鍵或長按寵物） ----------
-  const foodsOnHand = () => [baseFood(), ...Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'food' && k !== baseFood())].slice(0, 3);
+  const foodsOnHand = () => [baseFood(), ...Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'food' && k !== baseFood() && WEBPET_EATS(st.active, k)).sort((x, y) => (y === spec.fav) - (x === spec.fav))].slice(0, 3);
   const MENU = () => [
     ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f].price ? ITEMS[f].name : '餵食', count: ITEMS[f].price ? st.inv[f] : 0, icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
@@ -1234,7 +1237,8 @@
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
     { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
-    { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => hide(me.x < VW() / 2 ? -1 : 1, true, true) },
+    { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
+    { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => goAway() },
   ];
   function openMenu() {
     menuEl.innerHTML = '';
@@ -1257,7 +1261,23 @@
     menuEl.querySelector('button').focus();
   }
   function closeMenu() { menuEl.hidden = true; }
-  document.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(menuEl)) closeMenu(); }, true);
+  // 影子 DOM 是 closed：從 document 看不到裡面，點選單時路徑只有 host，所以裡外分開判斷
+  document.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(host)) closeMenu(); }, true);
+  root.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(menuEl)) closeMenu(); }, true);
+  function saveSettings() { chrome.storage.sync.set({ webpet_settings: settings }); }
+  function setStay(on) {
+    settings = { ...settings, stay: on }; saveSettings();
+    if (on) { interrupt(); if (me.mode === 'free') doSit(15); say('好，我待著', 1400); } else { say('出去玩！', 1200); stopPlan(); }
+  }
+  // 躲起來＝關掉「顯示寵物」：立刻消失，所有分頁一起；從小視窗或 Alt+P 叫回來
+  function goAway(side = me.x < VW() / 2 ? -1 : 1) {
+    closeMenu(); if (hand) dropHand(); if (race) raceClear();
+    stopPlan(); hiddenSide = side;
+    me.mode = 'free'; me.vx = me.vy = 0; me.thrown = false;
+    css(host, 'display', 'none');
+    bump('hides');
+    settings = { ...settings, enabled: false }; saveSettings();
+  }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
   // ---------- 小馬賽跑：小馬跑到終點之前，用游標依序點完 5 面旗子就贏 ----------
@@ -1420,7 +1440,7 @@
     const travel = Math.hypot(b[0] - a[0], b[1] - a[1]);
     me.vx = Math.max(-4000, Math.min(4000, (b[0] - a[0]) / dt));
     me.vy = Math.max(-3500, Math.min(3000, (b[1] - a[1]) / dt));
-    me.mode = 'air';
+    me.mode = 'air'; me.airT = 0; me.righted = false;
     me.thrown = !stale && travel > 70 * Math.max(1, S / 2) && Math.hypot(me.vx, me.vy) > 1500;
     if (me.thrown) { play('tumble', { fps: 24 }); bump('throws'); }
     else { me.vx *= stale ? 0 : 0.2; me.vy = Math.min(0, me.vy * 0.2); } // 輕輕放手：直接往下掉
@@ -1430,12 +1450,25 @@
 
   function stepAir(dt) {
     const prevFoot = me.foot;
+    me.airT = (me.airT || 0) + dt;
+    // 鳥：翻一下就張開翅膀穩住，自己飛走，不會像石頭一樣掉下去
+    if (spec.special === 'fly' && !isBaby() && me.airT > (me.thrown ? 0.35 : 0.06)) {
+      const wasThrown = me.thrown, half = W() * 0.5;
+      me.airT = 0; me.mode = 'free'; me.thrown = false; me.vx = me.vy = 0;
+      me.x = Math.max(half, Math.min(VW() - half, me.x));
+      me.foot = Math.max(90, me.foot);
+      if (me.foot > floorY() - 12) { me.foot = floorY(); return once('land'); }
+      if (wasThrown) say('啾！', 900);
+      return flyTo(me.x + me.dir * 24, me.foot - (wasThrown ? 36 : 12), null, () => (settings.stay ? flyTo(me.x, floorY(), null) : flutter(Math.random() < 0.5 ? 1 : 0)), wasThrown ? 700 : 250);
+    }
+    // 貓：在空中扭回來，腳先著地
+    if (spec.cat && me.thrown && !me.righted && me.vy > 0 && me.airT > 0.25 && has('jumpdown')) { me.righted = true; play('jumpdown', { loop: true }); }
     me.vy += G * dt;
     me.x += me.vx * dt;
     me.foot += me.vy * dt;
     // 甩出左右邊界＝躲起來
     const half = W() * 0.35;
-    if (me.thrown && Math.abs(me.vx) > 1800 && ((me.vx < 0 && me.x < half) || (me.vx > 0 && me.x > VW() - half))) return hide(me.vx < 0 ? -1 : 1, false, true);
+    if (me.thrown && Math.abs(me.vx) > 1800 && ((me.vx < 0 && me.x < half) || (me.vx > 0 && me.x > VW() - half))) return goAway(me.vx < 0 ? -1 : 1);
     if (me.x < half) { me.x = half; me.vx = Math.abs(me.vx) * 0.35; }
     if (me.x > VW() - half) { me.x = VW() - half; me.vx = -Math.abs(me.vx) * 0.35; }
     if (me.foot < 40) { me.foot = 40; me.vy = Math.abs(me.vy) * 0.3; }
@@ -1451,11 +1484,12 @@
     if (me.foot >= floorY()) land(floorY(), null);
   }
   function land(y, el) {
-    const hard = me.vy > 900 || me.thrown;
+    const hard = me.vy > 900 || me.thrown, cool = spec.cat && (me.righted || !me.thrown);
     me.foot = y; me.surface = el; me.vx = 0; me.vy = 0; me.mode = 'free';
-    me.thrown = false;
+    me.thrown = false; me.righted = false; me.airT = 0;
     if (el) bump('platforms');
-    if (hard) once('land', () => (Math.random() < 0.5 ? once('shake') : null), { fps: 18 });
+    if (hard && cool) once('land', () => (Math.random() < 0.6 && has('groom') ? once('groom') : null), { fps: 14 });   // 貓穩穩落地，還舔一下毛裝沒事
+    else if (hard) once('land', () => (Math.random() < 0.5 ? once('shake') : null), { fps: 18 });
     else once('idle');
   }
 
@@ -1485,6 +1519,11 @@
   function stepHidden(now) {
     // 整隻在畫面外，不探頭
     me.x = hiddenSide < 0 ? -W() * 1.2 : VW() + W() * 1.2;
+  }
+  function enterFrom(side) {
+    interrupt(); me.mode = 'free'; me.surface = null; me.foot = floorY(); me.vx = me.vy = 0;
+    me.x = side < 0 ? -W() * 0.6 : VW() + W() * 0.6; me.dir = -side;
+    walkTo(side < 0 ? W() * 1.4 : VW() - W() * 1.4, () => once('happy', () => hearts(2)), true);
   }
   function comeBack() {
     if (me.mode !== 'hidden') return;
@@ -1617,6 +1656,7 @@
   // 貓的調皮：把小圖示撥下去（只動 transform，動畫結束自動復原）
   // press＝假裝按按鈕（按鈕只會「看起來」被壓下去，不會真的點擊）
   function tryMischief(mode = 'knock') {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (mode === true) mode = 'press';
     const press = mode === 'press';
     const cands = [];
@@ -1704,13 +1744,29 @@
     if (t < 1) return;
     if (p.hover && now - p.t0 - p.ms < p.hover) { me.foot = p.ty + Math.sin(now / 120) * 3; return; }   // 在半空中拍翅膀停一下
     me.plan = null;
+    if (!p.land && p.ty < floorY() - 4 && p.then) return p.then();   // 空中連飛：直接接下一段
     if (p.land && p.land.isConnected) { me.surface = p.land; me.foot = p.land.getBoundingClientRect().top; bump('platforms'); }
     else if (p.ty < floorY() - 4) return flyTo(me.x + me.dir * W() * 0.6, floorY(), null, p.then);    // 半空中沒地方停：飛下來
     else me.foot = floorY();
     once('land', p.then || null);
   }
+  // 在空中連飛好幾段：忽高忽低、繞來繞去，最後找地方停
+  function flutter(hops = 2 + Math.floor(Math.random() * 3)) {
+    if (hops <= 0) {
+      scanPlatforms();
+      const el = settings.pageAware && platforms.length && Math.random() < 0.6 ? platforms[Math.floor(Math.random() * platforms.length)] : null;
+      if (el) { const q = el.getBoundingClientRect(); return flyTo(q.left + W() * 0.5 + Math.random() * Math.max(1, q.width - W()), q.top, el); }
+      return flyTo(Math.max(W(), Math.min(VW() - W(), me.x + (Math.random() - 0.5) * VW() * 0.5)), floorY(), null);
+    }
+    const tx = Math.max(W(), Math.min(VW() - W(), me.x + (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * VW() * 0.35)));
+    const ty = Math.max(90, Math.min(floorY() - W() * 0.8, 90 + Math.random() * (floorY() - 200)));
+    flyTo(tx, ty, null, () => flutter(hops - 1), 300 + Math.random() * 900);
+  }
   function birdMove(r) {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (spec.special !== 'fly' || isBaby()) return false;
+    if (r < 0.3) { flutter(); return true; }   // 大部分時間都會飛一飛
+    r = (r - 0.3) / 0.7 * 0.6;
     // 在高處：飛下來或飛到別的元素
     if (me.surface && r < 0.5) {
       if (Math.random() < 0.5) { flyTo(Math.max(W(), Math.min(VW() - W(), me.x + (Math.random() - 0.5) * VW() * 0.6)), floorY(), null); return true; }
@@ -1748,6 +1804,7 @@
 
   // ---------- 小馬：跨欄（一路跳過網頁上的元素） ----------
   function hurdles(opts = {}) {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (isBaby() || me.surface) return doIdle(2);
     const SEL = opts.sel || PLATFORM_SEL, minW = opts.minW ?? W() * 0.7, solid = opts.solid ?? true;
     const d = me.x < VW() / 2 ? 1 : -1;
@@ -1783,6 +1840,7 @@
   }
   // ---------- 企鵝：跳上又寬又平的元素，肚子貼著從一頭滑到另一頭 ----------
   function slideOnTop() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (isBaby() || me.surface || !has('trait1')) return doIdle(2);
     scanPlatforms();
     const wide = platforms.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > Math.max(260, W() * 4) && floorY() - r.top < Math.min(innerHeight * 0.6, 360));
@@ -1797,6 +1855,7 @@
   }
   // ---------- 乳牛：網頁上有草地、農場的圖，走過去低頭吃草 ----------
   function grazePic() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (isBaby()) return doIdle(2);
     const re = /(草|草地|草原|牧場|農場|公園|花園|grass|meadow|pasture|farm|garden|park|field)/i;
     const pic = [...document.images].find((im) => { const r = im.getBoundingClientRect(); return r.width > 80 && r.bottom > 80 && r.top < innerHeight - 40 && re.test(`${im.alt} ${im.title} ${im.src}`); });
@@ -1806,6 +1865,7 @@
   }
   // ---------- 黃金獵犬：每天第一次見面叼一份「報紙」，上面是今天的一句話 ----------
   function morningPaper() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (spec.special !== 'fetch' || isBaby() || P().paperDay === ST.today() || !free() || me.surface || focusing()) return;
     P().paperDay = ST.today(); save();
     const side = Math.random() < 0.5 ? -1 : 1;
@@ -1815,6 +1875,7 @@
 
   // ---------- 小熊貓：看到大標題，走到底下站起來比高 ----------
   function measureUp() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (isBaby() || me.surface || !has('trait1')) return doIdle(2);
     const h = [...document.querySelectorAll('h1,h2')].find((el) => { const r = el.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 60 && parseFloat(getComputedStyle(el).fontSize) >= 26 && r.width > 80; });
     if (!h) return doIdle(2);
@@ -1824,7 +1885,7 @@
   // ---------- 柴犬：你一直打字，牠跳上輸入框坐著 ----------
   let typed = { n: 0, el: null, t: 0 }, lastSitInput = -Infinity;
   addEventListener('keydown', (e) => {
-    if (spec?.special !== 'stubborn' || isBaby() || !settings.pageAware) return;
+    if (spec?.special !== 'stubborn' || isBaby() || !settings.pageAware || settings.stay) return;
     const el = e.target?.closest?.('input:not([type="password"]):not([type="hidden"]),textarea,[contenteditable="true"]');
     if (!el || host.contains(el)) return;
     const now = performance.now();
@@ -1856,6 +1917,7 @@
   }
   // ---------- 羊駝：吐口水，口水黏在畫面上要你擦 ----------
   function spitSplat() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     const d = document.createElement('div');
     d.className = 'splat';
     const x = Math.max(60, Math.min(VW() - 160, me.x + me.dir * W() * 1.5 - 50)), y = Math.max(80, me.foot - W() * 2.2);
@@ -1885,6 +1947,7 @@
   // ---------- 水豚：同一篇長文章看很久，牠在旁邊睡著 ----------
   const pageSince = Date.now(); let napped = false;
   function longRead() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (spec.special !== 'onsen' || isBaby() || napped || !free() || me.surface) return;
     const long = document.documentElement.scrollHeight > innerHeight * 3;
     if (!long || Date.now() - pageSince < 8 * 60000 || scrollY < innerHeight) return;
@@ -1922,6 +1985,7 @@
     teaser.flips = teaser.flips.filter((t) => now - t < 1400);
   }
   function checkTeaser(now) {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (!spec.cat || isBaby() || hand || rub || press || me.mode !== 'free') return false;
     if (!free() && !(me.plan && (me.plan.kind === 'wait' || me.plan.kind === 'walk'))) return false;
     if (teaser.flips.length < 4 || now - mouse.moved > 300) return false;
@@ -1935,6 +1999,7 @@
     return true;
   }
   function checkPounce(now, force) {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     if (!spec.cat) return;   // 撲游標是貓的
     if (hand || rub) return;
     if (force && mouse.x >= 0) {
@@ -2040,6 +2105,7 @@
   }
   document.addEventListener('ended', (e) => { if (e.target === video && me.anim === 'sitidle') wakeIfSleeping(() => once('stretch')); }, true);
   function watchVideo() {
+    if (settings.stay) return false; // 待著：不自己跑去哪
     const r = video.getBoundingClientRect();
     const cx = Math.max(W(), Math.min(VW() - W(), r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.4));
     if (me.surface) me.surface = null, me.foot = floorY();
@@ -2209,7 +2275,7 @@
     unit = atlas.units[unitKey()];
     sheet = sheetFor(unitKey(), P().colour);
     const stage = P().stage === 'baby' ? '寶寶' : '';
-    petEl.setAttribute('aria-label', `網頁寵物：${spec.name}${stage}（點一下摸摸，右鍵照顧）`);
+    petEl.setAttribute('aria-label', `網頁寵物：${P().nick || spec.name}${stage}（點一下摸摸，右鍵照顧）`);
     stopPlan();
     if (me.mode !== 'hidden') { me.mode = 'free'; me.surface = null; me.foot = floorY(); }
     play(P().sleeping ? 'sleeploop' : 'idle');
@@ -2239,15 +2305,11 @@
       const old = settings;
       settings = { ...DEFAULTS, ...ch.webpet_settings.newValue };
       if (old.size !== settings.size && st) applyPet(true);
+      if (!old.enabled && settings.enabled && st && unit) enterFrom(hiddenSide || (Math.random() < 0.5 ? -1 : 1));
     }
     if (ch[ST.KEY] && area === 'local' && st) {
       const n = ch[ST.KEY].newValue;
       if (n && n._w !== WRITER) adopt(n);
-    }
-    if (ch.webpet_hidden && area === 'local') {
-      const v = ch.webpet_hidden.newValue;
-      if (v && me.mode !== 'hidden') hide(v, false, true);
-      if (!v && me.mode === 'hidden') comeBack();
     }
   });
 
@@ -2263,7 +2325,7 @@
                   knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); } };
       interrupt(); T[msg.name]?.(); return;
     }
-    if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true, true);
+    if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind' && free()) {
       if (msg.kind === 'water') { say('喝水時間！', 3000); drinkHere(false); }
@@ -2337,14 +2399,14 @@
       const s = await chrome.storage.sync.get('webpet_settings');
       settings = { ...DEFAULTS, ...(s.webpet_settings || {}) };
       st = await ST.load();
-      const l = await chrome.storage.local.get(['webpet_hidden', 'webpet_hidden_at']);
+      const l = await chrome.storage.local.get('webpet_hidden');
       if (P()) ST.decay(st);
       (document.body || document.documentElement).appendChild(host);
       applyPet(true);
       if (P()) { const bonus = ST.checkin(st, hooks); save(); if (bonus) later(() => toast(`今日簽到 +${bonus} 小魚乾`), 800); }
       scanTopics();
       setTimeout(scanTopics, 4000);
-      if (l.webpet_hidden && P()) hide(l.webpet_hidden, false, l.webpet_hidden_at || Date.now());
+      if (l.webpet_hidden) { chrome.storage.local.remove(['webpet_hidden', 'webpet_hidden_at']); if (settings.enabled) { settings = { ...settings, enabled: false }; saveSettings(); } } // 舊版的躲起來
       requestAnimationFrame(loop);
     } catch (e) {
       console.warn('[webpet] 無法載入', e);

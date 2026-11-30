@@ -176,6 +176,7 @@ globalThis.WEBPET_FOLLOWERS = { chick: { speed: 15, run: 52 } };
 globalThis.WEBPET_DEFAULTS = {
     size: 'm',          // s / m / l
   enabled: true,
+  stay: false,        // 待著：原地不亂跑
   pageAware: true,    // 讀網頁內容做反應、站在網頁元素上
   mischief: true,     // 撥小東西、假裝按按鈕（只是視覺效果）
   sound: false,       // 預留
@@ -202,3 +203,15 @@ globalThis.WEBPET_SIZE = {
   cat_grey: 36, cat_calico: 36, british: 36, siamese: 37, shiba: 42, golden: 50, husky: 52, dachshund: 30, chihuahua: 26,
   rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 49, tapir: 55, cow: 56, sheep: 47, hen: 30, horse: 62, alpaca: 56, giraffe: 80, cockatiel: 24,
 };
+
+// 吃什麼：吃肉的（主食是飼料）不給蔬果牧草，吃草的不給肉和魚；布丁、草莓牛奶、玉米濃湯大家都能吃
+globalThis.WEBPET_EATS = (() => {
+  const MEAT = new Set(['can', 'fish', 'bone', 'treat', 'fishsoup', 'sushi', 'omurice']);
+  const PLANT = new Set(['greens', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'tomato', 'strawberry', 'salad', 'carrotcake']);
+  return (id, f) => {
+    const sp = globalThis.WEBPET_CATALOG?.[id];
+    if (!sp) return true;
+    if (f === sp.food || f === sp.fav) return true;
+    return sp.food === 'kibble' ? !PLANT.has(f) : !MEAT.has(f);
+  };
+})();

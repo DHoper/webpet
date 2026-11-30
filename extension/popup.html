@@ -44,12 +44,15 @@
           <canvas id="preview" aria-hidden="true"></canvas>
           <div class="room-poops" id="room-poops" aria-hidden="true"></div>
           <div class="nameplate">
-            <h1 id="pet-name">米克斯</h1>
+            <div class="name-row"><h1 id="pet-name">米克斯</h1><button class="rename" id="rename" title="取名" aria-label="幫牠取名"><i class="ic s" data-ic="pen"></i></button>
+              <form id="name-form" hidden><input id="name-in" maxlength="8" autocomplete="off" aria-label="名字"></form></div>
             <div class="chips"><span class="chip" id="stage-chip">寶寶</span><span class="chip ghost" id="colour-chip" hidden></span></div>
           </div>
           <button class="icon-btn" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖"><i class="ic m" data-ic="share"></i></button>
         </div>
 
+        <div class="strip-row"><div class="pet-strip" id="pet-strip" role="tablist" aria-label="我的動物"></div>
+          <span class="strip-acts"><button class="btn px sm" id="care-all" title="全部照顧"></button><button class="btn px sm" id="collect-all" title="全部收下"></button></span></div>
         <div class="stats px">
           <div class="bar-row love" title="親密度：摸摸、照顧、一起玩都會增加">
             <i class="ic m" data-ic="heart"></i><b id="lv">親密 1</b>
@@ -67,19 +70,18 @@
             <li><i class="ic m" data-ic="smile"></i><span>心情</span><div class="pbar sm"><span id="m-mood"></span></div></li>
             <li><i class="ic m" data-ic="bolt"></i><span>精神</span><div class="pbar sm"><span id="m-energy"></span></div></li>
           </ul>
-          <p class="skill" id="skill"><i class="ic m" data-ic="star"></i><b id="skill-name"></b></p>
+          <div class="skill-row"><p class="skill" id="skill"><i class="ic m" data-ic="star"></i><b id="skill-name"></b></p><span id="prod"></span></div>
         </div>
       </section>
 
       <ul class="alerts" id="note" hidden></ul>
 
       <nav class="care" aria-label="照顧">
-        <button class="btn px" id="feed-btn" aria-expanded="false"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
-        <button class="btn px" data-care="bath"><img src="sprites/items/sponge.png" alt="">洗澡</button>
-        <button class="btn px" data-care="sleep"><i class="ic" id="sleep-glyph" data-ic="moon"></i><span id="sleep-label">睡覺</span></button>
-        <button class="btn px" id="hide-btn"><i class="ic" data-ic="hide"></i><span id="hide-label">躲起來</span></button>
+        <button class="btn px" data-hm="feed"><img id="feed-icon" src="sprites/items/bowl.png" alt="">餵食</button>
+        <button class="btn px" data-hm="bath"><img src="sprites/items/sponge.png" alt="">洗澡</button>
+        <button class="btn px" data-hm="play"><i class="ic" data-ic="smile"></i>陪玩</button>
+        <button class="btn px" id="out-btn"><i class="ic" id="out-glyph" data-ic="paw"></i><span id="out-label">放出來</span></button>
       </nav>
-      <div class="foods px" id="foods" hidden></div>
       <div class="teach px" id="teach" hidden>
         <span class="colours-label">教牠說</span>
         <div class="teach-list" id="teach-list"></div>
@@ -89,12 +91,7 @@
         <span class="colours-label">花色</span>
         <div class="swatches" id="swatches"></div>
       </div>
-      <div class="home-head">
-        <h3>家裡</h3>
-        <button class="btn px sm" id="care-all"></button>
-        <button class="btn px sm primary" id="collect-all"></button>
-      </div>
-      <ul class="home" id="owned"></ul>
+
       <h3 id="adopt-title">領養</h3>
       <div class="grid" id="adopt"></div>
     </section>

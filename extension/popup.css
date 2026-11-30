@@ -419,45 +419,30 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dig-perk img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
 .dig-perk .off { color: var(--wp-sub); }
 
-/* ---------- 家：每隻動物一列 ---------- */
-.home-head { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; }
-.home-head h3 { margin: 0; flex: 1; }
-.home-head .btn { min-height: 26px; font-size: 11px; }
-.home { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.hm { display: grid; grid-template-columns: 36px 1fr 50px auto 44px; align-items: center; gap: 6px; padding: 3px 6px 3px 3px; background: var(--wp-panel); }
-.hm.out { box-shadow: inset 3px 0 0 var(--wp-ink); }
-.hm.away { opacity: .55; }
-.hm-pic { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
-.hm-pic.baby { transform: scale(.72); transform-origin: 50% 100%; }
-.hm-main { min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 4px; align-items: baseline; }
-.hm-main b { font: 11px/1.4 var(--wp-px); font-weight: 400; white-space: nowrap; }
-.hm-main small { font: 10px/1 var(--wp-px); color: var(--wp-sub); white-space: nowrap; }
-.hm-needs { grid-column: 1 / 3; display: flex; gap: 3px; margin-top: 2px; }
-.nb { display: block; width: 22px; height: 4px; background: var(--wp-well); }
-.nb b { display: block; height: 100%; background: var(--wp-mint); }
-.nb.mid b { background: var(--wp-gold); }
-.nb.low b { background: var(--wp-warn); }
-.hm-prod { all: unset; display: inline-flex; align-items: center; gap: 1px; min-width: 44px; font: 10px/1 var(--wp-px); color: var(--wp-sub); white-space: nowrap; }
-.hm-prod img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
-.hm-prod.stop { color: var(--wp-warn); }
-button.hm-prod.ready { cursor: pointer; color: var(--wp-ink); padding: 2px 4px 2px 2px; background: var(--wp-goldSoft); box-shadow: inset 0 0 0 2px var(--wp-gold); }
-button.hm-prod.ready:hover { box-shadow: inset 0 0 0 2px var(--wp-goldDeep); }
-.hm-acts { display: flex; gap: 2px; }
-.hm-acts button { all: unset; cursor: pointer; display: grid; place-items: center; width: 22px; height: 22px; color: var(--wp-sub); }
-.hm-acts button:hover { color: var(--wp-ink); background: var(--wp-well); }
-.hm-acts button.want { color: var(--wp-warn); background: var(--wp-warnSoft); }
-.hm-acts .ic { width: 12px; height: 12px; }
-.hm-out { all: unset; cursor: pointer; text-align: center; font: 10px/1 var(--wp-px); padding: 5px 5px; color: var(--wp-paper); background: var(--wp-ink); white-space: nowrap; }
-.hm-out:disabled { cursor: default; background: none; color: var(--wp-ink); }
-.hm-out:not(:disabled):hover { filter: brightness(1.2); }
-.hm button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
+/* ---------- 狀態格裡的頭像列 ---------- */
+.strip-row { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
+.pet-strip { flex: 1; display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: 2px; }
+.pet-strip::-webkit-scrollbar { display: none; }
+.ps { all: unset; position: relative; flex: 0 0 38px; height: 38px; display: grid; place-items: center; cursor: pointer; background: var(--wp-panel); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.ps img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.ps img.baby { width: 24px; height: 24px; margin-top: 8px; }
+.ps[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-goldSoft); }
+.ps.out::before { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; background: var(--wp-ink); }
+.ps.away { opacity: .45; }
+.ps em { position: absolute; right: 1px; top: 1px; min-width: 12px; padding: 1px 2px 0; font: 10px/1 var(--wp-px); font-style: normal; color: var(--wp-ink); background: var(--wp-gold); text-align: center; }
+.ps i { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; background: var(--wp-warn); }
+.ps:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
+.strip-acts { display: flex; gap: 3px; }
+.strip-acts .btn { min-height: 38px; min-width: 36px; padding: 0 6px; }
+.skill-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.prod-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 3px; font: 11px/1 var(--wp-px); background: var(--wp-goldSoft); box-shadow: inset 0 0 0 2px var(--wp-gold); color: var(--wp-ink); }
+.prod-btn:hover { box-shadow: inset 0 0 0 2px var(--wp-goldDeep); }
+.prod-btn img, .prod-wait img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+.prod-wait { display: inline-flex; align-items: center; gap: 3px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
+.care .btn.want { box-shadow: inset 0 0 0 2px var(--wp-warn); }
 
-.teach { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; margin-top: 8px; }
-.teach-list { display: flex; flex-wrap: wrap; gap: 4px; min-height: 4px; }
-.teach-list:empty { display: none; }
-.chip-w { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; font: 11px/1.2 var(--wp-px); background: var(--wp-well); color: var(--wp-ink); }
-.chip-w .ic { width: 8px; height: 8px; color: var(--wp-sub); }
-.chip-w:hover .ic { color: var(--wp-warn); }
-.teach-add { grid-column: 1 / 3; display: flex; gap: 4px; }
-.teach-add input { flex: 1; font: 12px var(--wp-sans); padding: 5px 6px; border: 0; background: var(--wp-panel); box-shadow: inset 0 0 0 2px var(--wp-line); color: var(--wp-ink); }
-.teach-add input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.name-row { display: flex; align-items: center; gap: 4px; }
+.rename { all: unset; cursor: pointer; width: 20px; height: 20px; display: grid; place-items: center; color: var(--wp-ink); opacity: .55; }
+.rename:hover, .rename:focus-visible { opacity: 1; outline: 2px solid var(--wp-ink); }
+#name-form input { width: 9em; font: 20px/1.1 var(--wp-px); color: var(--wp-ink); background: var(--wp-panel); border: 0; box-shadow: inset 0 0 0 2px var(--wp-ink); padding: 3px 6px 1px; }
+#name-form input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--wp-ink), 0 0 0 2px var(--wp-gold); }
