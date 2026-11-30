@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pp = ctx.new_page(); pp.set_viewport_size({"width": 404, "height": 640})
     pp.goto(f"chrome-extension://{eid}/popup.html"); pp.wait_for_timeout(1500)
     pp.screenshot(path=f'{OUT}/pop_pets.png')
-    pp.click('[data-tab="fish"]'); pp.wait_for_timeout(1500)
+    pp.evaluate("goTab('fish')"); pp.wait_for_timeout(1500)
     pp.screenshot(path=f'{OUT}/pop_fish.png')
     pp.evaluate("document.getElementById('dex').scrollIntoView()"); pp.wait_for_timeout(300)
     pp.screenshot(path=f'{OUT}/pop_dex.png')

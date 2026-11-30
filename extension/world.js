@@ -38,7 +38,7 @@
     shears2: { name: '好剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多一份' },
     // 料理：餵動物有大加成，也很好賣、可以交訂單
     omurice: { name: '蛋包飯', kind: 'food', dish: true, price: 0, sell: 90, hunger: 70, mood: 25, growth: 20, desc: '飽足和心情大加' },
-    berrymilk: { name: '草莓牛奶', kind: 'food', dish: true, price: 0, sell: 80, hunger: 30, mood: 35, growth: 12, desc: '心情大加' },
+    berrymilk: { name: '草莓牛奶', kind: 'food', dish: true, price: 0, sell: 110, hunger: 30, mood: 35, growth: 12, desc: '心情大加' },
     cornsoup: { name: '玉米濃湯', kind: 'food', dish: true, price: 0, sell: 60, hunger: 50, mood: 20, growth: 12, desc: '暖暖的' },
     pudding: { name: '布丁', kind: 'food', dish: true, price: 0, sell: 55, hunger: 25, mood: 30, growth: 10, desc: '甜點' },
     fishsoup: { name: '魚湯', kind: 'food', dish: true, price: 0, sell: 70, hunger: 55, mood: 20, growth: 15, desc: '用釣到的魚煮的' },
@@ -49,7 +49,8 @@
   // 種子放進商店（等級不夠的會顯示鎖住）
   globalThis.WEBPET_SHOP.unshift('seed_hay', 'seed_carrot', 'seed_corn', 'seed_tomato', 'seed_strawberry', 'seed_rice');
   // 原本的東西也有了賣價，市集可以收
-  const SELL = { carrot: 10, corn: 8, hay: 6, fruit: 14, bamboo: 12, seeds: 6, fish: 18 };
+  // 商店買得到的東西：賣價最多到買價的 2/3，行情最好（1.25×小馬 1.2）也不會比買價高，不能買來轉賣
+  const SELL = { carrot: 10, corn: 8, hay: 6, fruit: 11, bamboo: 9, seeds: 5, fish: 12 };
   for (const [k, v] of Object.entries(SELL)) if (ITEMS[k] && !ITEMS[k].sell) ITEMS[k].sell = v;
 
   // ---------- 作物 ----------
@@ -58,7 +59,7 @@
     hay: { item: 'hay', hours: 1, yield: [2, 3] },
     carrot: { item: 'carrot', hours: 2, yield: [2, 3] },
     tomato: { item: 'tomato', hours: 3, yield: [2, 4] },
-    corn: { item: 'corn', hours: 4, yield: [3, 4] },
+    corn: { item: 'corn', hours: 4, yield: [4, 6] },
     strawberry: { item: 'strawberry', hours: 6, yield: [3, 5] },
     rice: { item: 'rice', hours: 8, yield: [4, 6] },
   };
@@ -232,7 +233,7 @@
     const trend = {}; for (const c of [...Object.keys(CATS), 'other']) trend[c] = Math.round((0.8 + R() * 0.45) * 100) / 100;
     // 今日熱門：玩家現在做得到的東西
     const lv = level(s), recipeLv = (k) => RECIPES.find((r) => r.id === k)?.lv || 1;
-    const sellable = Object.keys(ITEMS).filter((k) => ITEMS[k].sell && ITEMS[k].kind !== 'seed' && catOf(k) !== 'other' && (!ITEMS[k].dish || recipeLv(k) <= lv));
+    const sellable = Object.keys(ITEMS).filter((k) => ITEMS[k].sell && !(ITEMS[k].price > 0) && ITEMS[k].kind !== 'seed' && catOf(k) !== 'other' && (!ITEMS[k].dish || recipeLv(k) <= lv));   // 商店買得到的不會是熱門
     const hot = sellable[Math.floor(R() * sellable.length)];
     return { day: d, trend, hot };
   }
@@ -242,6 +243,7 @@
     const m = market(s);
     let p = it.sell * m.trend[catOf(k)] * (k === m.hot ? 1.5 : 1);
     if (skill(s) === 'cart') p *= 1.2; // 小馬載貨
+    if (it.price > 0) p = Math.min(p, it.price * 0.95);   // 保險：商店買得到的永遠賣不到買價
     return Math.max(1, Math.round(p));
   }
   function sell(s, k, n = 1, hooks) {

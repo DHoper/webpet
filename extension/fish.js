@@ -312,7 +312,7 @@
     F.phase = 'cast';
     F.bx = x; F.by = y;
     F.bob.hidden = false;
-    const sz = 14 * S(); F.bobSize = sz;
+    const sz = 14 * (PG.WS || S()); F.bobSize = sz;   // 浮標跟著大小設定，不跟動物的圖
     F.bob.style.width = F.bob.style.height = `${sz}px`;
     const [ox, oy] = rodTip();
     F.castAnim = { t0: performance.now(), ox, oy };

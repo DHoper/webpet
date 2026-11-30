@@ -12,7 +12,12 @@ const FISH = globalThis.WEBPET_FISH;
 const RARE = globalThis.WEBPET_RARE;
 const ST = globalThis.WEBPET_STATE;
 const SWATCH = { grey: '#a89a94', brown: '#a07656', orange: '#e8954f', black: '#3a3440', white: '#e6ecf3', blue: '#8f95a6', lilac: '#c4aeb4', cream: '#e8cfa6' };
-const BLURB = { cat_grey: '愛撒嬌，偶爾送你小禮物', shiba: '有點固執，愛玩球', capy: '超級放鬆，最愛泡湯' };
+const BLURB = {
+  cat_grey: '愛撒嬌，偶爾送你小禮物', cat_calico: '話很多，喜歡音樂', british: '穩重，喜歡有同伴', siamese: '夜貓子，怕吵',
+  shiba: '有點固執，洗澡會耍賴', golden: '愛玩水，會把球叼回來', dachshund: '愛挖洞，常挖到東西', chihuahua: '膽小愛叫，游標太近會發抖', husky: '愛嚎叫，喜歡冷天',
+  capy: '超級放鬆，最愛泡湯', tapir: '愛水邊，晚上比較有精神', rabbit: '膽小，開心會扭身跳', hamster: '會把食物塞進臉頰', redpanda: '被嚇到會站起來裝大',
+  penguin: '會用肚子滑行', cow: '會產牛奶', sheep: '毛長了可以剪', hen: '會下蛋，孵出小雞跟著走', horse: '會跟游標賽跑', alpaca: '愛哼歌，惹毛牠會吐口水', giraffe: '脖子長，會吃高處的東西',
+};
 const TH = globalThis.WEBPET_THEME;
 const $ = (id) => document.getElementById(id);
 document.head.insertAdjacentHTML('beforeend', `<style>${TH.css(':root')} :root { --ic-check: ${TH.icon('check')}; }</style>`);
@@ -172,24 +177,33 @@ function animate(cv, id, p, size) {
   loops.set(cv, requestAnimationFrame(tick));
 }
 
-// ---------- 第一次：挑寶寶 ----------
+// ---------- 第一次：挑寶寶（每一隻都可以選，第一隻免費） ----------
+let obPick = null;
 function renderOnboard() {
   const box = $('starters');
   if (box.childElementCount) return;
   for (const id of globalThis.WEBPET_STARTERS) {
     const b = document.createElement('button');
-    b.className = 'starter px';
-    b.innerHTML = `<canvas aria-hidden="true"></canvas><b>${CATALOG[id].name}</b><small>${BLURB[id] || ''}</small><span class="btn px primary sm">就是牠</span>`;
-    sizeCanvas(b.querySelector('canvas'), 96, 80);
-    animate(b.querySelector('canvas'), id, ST.newPet(id), 96);
+    b.className = 'starter'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+    b.innerHTML = `<img src="sprites/thumbs/${id}.png" alt=""><span>${CATALOG[id].name}</span>`;
     b.addEventListener('click', () => {
-      if (!ST.choose(st, id)) return;
-      save(); render();
-      toast(`${CATALOG[id].name}寶寶來到你家了！打開任何網頁就能看到牠`);
+      obPick = id;
+      for (const x of box.children) x.setAttribute('aria-checked', String(x === b));
+      $('ob-pick').hidden = false;
+      $('ob-name').textContent = CATALOG[id].name;
+      $('ob-blurb').textContent = BLURB[id] || '';
+      const sk = globalThis.WEBPET_SKILLS?.[id];
+      $('ob-skill').textContent = sk ? `長大後：${sk.name}` : '';
+      const cv = $('ob-cv'); sizeCanvas(cv, 64, 56); animate(cv, id, ST.newPet(id), 64);
     });
     box.appendChild(b);
   }
 }
+$('ob-go').addEventListener('click', () => {
+  if (!obPick || !ST.choose(st, obPick)) return;
+  save(); render();
+  toast(`${CATALOG[obPick].name}寶寶來到你家了！打開任何網頁就能看到牠`);
+});
 
 // ---------- 寵物卡 ----------
 function renderCard() {
@@ -323,16 +337,57 @@ $('hide-btn').addEventListener('click', async () => {
 });
 
 // ---------- 分頁 ----------
+
+// ---------- 選項按鈕：取代原生 <select>（原生下拉在每個系統長得不一樣，也不合像素風） ----------
+// 原本的 <select> 留著當資料來源（程式照樣讀 .value、聽 change），畫面上換成一排按鈕
+function pixelSelect(sel) {
+  sel.hidden = true;
+  const box = document.createElement('span');
+  box.className = 'psel'; box.setAttribute('role', 'radiogroup');
+  if (sel.closest('label')) box.setAttribute('aria-label', sel.closest('label').textContent.replace(/\d+/g, '').trim());
+  sel.after(box);
+  const sync = () => { for (const b of box.children) b.setAttribute('aria-checked', String(b.dataset.v === sel.value)); };
+  for (const o of sel.options) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = o.value; b.textContent = o.textContent;
+    b.addEventListener('click', () => { sel.value = o.value; sync(); sel.dispatchEvent(new Event('change')); });
+    box.appendChild(b);
+  }
+  sel._sync = sync; sync();
+}
+const PSELS = ['pomo-focus', 'pomo-brk', 'remind-water', 'remind-stand'];
+for (const id of PSELS) pixelSelect($(id));
+const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
+
+// 分頁：上面 6 個大分類，牧場、探索底下再分子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
+const GROUPS = {
+  ranch: [['farm', '農場'], ['craft', '工坊'], ['shop', '市集']],
+  explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行'], ['book', '收藏']],
+};
+const lastSub = { ranch: 'farm', explore: 'dig' };
+const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
+let topTab = 'pets';
 function goTab(name) {
-  tab = name;
-  for (const o of document.querySelectorAll('[role="tab"]')) o.setAttribute('aria-selected', String(o.dataset.tab === tab));
+  if (GROUPS[name]) name = lastSub[name];
+  const grp = groupOf(name);
+  topTab = grp;
+  if (GROUPS[grp]) lastSub[grp] = name;
+  // 挖掘、旅行、收藏共用探索面板
+  if (['dig', 'trip', 'book'].includes(name)) { exMode = name; tab = 'explore'; } else tab = name;
+  for (const o of document.querySelectorAll('.tabs [role="tab"]')) o.setAttribute('aria-selected', String(o.dataset.tab === grp));
+  const sub = $('subtabs');
+  sub.hidden = !GROUPS[grp];
+  if (GROUPS[grp]) {
+    sub.innerHTML = GROUPS[grp].map(([k, label]) => `<button role="tab" data-sub="${k}" aria-selected="${k === name}">${label}</button>`).join('');
+    for (const b of sub.children) b.addEventListener('click', () => goTab(b.dataset.sub));
+  }
   for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== `tab-${tab}`;
   renderPanel();
   // 切分頁時，若分頁列已經黏在上面，就捲回分頁開頭
-  const bar = document.querySelector('.tabs');
+  const bar = document.querySelector('.navbar');
   if (bar.getBoundingClientRect().top <= 0) window.scrollTo({ top: bar.offsetTop });
 }
-for (const t of document.querySelectorAll('[role="tab"]')) t.addEventListener('click', () => goTab(t.dataset.tab));
+for (const t of document.querySelectorAll('.tabs [role="tab"]')) t.addEventListener('click', () => goTab(t.dataset.tab));
 for (const b of document.querySelectorAll('[data-goto]')) b.addEventListener('click', () => goTab(b.dataset.goto));
 $('open-settings').addEventListener('click', () => goTab('settings'));
 for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
@@ -340,8 +395,8 @@ setInterval(() => { if (st && (tab === 'farm')) renderFarm(); }, 30000); // 農�
 // 方向鍵切分頁
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const all = [...document.querySelectorAll('[role="tab"]')];
-  const i = all.findIndex((x) => x.dataset.tab === tab);
+  const all = [...document.querySelectorAll('.tabs [role="tab"]')];
+  const i = all.findIndex((x) => x.dataset.tab === topTab);
   const next = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
   goTab(next.dataset.tab); next.focus();
 });
@@ -360,7 +415,7 @@ function renderPets() {
   own.innerHTML = '';
   for (const [id, p] of Object.entries(st.owned)) {
     const away = st.explore?.trip?.pet === id;
-    const b = petTile(id, p, `<small>${away ? '旅行中' : `${p.stage === 'baby' ? '寶寶' : '成年'}　${ic('heart', 's')}${ST.level(p)}`}</small>`);
+    const b = petTile(id, p, `<small>${away ? '旅行中' : `${p.stage === 'baby' ? '寶寶　' : ''}${ic('heart', 's')}${ST.level(p)}`}</small>`);
     b.setAttribute('aria-pressed', String(id === st.active));
     if (away) b.classList.add('away');
     b.addEventListener('click', () => {
@@ -434,7 +489,9 @@ function renderShop() {
     const have = (st.inv[k] || 0) + (st.placed.some((x) => x.item === k) ? 1 : 0);
     const li = document.createElement('li');
     li.className = 'px';
-    li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${it.desc}${have ? `　<span class="have">有 ${have}</span>` : ''}</small>
+    li.title = it.desc || '';
+    const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時` : '';
+    li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${info}${have ? `${info ? '　' : ''}<span class="have">有 ${have}</span>` : ''}</small>
       ${spec.fav === k ? `<span class="tag">最愛</span>` : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
     const btn = li.querySelector('button');
     const owned = it.once && have > 0;
@@ -529,7 +586,7 @@ function renderCraft() {
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
     const needs = Object.entries(r.need).map(([k, n]) => `<span class="${(st.inv[k] || 0) >= n ? '' : 'lack'}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</span>`);
     if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; needs.push(`<span class="${have >= r.fish ? '' : 'lack'}"><img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ${have}/${r.fish}</span>`); }
-    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.desc}${it.sell ? `　賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
+    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
     b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
@@ -562,8 +619,8 @@ function renderBag() {
       box.appendChild(h);
     }
     const li = document.createElement('li');
-    const sub = r.placed ? '可以在網頁上拖曳換位置' : it.desc;
-    li.innerHTML = `<img src="${icon(r.k)}" alt=""><div><b>${it.name}${r.n > 1 ? ` ×${r.n}` : ''}</b><small>${esc(sub)}</small></div><div class="acts"></div>`;
+    li.title = it.desc || '';
+    li.innerHTML = `<img src="${icon(r.k)}" alt=""><div><b>${it.name}${r.n > 1 ? ` ×${r.n}` : ''}</b>${r.placed ? '<small>在網頁上</small>' : ''}</div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
     const add = (label, fn, dis) => {
       const b = document.createElement('button');
@@ -624,7 +681,7 @@ function renderBag() {
 
 // ---------- 釣魚、魚缸、圖鑑 ----------
 const fishIcon = (sp) => `sprites/fish/${sp}.png`;
-for (const b of document.querySelectorAll('.fish-btns button')) b.addEventListener('click', async () => {
+for (const b of document.querySelectorAll('.spots [data-where]')) b.addEventListener('click', async () => {
   if (await toTab({ type: 'fish', where: b.dataset.where })) window.close();
   else toast(toTab.why);
 });
@@ -677,7 +734,7 @@ function renderFish() {
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
       [`<span class="price">${COIN}${price}</span>`, () => { ST.sellFish(st, x.id, hooks); save(); render(); }, false, `賣掉，${price} 小魚乾`],
       [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${FISH[x.sp].where === 'sea' ? '海裡' : '池塘'}了`); }, false, '放生', 'x'],
-    ], hasTank && !ST.fitsTank(x) ? '太大，魚缸放不下' : ''));
+    ]));
   }
   $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
   $('bucket-empty').hidden = f.bucket.length > 0;
@@ -785,6 +842,7 @@ function tickPomo() {
 }
 function renderFocus() {
   $('pomo-focus').value = String(st.pomo.focus);
+  queueMicrotask(syncPsels);
   $('pomo-brk').value = String(st.pomo.brk);
   tickPomo();
   clearInterval(pomoT);
@@ -808,6 +866,7 @@ function renderFocus() {
   // 提醒
   $('remind-on').checked = !!st.remind.on;
   $('remind-water').value = String(st.remind.water);
+  queueMicrotask(syncPsels);
   $('remind-stand').value = String(st.remind.stand);
 }
 $('pomo-start').addEventListener('click', () => { ST.pomoStart(st, 'focus'); save(); render(); toast('開始專心，牠會安靜陪你'); });
@@ -825,11 +884,10 @@ $('remind-stand').addEventListener('change', (e) => { st.remind.stand = +e.targe
 
 // ---------- 探索：挖掘、旅行、收藏 ----------
 const EX = globalThis.WEBPET_EXPLORE;
-let exMode = 'dig', digFx = [], digHover = -1, digRaf = 0, tripPet = null, tripBento = null;
-for (const b of $('ex-seg').children) b.addEventListener('click', () => { exMode = b.dataset.mode; renderExplore(); });
+var exMode = 'dig';
+let digFx = [], digHover = -1, digRaf = 0, tripPet = null, tripBento = null;
 function renderExplore() {
   EX.ensure(st);
-  for (const b of $('ex-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === exMode));
   $('ex-dig').hidden = exMode !== 'dig'; $('ex-trip').hidden = exMode !== 'trip'; $('ex-book').hidden = exMode !== 'book';
   if (exMode === 'dig') renderDig(); else if (exMode === 'trip') renderTrip(); else renderBook();
 }
@@ -845,6 +903,8 @@ function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return
 function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${st.gear?.scraper ? `<img src="${icon('scraper')}" alt="鐵鏟" title="鐵鏟：挖一下等於兩下">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
+  const pk = EX.perk(st);
+  $('dig-perk').innerHTML = pk ? `<img src="sprites/thumbs/${st.active}.png" alt="">${pk.name}：${pk.text}` : `<span class="off">臘腸犬、兔子、倉鼠出門時會幫忙挖</span>`;
   const dk = $('dig-drink');
   dk.hidden = !(st.inv.stamina > 0);
   dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
@@ -875,19 +935,55 @@ $('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); ren
     const i = at(e); if (i < 0) return;
     const r = EX.dig(st, i, hooks);
     if (!r.ok) return toast(r.why);
+    digPetGo(i % EX.COLS);
     const q = digRect(i);
     for (let k = 0; k < (r.broke ? 14 : 6); k++) digFx.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 2.2, life: 0, c: STRATA[q.r][Math.floor(Math.random() * 3)] });
     digFx.shake = performance.now();
-    if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.first ? '！新發現' : ''}`); }
+    if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
   });
 })();
+// 挖掘場上的動物：走到你挖的那一欄上面，做挖洞的動作；沒事就待著
+const digPet = { x: 88, tx: 88, dir: 1, f: 0, ft: 0, anim: 'idle', digUntil: 0, digNext: false, img: null, key: '' };
+function digAnimOf() {
+  const u = unitFor(st.active, ST.pet(st)).u; if (!u) return 'idle';
+  if (st.active === 'dachshund' || st.active === 'rabbit') return u.frames.trait1 ? 'trait1' : 'pounce';   // 臘腸、兔子：本來就會挖洞
+  return u.frames.swipe ? 'swipe' : u.frames.pounce ? 'pounce' : 'eat';
+}
+function digPetGo(col) {
+  const cx = DG.x0 + col * DG.tw + DG.tw / 2;
+  digPet.tx = cx; digPet.digNext = true;
+}
+function drawDigPet(g, now) {
+  const { u, src } = unitFor(st.active, ST.pet(st));
+  if (!u) return;
+  if (digPet.key !== src) { digPet.key = src; digPet.img = new Image(); digPet.img.src = src; }
+  const im = digPet.img; if (!im.complete || !im.naturalWidth) return;
+  const d = digPet.tx - digPet.x;
+  let anim;
+  if (Math.abs(d) > 1) { digPet.x += Math.sign(d) * Math.min(Math.abs(d), 1.4); digPet.dir = Math.sign(d); anim = 'walk'; }
+  else {
+    if (digPet.digNext) { digPet.digNext = false; digPet.digUntil = now + 700; }
+    anim = now < digPet.digUntil ? digAnimOf() : 'idle';
+  }
+  if (anim !== digPet.anim) { digPet.anim = anim; digPet.f = 0; digPet.ft = now; }
+  const n = u.frames[anim] || 1, fps = anim === 'walk' ? 20 : anim === 'idle' ? 8 : 16;
+  if (now - digPet.ft > 1000 / fps) { digPet.f = (digPet.f + 1) % n; digPet.ft = now; }
+  const row = atlas.anims.indexOf(anim), k = 0.5, sz = 68 * k;
+  g.save();
+  g.translate(Math.round(digPet.x), Math.round(DG.top + 1 - u.ground * k));
+  if (digPet.dir < 0) g.scale(-1, 1);
+  g.drawImage(im, digPet.f * 68, row * 68, 68, 68, -sz / 2, 0, sz, sz);
+  g.restore();
+  // 挖的時候噴土
+  if (anim !== 'walk' && anim !== 'idle' && Math.random() < 0.35) digFx.push({ x: digPet.x + (Math.random() - .5) * 8, y: DG.top - 1, vx: (Math.random() - .5) * 1.6, vy: -1 - Math.random() * 1.4, life: 8, c: STRATA[0][Math.floor(Math.random() * 3)] });
+}
 function drawDig(now) {
   digRaf = 0;
   const cv = $('dig-cv');
   if (tab !== 'explore' || exMode !== 'dig' || !cv.isConnected) return;
   digRaf = requestAnimationFrame(drawDig);
-  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = ST.skill(st) === 'dig';
+  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st);
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
@@ -953,11 +1049,7 @@ function drawDig(now) {
     if (sniff && t.item && dig && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + q.w / 2, sy = q.y + 3; px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }
   }
   g.restore();
-  // 動物站在地面上，最後挖的那一欄旁邊
-  const last = e.grid.reduce((a, t, i) => (t.open ? i : a), -1);
-  const col = last >= 0 ? last % C : 3, pim = digImg(`sprites/thumbs/${st.active}.png`);
-  if (pim) { const w = pim.naturalWidth / 2, h = pim.naturalHeight / 2, x = DG.x0 + col * DG.tw + DG.tw / 2 - w / 2 + (col < C - 1 ? 10 : -10), bob = Math.floor(now / 500) % 2;
-    g.drawImage(pim, Math.round(x), Math.round(DG.top - h + 2 - bob * 0), Math.round(w), Math.round(h)); }
+  drawDigPet(g, now);
   // 游標
   if (digHover >= 0 && !e.grid[digHover].open) {
     const q = digRect(digHover), ok = EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
@@ -996,12 +1088,25 @@ function renderTrip() {
     const pets = EX.travelers(st), bentos = EX.bentos(st);
     if (!pets.includes(tripPet)) tripPet = pets[0] || null;
     if (!bentos.includes(tripBento)) tripBento = bentos[0] || null;
+    // 誰去、帶什麼便當：都用圖示按鈕選，不用原生下拉
     const pick = document.createElement('div');
     pick.className = 'trip-pick';
-    pick.innerHTML = `<label>誰去<select id="trip-pet">${pets.map((id) => `<option value="${id}"${id === tripPet ? ' selected' : ''}>${CATALOG[id].name}</option>`).join('') || '<option>（要第二隻長大的動物）</option>'}</select></label>
-      <label>便當<select id="trip-bento">${bentos.map((k) => `<option value="${k}"${k === tripBento ? ' selected' : ''}>${ITEMS[k].name} ×${st.inv[k]}</option>`).join('') || '<option>（工坊做料理）</option>'}</select></label>`;
-    pick.querySelector('#trip-pet').addEventListener('change', (ev) => { tripPet = ev.target.value; renderTrip(); });
-    pick.querySelector('#trip-bento').addEventListener('change', (ev) => { tripBento = ev.target.value; });
+    const row = (label, items, cur, empty, onPick) => {
+      const r = document.createElement('div'); r.className = 'tp-row';
+      r.innerHTML = `<span class="tp-l">${label}</span>`;
+      const g = document.createElement('div'); g.className = 'tp-opts'; g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', label);
+      if (!items.length) g.innerHTML = `<span class="tp-none">${empty}</span>`;
+      for (const it of items) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(it.id === cur)); b.title = it.name;
+        b.innerHTML = `<img src="${it.img}" alt=""><span>${it.name}</span>`;
+        b.addEventListener('click', () => { onPick(it.id); renderTrip(); });
+        g.appendChild(b);
+      }
+      r.appendChild(g); pick.appendChild(r);
+    };
+    row('誰去', pets.map((id) => ({ id, name: CATALOG[id].name, img: `sprites/thumbs/${id}.png` })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
+    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '在工坊做料理', (k) => { tripBento = k; });
     box.appendChild(pick);
   }
   const ul = document.createElement('ul'); ul.className = 'list trips';
@@ -1015,7 +1120,6 @@ function renderTrip() {
     ul.appendChild(li);
   }
   box.appendChild(ul);
-  if (!info) { const why = EX.canGo(st, 'tw', tripPet); if (!why.ok && why.why) { const p = document.createElement('p'); p.className = 'empty-line'; p.textContent = why.why; box.insertBefore(p, ul); } }
 }
 // 收藏：寶石、紀念品，沒拿到的是剪影
 function renderBook() {

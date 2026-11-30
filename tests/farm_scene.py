@@ -2,7 +2,7 @@
 import os, tempfile
 from playwright.sync_api import sync_playwright
 ext = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "extension"); errs = []
-SETUP = """
+SETUP = os.environ.get("FARM_SETUP") or """
 const W=WEBPET_WORLD; s.owned.sheep=S.newPet('sheep','adult'); s.active='sheep'; s.coins=5000; W.ensure(s);
 while (s.farm.plots.length<9) s.farm.plots.push({crop:null,grown:0,wetUntil:0,last:0,fert:false});
 s.gear.hoe=true; s.inv.seed_carrot=5; s.inv.seed_corn=3; s.inv.seed_tomato=2; s.inv.fertilizer=4;
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(500)
     pg.evaluate(f"(()=>{{const S=WEBPET_STATE;const s=S.fresh();{SETUP}s.checkin.last=S.today();s._w='t';return chrome.storage.local.set({{webpet_state:s}})}})()")
     pg.reload(); pg.wait_for_timeout(1000)
-    pg.click('[data-tab="farm"]'); pg.wait_for_timeout(900)
+    pg.evaluate("goTab('farm')"); pg.wait_for_timeout(900)
     cv = pg.locator('.fs-stage canvas'); b = cv.bounding_box()
     pg.mouse.move(b['x'] + 60, b['y'] + 160); pg.wait_for_timeout(300)
     pg.screenshot(path='out/farm_popup.png', full_page=True)

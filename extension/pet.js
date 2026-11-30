@@ -129,7 +129,11 @@
   layer.appendChild(petEl);
 
   // ---------- 尺寸：依螢幕像素密度取整數倍，像素才不會糊 ----------
-  let S = 2; // 每個原圖像素在畫面上幾個 CSS px
+  let S = 2; // 每個原圖像素在畫面上幾個 CSS px（每隻動物不同，跟牠的圖有關）
+  // 物品用的倍率：只跟「大小」設定有關（以貓為準），不跟著動物的圖走，不然倉鼠的碗會比倉鼠還大
+  let WS = 2;
+  // 跟動物體型有關的東西（碗、海綿、便便）：真實體型相對於貓，限制在 0.7～1.5 倍；寶寶再小一點
+  const bodyK = () => Math.max(0.7, Math.min(1.5, (globalThis.WEBPET_SIZE?.[st?.active] || 36) / 36)) * (isBaby() ? 0.8 : 1);
   function computeScale() {
     const dpr = window.devicePixelRatio || 1;
     // 大小：大 = 舊的中（2），中 1.5，小 1（以貓為準，單位是「一個美術像素佔幾個 CSS px」）
@@ -137,6 +141,7 @@
     // 先定貓（身高 36 的基準）的倍率，其他動物都從這個倍率換算，不各自四捨五入。
     // 倍率在 2 以上取整數（像素方正）；2 以下用半格（1、1.5），不然 1 倍螢幕上小和中會一樣大
     const base = qScale(want * dpr);
+    WS = base / dpr;
     const id = st?.active, units = atlas?.units || {};
     const h = units[id]?.h, real = globalThis.WEBPET_SIZE?.[id];
     let device = qScale(base * (h && real ? real / h : 1));
@@ -322,7 +327,7 @@
     el.className = `item ${kind}`;
     el.src = url(`sprites/items/${kind}.png`);
     el.alt = kind === 'poop' ? '便便（點一下清掉）' : '';
-    const size = (opts.size || 32) * S;
+    const size = (opts.size || 32) * WS * (opts.body ? bodyK() : 1);
     el.style.width = el.style.height = `${size}px`;
     const it = { el, kind, x, size, surface: opts.surface || null, id: opts.id };
     items.add(it);
@@ -852,7 +857,7 @@
     const [lo, hi] = surface ? (() => { const r = surface.getBoundingClientRect(); return [r.left + W() * 0.3, r.right - W() * 0.3]; })() : [W() * 0.5, VW() - W() * 0.5];
     x = Math.max(lo, Math.min(hi, x));
     if (pendingFood) removeItem(pendingFood.it);
-    const it = addItem(foodIcon(food), x, { size: bowlSize(), surface });
+    const it = addItem(foodIcon(food), x, { size: bowlSize(), surface, body: true });
     pendingFood = { it, food };
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
     if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; }
@@ -903,12 +908,12 @@
     }, far));
   }
   // 碗要放多遠：照每隻動物吃東西時嘴巴伸到哪（atlas 的 mouth）
-  const bowlSize = () => (isBaby() ? 24 : 32);
-  const mouthOff = () => ((unit?.mouth ?? 22) + bowlSize() * 0.15) * S;
+  const bowlSize = () => 30;   // 實際大小再乘 WS×bodyK（寶寶已經在 bodyK 裡變小）
+  const mouthOff = () => (unit?.mouth ?? 22) * S + bowlSize() * 0.15 * WS * bodyK();
   function drinkHere(fromPage) {
     const side = me.dir;
     const bx = me.x + side * mouthOff();
-    const bowl = addItem('water', bx, { surface: me.surface, size: bowlSize() });
+    const bowl = addItem('water', bx, { surface: me.surface, size: bowlSize(), body: true });
     setPlan({ kind: 'busy' });
     play('drink');
     later(() => {
@@ -1009,7 +1014,7 @@
   function renderPoops() {
     for (const it of [...items]) if (it.kind === 'poop') removeItem(it);
     for (const p of st.poops) {
-      const it = addItem('poop', p.x * VW(), { size: 18, id: p.id });
+      const it = addItem('poop', p.x * VW(), { size: 18, id: p.id, body: true });
       it.el.title = '便便（點一下拿掃把掃掉）';
       it.el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1082,11 +1087,11 @@
     if (me.anim === 'sleeploop') return say('呼…', 1200);
     if (me.plan) return;
     once('look');
-    if ((st.stats.pets || 0) < 5) say('在我身上來回搓一搓～', 2200);
+    if ((st.stats.pets || 0) < 5) say('按著在我身上來回搓～', 2200);
   }
   let rub = null;
-  function onRubMove(e) {
-    if (press || hand || me.mode !== 'free' || !P()) return;
+  function onRubMove(e, pressed) {
+    if ((press && !pressed) || hand || me.mode !== 'free' || !P()) return;
     const now = performance.now();
     if (!onPet(e.clientX, e.clientY)) return;
     if (!rub || now - rub.t > 450) rub = { lastX: e.clientX, lastY: e.clientY, dir: 0, leg: 0, rev: [], t: now, active: false, acc: 0, total: 0 };
@@ -1151,7 +1156,7 @@
     if (kind === 'food') { food = ITEMS[food]?.kind === 'food' ? food : baseFood(); if (!canServe(food)) return; }
     const el = document.createElement('div');
     el.className = 'hand';
-    const size = Math.round(28 * S);
+    const size = Math.round(28 * WS * Math.sqrt(bodyK()));   // 海綿、剪刀、掃把：跟著大小設定，體型差很多時稍微調整
     const tip = kind === 'food' ? '點地上或圖片上緣放下' : kind === 'shears' ? '在羊身上來回剪' : kind === 'fishfood' ? '點魚缸撒飼料' : target === 'tank' ? '在魚缸玻璃上來回擦' : '在牠身上來回刷';
     el.innerHTML = `<img alt="" style="width:${size}px;height:${size}px"><span>${tip}<i>Esc 取消</i></span>${kind !== 'food' && kind !== 'fishfood' ? '<b><em></em></b>' : ''}`;
     el.querySelector('img').src = url(`sprites/items/${kind === 'food' ? foodIcon(food) : kind}.png`);
@@ -1359,8 +1364,16 @@
     const now = performance.now();
     press.samples.push([e.clientX, e.clientY, now]);
     while (press.samples.length > 2 && now - press.samples[0][2] > 90) press.samples.shift();
-    if (!press.grabbed && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) {
-      clearTimeout(press.long);
+    // 按著在牠身上來回搓＝摸摸；拖出身體、往上拉、拉很遠＝抓起來
+    if (press.rub) return onRubMove(e, true);
+    const dist = Math.hypot(e.clientX - press.x0, e.clientY - press.y0);
+    if (!press.grabbed && dist > 6) clearTimeout(press.long);
+    if (!press.grabbed && me.mode === 'free') {
+      onRubMove(e, true);
+      if (rub?.active) { press.rub = true; return; }
+    }
+    const pull = !onPet(e.clientX, e.clientY) || press.y0 - e.clientY > 14 * Math.max(1, S / 2) || dist > W() * 0.6 || me.mode !== 'free';
+    if (!press.grabbed && dist > 6 && pull) {
       press.grabbed = true;
       closeMenu();
       if (P().sleeping) { P().sleeping = false; save(); }
@@ -1382,7 +1395,7 @@
     const p = press; press = null;
     petEl.classList.remove('grabbing');
     if (!p.grabbed) {
-      if (p.menu) return;
+      if (p.menu || p.rub) return;
       if (me.mode === 'hidden') return comeBack();
       return poke();
     }
@@ -1407,7 +1420,7 @@
     me.foot += me.vy * dt;
     // 甩出左右邊界＝躲起來
     const half = W() * 0.35;
-    if (me.thrown && Math.abs(me.vx) > 1800 && ((me.vx < 0 && me.x < half) || (me.vx > 0 && me.x > VW() - half))) return hide(me.vx < 0 ? -1 : 1);
+    if (me.thrown && Math.abs(me.vx) > 1800 && ((me.vx < 0 && me.x < half) || (me.vx > 0 && me.x > VW() - half))) return hide(me.vx < 0 ? -1 : 1, false, true);
     if (me.x < half) { me.x = half; me.vx = Math.abs(me.vx) * 0.35; }
     if (me.x > VW() - half) { me.x = VW() - half; me.vx = -Math.abs(me.vx) * 0.35; }
     if (me.foot < 40) { me.foot = 40; me.vy = Math.abs(me.vy) * 0.3; }
@@ -1447,24 +1460,16 @@
     me.dir = -side;
     me.x = side < 0 ? -W() * 0.5 : VW() + W() * 0.5;
     play('look', { loop: true, fps: 6 });
-    me.peek = 0; me.peekT = performance.now() + 900;
     bump('hides');
-    // 被甩走的：躲一下就自己走回來；用選單、快捷鍵叫牠躲的：躲到叫回來為止
-    me.hideStay = stay;
-    const STAY_MS = 10 * 60000; // 叫牠躲的最多躲 10 分鐘，之後自己回來
-    if (stay) {
-      const at = typeof stay === 'number' ? stay : Date.now();
-      me.returnAt = performance.now() + Math.max(3000, at + STAY_MS - Date.now());
-      if (typeof stay !== 'number') chrome.storage.local.set({ webpet_hidden: side, webpet_hidden_at: at });
-    } else me.returnAt = performance.now() + 6000 + Math.random() * 6000;
+    // 不管是甩出去還是叫牠躲：完全藏好、不探頭、不自己跑回來（怕同事老闆看到），
+    // 要從選單「叫回來」、小視窗或快捷鍵 Alt+P 叫才出來；所有分頁一起躲
+    me.hideStay = true;
+    me.returnAt = 0;
+    if (typeof stay !== 'number') chrome.storage.local.set({ webpet_hidden: side, webpet_hidden_at: Date.now() });
   }
   function stepHidden(now) {
-    // 每隔幾秒探頭出來看一下
-    if (now > me.peekT) { me.peekGoal = me.peekGoal ? 0 : 1; me.peekT = now + (me.peekGoal ? 1800 + Math.random() * 1600 : 3500 + Math.random() * 6000); }
-    me.peek += ((me.peekGoal || 0) - me.peek) * 0.12;
-    const out = W() * (0.18 + me.peek * 0.16);
-    me.x = hiddenSide < 0 ? -W() / 2 + out : VW() + W() / 2 - out;
-    if (me.returnAt && now > me.returnAt) comeBack();
+    // 整隻在畫面外，不探頭
+    me.x = hiddenSide < 0 ? -W() * 1.2 : VW() + W() * 1.2;
   }
   function comeBack() {
     if (me.mode !== 'hidden') return;
@@ -1472,6 +1477,7 @@
     me.returnAt = 0;
     if (me.hideStay) chrome.storage.local.set({ webpet_hidden: 0 });
     me.hideStay = false;
+    chrome.storage.local.set({ webpet_hidden: 0 });
     const tx = hiddenSide < 0 ? W() * 1.4 : VW() - W() * 1.4;
     walkTo(tx, () => once('happy', () => hearts(2)), true);
   }
@@ -2028,7 +2034,7 @@
 
   // 給 fish.js（釣魚、魚缸）用的介面
   globalThis.WEBPET_PAGE = {
-    get st() { return st; }, get S() { return S; }, get spec() { return spec; }, get unit() { return unit; }, get hand() { return hand; },
+    get st() { return st; }, get S() { return S; }, get WS() { return WS; }, get spec() { return spec; }, get unit() { return unit; }, get hand() { return hand; },
     me, layer, root, url, VW, W, floorY, save, toast, say, hearts, earn, bump, love, gainExp, pick, isBaby, has, free, interrupt,
     walkTo, doSit, doIdle, once, setPlan, stopPlan, play, wakeIfSleeping, addItem, removeItem, items, placedOf, placedEls, hooks, dropHand, closeMenu,
     mouse, get petEl() { return petEl; },

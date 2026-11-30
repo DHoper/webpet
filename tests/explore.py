@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(500)
     pg.evaluate(f"(()=>{{const S=WEBPET_STATE;const s=S.fresh();{SETUP}s.checkin.last=S.today();s._w='t';return chrome.storage.local.set({{webpet_state:s}})}})()")
     pg.reload(); pg.wait_for_timeout(900)
-    pg.click('[data-tab="explore"]'); pg.wait_for_timeout(400)
+    pg.evaluate("goTab('dig')"); pg.wait_for_timeout(400)
     cv = pg.locator('#dig-cv'); b = cv.bounding_box()
     # 往下挖一條：第 3 欄從上到下，每格點到挖開
     for col, r, hits in [(3, 0, 1), (3, 1, 2), (3, 2, 2), (2, 1, 2), (4, 0, 1), (3, 3, 1)]:
@@ -26,13 +26,13 @@ with sync_playwright() as p:
     for _ in range(4):
         btn = pg.locator('#dig-crack button').first
         if btn.count(): btn.click(); pg.wait_for_timeout(150)
-    pg.click('[data-mode="trip"]'); pg.wait_for_timeout(300)
+    pg.evaluate("goTab('trip')"); pg.wait_for_timeout(300)
     pg.screenshot(path='out/ex_trip.png', full_page=True)
     pg.locator('.trips button:not([disabled])').first.click(); pg.wait_for_timeout(300)
     pg.evaluate("st.explore.trip.end = Date.now() - 1; renderExplore()"); pg.wait_for_timeout(200)
     pg.screenshot(path='out/ex_trip2.png', full_page=True)
     pg.click('.trip-now button'); pg.wait_for_timeout(300)
-    pg.click('[data-mode="book"]'); pg.wait_for_timeout(400)
+    pg.evaluate("goTab('book')"); pg.wait_for_timeout(400)
     pg.screenshot(path='out/ex_book.png', full_page=True)
     print('inv', pg.evaluate("JSON.stringify(st.inv)"))
     print('found', pg.evaluate("Object.keys(st.explore.found).join()"), 'energy', pg.evaluate("st.explore.energy"))

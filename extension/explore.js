@@ -34,12 +34,12 @@
     aurora: '極光明信片', viking: '維京頭盔', snowglobe: '雪花玻璃球',
   };
   const TRIPS = [
-    { id: 'tw', name: '台灣環島', hours: 1, lv: 1, coins: [10, 30], pool: ['lantern', 'teapot', 'minerhat', 'chihkan', 'fortune', 'windlion_tn', 'shisa', 'marble_orn', 'totem', 'whale', 'wenshi', 'glassfloat', 'gaillardia'] },
-    { id: 'jp', name: '日本、韓國', hours: 3, lv: 2, coins: [30, 70], pool: ['tokyotower', 'lucky_cat', 'shinkansen', 'omamori', 'fan', 'foxmask', 'woodbear', 'sanshin', 'bottle', 'namsan'] },
-    { id: 'th', name: '泰國', hours: 4, lv: 3, coins: [40, 90], pool: ['elephant', 'tuktuk', 'thaisilk'] },
-    { id: 'eg', name: '埃及', hours: 6, lv: 4, coins: [60, 140], pool: ['camel', 'pyramid', 'sphinx', 'scarab'] },
-    { id: 'fr', name: '法國', hours: 6, lv: 4, coins: [60, 140], pool: ['eiffel', 'beret', 'lavender'] },
-    { id: 'no', name: '北歐', hours: 8, lv: 5, coins: [90, 200], pool: ['aurora', 'viking', 'snowglobe'] },
+    { id: 'tw', name: '台灣環島', hours: 1, lv: 1, coins: [30, 60], pool: ['lantern', 'teapot', 'minerhat', 'chihkan', 'fortune', 'windlion_tn', 'shisa', 'marble_orn', 'totem', 'whale', 'wenshi', 'glassfloat', 'gaillardia'] },
+    { id: 'jp', name: '日本、韓國', hours: 3, lv: 2, coins: [60, 110], pool: ['tokyotower', 'lucky_cat', 'shinkansen', 'omamori', 'fan', 'foxmask', 'woodbear', 'sanshin', 'bottle', 'namsan'] },
+    { id: 'th', name: '泰國', hours: 4, lv: 3, coins: [80, 140], pool: ['elephant', 'tuktuk', 'thaisilk'] },
+    { id: 'eg', name: '埃及', hours: 6, lv: 4, coins: [120, 200], pool: ['camel', 'pyramid', 'sphinx', 'scarab'] },
+    { id: 'fr', name: '法國', hours: 6, lv: 4, coins: [120, 200], pool: ['eiffel', 'beret', 'lavender'] },
+    { id: 'no', name: '北歐', hours: 8, lv: 5, coins: [160, 260], pool: ['aurora', 'viking', 'snowglobe'] },
   ];
   for (const t of TRIPS) for (const k of t.pool) ITEMS[`sv_${k}`] = { name: SOUV[k], kind: 'souvenir', trip: t.id, desc: t.name };
 
@@ -72,7 +72,14 @@
   const pick = (R, list) => { const sum = list.reduce((a, x) => a + x[1], 0); let r = R() * sum; for (const [k, w] of list) if ((r -= w) < 0) return k; return list[0][0]; };
   const gemOfTier = (R, t) => { const l = GEMS.filter((g) => g[2] === t); return `gem_${l[Math.floor(R() * l.length)][0]}`; };
   const skill = (s) => globalThis.WEBPET_STATE?.skill?.(s);
-  const maxEnergy = (s) => ENERGY + (skill(s) === 'dig' ? 2 : 0);
+  // 挖掘幫手：帶哪隻出門，挖掘就有不同的幫忙
+  const PERKS = {
+    dachshund: { name: '臘腸犬', text: '聞得到哪格有東西，體力 +2' },
+    rabbit: { name: '兔子', text: '上面三層的土一下就挖開' },
+    hamster: { name: '倉鼠', text: '挖到東西有兩成機會多一個' },
+  };
+  const perk = (s) => (s.owned?.[s.active]?.stage === 'baby' ? null : PERKS[s.active] || null);
+  const maxEnergy = (s) => ENERGY + (s.active === 'dachshund' && perk(s) ? 2 : 0);
 
   function ensure(s) {
     if (!s.explore) s.explore = {};
@@ -103,14 +110,16 @@
     if (!diggable(s, i)) return { ok: false, why: '要從上面或旁邊挖開的地方挖過去' };
     if (e.energy <= 0) return { ok: false, why: '今天挖不動了，明天再來（能量飲可以補體力）' };
     e.energy--;
-    t.hp -= s.gear?.scraper ? 2 : 1;
+    const row = Math.floor(i / COLS);
+    t.hp -= (s.gear?.scraper ? 2 : 1) + (s.active === 'rabbit' && perk(s) && row < 3 ? 9 : 0);
     if (t.hp > 0) return { ok: true, hit: true };
     t.open = true;
     s.stats.digs = (s.stats.digs || 0) + 1;
     if (t.item) {
-      s.inv[t.item] = (s.inv[t.item] || 0) + 1;
+      const extra = s.active === 'hamster' && perk(s) && Math.random() < 0.2 ? 1 : 0;
+      s.inv[t.item] = (s.inv[t.item] || 0) + 1 + extra;
       const first = find(s, t.item);
-      return { ok: true, broke: true, item: t.item, first };
+      return { ok: true, broke: true, item: t.item, first, extra };
     }
     return { ok: true, broke: true };
   }
@@ -202,7 +211,7 @@
 
   globalThis.WEBPET_EXPLORE = {
     GEMS, TIER, TRIPS, SOUV, COLS, ROWS, HP,
-    ensure, diggable, dig, drink, crack, openBox, find, maxEnergy,
+    ensure, diggable, dig, drink, crack, openBox, find, maxEnergy, perk, PERKS,
     bentos, travelers, canGo, go, tripInfo, comeBack, tripHours,
   };
 })();

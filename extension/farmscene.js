@@ -344,26 +344,41 @@
       for (let yy = y + 2; yy < y + r.th; yy += 2) for (let xx = r.x + 2 + (yy % 4 === 0 ? 1 : 0); xx < r.x + r.w - 2; xx += 4) g.fillRect(xx, yy, 2, 1);
       if (f.wet) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(r.x + 3, y + 2, 2, 1); g.fillRect(r.x + r.w - 7, y + r.th - 3, 3, 1); }
       if (f.fert) { g.fillStyle = '#F2EEE0'; for (let k = 0; k < 7; k++) g.fillRect(r.x + 3 + ((k * 11) % (r.w - 6)), y + 2 + ((k * 5) % (r.th - 3)), 1, 1); }
-      if (!f.empty && f.t >= 0.15 && f.t < 0.5) {   // 小芽：兩片葉子，越長越高
-        const tall = f.t > 0.32 ? 1 : 0;
-        for (const [n, pxx] of plantXs(r).entries()) {
-          const mx = Math.round(pxx), base = y + r.th - 2, sw = Math.sin(now / 700 + i + n * 2) > 0.6 ? 1 : 0;
-          px(mx, base - 3 - tall, 1, 3 + tall, '#3E7A2E');
-          px(mx - 3 + sw, base - 5 - tall, 3, 2, '#7CC452'); px(mx - 2 + sw, base - 6 - tall, 2, 1, '#A6DE6E');
-          px(mx + 1 + sw, base - 5 - tall, 3, 2, '#6BB446'); px(mx + 1 + sw, base - 6 - tall, 2, 1, '#A6DE6E');
-          px(mx - 1, base, 3, 1, c.slope);
-        }
+      if (!f.empty) bedFor(i, f, r, y, c, now);
+    }
+    // 種下去之後，田本身會變成那種作物的樣子（從田就看得出種了什麼），作物再長在上面
+    //   稻米：水田　草莓：鋪稻草　番茄：插支架　玉米：每株培土堆　紅蘿蔔：一條播種溝　牧草：整片撒種
+    function bedFor(i, f, r, y, c, now) {
+      const xs = plantXs(r), top = y + 1, bot = y + r.th - 1, seed = f.t < 0.15;
+      const sprout = f.t >= 0.15 && f.t < 0.5;
+      if (f.crop === 'rice') {   // 水田：土面換成一層水，有波光
+        px(r.x + 1, top, r.w - 2, r.th - 2, '#6E8FA0'); px(r.x + 1, top, r.w - 2, 1, '#8FB3C2');
+        for (let k = 0; k < 4; k++) { const wx = r.x + 3 + ((k * 9 + Math.floor(now / 500)) % (r.w - 8)); px(wx, top + 2 + (k % 3), 3, 1, '#B9D8E4'); }
+        if (seed) for (let k = 0; k < r.w - 6; k += 4) px(r.x + 3 + k, bot - 1, 1, 1, '#E8DDB0');   // 撒在水裡的穀粒
+      } else if (f.crop === 'strawberry') {   // 稻草覆蓋
+        px(r.x + 1, top + 1, r.w - 2, r.th - 3, '#D9B861');
+        for (let k = 0; k < r.w * 1.5; k++) { const sx = r.x + 1 + ((k * 7) % (r.w - 3)), sy = top + 1 + ((k * 3) % (r.th - 3)); px(sx, sy, 2, 1, k % 3 ? '#E9CF7C' : '#B9963F'); }
+        if (seed) for (const x of xs) { px(Math.round(x) - 2, bot - 3, 5, 2, c.top); px(Math.round(x), bot - 3, 1, 1, '#B3262E'); }   // 稻草撥開一個洞，種在裡面
+      } else if (f.crop === 'tomato') {   // 支架：每株一根竹竿
+        for (const x of xs) { const sx = Math.round(x) + 4; px(sx, top - (seed ? 10 : 22), 1, (seed ? 10 : 22) + r.th - 3, '#B98A52'); px(sx, top - (seed ? 10 : 22), 1, 1, '#E2C08A'); }
+        for (const x of xs) { const mx = Math.round(x); px(mx - 3, bot - 2, 6, 2, c.slope); px(mx - 2, bot - 3, 4, 1, c.hi); if (seed) px(mx - 1, bot - 3, 1, 1, '#5A3A20'); }
+      } else if (f.crop === 'corn') {   // 培土：每株一個大土堆
+        for (const x of xs) { const mx = Math.round(x); px(mx - 4, bot - 2, 9, 3, c.slope); px(mx - 3, bot - 3, 7, 1, c.top); px(mx - 2, bot - 4, 5, 1, c.hi); if (seed) { px(mx - 1, bot - 4, 1, 1, '#E8C43A'); px(mx + 1, bot - 3, 1, 1, '#E8C43A'); } }
+      } else if (f.crop === 'carrot') {   // 一條播種溝，沿著整條畝
+        px(r.x + 3, bot - 2, r.w - 6, 1, c.dark); px(r.x + 3, bot - 3, r.w - 6, 1, c.line);
+        if (seed) for (let k = 0; k < r.w - 8; k += 3) px(r.x + 4 + k, bot - 2, 1, 1, '#E7D3A1');
+      } else {   // 牧草：整片撒種，冒出點點綠
+        for (let k = 0; k < r.w; k++) { const sx = r.x + 2 + ((k * 7) % (r.w - 4)), sy = top + 1 + ((k * 5) % (r.th - 3)); px(sx, sy, seed ? 2 : 1, 1, seed ? (k % 2 ? '#8A6A2E' : '#F0DDA8') : (k % 2 ? '#7CC452' : '#5E9E3F')); }
       }
-      if (!f.empty && f.t < 0.15) {   // 剛種：每株一個小土堆
-        for (const pxx of plantXs(r)) {
-          const mx = Math.round(pxx) - 4;
-          px(mx + 2, y + r.th - 5, 4, 1, c.hi); px(mx + 1, y + r.th - 4, 6, 1, c.top); px(mx, y + r.th - 3, 8, 2, c.slope); px(mx + 1, y + r.th - 1, 6, 1, c.dark);
-          px(mx + 3, y + r.th - 6, 1, 1, '#5A3A20'); px(mx + 5, y + r.th - 5, 1, 1, '#5A3A20');
-        }
+      if (sprout) for (const [n, x] of xs.entries()) {   // 小芽：從那種田裡冒出來
+        const mx = Math.round(x), base = bot - (f.crop === 'corn' ? 3 : f.crop === 'rice' ? 0 : 1), tall = f.t > 0.32 ? 1 : 0, sw = Math.sin(now / 700 + i + n * 2) > 0.6 ? 1 : 0;
+        px(mx, base - 3 - tall, 1, 3 + tall, '#3E7A2E');
+        px(mx - 3 + sw, base - 5 - tall, 3, 2, '#7CC452'); px(mx - 2 + sw, base - 6 - tall, 2, 1, '#A6DE6E');
+        px(mx + 1 + sw, base - 5 - tall, 3, 2, '#6BB446'); px(mx + 1 + sw, base - 6 - tall, 2, 1, '#A6DE6E');
       }
     }
     function ridgeSlope(i, f) {
-      const r = rect(i), c = SOIL[f.wet ? 'wet' : 'dry'];
+      const r = rect(i), c = f.crop === 'rice' ? SOIL.wet : SOIL[f.wet ? 'wet' : 'dry'];
       px(r.x, r.y + r.th, r.w, r.sh - 1, c.slope);
       px(r.x + 1, r.y + r.th + r.sh - 1, r.w - 2, 1, c.dark);
       px(r.x, r.y + r.th, 1, r.sh - 1, c.dark); px(r.x + r.w - 1, r.y + r.th, 1, r.sh - 1, c.dark);

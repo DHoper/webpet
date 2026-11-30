@@ -15,29 +15,30 @@ globalThis.WEBPET_GROUPS = [
 // hates：討厭的照顧（bath 洗澡會耍賴）；fears：怕的東西（cursor 游標太近、loud 影片音樂）
 // loves：喜歡的網頁主題（water、food、animal、music、night、cold、grass、tall）
 // special：專屬玩法 id（引擎裡有對應程式）；traits：兩個專屬動作的名稱
-// price：領養價格（0＝一開始就有）；grow：從寶寶長大需要的成長值
+// price：領養價格，每隻都一樣 500；grow：從寶寶長大需要的成長值
+
 // lines：台詞，依情境分
 globalThis.WEBPET_CATALOG = {
   cat_grey: {
     name: '米克斯', group: 'cat', speed: 20, run: 72, lazy: 0.55, social: 0.5, food: 'kibble', fav: 'can', cat: true,
-    hates: ['bath'], fears: [], loves: ['animal', 'night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 300, grow: 300,
+    hates: ['bath'], fears: [], loves: ['animal', 'night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 500, grow: 300,
     colours: { grey: '灰虎斑', brown: '棕虎斑', orange: '橘貓', black: '黑貓', white: '白貓' },
     lines: { pet: ['喵～', '呼嚕呼嚕', '再摸一下'], hungry: ['要罐罐', '碗空了喵'], happy: ['喵！'], sleepy: ['呼…'], bath: ['不要水！'] },
   },
   cat_calico: {
     name: '三花', group: 'cat', speed: 20, run: 72, lazy: 0.5, social: 0.35, food: 'kibble', fav: 'fish', cat: true,
-    hates: ['bath'], fears: [], loves: ['animal'], special: 'gift', traits: ['踩奶', '撲擊'], price: 400, grow: 300,
+    hates: ['bath'], fears: [], loves: ['animal'], special: 'gift', traits: ['踩奶', '撲擊'], price: 500, grow: 300,
     lines: { pet: ['哼', '…好吧，可以摸', '喵'], hungry: ['魚呢？'], happy: ['喵嗚'], sleepy: ['別吵'], bath: ['你敢！'] },
   },
   british: {
     name: '英短', group: 'cat', speed: 16, run: 60, lazy: 0.75, social: 0.4, food: 'kibble', fav: 'can', cat: true,
-    hates: ['bath'], fears: ['loud'], loves: ['night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 600, grow: 320,
+    hates: ['bath'], fears: ['loud'], loves: ['night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 500, grow: 320,
     colours: { blue: '藍灰', lilac: '丁香', cream: '奶油' },
     lines: { pet: ['喵…', '嗯', '圓圓的'], hungry: ['肚子扁了'], happy: ['喵～'], sleepy: ['好睏', '再睡五分鐘'], bath: ['…'] },
   },
   siamese: {
     name: '暹羅', group: 'cat', speed: 22, run: 80, lazy: 0.35, social: 0.85, food: 'kibble', fav: 'fish', cat: true,
-    hates: [], fears: [], loves: ['animal', 'music'], special: 'gift', traits: ['踩奶', '撲擊'], price: 600, grow: 300, chatty: true,
+    hates: [], fears: [], loves: ['animal', 'music'], special: 'gift', traits: ['踩奶', '撲擊'], price: 500, grow: 300, chatty: true,
     lines: { pet: ['喵嗷～', '看我看我', '陪我玩'], hungry: ['喵嗷！！'], happy: ['最喜歡你'], sleepy: ['嗚'], bath: ['喵嗷？'] },
   },
   golden: {
@@ -59,67 +60,67 @@ globalThis.WEBPET_CATALOG = {
   },
   shiba: {
     name: '柴犬', group: 'dog', speed: 22, run: 80, lazy: 0.45, social: 0.4, food: 'kibble', fav: 'treat', dog: true,
-    hates: ['bath'], fears: [], loves: ['food'], special: 'stubborn', traits: ['耍賴', '暴衝'], price: 300, grow: 320,
+    hates: ['bath'], fears: [], loves: ['food'], special: 'stubborn', traits: ['耍賴', '暴衝'], price: 500, grow: 320,
     
     lines: { pet: ['汪', '嘿嘿', '（得意）'], hungry: ['飯！'], happy: ['汪！'], sleepy: ['不想動'], bath: ['不要不要不要！'] },
   },
   husky: {
     name: '哈士奇', group: 'dog', speed: 26, run: 94, lazy: 0.25, social: 0.75, food: 'kibble', fav: 'bone', dog: true,
-    hates: [], fears: [], loves: ['music', 'cold', 'water'], special: 'howl', traits: ['嚎叫', '倒地'], price: 800, grow: 360,
+    hates: [], fears: [], loves: ['music', 'cold', 'water'], special: 'howl', traits: ['嚎叫', '倒地'], price: 500, grow: 360,
     colours: { black: '黑白', grey: '灰白', red: '紅白' },
     lines: { pet: ['嗷嗚～', '再來！'], hungry: ['嗷！'], happy: ['嗷嗚嗚嗚'], sleepy: ['才不睏'], bath: ['嗷？'] },
   },
   hen: {
     name: '母雞', group: 'farm', speed: 15, run: 56, lazy: 0.45, social: 0.4, food: 'greens', fav: 'corn', bird: true,
-    hates: [], fears: ['cursor'], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 600, grow: 240, chicks: 2,
+    hates: [], fears: ['cursor'], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 500, grow: 240, chicks: 2,
     lines: { pet: ['咕咕', '咯咯咯'], hungry: ['咕？'], happy: ['咯咯！'], sleepy: ['咕…'], bath: ['咕！'] },
   },
   cow: {
     name: '乳牛', group: 'farm', speed: 12, run: 44, lazy: 0.7, social: 0.5, food: 'greens', fav: 'hay',
-    hates: [], fears: [], loves: ['grass'], special: 'milk', traits: ['哞', '甩尾'], price: 900, grow: 400,
+    hates: [], fears: [], loves: ['grass'], special: 'milk', traits: ['哞', '甩尾'], price: 500, grow: 400,
     colours: { holstein: '黑白花', brown: '棕白花' },
     lines: { pet: ['哞～', '嚼嚼嚼'], hungry: ['草呢'], happy: ['哞！'], sleepy: ['哞…'], bath: ['涼涼的'] },
   },
   sheep: {
     name: '綿羊', group: 'farm', speed: 15, run: 58, lazy: 0.55, social: 0.55, food: 'greens', fav: 'hay',
-    hates: [], fears: ['loud'], loves: ['grass'], special: 'wool', traits: ['咩叫', '彈跳'], price: 700, grow: 340,
+    hates: [], fears: ['loud'], loves: ['grass'], special: 'wool', traits: ['咩叫', '彈跳'], price: 500, grow: 340,
     colours: { white: '白羊', black: '黑羊' },
     lines: { pet: ['咩～', '軟綿綿'], hungry: ['咩！'], happy: ['咩咩！'], sleepy: ['數羊…'], bath: ['毛濕了'] },
   },
   horse: {
     name: '小馬', group: 'farm', speed: 22, run: 100, lazy: 0.3, social: 0.6, food: 'greens', fav: 'carrot',
-    hates: [], fears: ['loud'], loves: ['grass'], special: 'race', traits: ['揚蹄', '打滾'], price: 1200, grow: 420,
+    hates: [], fears: ['loud'], loves: ['grass'], special: 'race', traits: ['揚蹄', '打滾'], price: 500, grow: 420,
     colours: { chestnut: '栗色', bay: '棗紅', black: '黑馬', white: '白馬', palomino: '金色' },
     lines: { pet: ['嘶～', '想跑'], hungry: ['紅蘿蔔！'], happy: ['嘶嘶！'], sleepy: ['站著睡'], bath: ['舒服'] },
   },
   tapir: {
     name: '馬來貘', group: 'wild', speed: 13, run: 50, lazy: 0.6, social: 0.45, food: 'greens', fav: 'fruit', nocturnal: true,
-    hates: [], fears: ['loud'], loves: ['water', 'night'], special: 'swim', traits: ['鼻子嗅嗅', '打滾'], price: 600, grow: 380,
+    hates: [], fears: ['loud'], loves: ['water', 'night'], special: 'swim', traits: ['鼻子嗅嗅', '打滾'], price: 500, grow: 380,
     lines: { pet: ['噗', '慢慢來'], hungry: ['水果…'], happy: ['噗噗'], sleepy: ['白天好睏'], bath: ['最喜歡水！'] },
   },
   capy: {
     name: '水豚', group: 'wild', speed: 11, run: 42, lazy: 0.85, social: 0.7, food: 'greens', fav: 'fruit',
-    hates: [], fears: [], loves: ['water', 'grass'], special: 'onsen', traits: ['泡湯', '打哈欠'], price: 300, grow: 360,
+    hates: [], fears: [], loves: ['water', 'grass'], special: 'onsen', traits: ['泡湯', '打哈欠'], price: 500, grow: 360,
     lines: { pet: ['…', '好放鬆', '嗯～'], hungry: ['草'], happy: ['…（滿足）'], sleepy: ['呼'], bath: ['溫泉！'] },
   },
   giraffe: {
     name: '長頸鹿', group: 'wild', speed: 18, run: 66, lazy: 0.5, social: 0.45, food: 'greens', fav: 'leaf',
-    hates: [], fears: ['loud'], loves: ['tall', 'grass'], special: 'browse', traits: ['伸脖子', '搖頭'], price: 1200, grow: 420,
+    hates: [], fears: ['loud'], loves: ['tall', 'grass'], special: 'browse', traits: ['伸脖子', '搖頭'], price: 500, grow: 420,
     lines: { pet: ['嗯？', '看得好遠'], hungry: ['葉子呢'], happy: ['（甩脖子）'], sleepy: ['站著睡'], bath: ['好高喔'] },
   },
   penguin: {
     name: '企鵝', group: 'wild', speed: 11, run: 38, lazy: 0.45, social: 0.6, food: 'kibble', fav: 'fish', bird: true,
-    hates: [], fears: [], loves: ['cold', 'water'], special: 'slide', traits: ['滑行', '拍翅'], price: 900, grow: 320,
+    hates: [], fears: [], loves: ['cold', 'water'], special: 'slide', traits: ['滑行', '拍翅'], price: 500, grow: 320,
     lines: { pet: ['啾', '冰冰的'], hungry: ['魚！'], happy: ['啾啾！'], sleepy: ['啾…'], bath: ['游泳！'] },
   },
   redpanda: {
     name: '小熊貓', group: 'wild', speed: 18, run: 64, lazy: 0.55, social: 0.5, food: 'greens', fav: 'bamboo',
-    hates: [], fears: ['cursor', 'loud'], loves: ['night', 'cold'], special: 'bluff', traits: ['站起來', '抱尾巴'], price: 1000, grow: 340,
+    hates: [], fears: ['cursor', 'loud'], loves: ['night', 'cold'], special: 'bluff', traits: ['站起來', '抱尾巴'], price: 500, grow: 340,
     lines: { pet: ['嘰', '我很可愛'], hungry: ['竹子！'], happy: ['嘰嘰'], sleepy: ['抱尾巴睡'], bath: ['嘰？'] },
   },
   alpaca: {
     name: '羊駝', group: 'wild', speed: 17, run: 62, lazy: 0.5, social: 0.35, food: 'greens', fav: 'hay',
-    hates: [], fears: [], loves: ['grass', 'cold'], special: 'spit', traits: ['哼歌', '吐口水'], price: 900, grow: 360,
+    hates: [], fears: [], loves: ['grass', 'cold'], special: 'spit', traits: ['哼歌', '吐口水'], price: 500, grow: 360,
     colours: { cream: '奶油', brown: '咖啡', white: '雪白' },
     lines: { pet: ['呣～', '毛茸茸'], hungry: ['呣？'], happy: ['呣呣～'], sleepy: ['…'], bath: ['毛會扁掉'], annoyed: ['噗！', '夠了喔'] },
   },
@@ -131,7 +132,7 @@ globalThis.WEBPET_CATALOG = {
   },
   hamster: {
     name: '倉鼠', group: 'small', speed: 13, run: 60, lazy: 0.4, social: 0.5, food: 'greens', fav: 'seeds', nocturnal: true,
-    hates: [], fears: ['loud', 'cursor'], loves: ['food', 'night'], special: 'hoard', traits: ['塞頰囊', '洗臉'], price: 400, grow: 240,
+    hates: [], fears: ['loud', 'cursor'], loves: ['food', 'night'], special: 'hoard', traits: ['塞頰囊', '洗臉'], price: 500, grow: 240,
     colours: { golden: '金黃', white: '白', grey: '灰', panda: '黑白' },
     lines: { pet: ['吱', '吱吱'], hungry: ['塞不滿'], happy: ['吱！'], sleepy: ['白天睡覺'], bath: ['吱？'] },
   },
@@ -176,7 +177,7 @@ globalThis.WEBPET_DEFAULTS = {
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
 globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe'];
-globalThis.WEBPET_STARTERS = ['cat_grey', 'shiba', 'capy'];
+globalThis.WEBPET_STARTERS = globalThis.WEBPET_READY;   // 第一隻免費：哪一隻都可以
 
 // 每種動物成年時站著的身高（以貓 36 為準的像素）。畫面上會照這個比例縮放，寶寶跟著成年的比例。
 globalThis.WEBPET_SIZE = {
