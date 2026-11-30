@@ -223,7 +223,8 @@
     V.msg.textContent = '';
     if (!ok) { say(why, 2400); PG.say('可惜', 1200); return; }
     const f = globalThis.WEBPET_FISH[sp], rare = globalThis.WEBPET_RARE[f.rare];
-    say(`${f.name} ${r.fish.cm} 公分　${rare.name}${r.isNew ? '・新發現' : r.isBest ? '・最大紀錄' : ''}`, 5000, true);
+    const rec = PG.st.derby?.sp === sp && PG.st.derby.best === r.fish.cm;
+    say(`${f.name} ${r.fish.cm} 公分　${rare.name}${r.isNew ? '・新發現' : r.isBest ? '・最大紀錄' : ''}${rec ? '・大賽新紀錄' : ''}`, 5000, true);
     jump(sp, V.bobAt, V.creelAt());
     ripple(V.bobAt[0], V.bobAt[1], 2);
     PG.hearts(3); PG.love(2);
@@ -311,7 +312,8 @@
     if (a.got.length > V.lastGot) {
       const f = a.got[a.got.length - 1], spec = globalThis.WEBPET_FISH[f.sp];
       jump(f.sp, [bx, by0], V.creelAt()); ripple(bx, by0, 1.4);
-      if (!V.R) say(`+ ${spec.name} ${f.cm} 公分`, 2600);
+      const rec = PG.st.derby?.sp === f.sp && PG.st.derby.best === f.cm;
+      if (!V.R) say(`+ ${spec.name} ${f.cm} 公分${rec ? '・大賽新紀錄' : ''}`, rec ? 4000 : 2600, rec);
     }
     V.lastGot = a.got.length;
     if (V.R) stepReel(dt, now);

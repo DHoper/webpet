@@ -322,9 +322,37 @@
     const cm = Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * t) * 10) / 10;
     return { sp, cm };
   }
+  // ---------- 每週釣魚大賽：指定一種魚，比這週釣到的最大尺寸 ----------
+  const DERBY_T = [0.5, 0.75, 0.95];        // 銅、銀、金：在這種魚的尺寸範圍裡要到多大
+  const DERBY_PRIZE = [60, 160, 400];
+  function weekNo(t = Date.now()) {
+    const day = Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
+    return Math.floor((day + 3) / 7);       // 每週一換
+  }
+  function derby(s, now = Date.now()) {
+    const w = weekNo(now);
+    if (!s.derby || s.derby.week !== w) {
+      const pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 2 && !FISH()[k].night);
+      s.derby = { week: w, sp: pool[(w * 7) % pool.length], best: 0, got: 0 };
+    }
+    return s.derby;
+  }
+  const derbyLine = (sp, i) => { const f = FISH()[sp]; return Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * DERBY_T[i]) * 10) / 10; };
+  function derbyTier(s) { const d = derby(s); return DERBY_T.filter((_, i) => d.best >= derbyLine(d.sp, i)).length; }
+  function derbyClaim(s, hooks) {
+    const d = derby(s), n = derbyTier(s);
+    let c = 0;
+    while (d.got < n) c += DERBY_PRIZE[d.got++];
+    if (c) earn(s, c, 'derby', hooks);
+    if (n >= 3) bump(s, 'derbyGold', 1, hooks);
+    return c;
+  }
+  const derbyLeft = (now = Date.now()) => { const w = weekNo(now); let t = now; while (weekNo(t) === w) t += 3600e3; return t - now; };
   function catchFish(s, sp, cm, hooks) {
     const f = FISH()[sp];
     if (!f) return null;
+    const dy = derby(s);
+    if (sp === dy.sp && cm > dy.best) dy.best = cm;
     const d = s.fish.dex[sp] || { n: 0, best: 0, first: Date.now() };
     const isNew = d.n === 0, isBest = cm > d.best;
     d.n += 1; d.best = Math.max(d.best, cm);
@@ -442,5 +470,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

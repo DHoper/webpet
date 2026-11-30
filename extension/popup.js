@@ -749,6 +749,15 @@ for (const b of document.querySelectorAll('.spots [data-where]')) b.addEventList
   toast(`${nameOf(st.active)}去${b.dataset.where === 'sea' ? '海邊' : '池塘'}釣魚了`);
 });
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
+// 每週釣魚大賽
+function renderDerby() {
+  const d = ST.derby(st), f = FISH[d.sp], n = ST.derbyTier(st);
+  const left = ST.derbyLeft(), days = Math.ceil(left / 864e5);
+  const medal = (i) => `<span class="md m${i}${n > i ? ' on' : ''}" title="${ST.derbyLine(d.sp, i)} 公分以上：${ST.DERBY_PRIZE[i]} 小魚乾">${['銅', '銀', '金'][i]}</span>`;
+  $('derby').innerHTML = `<img src="${fishIcon(d.sp)}" alt=""><div class="dy-main"><b>本週大賽・${f.name}</b><small>${d.best ? `紀錄 ${d.best} 公分` : `${FISH[d.sp].where === 'sea' ? '海邊' : '池塘'}，比最大條`}・剩 ${days > 1 ? `${days} 天` : `${Math.max(1, Math.ceil(left / 3600e3))} 小時`}</small></div>
+    <div class="dy-md">${[0, 1, 2].map(medal).join('')}</div>${n > d.got ? '<button class="btn px sm primary" id="derby-claim">領獎</button>' : ''}`;
+  $('derby-claim')?.addEventListener('click', () => { const c = ST.derbyClaim(st, hooks); save(); render(); if (c) toast(`大賽獎金 +${c} 小魚乾`); });
+}
 function renderAngle() {
   const a = st.angle;
   document.querySelector('.spots').hidden = !!a;
@@ -787,6 +796,7 @@ function fishRow(f, acts, note) {
   return li;
 }
 function renderFish() {
+  renderDerby();
   renderAngle();
   const f = st.fish;
   const hasTank = ST.hasTank(st);
