@@ -310,7 +310,7 @@
       V.head = head;
       V.tag.querySelector('.where').textContent = R.P.name;
       V.tag.querySelector('.creel').innerHTML = a.got.slice(-6).map((f) => `<img src="${url(`sprites/fish/${f.sp}.png`)}" alt="" title="${globalThis.WEBPET_FISH[f.sp].name} ${f.cm} 公分">`).join('');
-      const n = V.tag.querySelector('.n'); n.textContent = isFull ? '滿了・倒掉' : `${a.got.length}/${CAP}`; n.classList.toggle('full', isFull); n.title = isFull ? '魚簍滿了；魚都在水桶裡，倒空繼續釣' : '';
+      const n = V.tag.querySelector('.n'); n.textContent = isFull ? '滿了・繼續' : `${a.got.length}/${CAP}`; n.classList.toggle('full', isFull); n.title = isFull ? '魚都在水桶裡了' : '';
       const m = ANG().mins(a); V.tag.querySelector('.t').textContent = m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 小時 ${m % 60} 分`;
     }
     // 自己上鉤的：魚跳進魚簍

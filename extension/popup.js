@@ -754,7 +754,7 @@ function renderCraft() {
     li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
-    b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
+    b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
     b.disabled = !c.ok; if (!c.ok) b.title = c.why;
     b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
     li.querySelector('.acts').appendChild(b);
@@ -885,7 +885,7 @@ function renderAngle() {
     box.appendChild(d);
   }
   $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
-  $('ang-state').textContent = a.bite ? '大魚上鉤了！到網頁上點浮標' : ANG.full(a) ? '魚簍滿了' : '';
+  $('ang-state').textContent = a.bite ? '大魚上鉤了！到網頁上點浮標' : ANG.full(a) ? '魚簍滿了，魚都在水桶裡' : '';
   $('ang-empty').hidden = !ANG.full(a);
   $('ang-state').hidden = !a.bite && !ANG.full(a);
 }
@@ -1426,7 +1426,7 @@ function renderTrip() {
     const c = EX.canGo(st, t.id, tripPet);
     const li = document.createElement('li');
     const hrs = EX.tripHours(st, t, tripPet);
-    li.innerHTML = `<img src="${icon(`sv_${t.pool[0]}`)}" alt=""><div><b>${t.name}</b><small>${fmtLeft(hrs * 3600000)}　收藏 ${got}/${t.pool.length}</small></div><div class="acts"><button class="main"${c.ok ? '' : ' disabled'} title="${esc(c.why || '')}">${WD.level(st) < t.lv ? `${ic('lock', 's')}等級 ${t.lv}` : '出發'}</button></div>`;
+    li.innerHTML = `<img src="${icon(`sv_${t.pool[0]}`)}" alt=""><div><b>${t.name}</b><small>${fmtLeft(hrs * 3600000)}　收藏 ${got}/${t.pool.length}</small></div><div class="acts"><button class="main"${c.ok ? '' : ' disabled'} title="${esc(c.why || '')}">${WD.level(st) < t.lv ? `${ic('lock', 's')}牧場等級 ${t.lv}` : '出發'}</button></div>`;
     li.querySelector('button').addEventListener('click', () => { const r = EX.go(st, t.id, tripPet, tripBento); if (!r.ok) return toast(r.why); save(); render(); toast(`${nameOf(tripPet)}出發去${t.name}了`); });
     ul.appendChild(li);
   }

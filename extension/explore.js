@@ -107,7 +107,7 @@
   }
   function dig(s, i, hooks) {
     const e = ensure(s), t = e.grid[i];
-    if (!diggable(s, i)) return { ok: false, why: '要從上面或旁邊挖開的地方挖過去' };
+    if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
     if (e.energy <= 0) return { ok: false, why: '今天挖不動了，明天再來（能量飲可以補體力）' };
     e.energy--;
     const row = Math.floor(i / COLS);
