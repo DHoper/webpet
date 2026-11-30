@@ -53,7 +53,30 @@
     const OLD = globalThis.WEBPET_FISH_OLD || {};
     for (const l of [s.fish.bucket, s.fish.tank]) for (const f of l) if (OLD[f.sp]) f.sp = OLD[f.sp];
     for (const k of Object.keys(s.fish.dex)) if (OLD[k]) { const n = OLD[k], d = s.fish.dex[k], e = s.fish.dex[n]; s.fish.dex[n] = e ? { n: e.n + d.n, best: Math.max(e.best, d.best), first: Math.min(e.first, d.first) } : d; delete s.fish.dex[k]; }
+    repair(s, base);
     if (!s.owned[s.active]) s.active = Object.keys(s.owned)[0] || null;
+    return s;
+  }
+  // 壞掉的存檔（匯入的、舊版的、寫到一半的）：數字不是數字就補回合理的值，不要讓整個擴充功能壞掉
+  function repair(s, base = fresh()) {
+    const num = (v, d) => (Number.isFinite(v) ? v : d);
+    s.coins = Math.max(0, Math.round(num(s.coins, 0)));
+    for (const k of ['placed', 'poops', 'eggs']) if (!Array.isArray(s[k])) s[k] = [];
+    if (!s.fish || typeof s.fish !== 'object') s.fish = { ...base.fish };
+    for (const k of ['bucket', 'tank']) if (!Array.isArray(s.fish[k])) s.fish[k] = [];
+    if (!s.fish.dex || typeof s.fish.dex !== 'object') s.fish.dex = {};
+    if (!s.inv || typeof s.inv !== 'object' || Array.isArray(s.inv)) s.inv = {};
+    for (const [k, n] of Object.entries(s.inv)) if (!Number.isFinite(n) || n < 0) delete s.inv[k]; else s.inv[k] = Math.floor(n);
+    if (!s.owned || typeof s.owned !== 'object') s.owned = {};
+    for (const [id, p] of Object.entries(s.owned)) {
+      if (!CAT[id] || !p || typeof p !== 'object') { delete s.owned[id]; continue; }
+      const d = newPet(id, 'adult');
+      for (const k of Object.keys(d)) if (p[k] === undefined || p[k] === null) p[k] = d[k];
+      if (!p.needs || typeof p.needs !== 'object') p.needs = { ...d.needs };
+      for (const k of Object.keys(d.needs)) p.needs[k] = clamp(num(p.needs[k], d.needs[k]));
+      p.love = Math.max(0, num(p.love, 0)); p.growth = Math.max(0, num(p.growth, 0));
+    }
+    if (!Number.isFinite(s.last)) s.last = Date.now();
     return s;
   }
 
@@ -611,5 +634,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

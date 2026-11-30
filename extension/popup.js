@@ -413,7 +413,9 @@ $('bk-import').addEventListener('change', async (e) => {
   try {
     const d = JSON.parse(await f.text());
     if (d?.app !== 'webpet' || d.state?.v !== 2 || typeof d.state.owned !== 'object') throw new Error('bad');
+    ST.repair(d.state);
     const n = Object.keys(d.state.owned).length;
+    if (!n) throw new Error('no pets');
     if (!confirm(`用這份存檔取代目前的？（${n} 隻動物、${d.state.coins} 小魚乾）`)) return;
     await chrome.storage.local.set({ [ST.KEY]: { ...d.state, _w: 'import' } });
     if (d.settings) await chrome.storage.sync.set({ webpet_settings: d.settings });
