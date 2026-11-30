@@ -250,6 +250,12 @@
     if (Object.keys(s.owned).length || !globalThis.WEBPET_STARTERS.includes(id)) return false;
     s.owned[id] = newPet(id);
     s.active = id;
+    // 一開始的點心換成牠吃得到的：吃肉的罐罐和肉乾，吃草的水果和紅蘿蔔，再加一份牠最愛的
+    const spec = CAT[id], IT = globalThis.WEBPET_ITEMS || {};
+    const startInv = spec?.food === 'kibble' ? { can: 1, treat: 2 } : { fruit: 2, carrot: 1 };
+    if (spec?.fav && IT[spec.fav]?.kind === 'food') startInv[spec.fav] = (startInv[spec.fav] || 0) + 1;
+    for (const k of ['can', 'treat']) delete s.inv[k];
+    for (const [k, n] of Object.entries(startInv)) if (IT[k]) s.inv[k] = (s.inv[k] || 0) + n;
     return true;
   }
 
