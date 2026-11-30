@@ -28,7 +28,7 @@ with sync_playwright() as p:
         if k == 12: pg.screenshot(path='out/angle_reel.png')
     pg.mouse.up(); pg.wait_for_timeout(800)
     a = sw.evaluate("chrome.storage.local.get('webpet_state').then(r=>r.webpet_state.angle)")
-    print('after reel bite', a['bite'], 'got', len(a['got']), 'lost', a['lost'])
+    print('after reel bite', a['bite'], 'got', len(a['got']), 'lost', a['lost'], 'koi caught', any(f['sp']=='fi10' for f in a['got']))
     pg.screenshot(path='out/angle_after.png')
     # 小視窗
     pp = ctx.new_page(); pp.set_viewport_size({'width': 404, 'height': 900}); pp.on('pageerror', lambda e: errs.append(str(e)))

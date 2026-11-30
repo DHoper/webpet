@@ -200,8 +200,8 @@
     const surge = R.surge * Math.min(1, dt * 6); R.surge -= surge;
     const strong = sk === 'pull' ? 0.75 : 1;               // 哈士奇：拉力漲得慢
     // 比舊版好收：上班時隨手拉一下也能成功，但一直按著不放還是會斷
-    if (mouse.down) { R.prog += dt * 0.4 / Math.sqrt(R.pull); R.ten += (dt * (0.2 + 0.14 * R.pull) + surge * 0.7) * strong; }
-    else { R.ten -= dt * 0.9; R.prog -= dt * 0.03 * R.pull; R.ten += surge * 0.3; }
+    if (mouse.down) { R.prog += dt * 0.42 / Math.sqrt(R.pull); R.ten += (dt * (0.2 + 0.14 * R.pull) + surge * 0.5) * strong; }
+    else { R.ten -= dt * 1.0; R.prog -= dt * 0.03 * R.pull; R.ten += surge * 0.25; }
     R.ten = Math.max(0, R.ten);
     R.low = R.ten < 0.06 && !mouse.down ? R.low + dt : 0;
     V.ten.style.width = `${Math.min(100, R.ten * 100)}%`;
