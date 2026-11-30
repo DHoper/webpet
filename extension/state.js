@@ -89,6 +89,7 @@
     globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
     globalThis.WEBPET_ANGLE?.tick(s, now);  // 垂釣：魚自己上鉤
     tankBreed(s, now);                       // 魚缸：一天看一次有沒有生魚苗
+    weekly(s, now);                          // 每週目標：週一一開始就記下起點，不用等打開小視窗
   }
 
   function earn(s, n, why, hooks) {
