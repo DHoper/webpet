@@ -759,7 +759,8 @@
       hearts(2); love(2);
       removeItem(it, true);
     }, { once: true });
-    later(() => { if (items.has(it)) removeItem(it, true); }, 60000);
+    // 一分鐘沒點：自己收進背包（不會因為沒看到就不見）
+    setTimeout(() => { if (items.has(it)) { ST.addLoot(st, kind); if (stat) bump(stat); save(); removeItem(it, true); } }, 60000);
   }
   function bringGift() {
     if (!free() || me.surface) return;
