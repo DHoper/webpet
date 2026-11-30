@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>layouts</title>
+<style>
+body{margin:0;font:16px/1.6 sans-serif}
+.top{position:fixed;top:0;left:0;right:0;height:56px;background:#223;color:#fff;z-index:100;display:flex;align-items:center;padding:0 16px}
+.bottom{position:fixed;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid #ccc;z-index:100;display:flex;gap:12px;align-items:center;justify-content:center}
+.bottom button{padding:10px 18px}
+main{max-width:720px;margin:80px auto 120px;padding:0 16px}
+body.dark{background:#111;color:#ddd}
+.video{width:100%;aspect-ratio:16/9;background:#000}
+</style></head><body>
+<div class="top">Site header</div>
+<main><h1>Long article</h1><div class="video" id="v"></div>
+<script>for(let i=0;i<30;i++)document.write('<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. '+i+'</p>')</script>
+</main>
+<div class="bottom"><button>Accept cookies</button><button>Settings</button></div>
+<script>if(location.hash.includes('dark'))document.body.classList.add('dark');if(location.hash.includes('nobottom'))document.querySelector('.bottom').remove()</script>
+</body></html>

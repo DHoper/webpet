@@ -185,7 +185,29 @@
   const followers = [];
 
   function W() { return CELL * S; }
-  function floorY() { return innerHeight; }
+  // 地板：視窗底；網頁有固定在底部的橫條（cookie 提示、播放列、底部選單）就站在橫條上面，不擋按鈕
+  let barTop = 0, barAt = 0;
+  function bottomBar() {
+    const H = innerHeight, Wd = innerWidth;
+    let top = H;
+    for (const fx of [0.2, 0.5, 0.8]) {
+      let el = document.elementsFromPoint(Wd * fx, H - 2).find((e) => e !== host && e !== document.documentElement);
+      for (let d = 0; el && el !== document.body && el !== document.documentElement && d < 8; d++, el = el.parentElement) {
+        if (el === host) break;
+        const cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+        const r = el.getBoundingClientRect();
+        if (r.bottom >= H - 4 && r.width >= Wd * 0.6 && r.height <= H * 0.25 && r.height >= 24 && cs.visibility !== 'hidden' && +cs.opacity > 0.1) top = Math.min(top, r.top);
+        break;
+      }
+    }
+    return top;
+  }
+  function floorY() {
+    const now = performance.now();
+    if (now - barAt > 1000) { barAt = now; try { barTop = bottomBar(); } catch { barTop = innerHeight; } }
+    return Math.min(innerHeight, barTop || innerHeight);
+  }
   function surfaceTop() {
     if (!me.surface) return floorY();
     const r = me.surface.getBoundingClientRect();
@@ -1566,7 +1588,7 @@
       const r = el.getBoundingClientRect();
       if (r.width < W() * 1.3 || r.height < 20) continue;
       if (r.width > VW() * 0.92) continue; // 整條橫跨畫面的（頁首、整段）不算
-      if (r.top < 70 || r.top > innerHeight - W() * 0.9) continue;
+      if (r.top < 70 || r.top > floorY() - W() * 0.9) continue;
       if (r.right < 0 || r.left > VW()) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || +cs.opacity < 0.2 || cs.display === 'contents') continue;
@@ -2152,7 +2174,10 @@
         if (!me.surface.isConnected || r.top < 20 || r.top > innerHeight - 4 || me.x < r.left - 4 || me.x > r.right + 4) {
           me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
         } else if (!(me.plan && me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))) me.foot = r.top;
-      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly'))) me.foot = floorY();
+      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly'))) {
+        const fy = floorY();   // 底部橫條不見了：往下掉到新的地板，不瞬移
+        me.foot = me.foot < fy - 2 && me.mode === 'free' ? Math.min(fy, me.foot + 900 * dt) : fy;
+      }
 
       const p = me.plan;
       if (!p) decide();

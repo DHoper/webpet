@@ -118,7 +118,7 @@
   function rect() {
     const P = SPOTS[A()?.where] || SPOTS.pond;
     const k = Math.min(3, (VW() - 24) / P.w), w = P.w * k, h = P.h * k;
-    const x = VW() - w - 16, y = innerHeight - h, wr = P.water;
+    const x = VW() - w - 16, y = PG.floorY() - h, wr = P.water;
     return { P, k, x, y, w, h, wx0: x + w * wr.x0, wx1: x + w * wr.x1, wy0: y + h * wr.y0, wy1: y + h * wr.y1 };
   }
   const waterAt = (R, u, v) => [R.wx0 + (R.wx1 - R.wx0) * u, R.wy0 + (R.wy1 - R.wy0) * v];
@@ -252,7 +252,7 @@
       const html = `<img src="${url('sprites/items/bobber.png')}" alt="">${a.bite ? '<b>!</b>' : ''}<span>${a.got.length}/${CAP}</span>`;
       if (V.chip.dataset.h !== html) { V.chip.innerHTML = html; V.chip.dataset.h = html; V.chip.title = a.bite ? '大魚上鉤了！' : '釣魚中（點一下展開）'; }
       const r = V.chip.getBoundingClientRect();
-      V.chip.style.transform = `translate(${VW() - r.width - 16}px, ${innerHeight - r.height - 12}px)`;
+      V.chip.style.transform = `translate(${VW() - r.width - 16}px, ${PG.floorY() - r.height - 12}px)`;
       return;
     }
     const R = rect();
