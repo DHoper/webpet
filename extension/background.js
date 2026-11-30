@@ -1,6 +1,6 @@
 // 背景：Alt+P 快捷鍵、番茄鐘計時、喝水／起身提醒。
 // 番茄鐘和提醒用 chrome.alarms，關掉小視窗也會照常計時；時間到會跳系統通知，網頁上的寵物也會有反應。
-importScripts('pets.js', 'shop.js', 'state.js');
+importScripts('pets.js', 'shop.js', 'world.js', 'explore.js', 'home.js', 'angle.js', 'state.js');
 const S = globalThis.WEBPET_STATE;
 
 async function activeTab() {
@@ -39,6 +39,7 @@ async function syncPomo() {
 }
 
 chrome.alarms.onAlarm.addListener(async (a) => {
+  if (a.name === 'badge') return badge();
   if (a.name === 'pomo') {
     const s = await S.load();
     if (s.pomo.mode === 'idle') return;
@@ -62,10 +63,25 @@ chrome.alarms.onAlarm.addListener(async (a) => {
   }
 });
 
+// 工具列圖示上的小標記：大魚上鉤＝紅色「!」；其他在等你的事（收成、旅行回來、魚餓、東西做滿）＝件數
+async function badge() {
+  try {
+    const s = await S.load(), now = Date.now();
+    const bite = s.angle?.bite && s.angle.bite.until > now;
+    let n = 0;
+    if (s.explore?.trip && now >= s.explore.trip.end) n++;
+    if ((s.farm?.plots || []).some((_, i) => globalThis.WEBPET_WORLD.plotInfo(s, i, now).ready)) n++;
+    if (S.hasTank(s) && s.fish.tank.length && (S.tankHungry(s) || (s.fish.dirt || 0) > 60)) n++;
+    if (Object.values(s.owned).some((p) => (p.home?.n || 0) >= globalThis.WEBPET_HOME.CAP)) n++;
+    await chrome.action.setBadgeBackgroundColor({ color: bite ? '#E0533F' : '#F2A93B' });
+    await chrome.action.setBadgeText({ text: bite ? '!' : n ? String(n) : '' });
+  } catch (e) { console.warn('[webpet] badge', e); }
+}
+chrome.alarms.create('badge', { periodInMinutes: 5 });
 chrome.storage.onChanged.addListener((ch, area) => {
-  if (area === 'local' && ch[S.KEY]) { syncPomo(); syncReminders(); }
+  if (area === 'local' && ch[S.KEY]) { syncPomo(); syncReminders(); badge(); }
 });
-chrome.runtime.onStartup.addListener(() => { syncPomo(); syncReminders(); });
+chrome.runtime.onStartup.addListener(() => { syncPomo(); syncReminders(); badge(); });
 chrome.runtime.onInstalled.addListener(() => { syncPomo(); syncReminders(); });
 
 // 安裝或更新後，已經開著的分頁不用重新整理：直接把寵物放進去
