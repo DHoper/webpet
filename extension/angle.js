@@ -320,10 +320,12 @@
   // 魚簍在牌子上的位置
   function creelAt() { const r = V.tag.querySelector('.creel').getBoundingClientRect(); return [r.left + Math.min(r.width, 6 * 21) - 10, r.top + r.height / 2]; }
 
-  let raf = 0;
+  let raf = 0, lastDraw = 0;
   function loop(now) {
     raf = 0;
-    try { frame(now); } catch (e) { console.warn('[webpet] angle', e); }
+    // 平常只是浮標輕輕晃：20fps 就夠；大魚咬或收線時全速
+    const calm = !A()?.bite && !V?.R;
+    if (!calm || now - lastDraw > 48) { lastDraw = now; try { frame(now); } catch (e) { console.warn('[webpet] angle', e); } }
     if (A()) raf = requestAnimationFrame(loop);
   }
   function wake() { if (!raf && A()) raf = requestAnimationFrame(loop); if (!A()) teardown(); }
@@ -342,5 +344,6 @@
     PG.save(); wake();
     PG.say('來釣魚！', 1400);
   } });
+  Object.defineProperty(globalThis.WEBPET_ANGLE, 'end', { value: () => end() });
   Object.defineProperty(globalThis.WEBPET_ANGLE, 'onPage', { value: () => !!V && !V.min });
 })();

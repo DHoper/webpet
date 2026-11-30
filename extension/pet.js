@@ -1235,7 +1235,7 @@
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
     { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => globalThis.WEBPET_FARM?.open() },
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
-    { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_ANGLE?.begin() },
+    { id: 'fish', label: () => (st.angle && !st.angle.min ? '收竿' : '釣魚'), icon: () => url('sprites/items/rod.png'), run: () => (st.angle && !st.angle.min ? globalThis.WEBPET_ANGLE?.end() : globalThis.WEBPET_ANGLE?.begin()) },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
     { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => goAway() },

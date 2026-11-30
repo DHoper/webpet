@@ -220,7 +220,7 @@ function renderCard() {
   $('colour-chip').hidden = !hasColour;
   if (hasColour) $('colour-chip').textContent = spec.colours[p.colour];
   const baby = p.stage === 'baby';
-  $('stage-chip').textContent = (p.nick ? spec.name + '・' : '') + (baby ? '寶寶' : '成年') + (out && settings.enabled ? '・在網頁上' : '');
+  $('stage-chip').textContent = (p.nick ? spec.name + '・' : '') + (baby ? '寶寶' : '成年') + (out && settings.enabled ? (settings.stay ? '・待著' : '・在網頁上') : '');
   $('stage-chip').className = `chip${baby ? '' : ' adult'}`;
   const lv = ST.level(p), nx = ST.loveToNext(p);
   $('lv').textContent = `親密 ${lv}`;
@@ -1254,7 +1254,7 @@ function renderTrip() {
   const box = $('ex-trip'), info = EX.tripInfo(st), e = EX.ensure(st);
   box.innerHTML = '';
   if (info) {
-    const pet = CATALOG[info.pet]?.name || '';
+    const pet = info.pet && st.owned[info.pet] ? nameOf(info.pet) : '';
     const d = document.createElement('div');
     d.className = 'trip-now px';
     d.innerHTML = `<img src="${petThumb(info.pet)}" alt=""><div><b>${pet}在${info.trip.name}</b><div class="pbar"><span style="width:${Math.round(info.t * 100)}%"></span></div>
@@ -1262,7 +1262,7 @@ function renderTrip() {
     d.querySelector('button')?.addEventListener('click', () => {
       const r = EX.comeBack(st, hooks); if (!r) return;
       save(); render();
-      toast(`${CATALOG[r.pet]?.name || ''}帶回 ${r.got.map((k) => ITEMS[k].name).join('、')}，還有 ${r.coins} 小魚乾${r.first.length ? '（新收藏）' : ''}`);
+      toast(`${(r.pet && st.owned[r.pet] ? nameOf(r.pet) : '') || ''}帶回 ${r.got.map((k) => ITEMS[k].name).join('、')}，還有 ${r.coins} 小魚乾${r.first.length ? '（新收藏）' : ''}`);
     });
     box.appendChild(d);
   } else {
@@ -1297,7 +1297,7 @@ function renderTrip() {
     const li = document.createElement('li');
     const hrs = EX.tripHours(st, t, tripPet);
     li.innerHTML = `<img src="${icon(`sv_${t.pool[0]}`)}" alt=""><div><b>${t.name}</b><small>${fmtLeft(hrs * 3600000)}　收藏 ${got}/${t.pool.length}</small></div><div class="acts"><button class="main"${c.ok ? '' : ' disabled'} title="${esc(c.why || '')}">${WD.level(st) < t.lv ? `${ic('lock', 's')}等級 ${t.lv}` : '出發'}</button></div>`;
-    li.querySelector('button').addEventListener('click', () => { const r = EX.go(st, t.id, tripPet, tripBento); if (!r.ok) return toast(r.why); save(); render(); toast(`${CATALOG[tripPet].name}出發去${t.name}了`); });
+    li.querySelector('button').addEventListener('click', () => { const r = EX.go(st, t.id, tripPet, tripBento); if (!r.ok) return toast(r.why); save(); render(); toast(`${nameOf(tripPet)}出發去${t.name}了`); });
     ul.appendChild(li);
   }
   box.appendChild(ul);
