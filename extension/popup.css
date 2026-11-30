@@ -521,3 +521,11 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 .backup { display: flex; gap: 6px; margin-bottom: 10px; }
 .backup label { cursor: pointer; }
+
+.dex > div { position: relative; }
+.dex .shiny { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 12px; color: #E9A23B; }
+
+/* 動物列超出時兩邊淡出，看得出可以捲 */
+.pet-strip.more-l { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px); mask-image: linear-gradient(90deg, transparent 0, #000 18px); }
+.pet-strip.more-r { -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 18px); mask-image: linear-gradient(270deg, transparent 0, #000 18px); }
+.pet-strip.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); }

@@ -468,6 +468,8 @@ $('name-in').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.st
 $('name-in').addEventListener('blur', () => { if (!$('name-form').hidden) $('name-form').requestSubmit(); });
 $('care-all').addEventListener('click', () => { const n = HM.careAll(st, hooks); save(); render(); toast(n ? '大家都照顧好了' : '大家都很好'); });
 $('collect-all').addEventListener('click', () => { const g = HM.collectAll(st, hooks); save(); render(); toast(gotText(g)); });
+function stripEdges() { const e = $('pet-strip'); e.classList.toggle('more-l', e.scrollLeft > 2); e.classList.toggle('more-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 2); }
+$('pet-strip').addEventListener('scroll', stripEdges, { passive: true });
 $("pet-strip").addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 const HM = globalThis.WEBPET_HOME;
 // 頭像列：點一隻，上面的狀態格就換成那隻
@@ -495,6 +497,7 @@ function renderStrip() {
     box.appendChild(b);
   }
   box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  requestAnimationFrame(stripEdges);
   $('care-all').innerHTML = `${ic('heart', 's')}${needCare || ''}`;
   $('care-all').disabled = !needCare;
   $('collect-all').innerHTML = `${ic('bag', 's')}${ready || ''}`;
@@ -976,7 +979,7 @@ function renderDex() {
       div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`));
       div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
     }
-    div.innerHTML = `<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${WATERS[spec.where].name}，${RARE[spec.rare].name}`}</small>`;
+    div.innerHTML = `${d?.shiny ? '<i class="shiny" title="養出過色變">✦</i>' : ''}<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : `${WATERS[spec.where].name}，${RARE[spec.rare].name}`}</small>`;
     dex.appendChild(div);
   }
 }
