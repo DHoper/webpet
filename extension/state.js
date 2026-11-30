@@ -473,7 +473,12 @@
     s.fish.dex[sp] = d;
     const fish = { id: Date.now() + Math.random(), sp, cm, at: Date.now() };
     s.fish.bucket.unshift(fish);
-    if (s.fish.bucket.length > 40) s.fish.bucket.length = 40; // 水桶最多放 40 條，最舊的放生
+    // 水桶最多 40 條：滿了放生最不值錢的那條（不是最舊的，免得把好魚放掉）
+    while (s.fish.bucket.length > 40) {
+      let k = Math.max(0, s.fish.bucket.findIndex((x) => x.hue == null));
+      s.fish.bucket.forEach((x, i) => { if (x.hue == null && fishPrice(x) < fishPrice(s.fish.bucket[k])) k = i; });
+      s.fish.bucket.splice(k, 1);
+    }
     bump(s, 'caught', 1, hooks);
     return { fish, isNew, isBest };
   }

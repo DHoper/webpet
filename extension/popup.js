@@ -931,7 +931,7 @@ function renderFish() {
       [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${WATERS[FISH[x.sp].where].release || WATERS[FISH[x.sp].where].name}了`); }, false, '放生', 'x'],
     ]));
   }
-  $('bucket-count').textContent = f.bucket.length ? `${f.bucket.length} 條` : '';
+  $("bucket-count").textContent = f.bucket.length ? `${f.bucket.length}/40 條` : "";
   const plain = f.bucket.filter((x) => FISH[x.sp].rare <= 2 && x.hue == null);
   $('bucket-sell').hidden = plain.length < 2;
   $('bucket-empty').hidden = f.bucket.length > 0;
