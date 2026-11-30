@@ -82,11 +82,13 @@ async function load() {
   const bonus = ST.checkin(st, hooks);
   const fry = st.fish.news || 0; st.fish.news = 0;
   const hol = ST.holidayGift(st, hooks), ann = ST.anniversaries(st, hooks);
+  ST.weekly(st); ST.derby(st);
+  const back = st.unclaimed || 0; st.unclaimed = 0;
   save();
   render();
   // 好消息排隊一個一個跳
   const news = [bonus && `今日簽到 +${bonus} 小魚乾`, hol && `${hol.name}快樂！禮物 +${hol.gift} 小魚乾`,
-    ...ann.map((a) => `${nameOf(a.id)}來家裡 ${a.text}了！+50 小魚乾`), fry && `魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`].filter(Boolean);
+    ...ann.map((a) => `${nameOf(a.id)}來家裡 ${a.text}了！+50 小魚乾`), back && `上週沒領的獎勵 +${back} 小魚乾`, fry && `魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`].filter(Boolean);
   news.forEach((t, i) => setTimeout(() => toast(t), i * 2600));
 }
 
@@ -477,6 +479,12 @@ $('care-all').addEventListener('click', () => { const n = HM.careAll(st, hooks);
 $('collect-all').addEventListener('click', () => { const g = HM.collectAll(st, hooks); save(); render(); toast(gotText(g)); });
 function stripEdges() { const e = $('pet-strip'); e.classList.toggle('more-l', e.scrollLeft > 2); e.classList.toggle('more-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 2); }
 $('pet-strip').addEventListener('scroll', stripEdges, { passive: true });
+$('pet-strip').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ids = Object.keys(st.owned), i = ids.indexOf(V());
+  viewId = ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length]; render();
+  $('pet-strip').querySelector('[aria-selected="true"]')?.focus();
+});
 $("pet-strip").addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 const HM = globalThis.WEBPET_HOME;
 // 頭像列：點一隻，上面的狀態格就換成那隻

@@ -386,6 +386,8 @@
   function weekly(s, now = Date.now()) {
     const w = weekNo(now);
     if (!s.weekly || s.weekly.week !== w) {
+      // 上週做完沒領的目標：換週時補發
+      if (s.weekly?.list) { let c = 0; for (const g of s.weekly.list) if (!g.done && goalProg(s, g) >= g.n) { g.done = true; c += WEEK_PRIZE; } if (!s.weekly.all && s.weekly.list.every((x) => x.done)) c += WEEK_ALL; if (c) { earn(s, c, 'weekly'); s.unclaimed = (s.unclaimed || 0) + c; } }
       const R = seeded(`wk${w}`), list = [];
       while (list.length < 3) list.push(pickGoal(s, R, list.map((x) => x.k)));
       s.weekly = { week: w, list, swapped: false, all: false };
@@ -442,6 +444,8 @@
   function derby(s, now = Date.now()) {
     const w = weekNo(now);
     if (!s.derby || s.derby.week !== w) {
+      // 上週拿到牌卻沒領：換週時直接補發，不會不見
+      if (s.derby?.sp) { const o = s.derby, n = DERBY_T.filter((_, i) => o.best >= derbyLine(o.sp, i)).length; let c = 0; for (let i = o.got; i < n; i++) c += DERBY_PRIZE[i]; if (c) { earn(s, c, 'derby'); s.unclaimed = (s.unclaimed || 0) + c; } }
       const W = globalThis.WEBPET_WATERS, pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 2 && !FISH()[k].night && !W[FISH()[k].where]?.unlock);
       s.derby = { week: w, sp: pool[(w * 7) % pool.length], best: 0, got: 0 };
     }

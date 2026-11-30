@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "網頁寵物",
-  "version": "0.18.27",
+  "version": "0.18.28",
   "description": "住在網頁上的像素小動物：按住搓揉、餵食、洗澡，從寶寶養到長大。22 種動物各有本領，在家也會生產；還能垂釣、養魚缸、種田、挖寶、旅行，加上番茄鐘和提醒。",
   "homepage_url": "https://github.com/DHoper/webpet",
   "icons": {
