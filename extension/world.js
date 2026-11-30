@@ -26,7 +26,7 @@
     seed_rice: { name: '稻米種子', kind: 'seed', price: 12, crop: 'rice', desc: '8 小時長好，做飯用', lv: 4 },
     tomato: { name: '番茄', kind: 'food', crop: true, price: 0, sell: 18, hunger: 20, mood: 6, growth: 3, desc: '自己種的，可以吃也可以做料理' },
     strawberry: { name: '草莓', kind: 'food', crop: true, price: 0, sell: 30, hunger: 15, mood: 12, growth: 3, desc: '甜甜的，動物都喜歡' },
-    rice: { name: '稻米', kind: 'crop', sell: 20, desc: '煮飯用' },
+    rice: { name: '稻米', kind: 'crop', sell: 24, desc: '煮飯用' },
     ore: { name: '礦石', kind: 'material', sell: 12, desc: '臘腸挖到的，可以煉成鐵錠' },
     ingot: { name: '鐵錠', kind: 'material', sell: 45, desc: '鍛造工具的材料' },
     fertilizer: { name: '肥料', kind: 'material', sell: 2, desc: '掃便便得到的，撒在田裡長得快一半' },
@@ -50,7 +50,7 @@
   globalThis.WEBPET_SHOP.unshift('seed_hay', 'seed_carrot', 'seed_corn', 'seed_tomato', 'seed_strawberry', 'seed_rice');
   // 原本的東西也有了賣價，市集可以收
   // 商店買得到的東西：賣價最多到買價的 2/3，行情最好（1.25×小馬 1.2）也不會比買價高，不能買來轉賣
-  const SELL = { carrot: 10, corn: 8, hay: 6, fruit: 11, bamboo: 9, seeds: 5, fish: 12 };
+  const SELL = { carrot: 12, corn: 10, hay: 6, fruit: 11, bamboo: 9, seeds: 5, fish: 12 };
   for (const [k, v] of Object.entries(SELL)) if (ITEMS[k] && !ITEMS[k].sell) ITEMS[k].sell = v;
 
   // ---------- 作物 ----------
@@ -61,7 +61,7 @@
     tomato: { item: 'tomato', hours: 3, yield: [2, 4] },
     corn: { item: 'corn', hours: 4, yield: [4, 6] },
     strawberry: { item: 'strawberry', hours: 6, yield: [3, 5] },
-    rice: { item: 'rice', hours: 8, yield: [4, 6] },
+    rice: { item: 'rice', hours: 8, yield: [5, 7] },
   };
   const WET_H = 6;                 // 澆一次水濕 6 小時
   const PLOTS_START = 4, PLOTS_MAX = 12;
