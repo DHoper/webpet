@@ -40,6 +40,7 @@ let shopFilter = 'all';
 let atlas = { units: {}, anims: [] };
 let settings = { ...DEFAULTS };
 let st = null;
+let adoptOpen = null;   // 領養區展開與否；null＝看錢夠不夠
 let viewId = null;   // 狀態格目前顯示哪一隻（不一定是放出來的那隻）
 const V = () => (st?.owned?.[viewId] ? viewId : st.active);
 let tab = 'pets';
@@ -543,7 +544,7 @@ function renderWeekly() {
   W.list.forEach((g, i) => {
     const p = ST.goalProg(st, g), ok = p >= g.n;
     h += `<div class="wk-row${g.done ? ' done' : ''}"><span class="wk-name">${ST.goalName(g)}</span><div class="pbar sm"><span style="width:${(p / g.n) * 100}%"></span></div><small>${p}/${g.n}</small>${
-      g.done ? `<i class="ic s" style="--ic:${globalThis.WEBPET_THEME.icon('check')}"></i>` : ok ? `<button class="btn px sm primary" data-wk="${i}">${COIN}${ST.WEEK_PRIZE}</button>` : W.swapped ? '<span class="wk-sp"></span>' : `<button class="wk-swap" data-swap="${i}" title="換一個（每週一次）" aria-label="換一個目標">換</button>`}</div>`;
+      g.done ? ic('check', 's') : ok ? `<button class="btn px sm primary" data-wk="${i}">${COIN}${ST.WEEK_PRIZE}</button>` : W.swapped ? '<span class="wk-sp"></span>' : `<button class="wk-swap" data-swap="${i}" title="換一個（每週一次）" aria-label="換一個目標">換</button>`}</div>`;
   });
   $('weekly').innerHTML = h;
   for (const b of $('weekly').querySelectorAll('[data-wk]')) b.addEventListener('click', () => { const c = ST.claimGoal(st, +b.dataset.wk, hooks); save(); render(); if (c) toast(`本週目標 +${c} 小魚乾`); });
@@ -588,9 +589,14 @@ function renderPets() {
   const ad = $('adopt');
   ad.innerHTML = '';
   const left = READY.filter((id) => !st.owned[id]);
-  $('adopt-title').hidden = !left.length;
-  $('adopt-title').innerHTML = `領養<small>${COIN}${ST.adoptPrice(st)}</small>`;
-  $('adopt-title').title = '每多養一隻，下一隻多 150';
+  // 錢不夠時先收起來（新手一進來不要一整片灰掉的動物）；點標題展開
+  const poorAll = st.coins < ST.adoptPrice(st), open = adoptOpen ?? !poorAll;
+  const at = $('adopt-title');
+  at.hidden = !left.length;
+  at.innerHTML = `<button type="button" class="adopt-tg" aria-expanded="${open}">領養<small>${COIN}${ST.adoptPrice(st)}</small>${poorAll ? `<small class="short">還差 ${ST.adoptPrice(st) - st.coins}</small>` : ''}${ic(open ? 'minus' : 'plus', 's')}</button>`;
+  at.title = '每多養一隻，下一隻多 150';
+  at.querySelector('button').addEventListener('click', () => { adoptOpen = !open; render(); });
+  ad.hidden = !open || !left.length;
   for (const id of left) {
     const price = ST.adoptPrice(st);
     const poor = st.coins < price;

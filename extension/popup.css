@@ -547,3 +547,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .shop .tag.no { background: var(--wp-well); color: var(--wp-sub); }
 .tp-none .text-btn { box-shadow: none; background: none; height: auto; padding: 0 2px; text-decoration: underline; color: var(--wp-ink); }
+.adopt-tg { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 8px; width: 100%; cursor: pointer; font: inherit; color: inherit; padding: 2px 0; }
+.adopt-tg .ic { margin-left: auto; align-self: center; color: var(--wp-sub); }
+.adopt-tg:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 2px; }
+.adopt-tg small.short { color: var(--wp-sub); }
