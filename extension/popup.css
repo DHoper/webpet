@@ -518,3 +518,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 .bff { display: inline-flex; align-items: center; gap: 2px; font: 11px/1 var(--wp-px); color: var(--wp-sub); white-space: nowrap; }
 .bff img { width: 20px; height: 20px; image-rendering: pixelated; }
+
+.backup { display: flex; gap: 6px; margin-bottom: 10px; }
+.backup label { cursor: pointer; }

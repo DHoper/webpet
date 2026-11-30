@@ -395,6 +395,27 @@ function goTab(name) {
 for (const t of document.querySelectorAll('.tabs [role="tab"]')) t.addEventListener('click', () => goTab(t.dataset.tab));
 for (const b of document.querySelectorAll('[data-goto]')) b.addEventListener('click', () => goTab(b.dataset.goto));
 $('open-settings').addEventListener('click', () => goTab('settings'));
+// 存檔備份：換電腦、重裝擴充功能前先匯出；匯入前會再問一次
+$('bk-export').addEventListener('click', async () => {
+  const sync = await chrome.storage.sync.get('webpet_settings');
+  const blob = new Blob([JSON.stringify({ app: 'webpet', v: chrome.runtime.getManifest().version, at: new Date().toISOString(), state: st, settings: sync.webpet_settings || null })], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `webpet-存檔-${ST.today()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('bk-import').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d?.app !== 'webpet' || d.state?.v !== 2 || typeof d.state.owned !== 'object') throw new Error('bad');
+    const n = Object.keys(d.state.owned).length;
+    if (!confirm(`用這份存檔取代目前的？（${n} 隻動物、${d.state.coins} 小魚乾）`)) return;
+    await chrome.storage.local.set({ [ST.KEY]: { ...d.state, _w: 'import' } });
+    if (d.settings) await chrome.storage.sync.set({ webpet_settings: d.settings });
+    location.reload();
+  } catch { toast('這不是網頁寵物的存檔'); }
+});
 for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
 setInterval(() => { if (!st) return; if (tab === 'farm') renderFarm(); if (tab === 'fish' && st.angle) renderAngle(); }, 15000); // 農場倒數、垂釣進度
 // 方向鍵切分頁
