@@ -521,8 +521,10 @@ function renderPets() {
   ad.innerHTML = '';
   const left = READY.filter((id) => !st.owned[id]);
   $('adopt-title').hidden = !left.length;
+  $('adopt-title').innerHTML = `領養<small>${COIN}${ST.adoptPrice(st)}</small>`;
+  $('adopt-title').title = '每多養一隻，下一隻多 150';
   for (const id of left) {
-    const price = CATALOG[id].price;
+    const price = ST.adoptPrice(st);
     const poor = st.coins < price;
     const b = petTile(id, ST.newPet(id), `<small>${poor ? ic('lock', 's') : ''}${COIN}${price}</small>`);
     b.setAttribute('aria-label', `領養${CATALOG[id].name}，${price} 小魚乾`);

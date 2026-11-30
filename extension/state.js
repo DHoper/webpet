@@ -182,9 +182,11 @@
     return true;
   }
 
+  // 領養價格跟著已經養的數量往上加：第 2 隻 300，之後每多一隻多 150（第 22 隻 3,150）
+  const adoptPrice = (s) => 300 + 150 * Math.max(0, Object.keys(s.owned).length - 1);
   function adopt(s, id, hooks) {
     if (s.owned[id] || !CAT[id] || !(globalThis.WEBPET_READY || []).includes(id)) return false;
-    if (!spend(s, CAT[id].price)) return false;
+    if (!spend(s, adoptPrice(s))) return false;
     s.owned[id] = newPet(id);
     if (!s.active) s.active = id;
     checkAch(s, hooks);
@@ -379,5 +381,5 @@
     return n;
   }
 
-  globalThis.WEBPET_STATE = { skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

@@ -15,7 +15,7 @@ globalThis.WEBPET_GROUPS = [
 // hates：討厭的照顧（bath 洗澡會耍賴）；fears：怕的東西（cursor 游標太近、loud 影片音樂）
 // loves：喜歡的網頁主題（water、food、animal、music、night、cold、grass、tall）
 // special：專屬玩法 id（引擎裡有對應程式）；traits：兩個專屬動作的名稱
-// price：領養價格，每隻都一樣 500；grow：從寶寶長大需要的成長值
+// price：舊欄位（實際領養價格看 WEBPET_STATE.adoptPrice，隨養的數量遞增）；grow：從寶寶長大需要的成長值
 
 // lines：台詞，依情境分
 globalThis.WEBPET_CATALOG = {
