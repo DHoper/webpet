@@ -127,6 +127,7 @@
     p.love = (p.love || 0) + (fav ? 3 : 1);
     ST().bump(s, 'feeds', 1, hooks);
     ST().grow(s, (it?.growth || 5) * (fav ? 1.5 : 1), hooks, id);
+    if (food === 'corn' && makeOf(id)?.item === 'egg' && p.home) p.home.t -= H;   // 母雞吃玉米：下一顆蛋早一小時
     return { food, fav: !!fav };
   }
   function bath(s, id, hooks) {

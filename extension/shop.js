@@ -23,7 +23,7 @@ globalThis.WEBPET_ITEMS = {
   // 小窩
   bed: { name: '軟軟小床', kind: 'home', price: 200, desc: '想睡時會走去床上睡，精神恢復更快' },
   cushion: { name: '坐墊', kind: 'home', price: 120, desc: '喜歡坐在上面發呆' },
-  tank: { name: '魚缸', kind: 'tool', price: 200, once: true, desc: '釣到的魚可以養在裡面，在網頁上打開來看魚游來游去' },
+  tank: { name: '魚缸', kind: 'tool', price: 200, once: true, desc: '養釣到的魚，在牧場打開' },
   onsen: { name: '溫泉桶', kind: 'home', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
   // 收集品（賣掉換小魚乾）
   egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，可以賣，也可以孵出小雞' },
@@ -31,7 +31,7 @@ globalThis.WEBPET_ITEMS = {
   wool: { name: '羊毛', kind: 'loot', sell: 30, desc: '綿羊剪下來的毛' },
   gift: { name: '小禮物', kind: 'loot', sell: 10, desc: '貓咪送你的（小樹葉、毛球…）' },
   treasure: { name: '挖到的寶物', kind: 'loot', sell: 40, desc: '臘腸挖出來的' },
-  twig: { name: '樹枝', kind: 'loot', sell: 8, desc: '柴犬叼回來的，之後可以拿來蓋東西' },
+  twig: { name: '樹枝', kind: 'loot', sell: 8, desc: '柴犬撿回來的，可以賣' },
   clover: { name: '四葉幸運草', kind: 'loot', sell: 60, desc: '兔子找到的，很難得' },
   fleece: { name: '羊駝毛', kind: 'loot', sell: 45, desc: '比羊毛更軟更暖' },
   onsenegg: { name: '溫泉蛋', kind: 'loot', sell: 40, desc: '水豚泡溫泉時順便泡好的' },

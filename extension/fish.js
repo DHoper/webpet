@@ -83,7 +83,7 @@
   function openTank(tool) {
     const s = st();
     if (!s) return;
-    if (!ST.hasTank(s)) { PG.toast('商店買得到魚缸'); return; }
+    if (!ST.hasTank(s)) { PG.toast('市集買得到魚缸'); return; }
     PG.dropHand(); PG.closeMenu();
     if (A) { if (tool) setTool(tool); return; }
     const { k, w, h } = aqSize();
