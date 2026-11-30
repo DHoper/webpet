@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 ext = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "extension")
 import sys
 CASES = [('cat_grey', 'knock'), ('cat_grey', 'teaser'), ('hen', 'peck'), ('hamster', 'stash'), ('horse', 'hurdles'), ('redpanda', 'measureUp'),
-         ('shiba', 'type'), ('sheep', 'sheep'), ('alpaca', 'spit'), ('tapir', 'scroll'), ('capy', 'nap')]
+         ('shiba', 'type'), ('sheep', 'sheep'), ('alpaca', 'spit'), ('tapir', 'scroll'), ('capy', 'nap'), ('rabbit', 'links'), ('penguin', 'slide'), ('cow', 'graze'), ('golden', 'paper')]
 if len(sys.argv) > 1: CASES = [c for c in CASES if c[1] in sys.argv[1].split(',')]
 with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path="/usr/bin/google-chrome", headless=False,

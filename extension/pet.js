@@ -562,6 +562,10 @@
     if (settings.mischief && spec.special === 'hoard' && Math.random() < 0.6) return tryMischief('stash'); // 倉鼠：塞進臉頰
     if (spec.special === 'race' && Math.random() < 0.5) return hurdles();                                  // 小馬：跨欄
     if (spec.special === 'bluff' && Math.random() < 0.5) return measureUp();                               // 小熊貓：跟大標題比高
+    if (spec.special === 'stash' && settings.pageAware && Math.random() < 0.5)                             // 兔子：一個一個連結跳過去
+      return hurdles({ sel: 'a[href]', minW: 24, minH: 10, solid: false, say: '蹦！', onTop: (el, next) => once(has('trait1') ? 'trait1' : 'happy', next) });
+    if (spec.special === 'slide' && settings.pageAware && Math.random() < 0.5) return slideOnTop();            // 企鵝：在長長的元素上滑
+    if (spec.special === 'milk' && settings.pageAware && Math.random() < 0.5) return grazePic();              // 乳牛：在草地的圖上吃草
     doIdle(2);
   }
 
@@ -1743,20 +1747,21 @@
   }
 
   // ---------- 小馬：跨欄（一路跳過網頁上的元素） ----------
-  function hurdles() {
+  function hurdles(opts = {}) {
     if (isBaby() || me.surface) return doIdle(2);
+    const SEL = opts.sel || PLATFORM_SEL, minW = opts.minW ?? W() * 0.7, solid = opts.solid ?? true;
     const d = me.x < VW() / 2 ? 1 : -1;
     const reach = Math.min(innerHeight * 0.6, 360);
     // 欄架：前方看起來實心、夠高跳得上去的元素（比一般能站的放寬寬度，小卡片也算）
     host.style.visibility = 'hidden';
     const seen = [];
-    for (const el of document.querySelectorAll(PLATFORM_SEL)) {
+    for (const el of document.querySelectorAll(SEL)) {
       if (host.contains(el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < W() * 0.7 || r.width > VW() * 0.6 || r.height < 16 || floorY() - r.top > reach || r.top < 70) continue;
+      if (r.width < minW || r.width > VW() * 0.6 || r.height < (opts.minH ?? 16) || floorY() - r.top > reach || r.top < 70) continue;
       if (d > 0 ? r.left < me.x : r.right > me.x) continue;
       const cs = getComputedStyle(el);
-      if (!looksSolid(el, cs) || !topIsVisible(el, r)) continue;
+      if ((solid && !looksSolid(el, cs)) || !topIsVisible(el, r)) continue;
       if (seen.some((o) => o.el.contains(el) || el.contains(o.el))) continue;
       seen.push({ el, r });
       if (seen.length > 40) break;
@@ -1764,18 +1769,50 @@
     host.style.visibility = '';
     const list = seen
       .sort((a, b) => d * (a.r.left - b.r.left)).slice(0, 3);
-    if (!list.length) return walkTo(d > 0 ? VW() - W() : W(), null, true);
-    say('跨欄！', 1000);
+    if (!list.length) return opts.sel ? doIdle(2) : walkTo(d > 0 ? VW() - W() : W(), null, true);
+    say(opts.say || '跨欄！', 1000);
     const step = (k) => {
       if (k >= list.length || !list[k].el.isConnected) return me.surface ? jumpDown() : null;
       const r = list[k].el.getBoundingClientRect();
       const land = d > 0 ? r.left + W() * 0.4 : r.right - W() * 0.4, out = d > 0 ? r.right - W() * 0.35 : r.left + W() * 0.35;
-      const go = () => jumpOnto(list[k].el, land, () => walkTo(out, () => step(k + 1), true));
+      const go = () => jumpOnto(list[k].el, land, () => (opts.onTop ? opts.onTop(list[k].el, () => step(k + 1)) : walkTo(out, () => step(k + 1), true)));
       if (me.surface) return go();
       walkTo(land - d * W() * 1.2, go, true);
     };
     step(0);
   }
+  // ---------- 企鵝：跳上又寬又平的元素，肚子貼著從一頭滑到另一頭 ----------
+  function slideOnTop() {
+    if (isBaby() || me.surface || !has('trait1')) return doIdle(2);
+    scanPlatforms();
+    const wide = platforms.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > Math.max(260, W() * 4) && floorY() - r.top < Math.min(innerHeight * 0.6, 360));
+    if (!wide.length) return doIdle(2);
+    const { el, r } = wide[Math.floor(Math.random() * wide.length)];
+    const fromLeft = Math.abs(me.x - r.left) < Math.abs(me.x - r.right), start = fromLeft ? r.left + W() * 0.5 : r.right - W() * 0.5, end = fromLeft ? r.right - W() * 0.5 : r.left + W() * 0.5;
+    walkTo(start - (fromLeft ? 1 : -1) * W(), () => jumpOnto(el, start, () => {
+      const x0 = me.x, d = end > x0 ? 1 : -1; me.dir = d; say('咻～', 1000);
+      setPlan({ kind: 'busy' });
+      play('trait1', { onFrame: (f) => { me.x = x0 + (end - x0) * Math.min(1, f / Math.max(1, framesOf('trait1') - 2)); }, onEnd: () => { stopPlan(); hearts(1); } });
+    }), true);
+  }
+  // ---------- 乳牛：網頁上有草地、農場的圖，走過去低頭吃草 ----------
+  function grazePic() {
+    if (isBaby()) return doIdle(2);
+    const re = /(草|草地|草原|牧場|農場|公園|花園|grass|meadow|pasture|farm|garden|park|field)/i;
+    const pic = [...document.images].find((im) => { const r = im.getBoundingClientRect(); return r.width > 80 && r.bottom > 80 && r.top < innerHeight - 40 && re.test(`${im.alt} ${im.title} ${im.src}`); });
+    if (!pic) return doIdle(2);
+    const r = pic.getBoundingClientRect(), x = Math.max(W(), Math.min(VW() - W(), r.left + r.width / 2));
+    walkTo(x, () => { say('有草！', 1200); once('eat', () => once('eat', () => { N().hunger = clamp(N().hunger + 5); N().mood = clamp(N().mood + 4); save(); })); });
+  }
+  // ---------- 黃金獵犬：每天第一次見面叼一份「報紙」，上面是今天的一句話 ----------
+  function morningPaper() {
+    if (spec.special !== 'fetch' || isBaby() || P().paperDay === ST.today() || !free() || me.surface || focusing()) return;
+    P().paperDay = ST.today(); save();
+    const side = Math.random() < 0.5 ? -1 : 1;
+    me.x = side < 0 ? -W() : VW() + W();
+    walkTo(side < 0 ? W() * 2 : VW() - W() * 2, () => { me.dir = -side; say(`報紙！「${cheerLine()}」`, 3200); once('happy', () => hearts(2)); }, true);
+  }
+
   // ---------- 小熊貓：看到大標題，走到底下站起來比高 ----------
   function measureUp() {
     if (isBaby() || me.surface || !has('trait1')) return doIdle(2);
@@ -2222,7 +2259,7 @@
     if (!P()) return;
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式
-      const T = { hurdles, measureUp, spit: () => { has('trait2') && once('trait2'); setTimeout(spitSplat, 350); }, sheep: () => countSheep(true),
+      const T = { hurdles, measureUp, links: () => hurdles({ sel: 'a[href]', minW: 24, minH: 10, solid: false, say: '蹦！', onTop: (el, next) => once(has('trait1') ? 'trait1' : 'happy', next) }), slide: slideOnTop, graze: grazePic, paper: () => { P().paperDay = ''; morningPaper(); }, spit: () => { has('trait2') && once('trait2'); setTimeout(spitSplat, 350); }, sheep: () => countSheep(true),
                   knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); } };
       interrupt(); T[msg.name]?.(); return;
     }
@@ -2272,6 +2309,7 @@
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
     skillTick();
     cheerTick();
+    morningPaper();
     if (spec.special === 'fly' && P().words?.length && free() && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
     countSheep();
     longRead();
