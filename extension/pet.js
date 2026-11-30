@@ -101,6 +101,12 @@
     .hand b em { display: block; height: 100%; width: 0; background: var(--wp-sky);
                  -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); }
     .pet.rubbing { cursor: pointer; }
+    .splat { position: fixed; left: 0; top: 0; width: 110px; height: 80px; pointer-events: auto; cursor: grab; z-index: 4; }
+    .splat i { position: absolute; background: rgba(214,236,206,.78); box-shadow: inset 0 -3px 0 rgba(150,190,140,.6); }
+    .splat i:nth-child(1) { left: 20px; top: 14px; width: 60px; height: 40px; }
+    .splat i:nth-child(2) { left: 8px; top: 30px; width: 24px; height: 20px; }
+    .splat i:nth-child(3) { left: 70px; top: 46px; width: 14px; height: 26px; }
+    .splat span { position: absolute; left: 30px; top: 26px; font: 11px/1 var(--wp-px); color: #5d7a55; }
     .race-finish { position: fixed; left: 0; top: 0; width: 8px; pointer-events: none;
                    background: repeating-conic-gradient(var(--wp-ink) 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
     .race-finish span { position: absolute; left: 10px; top: 0; padding: 3px 6px 2px; background: var(--wp-pink); color: #fff; box-shadow: 0 2px 0 var(--wp-pinkDeep);
@@ -550,8 +556,11 @@
     if (isBaby()) return doIdle(2); // 寶寶還不會跳上跳下、搗蛋
     if (r < 0.95 && settings.pageAware && !me.surface) return tryJumpUp();
     if (r < 0.98 && settings.pageAware && me.surface) return jumpDown();
-    if (settings.mischief && spec.cat && Math.random() < 0.5) return tryMischief();
-    if (settings.pageAware && Math.random() < 0.5) return tryMischief(true);
+    if (settings.mischief && spec.cat) return tryMischief(Math.random() < 0.5 ? 'knock' : 'press');   // 貓：玩網頁元素
+    if (settings.mischief && spec.special === 'eggs' && Math.random() < 0.6) return tryMischief('peck');   // 母雞：把小圖示啄下去
+    if (settings.mischief && spec.special === 'hoard' && Math.random() < 0.6) return tryMischief('stash'); // 倉鼠：塞進臉頰
+    if (spec.special === 'race' && Math.random() < 0.5) return hurdles();                                  // 小馬：跨欄
+    if (spec.special === 'bluff' && Math.random() < 0.5) return measureUp();                               // 小熊貓：跟大標題比高
     doIdle(2);
   }
 
@@ -1082,7 +1091,7 @@
     const t = performance.now();
     pokes = pokes.filter((x) => t - x < 4000); pokes.push(t);
     if (spec.special === 'spit' && !isBaby() && pokes.length >= 3 && has('trait2') && me.mode === 'free') {
-      pokes = []; stopPlan(); me.dir = mouse.x > me.x ? 1 : -1; say('呸！', 1400); return once('trait2');
+      pokes = []; stopPlan(); me.dir = mouse.x > me.x ? 1 : -1; say('呸！', 1400); return once('trait2', null), setTimeout(spitSplat, 350);
     }
     if (me.anim === 'sleeploop') return say('呼…', 1200);
     if (me.plan) return;
@@ -1181,6 +1190,7 @@
   addEventListener('pointermove', (e) => {
     const dx = mouse.x < 0 ? 0 : e.clientX - mouse.x, dy = mouse.y < 0 ? 0 : e.clientY - mouse.y;
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = performance.now();
+    if (spec?.cat) trackTeaser(e.clientX, mouse.moved);
     if (!hand) return;
     moveHand();
     hand.t = performance.now();
@@ -1601,7 +1611,9 @@
 
   // 貓的調皮：把小圖示撥下去（只動 transform，動畫結束自動復原）
   // press＝假裝按按鈕（按鈕只會「看起來」被壓下去，不會真的點擊）
-  function tryMischief(press = false) {
+  function tryMischief(mode = 'knock') {
+    if (mode === true) mode = 'press';
+    const press = mode === 'press';
     const cands = [];
     const sel = press ? 'button,[role="button"],input[type="button"],input[type="submit"]' : 'img,svg,button,[role="button"],a > img,i,.icon,[class*="icon"],[class*="badge"]';
     for (const el of document.querySelectorAll(sel)) {
@@ -1629,9 +1641,17 @@
         if (me.plan) return;
         clearInterval(wait);
         me.dir = -side;
-        once('swipe', null);
+        const act = mode === 'peck' || mode === 'stash' ? (has('trait1') ? 'trait1' : 'swipe') : 'swipe';
+        once(act, null);
         me.onFrame = (f) => {
           if (f !== 9) return;
+          if (mode === 'stash') {   // 倉鼠：小圖示縮進牠臉頰（藏起來），過幾秒再吐回去
+            say('先塞進頰囊…', 1400);
+            el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `translateX(${side * 20}px) scale(.1)`, opacity: 0 }], { duration: 400, fill: 'forwards' });
+            setTimeout(() => el.animate([{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, fill: 'forwards' }).finished.then((a) => a.cancel?.()), 6000);
+            setTimeout(() => { if (free()) once('look', jumpDownFromLedge); }, 600);
+            return;
+          }
           if (press) {
             // 只播「被壓下去」的外觀動畫；不送出任何點擊
             el.animate([{ transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
@@ -1663,6 +1683,118 @@
     }
   }
 
+  // ---------- 小馬：跨欄（一路跳過網頁上的元素） ----------
+  function hurdles() {
+    if (isBaby() || me.surface) return doIdle(2);
+    const d = me.x < VW() / 2 ? 1 : -1;
+    const reach = Math.min(innerHeight * 0.6, 360);
+    // 欄架：前方看起來實心、夠高跳得上去的元素（比一般能站的放寬寬度，小卡片也算）
+    host.style.visibility = 'hidden';
+    const seen = [];
+    for (const el of document.querySelectorAll(PLATFORM_SEL)) {
+      if (host.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < W() * 0.7 || r.width > VW() * 0.6 || r.height < 16 || floorY() - r.top > reach || r.top < 70) continue;
+      if (d > 0 ? r.left < me.x : r.right > me.x) continue;
+      const cs = getComputedStyle(el);
+      if (!looksSolid(el, cs) || !topIsVisible(el, r)) continue;
+      if (seen.some((o) => o.el.contains(el) || el.contains(o.el))) continue;
+      seen.push({ el, r });
+      if (seen.length > 40) break;
+    }
+    host.style.visibility = '';
+    const list = seen
+      .sort((a, b) => d * (a.r.left - b.r.left)).slice(0, 3);
+    if (!list.length) return walkTo(d > 0 ? VW() - W() : W(), null, true);
+    say('跨欄！', 1000);
+    const step = (k) => {
+      if (k >= list.length || !list[k].el.isConnected) return me.surface ? jumpDown() : null;
+      const r = list[k].el.getBoundingClientRect();
+      const land = d > 0 ? r.left + W() * 0.4 : r.right - W() * 0.4, out = d > 0 ? r.right - W() * 0.35 : r.left + W() * 0.35;
+      const go = () => jumpOnto(list[k].el, land, () => walkTo(out, () => step(k + 1), true));
+      if (me.surface) return go();
+      walkTo(land - d * W() * 1.2, go, true);
+    };
+    step(0);
+  }
+  // ---------- 小熊貓：看到大標題，走到底下站起來比高 ----------
+  function measureUp() {
+    if (isBaby() || me.surface || !has('trait1')) return doIdle(2);
+    const h = [...document.querySelectorAll('h1,h2')].find((el) => { const r = el.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 60 && parseFloat(getComputedStyle(el).fontSize) >= 26 && r.width > 80; });
+    if (!h) return doIdle(2);
+    const r = h.getBoundingClientRect();
+    walkTo(Math.max(W(), Math.min(VW() - W(), r.left + Math.min(r.width, 300) / 2)), () => { say('比你高！', 1600); once('trait1', () => once('trait1')); });
+  }
+  // ---------- 柴犬：你一直打字，牠跳上輸入框坐著 ----------
+  let typed = { n: 0, el: null, t: 0 }, lastSitInput = -Infinity;
+  addEventListener('keydown', (e) => {
+    if (spec?.special !== 'stubborn' || isBaby() || !settings.pageAware) return;
+    const el = e.target?.closest?.('input:not([type="password"]):not([type="hidden"]),textarea,[contenteditable="true"]');
+    if (!el || host.contains(el)) return;
+    const now = performance.now();
+    if (typed.el !== el || now - typed.t > 8000) typed = { n: 0, el, t: now };
+    typed.n++; typed.t = now;
+    const idle = me.mode === 'free' && (!me.plan || me.plan.kind === 'wait' || me.plan.kind === 'walk') && !P().sleeping;
+    if (typed.n < 15 || now - lastSitInput < 5 * 60000 || !idle || me.surface || focusing()) return;
+    stopPlan();
+    const r = el.getBoundingClientRect();
+    if (r.top < 70 || r.top > innerHeight - 40 || r.width < W()) return;
+    lastSitInput = now; typed.n = 0;
+    const x = r.left + Math.min(r.width - W() * 0.5, Math.max(W() * 0.5, r.width * 0.75));
+    walkTo(x - W(), () => jumpOnto(el, x, () => { say('我也要打', 1600); doSit(25); }), true);
+    el.addEventListener('blur', () => { if (me.surface === el && free()) jumpDown(); }, { once: true });
+  }, true);
+  // ---------- 綿羊：半夜還在上網，數羊提醒你睡覺 ----------
+  let lastCount = -Infinity;
+  function countSheep(force) {
+    const h = new Date().getHours();
+    if (!force && (spec.special !== 'wool' || isBaby() || !(h >= 23 || h < 3) || Date.now() - lastCount < 40 * 60000 || !free())) return;
+    lastCount = Date.now();
+    let k = 1;
+    const tick = () => {
+      if (k > 3) return say('該睡了～咩', 2200);
+      say(`${k} 隻羊`, 1000); k++;
+      has('trait2') ? once('trait2', () => setTimeout(tick, 200)) : setTimeout(tick, 1100);
+    };
+    tick();
+  }
+  // ---------- 羊駝：吐口水，口水黏在畫面上要你擦 ----------
+  function spitSplat() {
+    const d = document.createElement('div');
+    d.className = 'splat';
+    const x = Math.max(60, Math.min(VW() - 160, me.x + me.dir * W() * 1.5 - 50)), y = Math.max(80, me.foot - W() * 2.2);
+    d.style.transform = `translate(${x}px,${y}px)`;
+    d.innerHTML = '<i></i><i></i><i></i><span>擦掉</span>';
+    layer.appendChild(d);
+    let wiped = 0, lx = -1, ly = -1;
+    d.addEventListener('pointermove', (e) => {
+      if (lx >= 0) wiped += Math.hypot(e.clientX - lx, e.clientY - ly);
+      lx = e.clientX; ly = e.clientY;
+      d.style.opacity = String(Math.max(0, 1 - wiped / 900));
+      if (wiped > 900) { d.remove(); say('哼', 1000); }
+    });
+    setTimeout(() => d.isConnected && d.animate([{ opacity: d.style.opacity || 1 }, { opacity: 0 }], { duration: 800 }).finished.then(() => d.remove()), 60000);
+  }
+  // ---------- 馬來貘：你捲動網頁，牠像在水裡被水流帶著游 ----------
+  let tapirY = scrollY, swimT = 0;
+  addEventListener('scroll', () => {
+    const dy = scrollY - tapirY; tapirY = scrollY;
+    if (spec?.special !== 'swim' || isBaby() || me.mode !== 'free' || me.surface || hand || !free()) return;
+    if (Math.abs(dy) < 4) return;
+    me.x = Math.max(W(), Math.min(VW() - W(), me.x - Math.sign(dy) * Math.min(18, Math.abs(dy) * 0.25)));
+    me.dir = dy > 0 ? -1 : 1;
+    const now = performance.now();
+    if (now - swimT > 900) { swimT = now; play('walk', { loop: true }); setPlan({ kind: 'wait', until: now + 700 }); if (Math.random() < 0.15) say('噗噗', 900); }
+  }, { passive: true });
+  // ---------- 水豚：同一篇長文章看很久，牠在旁邊睡著 ----------
+  const pageSince = Date.now(); let napped = false;
+  function longRead() {
+    if (spec.special !== 'onsen' || isBaby() || napped || !free() || me.surface) return;
+    const long = document.documentElement.scrollHeight > innerHeight * 3;
+    if (!long || Date.now() - pageSince < 8 * 60000 || scrollY < innerHeight) return;
+    napped = true; say('這篇好長…', 1800); doSleep(60);
+  }
+
   // ---------- 撲游標 ----------
   let lastFear = 0, prevMouse = null;
   function checkFear(now) {
@@ -1683,8 +1815,38 @@
     if (spec.special === 'stash' && !isBaby() && has('trait2')) return once('trait2'); // 兔子：跺腳
     once('startle', () => { if (Math.random() < 0.5) walkTo(Math.max(W(), Math.min(VW() - W(), me.x - me.dir * W() * 1.5)), null, true); });
   }
-  function checkPounce(now) {
+  // 逗貓棒：記游標左右來回的次數
+  const teaser = { dir: 0, flips: [], lastX: -1 };
+  function trackTeaser(x, now) {
+    if (teaser.lastX < 0) { teaser.lastX = x; return; }
+    const d = Math.sign(x - teaser.lastX);
+    if (Math.abs(x - teaser.lastX) < 3) return;
+    teaser.lastX = x;
+    if (d && d !== teaser.dir) { teaser.dir = d; teaser.flips.push(now); }
+    teaser.flips = teaser.flips.filter((t) => now - t < 1400);
+  }
+  function checkTeaser(now) {
+    if (!spec.cat || isBaby() || hand || rub || press || me.mode !== 'free') return false;
+    if (!free() && !(me.plan && (me.plan.kind === 'wait' || me.plan.kind === 'walk'))) return false;
+    if (teaser.flips.length < 4 || now - mouse.moved > 300) return false;
+    const dx = mouse.x - me.x;
+    if (Math.abs(dx) > 360 || mouse.y < me.foot - 200 || mouse.y > me.foot + 20) return false;
+    teaser.flips = [];
+    // 追過去，到了就撲
+    me.dir = dx > 0 ? 1 : -1;
+    if (Math.abs(dx) > W() * 0.8) { walkTo(mouse.x - me.dir * W() * 0.5, () => checkPounce(performance.now(), true), true); return true; }
+    checkPounce(now, true);
+    return true;
+  }
+  function checkPounce(now, force) {
+    if (!spec.cat) return;   // 撲游標是貓的
     if (hand || rub) return;
+    if (force && mouse.x >= 0) {
+      me.dir = mouse.x > me.x ? 1 : -1;
+      const x0 = me.x, tx = mouse.x - me.dir * W() * 0.2;
+      setPlan({ kind: 'busy' });
+      return play('pounce', { onFrame: (f) => { const t = Math.max(0, Math.min(1, (f - 9) / 5)); me.x = x0 + (tx - x0) * t; }, onEnd: () => { stopPlan(); bump('pounces'); hearts(1); N().mood = clamp(N().mood + 2); } });
+    }
     if (!free() && !(me.plan && me.plan.kind === 'wait')) return;
     if (me.anim === 'sleeploop' || me.anim === 'sitidle') return;
     if (mouse.x < 0 || now - mouse.moved < 1300 || now - mouse.moved > 1500) return;
@@ -1872,7 +2034,7 @@
         if (now > nextZ) { zzz(); nextZ = now + 2400; }
         if (now > p.until && N().energy > 60) wake();
       }
-      checkPounce(now);
+      if (!checkTeaser(now)) checkPounce(now);
       checkFear(now);
     }
 
@@ -1999,6 +2161,11 @@
     }
     if (!P()) return;
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
+    if (msg?.type === 'trick') {   // 測試用：馬上做某個招式
+      const T = { hurdles, measureUp, spit: () => { has('trait2') && once('trait2'); setTimeout(spitSplat, 350); }, sheep: () => countSheep(true),
+                  knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); } };
+      interrupt(); T[msg.name]?.(); return;
+    }
     if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true, true);
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind' && free()) {
@@ -2045,6 +2212,8 @@
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
     skillTick();
     cheerTick();
+    countSheep();
+    longRead();
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
     // 母雞：偶爾下蛋
     if (spec.special === 'eggs' && !isBaby() && free() && !me.surface && Math.random() < 0.03) {
