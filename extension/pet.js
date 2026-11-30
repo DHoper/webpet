@@ -400,7 +400,7 @@
   let toastTimer = 0;
   function toast(html) {
     toastEl.querySelector('.t').innerHTML = html;
-    toastEl.classList.toggle('up', !!globalThis.WEBPET_FISHING?.active());
+    toastEl.classList.toggle('up', !!globalThis.WEBPET_FISHING?.active() || !!globalThis.WEBPET_ANGLE?.onPage?.());
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
@@ -474,7 +474,7 @@
     if (spot && !me.surface) {
       if (Math.abs(me.x - spot.x) > W() * 0.6) return walkTo(spot.x, () => { me.dir = spot.face; doSit(20 + Math.random() * 30); });
       if (spot.tank && (spec.cat || spec.fav === 'fish') && r < 0.2) { me.dir = spot.face; say('魚…', 1400); return once('look', () => doSit(8 + Math.random() * 10)); }
-      if (r < 0.75) { me.dir = spot.face; return doSit(15 + Math.random() * 30); }
+      if (r < (spot.angle ? 0.92 : 0.75)) { me.dir = spot.face; return Math.random() < 0.3 && spot.angle && has('sitidle') ? doSit(40 + Math.random() * 40) : doSit(15 + Math.random() * 30); }
     }
     // 乳牛：每天一瓶牛奶（早上六點後第一次有空時）
     if (spec.special === 'milk' && !isBaby() && !me.surface && P().milkDay !== ST.today() && new Date().getHours() >= 6) {
@@ -1235,7 +1235,7 @@
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
     { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => globalThis.WEBPET_FARM?.open() },
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
-    { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_FISHING?.start(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
+    { id: 'fish', label: '釣魚', icon: () => url('sprites/items/rod.png'), run: () => globalThis.WEBPET_ANGLE?.begin(/海|沙灘|海灘|beach|ocean|\bsea\b/i.test(document.title) ? 'sea' : 'pond') },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
     { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => goAway() },

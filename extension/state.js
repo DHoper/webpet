@@ -87,6 +87,7 @@
       n.energy = clamp(n.energy + (p.sleeping || !active ? 22 : -5) * h);
     }
     globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
+    globalThis.WEBPET_ANGLE?.tick(s, now);  // 垂釣：魚自己上鉤
   }
 
   function earn(s, n, why, hooks) {

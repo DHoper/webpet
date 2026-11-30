@@ -751,6 +751,7 @@
 
   // 寵物陪釣的位置：釣竿旁邊、岸上
   function spot() {
+    if (!F && !A) return globalThis.WEBPET_ANGLE?.spot?.() || null; // 垂釣：坐在右下角的池塘邊
     if (!F && A) {
       // 魚缸開著：寵物到魚缸下面看魚
       const w = PG.W(), cx = A.x + (A.w + 26) / 2;

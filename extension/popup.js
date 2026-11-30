@@ -737,10 +737,33 @@ function renderBag() {
 
 // ---------- 釣魚、魚缸、圖鑑 ----------
 const fishIcon = (sp) => `sprites/fish/${sp}.png`;
-for (const b of document.querySelectorAll('.spots [data-where]')) b.addEventListener('click', async () => {
-  if (await toTab({ type: 'fish', where: b.dataset.where })) window.close();
-  else toast(toTab.why);
+// 垂釣：在小視窗選地方就開始，網頁右下角會出現池塘
+const ANG = globalThis.WEBPET_ANGLE;
+for (const b of document.querySelectorAll('.spots [data-where]')) b.addEventListener('click', () => {
+  ANG.start(st, b.dataset.where); save(); render();
+  toast(`${nameOf(st.active)}去${b.dataset.where === 'sea' ? '海邊' : '池塘'}釣魚了`);
 });
+$('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
+function renderAngle() {
+  const a = st.angle;
+  document.querySelector('.spots').hidden = !!a;
+  $('angle').hidden = !a;
+  if (!a) return;
+  $('angle').dataset.where = a.where;
+  $('ang-where').textContent = a.where === 'sea' ? '海邊' : '池塘';
+  const m = ANG.mins(a);
+  $('ang-time').textContent = m < 60 ? `釣了 ${m} 分` : `釣了 ${Math.floor(m / 60)} 小時 ${m % 60} 分`;
+  const box = $('ang-creel'); box.innerHTML = '';
+  for (let i = 0; i < ANG.CAP; i++) {
+    const f = a.got[i], d = document.createElement('span');
+    d.className = 'slot';
+    if (f) { d.innerHTML = `<img src="${fishIcon(f.sp)}" alt="${FISH[f.sp].name}">`; d.title = `${FISH[f.sp].name} ${f.cm} 公分`; }
+    box.appendChild(d);
+  }
+  $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
+  $('ang-state').textContent = a.bite ? '大魚上鉤了！到網頁上點浮標' : ANG.full(a) ? '魚簍滿了' : '';
+  $('ang-state').hidden = !a.bite && !ANG.full(a);
+}
 function fishRow(f, acts, note) {
   const sp = FISH[f.sp];
   const li = document.createElement('li');
@@ -758,6 +781,7 @@ function fishRow(f, acts, note) {
   return li;
 }
 function renderFish() {
+  renderAngle();
   const f = st.fish;
   const hasTank = ST.hasTank(st);
   // 魚缸
