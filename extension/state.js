@@ -364,14 +364,14 @@
     { k: 'pomos', t: [4, 10], name: (n) => `完成 ${n} 輪番茄鐘` },
     { k: 'todos', t: [6, 15], name: (n) => `完成 ${n} 項待辦` },
     { k: 'harvests', t: [8, 16], name: (n) => `收成 ${n} 次` },
-    { k: 'cooked', t: [3, 6], name: (n) => `做 ${n} 道料理` },
+    { k: 'cooked', t: [3, 6], name: (n) => `做 ${n} 道料理`, ok: (s) => (s.stats.harvests || 0) > 0 },
     { k: 'digs', t: [15, 30], name: (n) => `挖 ${n} 格` },
-    { k: 'trips', t: [2, 4], name: (n) => `出門旅行 ${n} 次` },
+    { k: 'trips', t: [2, 4], name: (n) => `出門旅行 ${n} 次`, ok: (s) => Object.values(s.owned).filter((p) => p.stage !== 'baby').length >= 2 },
   ];
   const WEEK_PRIZE = 100, WEEK_ALL = 200;
   function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
   function pickGoal(s, R, not) {
-    const pool = GOALS.filter((g) => !not.includes(g.k));
+    const pool = GOALS.filter((g) => !not.includes(g.k) && (!g.ok || g.ok(s)));   // 現在做不到的不出（例如只有一隻寶寶不能旅行）
     const g = pool[Math.floor(R() * pool.length)];
     const n = Math.round((g.t[0] + R() * (g.t[1] - g.t[0])) / (g.t[1] > 50 ? 10 : 1)) * (g.t[1] > 50 ? 10 : 1);
     return { k: g.k, n, base: s.stats[g.k] || 0, done: false };
