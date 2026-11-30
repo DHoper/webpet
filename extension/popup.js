@@ -426,6 +426,12 @@ document.querySelector('.tabs').addEventListener('keydown', (e) => {
   const next = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
   goTab(next.dataset.tab); next.focus();
 });
+$('subtabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const all = [...$('subtabs').children], i = all.findIndex((x) => x.getAttribute('aria-selected') === 'true');
+  const k = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].dataset.sub;
+  goTab(k); $('subtabs').querySelector(`[data-sub="${k}"]`)?.focus();
+});
 
 // ---------- 我的動物、領養 ----------
 function petTile(id, p, extra) {
