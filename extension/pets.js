@@ -173,7 +173,19 @@ globalThis.WEBPET_DEFAULTS = {
   pageAware: true,    // 讀網頁內容做反應、站在網頁元素上
   mischief: true,     // 撥小東西、假裝按按鈕（只是視覺效果）
   sound: false,       // 預留
+  who: 'other',       // 身分：work 上班族、student 學生、other；鼓勵台詞跟著變
 };
+
+// 鼓勵台詞：很短，像動物會講的。依身分和時段挑，偶爾加動物的叫聲當語尾
+globalThis.WEBPET_CHEER = {
+  any: { morning: ['早安！', '今天也加油'], noon: ['吃飯了嗎', '休息一下'], afternoon: ['喝水～', '伸個懶腰'], evening: ['辛苦了', '你很棒'], late: ['該睡了', '晚安'], all: ['陪你', '慢慢來', '抱抱', '你很棒'] },
+  work: { morning: ['上班加油', '咖啡！'], noon: ['午休！', '吃飽一點'], afternoon: ['撐住', '快下班了'], evening: ['下班了！', '別加班'], late: ['明天再做', '去睡覺'],
+          mon: ['週一加油'], fri: ['快週末了！'] },
+  student: { morning: ['上課加油', '別遲到'], noon: ['午休！', '吃飽一點'], afternoon: ['快放學了', '再一下'], evening: ['作業加油', '讀書辛苦'], late: ['去睡覺！', '明天再讀'],
+             mon: ['新的一週'], fri: ['快放假了！'] },
+};
+// 叫聲語尾（沒有的就不加）
+globalThis.WEBPET_CRY = { cat: '喵', dog: '汪', cow: '哞', sheep: '咩', hen: '咕咕', horse: '嘶', hamster: '吱', rabbit: '', capy: '', tapir: '', redpanda: '', penguin: '', alpaca: '', giraffe: '' };
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
 globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe'];

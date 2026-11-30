@@ -1998,6 +1998,7 @@
       return;
     }
     if (!P()) return;
+    if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
     if (msg?.type === 'toggle-hide') me.mode === 'hidden' ? comeBack() : hide(me.x < VW() / 2 ? -1 : 1, true, true);
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind' && free()) {
@@ -2007,6 +2008,27 @@
   });
 
   addEventListener('resize', () => { if (!unit) return; computeScale(); me.x = Math.min(me.x, VW() - W() * 0.4); renderPoops(); for (const it of placedEls.values()) it.x = it.placed.x * VW(); });
+
+  // ---------- 鼓勵台詞：陪伴時偶爾講一句，依身分和時段 ----------
+  let lastCheer = Date.now();
+  function cheerLine() {
+    const C = globalThis.WEBPET_CHEER, d = new Date(), h = d.getHours(), wd = d.getDay();
+    const slot = h >= 23 || h < 5 ? 'late' : h < 11 ? 'morning' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : 'evening';
+    const who = C[settings.who] || null, pool = [...C.any[slot], ...C.any[slot], ...C.any.all];
+    if (who) { pool.push(...who[slot], ...who[slot], ...who[slot]); if (wd === 1 && h < 12 && who.mon) pool.push(...who.mon, ...who.mon); if (wd === 5 && h >= 13 && who.fri) pool.push(...who.fri, ...who.fri); }
+    let l = pool[Math.floor(Math.random() * pool.length)];
+    const cry = globalThis.WEBPET_CRY?.[spec.group] ?? globalThis.WEBPET_CRY?.[st.active] ?? '';
+    if (cry && Math.random() < 0.5) l = l.replace(/[！～]?$/, (m) => ` ${cry}${m || '～'}`);
+    return l;
+  }
+  function cheerTick() {
+    // 15～25 分鐘一句；專心時、睡覺、躲起來、在忙都不講
+    if (Date.now() - lastCheer < (15 + Math.random() * 10) * 60000) return;
+    if (focusing() || !free() || P().sleeping || me.mode !== 'free') return;
+    lastCheer = Date.now();
+    say(cheerLine(), 2600);
+    if (Math.random() < 0.5) once('happy');
+  }
 
   // 每分鐘：需求下降、陪伴時間（給小魚乾、成長）、深夜成就、貓咪送禮
   setInterval(() => {
@@ -2022,6 +2044,7 @@
     if (h === 2 && !st.stats.nights) bump('nights');
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
     skillTick();
+    cheerTick();
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
     // 母雞：偶爾下蛋
     if (spec.special === 'eggs' && !isBaby() && free() && !me.surface && Math.random() < 0.03) {

@@ -1186,6 +1186,7 @@ $('share-copy').addEventListener('click', async () => {
 // ---------- 設定 ----------
 function renderSettings() {
   for (const b of document.querySelectorAll('#size button')) b.setAttribute('aria-checked', String(b.dataset.size === settings.size));
+  for (const b of document.querySelectorAll('#who button')) b.setAttribute('aria-checked', String(b.dataset.who === (settings.who || 'other')));
   for (const k of ['enabled', 'pageAware', 'mischief']) $(k).checked = !!settings[k];
   $('site-row').hidden = !siteHost;
   $('site-name').textContent = siteHost;
@@ -1193,6 +1194,9 @@ function renderSettings() {
 }
 for (const b of document.querySelectorAll('#size button')) {
   b.addEventListener('click', () => { settings.size = b.dataset.size; saveSettings(); renderSettings(); });
+}
+for (const b of document.querySelectorAll('#who button')) {
+  b.addEventListener('click', () => { settings.who = b.dataset.who; saveSettings(); renderSettings(); });
 }
 for (const k of ['enabled', 'pageAware', 'mischief']) {
   $(k).addEventListener('change', (e) => { settings[k] = e.target.checked; saveSettings(); });
