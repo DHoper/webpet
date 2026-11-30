@@ -16,7 +16,7 @@ const BLURB = {
   cat_grey: '愛撒嬌，偶爾送你小禮物', cat_calico: '話很多，喜歡音樂', british: '穩重，喜歡有同伴', siamese: '夜貓子，怕吵',
   shiba: '有點固執，洗澡會耍賴', golden: '愛玩水，會把球叼回來', dachshund: '愛挖洞，常挖到東西', chihuahua: '膽小愛叫，游標太近會發抖', husky: '愛嚎叫，喜歡冷天',
   capy: '超級放鬆，最愛泡湯', tapir: '愛水邊，晚上比較有精神', rabbit: '膽小，開心會扭身跳', hamster: '會把食物塞進臉頰', redpanda: '被嚇到會站起來裝大',
-  penguin: '會用肚子滑行', cow: '會產牛奶', sheep: '毛長了可以剪', hen: '會下蛋，孵出小雞跟著走', horse: '會跟游標賽跑', alpaca: '愛哼歌，惹毛牠會吐口水', giraffe: '脖子長，會吃高處的東西',
+  penguin: '會用肚子滑行', cow: '會產牛奶', sheep: '毛長了可以剪', hen: '會下蛋，孵出小雞跟著走', horse: '會跨欄，跳過網頁上的東西', alpaca: '愛哼歌，惹毛牠會吐口水', giraffe: '脖子長，會吃高處的東西', cockatiel: '會飛，愛唱歌，會學網頁上的字',
 };
 const TH = globalThis.WEBPET_THEME;
 const $ = (id) => document.getElementById(id);
@@ -417,6 +417,13 @@ function gotText(g) {
   if (g.fish.length) parts.push(`${g.fish.length} 條魚`);
   return `收下 ${parts.join('、')}`;
 }
+$('teach-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const w = $('teach-in').value.trim().slice(0, 12), p = ST.pet(st);
+  if (!w || (p.words = p.words || []).length >= 5) return;
+  p.words.push(w); $('teach-in').value = ''; save(); render();
+  toast(`${CATALOG[st.active].name}學會了「${w}」`);
+});
 $('care-all').addEventListener('click', () => { const n = HM.careAll(st, hooks); save(); render(); toast(n ? '大家都照顧好了' : '大家都很好'); });
 $('collect-all').addEventListener('click', () => { const g = HM.collectAll(st, hooks); save(); render(); toast(gotText(g)); });
 // 家：每隻動物一列——狀態、做好的東西、餵／洗／玩、放出來
@@ -476,6 +483,22 @@ function renderPets() {
   $('care-all').disabled = !needCare;
   $('collect-all').innerHTML = `全部收下${ready ? ` ${ready}` : ''}`;
   $('collect-all').disabled = !ready;
+  // 鸚鵡：教牠說話（牠會一直重複）
+  const tp = ST.pet(st), teach = CATALOG[st.active]?.special === 'fly';
+  $('teach').hidden = !teach;
+  if (teach) {
+    tp.words = tp.words || [];
+    const tl = $('teach-list'); tl.innerHTML = '';
+    for (const [k, w] of tp.words.entries()) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip-w'; b.title = '點一下刪掉';
+      b.innerHTML = `${esc(w)}${ic('x', 's')}`;
+      b.addEventListener('click', () => { tp.words.splice(k, 1); save(); render(); });
+      tl.appendChild(b);
+    }
+    $('teach-in').disabled = tp.words.length >= 5;
+    $('teach-in').placeholder = tp.words.length >= 5 ? '最多 5 句' : '想聽牠說什麼';
+  }
   // 花色
   const spec = CATALOG[st.active], p = ST.pet(st);
   // 只列出真的有畫好的花色

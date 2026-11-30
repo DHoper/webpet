@@ -75,6 +75,11 @@ globalThis.WEBPET_CATALOG = {
     hates: [], fears: ['cursor'], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 500, grow: 240, chicks: 2,
     lines: { pet: ['咕咕', '咯咯咯'], hungry: ['咕？'], happy: ['咯咯！'], sleepy: ['咕…'], bath: ['咕！'] },
   },
+  cockatiel: {
+    name: '玄鳳鸚鵡', group: 'bird', speed: 18, run: 60, lazy: 0.4, social: 0.75, food: 'greens', fav: 'seeds', bird: true, chatty: true,
+    hates: [], fears: ['loud'], loves: ['music', 'animal'], special: 'fly', traits: ['飛', '唱歌'], price: 500, grow: 260,
+    lines: { pet: ['啾～', '再摸', '咕嚕'], hungry: ['要瓜子'], happy: ['啾啾！', '♪'], sleepy: ['啾…'], bath: ['啾！'] },
+  },
   cow: {
     name: '乳牛', group: 'farm', speed: 12, run: 44, lazy: 0.7, social: 0.5, food: 'greens', fav: 'hay',
     hates: [], fears: [], loves: ['grass'], special: 'milk', traits: ['哞', '甩尾'], price: 500, grow: 400,
@@ -162,6 +167,7 @@ globalThis.WEBPET_SKILLS = {
   redpanda: { id: 'bamboo', name: '爬樹採竹', kind: 'make', desc: '偶爾從樹上帶回嫩竹子，可以吃' },
   rabbit: { id: 'clover', name: '找幸運草', kind: 'make', desc: '偶爾找到四葉幸運草，很值錢' },
   hamster: { id: 'hoard', name: '囤糧', kind: 'make', desc: '每天囤一包瓜子給你' },
+  cockatiel: { id: 'song', name: '唱歌', kind: 'help', desc: '牠出門時，陪伴賺的小魚乾多一半' },
 };
 
 // 母雞身後跟的小雞（不能單獨選）
@@ -185,14 +191,14 @@ globalThis.WEBPET_CHEER = {
              mon: ['新的一週'], fri: ['快放假了！'] },
 };
 // 叫聲語尾（沒有的就不加）
-globalThis.WEBPET_CRY = { cat: '喵', dog: '汪', cow: '哞', sheep: '咩', hen: '咕咕', horse: '嘶', hamster: '吱', rabbit: '', capy: '', tapir: '', redpanda: '', penguin: '', alpaca: '', giraffe: '' };
+globalThis.WEBPET_CRY = { cat: '喵', dog: '汪', cow: '哞', sheep: '咩', hen: '咕咕', horse: '嘶', bird: '啾', hamster: '吱', rabbit: '', capy: '', tapir: '', redpanda: '', penguin: '', alpaca: '', giraffe: '' };
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
-globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe'];
+globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe', 'cockatiel'];
 globalThis.WEBPET_STARTERS = globalThis.WEBPET_READY;   // 第一隻免費：哪一隻都可以
 
 // 每種動物成年時站著的身高（以貓 36 為準的像素）。畫面上會照這個比例縮放，寶寶跟著成年的比例。
 globalThis.WEBPET_SIZE = {
   cat_grey: 36, cat_calico: 36, british: 36, siamese: 37, shiba: 42, golden: 50, husky: 52, dachshund: 30, chihuahua: 26,
-  rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 49, tapir: 55, cow: 56, sheep: 47, hen: 30, horse: 62, alpaca: 56, giraffe: 80,
+  rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 49, tapir: 55, cow: 56, sheep: 47, hen: 30, horse: 62, alpaca: 56, giraffe: 80, cockatiel: 24,
 };

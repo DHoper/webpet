@@ -497,6 +497,7 @@
     }
     if (pendingSkill && !me.surface && ST.skill(st) === pendingSkill) return runSkill(pendingSkill);
     if (settings.pageAware && pageReact()) return;
+    if (spec.special === 'fly' && birdMove(Math.random())) return;
     // 暹羅：話很多
     if (spec.chatty && Math.random() < 0.15) say(pick(Math.random() < 0.5 ? 'pet' : 'happy') || '喵～', 1600);
     // 黏人程度：游標在畫面上時，黏人的動物會走過去討摸
@@ -555,7 +556,7 @@
     if (r < 0.88 && lazy > 0.5) return doSleep(30 + Math.random() * 60);
     if (isBaby()) return doIdle(2); // 寶寶還不會跳上跳下、搗蛋
     if (r < 0.95 && settings.pageAware && !me.surface) return tryJumpUp();
-    if (r < 0.98 && settings.pageAware && me.surface) return jumpDown();
+    if (r < 0.98 && settings.pageAware && me.surface) return spec.special === 'fly' ? flyTo(me.x + me.dir * W(), floorY(), null) : jumpDown();
     if (settings.mischief && spec.cat) return tryMischief(Math.random() < 0.5 ? 'knock' : 'press');   // 貓：玩網頁元素
     if (settings.mischief && spec.special === 'eggs' && Math.random() < 0.6) return tryMischief('peck');   // 母雞：把小圖示啄下去
     if (settings.mischief && spec.special === 'hoard' && Math.random() < 0.6) return tryMischief('stash'); // 倉鼠：塞進臉頰
@@ -1683,6 +1684,64 @@
     }
   }
 
+  // ---------- 鳥：會飛。飛到網頁元素上、飛到游標旁邊停一下、從高處直接飛下來 ----------
+  // 飛的時候 me.surface 是 null、plan 是 fly，主迴圈不會把腳貼回地面
+  function flyTo(tx, ty, land, then, hover = 0) {
+    const x0 = me.x, y0 = me.foot, dist = Math.hypot(tx - x0, ty - y0);
+    me.surface = null;
+    me.dir = tx >= x0 ? 1 : -1;
+    setPlan({ kind: 'fly', x0, y0, tx, ty, land, then, hover, t0: performance.now(), ms: Math.max(500, dist / (240 * Math.max(1, S / 2)) * 1000), arc: Math.min(80, dist * 0.25) });
+    play(has('trait1') ? 'trait1' : 'jumpup', { loop: true, fps: 18 });
+  }
+  function stepFly(p, now) {
+    const t = Math.min(1, (now - p.t0) / p.ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    me.x = p.x0 + (p.tx - p.x0) * e;
+    me.foot = p.y0 + (p.ty - p.y0) * e - Math.sin(t * Math.PI) * p.arc;
+    if (t < 1) return;
+    if (p.hover && now - p.t0 - p.ms < p.hover) { me.foot = p.ty + Math.sin(now / 120) * 3; return; }   // 在半空中拍翅膀停一下
+    me.plan = null;
+    if (p.land && p.land.isConnected) { me.surface = p.land; me.foot = p.land.getBoundingClientRect().top; bump('platforms'); }
+    else if (p.ty < floorY() - 4) return flyTo(me.x + me.dir * W() * 0.6, floorY(), null, p.then);    // 半空中沒地方停：飛下來
+    else me.foot = floorY();
+    once('land', p.then || null);
+  }
+  function birdMove(r) {
+    if (spec.special !== 'fly' || isBaby()) return false;
+    // 在高處：飛下來或飛到別的元素
+    if (me.surface && r < 0.5) {
+      if (Math.random() < 0.5) { flyTo(Math.max(W(), Math.min(VW() - W(), me.x + (Math.random() - 0.5) * VW() * 0.6)), floorY(), null); return true; }
+    }
+    if (r < 0.28 && settings.pageAware) {
+      scanPlatforms();
+      const list = platforms.filter((el) => el !== me.surface);
+      if (list.length) {
+        const el = list[Math.floor(Math.random() * list.length)], q = el.getBoundingClientRect();
+        flyTo(q.left + W() * 0.5 + Math.random() * Math.max(1, q.width - W()), q.top, el, () => { if (Math.random() < 0.4) say(pick('happy') || '啾', 1200); });
+        return true;
+      }
+    }
+    // 飛到游標旁邊，拍翅膀停一下再下來
+    if (r < 0.36 && mouse.x >= 0 && performance.now() - mouse.moved < 4000 && mouse.y > 80) {
+      flyTo(mouse.x - (mouse.x > me.x ? 1 : -1) * W() * 0.5, mouse.y + W() * 0.2, null, null, 1600);
+      say('啾？', 1000);
+      return true;
+    }
+    // 你教的話：最常講，常常講兩次
+    const words = P().words || [];
+    if (words.length && r < 0.6 && (r >= 0.36 || Math.random() < 0.5)) {
+      const w = words[Math.floor(Math.random() * words.length)];
+      say(Math.random() < 0.5 ? `${w}！${w}！` : w, 2200); once(has('trait2') ? 'trait2' : 'happy');
+      return true;
+    }
+    // 學網頁上的字
+    if (r < 0.42 && settings.pageAware) {
+      const words = (document.title.match(/[\u4e00-\u9fff]{2,4}|[A-Za-z]{3,10}/g) || []).filter((w) => !/^(the|and|for|with)$/i.test(w));
+      if (words.length) { const w = words[Math.floor(Math.random() * words.length)]; say(`${w}！${w}！`, 1800); once(has('trait2') ? 'trait2' : 'happy'); return true; }
+    }
+    if (r < 0.5 && has('trait2')) { say('♪～', 1400); once('trait2'); return true; }
+    return false;
+  }
+
   // ---------- 小馬：跨欄（一路跳過網頁上的元素） ----------
   function hurdles() {
     if (isBaby() || me.surface) return doIdle(2);
@@ -2010,10 +2069,11 @@
         if (!me.surface.isConnected || r.top < 20 || r.top > innerHeight - 4 || me.x < r.left - 4 || me.x > r.right + 4) {
           me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
         } else if (!(me.plan && me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))) me.foot = r.top;
-      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown'))) me.foot = floorY();
+      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly'))) me.foot = floorY();
 
       const p = me.plan;
       if (!p) decide();
+      else if (p.kind === 'fly') stepFly(p, now);
       else if (p.kind === 'walk') {
         const speed = speedOf(p.run) * S;
         const d = p.x - me.x;
@@ -2205,13 +2265,14 @@
     ST.tankDaily(st, hooks);
     if (P().sleeping && placedOf('bed')) N().energy = clamp(N().energy + 3);
     bump('minutes');
-    earn(EARN.minute * (ST.skill(st) === 'luck' ? 2 : 1), 'minute');
+    earn(EARN.minute * (ST.skill(st) === 'luck' ? 2 : ST.skill(st) === 'song' ? 1.5 : 1), 'minute');
     grow(1);
     const h = new Date().getHours();
     if (h === 2 && !st.stats.nights) bump('nights');
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();
     skillTick();
     cheerTick();
+    if (spec.special === 'fly' && P().words?.length && free() && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
     countSheep();
     longRead();
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();

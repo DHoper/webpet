@@ -410,6 +410,32 @@
    "mouth": 12,
    "h": 26
   },
+  "cockatiel": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "startle": 21,
+    "trait1": 21,
+    "trait2": 21
+   },
+   "ground": 56,
+   "mouth": 21,
+   "h": 48
+  },
   "cow": {
    "frames": {
     "walk": 21,

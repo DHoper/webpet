@@ -42,7 +42,7 @@ with sync_playwright() as p:
                 else: off = 0
                 if time.time() > nextAct and mode == 'free':
                     nextAct = time.time() + random.uniform(2.5, 5)
-                    a = random.choice(['rub', 'feed', 'bath', 'grab', 'fling', 'none', 'none'])
+                    a = random.choice(['rub', 'feed', 'bath', 'grab', 'none', 'none', 'none'])
                     cy = y - 20
                     if a == 'rub':
                         pg.mouse.move(x - 12, cy)
