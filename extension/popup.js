@@ -1330,6 +1330,11 @@ function drawDig(now) {
     const q = digRect(digHover), ok = EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
     px(q.x, q.y, q.w, 1, c); px(q.x, q.y + q.h - 1, q.w, 1, c); px(q.x, q.y, 1, q.h, c); px(q.x + q.w - 1, q.y, 1, q.h, c);
   }
+  // 還沒挖過、游標也不在上面：第一排中間那格輕輕閃，看得出從哪裡開始挖
+  else if (digHover < 0 && !e.grid.some((c) => c.open) && Math.floor(now / 500) % 2) {
+    const q = digRect(Math.floor(EX.COLS / 2)), c = '#FFF2A8';
+    px(q.x, q.y, q.w, 1, c); px(q.x, q.y + q.h - 1, q.w, 1, c); px(q.x, q.y, 1, q.h, c); px(q.x + q.w - 1, q.y, 1, q.h, c);
+  }
   // 碎土
   for (let k = digFx.length - 1; k >= 0; k--) { const p = digFx[k]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += 0.18; if (p.life > 26) { digFx.splice(k, 1); continue; } px(p.x, p.y, p.life % 3 ? 1 : 2, 1, p.c); }
   // 挖到的東西彈出來
