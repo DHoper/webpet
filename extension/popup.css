@@ -551,3 +551,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .adopt-tg .ic { margin-left: auto; align-self: center; color: var(--wp-sub); }
 .adopt-tg:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 2px; }
 .adopt-tg small.short { color: var(--wp-sub); }
+.ach .ach-p { display: inline-block; width: 64px; height: 4px; background: rgba(51, 48, 90, .14); margin-right: 6px; vertical-align: middle; }
+.ach .ach-p i { display: block; height: 100%; background: var(--wp-gold); }
+.ach .ach-n { display: inline; font-size: 10.5px; }

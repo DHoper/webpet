@@ -1480,6 +1480,20 @@ function renderBook() {
 function petThumb(id) { return `sprites/thumbs/${id}.png`; }
 
 // ---------- 成就 ----------
+// 還沒拿到、要累積次數的成就：從條件讀出「現在幾 / 要幾」
+function achProg(a) {
+  const src = String(a.test);
+  let m = src.match(/s\.(\w+) >= (\d+)/);
+  if (m && !/st\./.test(src)) return +m[2] > 1 ? [Math.floor(st.stats[m[1]] || 0), +m[2]] : null;
+  if (/WEBPET_FISH\)\.length/.test(src)) return [Object.keys(st.fish?.dex || {}).length, Object.keys(globalThis.WEBPET_FISH).length];
+  m = src.match(/>= (\d+)/); if (!m || +m[1] < 2) return null;
+  const n = +m[1];
+  if (/owned/.test(src)) return [Object.keys(st.owned).length, n];
+  if (/dex/.test(src)) return [Object.keys(st.fish?.dex || {}).length, n];
+  if (/tankup/.test(src)) return [st.inv?.tankup || 0, n];
+  if (/tank/.test(src)) return [(st.fish?.tank || []).length, n];
+  return null;
+}
 function renderAch() {
   const got = st.ach || {};
   const n = ACH.filter((a) => got[a.id]).length;
@@ -1504,7 +1518,8 @@ function renderAch() {
     }
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
-    li.innerHTML = `<span class="medal">${ic(got[a.id] ? 'star' : 'lock')}</span><div><b>${a.name}</b><small>${a.desc}</small></div>`;
+    const pr = got[a.id] ? null : achProg(a);
+    li.innerHTML = `<span class="medal">${ic(got[a.id] ? 'star' : 'lock')}</span><div><b>${a.name}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
     if (got[a.id]) {
       li.tabIndex = 0; li.title = '做成分享圖'; li.setAttribute('role', 'button');
       const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`);
