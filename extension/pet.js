@@ -1123,10 +1123,16 @@
     else if (me.anim === 'sitidle' || me.anim === 'sit') { setPlan({ kind: 'busy' }); stand(() => { stopPlan(); then(); }); }
     else { stopPlan(); then(); }
   }
-  function pick(kind) {
-    const l = spec.lines?.[kind];
-    return l && l.length ? l[Math.floor(Math.random() * l.length)] : '';
+  // 最近講過的 8 句先不講，免得一直重複
+  const recentLines = [];
+  function pickFresh(l) {
+    if (!l || !l.length) return '';
+    const ok = l.filter((x) => !recentLines.includes(x)), from = ok.length ? ok : l;
+    const x = from[Math.floor(Math.random() * from.length)];
+    recentLines.push(x); if (recentLines.length > 8) recentLines.shift();
+    return x;
   }
+  function pick(kind) { return pickFresh(spec.lines?.[kind]); }
   // 點一下：只是打招呼（看你一眼）；真正的摸摸是用滑鼠在牠身上來回搓
   let pokes = [];
   function poke() {
@@ -2404,13 +2410,15 @@
     const slot = h >= 23 || h < 5 ? 'late' : h < 11 ? 'morning' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : 'evening';
     const who = C[settings.who] || null, pool = [...C.any[slot], ...C.any[slot], ...C.any.all];
     if (who) { pool.push(...who[slot], ...who[slot], ...who[slot]); if (wd === 1 && h < 12 && who.mon) pool.push(...who.mon, ...who.mon); if (wd === 5 && h >= 13 && who.fri) pool.push(...who.fri, ...who.fri); }
-    let l = pool[Math.floor(Math.random() * pool.length)];
+    const chat = globalThis.WEBPET_CHAT?.[st.active];
+    const own = chat && Math.random() < 0.35;
+    let l = own ? pickFresh(chat) : pickFresh(pool);
     const bf = globalThis.WEBPET_HOME?.bestFriend?.(st, st.active);
     if (bf && bf.lv >= 2 && Math.random() < 0.12) l = `想${st.owned[bf.id]?.nick || globalThis.WEBPET_CATALOG[bf.id]?.name}了`;
     const hol = globalThis.WEBPET_HOLIDAY?.today();
     if (hol && Math.random() < 0.4) l = hol.lines[Math.floor(Math.random() * hol.lines.length)];
     const cry = globalThis.WEBPET_CRY?.[spec.group] ?? globalThis.WEBPET_CRY?.[st.active] ?? '';
-    if (cry && Math.random() < 0.5) l = l.replace(/[！～]?$/, (m) => ` ${cry}${m || '～'}`);
+    if (cry && !own && !l.includes(cry) && Math.random() < 0.5) l = l.replace(/[！～]?$/, (m) => ` ${cry}${m || '～'}`);
     return l;
   }
   // 節日：一天第一次出現時打招呼（所有分頁只一次），聖誕下雪、過年撒紙花、情人節飄愛心
