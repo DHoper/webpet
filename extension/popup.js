@@ -390,7 +390,7 @@ for (const t of document.querySelectorAll('.tabs [role="tab"]')) t.addEventListe
 for (const b of document.querySelectorAll('[data-goto]')) b.addEventListener('click', () => goTab(b.dataset.goto));
 $('open-settings').addEventListener('click', () => goTab('settings'));
 for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
-setInterval(() => { if (st && (tab === 'farm')) renderFarm(); }, 30000); // 農場倒數
+setInterval(() => { if (!st) return; if (tab === 'farm') renderFarm(); if (tab === 'fish' && st.angle) renderAngle(); }, 15000); // 農場倒數、垂釣進度
 // 方向鍵切分頁
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -454,7 +454,7 @@ function renderStrip() {
     ready += n;
     const b = document.createElement('button');
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === V()));
-    b.className = `ps${id === st.active ? ' out' : ''}${st.explore?.trip?.pet === id ? ' away' : ''}`;
+    b.className = `ps${id === st.active && settings.enabled ? ' out' : ''}${st.explore?.trip?.pet === id ? ' away' : ''}`;
     b.title = nameOf(id);
     b.innerHTML = `<img src="sprites/thumbs/${id}.png" alt="${nameOf(id)}"${p.stage === 'baby' ? ' class="baby"' : ''}>${n ? `<em>${n}</em>` : want ? '<i></i>' : ''}`;
     b.addEventListener('click', () => { viewId = id; render(); });
@@ -921,7 +921,7 @@ function tickPomo() {
   const box = document.querySelector('.pomo');
   box.className = `pomo ${m}`;
   $('pomo-time').textContent = m === 'idle' ? fmt(st.pomo.focus * 60000) : fmt(st.pomo.endsAt - Date.now());
-  $('pomo-mode').textContent = m === 'focus' ? `專心中（第 ${st.pomo.round + 1} 輪）` : m === 'break' ? '休息一下' : st.pomo.round ? `今天完成 ${st.pomo.round} 輪` : '準備好就開始';
+  $('pomo-mode').textContent = m === 'focus' ? `專心中（第 ${st.pomo.round + 1} 輪）` : m === 'break' ? '休息一下' : st.pomo.round ? `今天完成 ${st.pomo.round} 輪` : '番茄鐘';
   $('pomo-start').hidden = m !== 'idle';
   $('pomo-stop').hidden = m === 'idle';
 }
@@ -989,7 +989,8 @@ function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${st.gear?.scraper ? `<img src="${icon('scraper')}" alt="鐵鏟" title="鐵鏟：挖一下等於兩下">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
-  $('dig-perk').innerHTML = pk ? `<img src="sprites/thumbs/${st.active}.png" alt="">${pk.name}：${pk.text}` : `<span class="off">臘腸犬、兔子、倉鼠出門時會幫忙挖</span>`;
+  $('dig-perk').innerHTML = pk ? `<img src="sprites/thumbs/${st.active}.png" alt="">${pk.name}：${pk.text}` : '';
+  $('dig-perk').hidden = !pk;
   const dk = $('dig-drink');
   dk.hidden = !(st.inv.stamina > 0);
   dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
@@ -1195,7 +1196,7 @@ function renderTrip() {
       r.appendChild(g); pick.appendChild(r);
     };
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: `sprites/thumbs/${id}.png` })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
-    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '在工坊做料理', (k) => { tripBento = k; });
+    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有', (k) => { tripBento = k; });
     box.appendChild(pick);
   }
   const ul = document.createElement('ul'); ul.className = 'list trips';
@@ -1257,7 +1258,7 @@ async function share(make, name) {
     $('share-dl').focus();
   } catch (e) { toast('做圖失敗了，再試一次'); console.error(e); }
 }
-$('card-share').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.pet(st, atlas), `我的${nameOf(st.active)}`));
+$('card-share').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.pet(st, atlas, V()), `我的${nameOf(V())}`));
 $('share-close').addEventListener('click', () => { $('share-modal').hidden = true; });
 $('share-modal').addEventListener('click', (e) => { if (e.target.id === 'share-modal') $('share-modal').hidden = true; });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('share-modal').hidden) $('share-modal').hidden = true; });
