@@ -72,7 +72,7 @@ globalThis.WEBPET_CATALOG = {
   },
   hen: {
     name: '母雞', group: 'farm', speed: 15, run: 56, lazy: 0.45, social: 0.4, food: 'greens', fav: 'corn', bird: true,
-    hates: [], fears: ['cursor'], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 500, grow: 240, chicks: 2,
+    hates: [], fears: ['cursor'], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 500, grow: 240,
     lines: { pet: ['咕咕', '咯咯咯'], hungry: ['咕？'], happy: ['咯咯！'], sleepy: ['咕…'], bath: ['咕！'] },
   },
   cockatiel: {
@@ -203,7 +203,7 @@ globalThis.WEBPET_CHAT = {
   chihuahua: ['誰？誰在那裡！', '我才沒有在抖', '我會保護你', '那個聲音好可怕'],
   shiba: ['不要。', '我自己決定', '（假裝沒聽到）', '要我過去？你過來'],
   husky: ['嗷嗚嗚嗚——', '我沒有拆東西', '好熱，想去雪地', '我要唱歌了'],
-  hen: ['今天的蛋很圓', '有蟲嗎', '小雞別亂跑', '地上有好吃的'],
+  hen: ['今天的蛋很圓', '有蟲嗎', '想找地方孵蛋', '地上有好吃的'],
   cockatiel: ['早安早安', '你好你好', '再說一次再說一次', '♪～（學你打字）'],
   cow: ['慢慢吃', '今天的草有點甜', '不急', '曬太陽好舒服'],
   sheep: ['大家去哪我去哪', '毛又長了', '好暖', '別剪太短喔'],

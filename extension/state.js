@@ -338,9 +338,11 @@
   // ---------- 孵蛋 ----------
   const HATCH_MS = 3 * 3600000;
   const MAX_CHICKS = 5;
-  const chicksOf = (s) => s.owned.hen ? (s.owned.hen.chicks ?? CAT.hen?.chicks ?? 2) : 0;
+  // 小雞要母雞長大後自己孵；幼年母雞沒有小雞
+  const henAdult = (s) => s.owned.hen?.stage === 'adult';
+  const chicksOf = (s) => (henAdult(s) ? s.owned.hen.chicks || 0 : 0);
   function incubate(s) {
-    if (!s.owned.hen || !(s.inv.egg > 0) || s.eggs.length || chicksOf(s) >= MAX_CHICKS) return false;
+    if (!henAdult(s) || !(s.inv.egg > 0) || s.eggs.length || chicksOf(s) >= MAX_CHICKS) return false;
     s.inv.egg -= 1;
     s.eggs.push({ at: Date.now(), hatch: Date.now() + HATCH_MS });
     return true;
@@ -350,7 +352,7 @@
     let n = 0;
     s.eggs = (s.eggs || []).filter((e) => {
       if (now < e.hatch) return true;
-      if (s.owned.hen) { s.owned.hen.chicks = Math.min(MAX_CHICKS, chicksOf(s) + 1); n++; }
+      if (henAdult(s)) { s.owned.hen.chicks = Math.min(MAX_CHICKS, chicksOf(s) + 1); n++; }
       return false;
     });
     if (n) { bump(s, 'hatched', n, hooks); hooks?.hatched?.(n); }
@@ -656,5 +658,5 @@
   }
   const badgeCount = (a) => ['trip', 'creel', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

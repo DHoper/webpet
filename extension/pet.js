@@ -2233,7 +2233,7 @@
   function setupFollowers() {
     for (const f of followers) f.el.remove();
     followers.length = 0;
-    const n = st.active === 'hen' ? ST.chicksOf(st) : (spec.chicks || 0);
+    const n = st.active === 'hen' ? ST.chicksOf(st) : 0;
     chickUnit = atlas.units.chick || null;
     if (!n || !chickUnit) return;
     chickSheet = sheetFor('chick');

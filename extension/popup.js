@@ -833,9 +833,9 @@ function renderBag() {
       add('打開魚缸', () => openTank());
     } else if (it.kind === 'loot') {
       if (r.k === 'egg' && st.owned.hen) {
-        const full = ST.chicksOf(st) >= ST.MAX_CHICKS, busy = st.eggs.length > 0;
-        add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); }, full || busy);
-        if (full) acts.lastChild.title = '母雞身邊的小雞已經滿了'; else if (busy) acts.lastChild.title = '一次孵一顆';
+        const young = !ST.henAdult(st), full = ST.chicksOf(st) >= ST.MAX_CHICKS, busy = st.eggs.length > 0;
+        add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); }, young || full || busy);
+        if (young) acts.lastChild.title = '母雞長大才會孵蛋'; else if (full) acts.lastChild.title = '母雞身邊的小雞已經滿了'; else if (busy) acts.lastChild.title = '一次孵一顆';
       }
       add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
     }
