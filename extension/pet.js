@@ -185,28 +185,52 @@
   const followers = [];
 
   function W() { return CELL * S; }
-  // 地板：視窗底；網頁有固定在底部的橫條（cookie 提示、播放列、底部選單）就站在橫條上面，不擋按鈕
-  let barTop = 0, barAt = 0;
+  // 地板：視窗底；網頁底部有固定的框（cookie 提示、播放列、輸入框）就站在框上面，不擋按鈕。
+  // 只算真的畫出來的那一塊：走到框的邊緣外面就掉回視窗底。
+  let bar = null, barAt = 0;
+  const painted = (cs) => {
+    const bg = cs.backgroundColor.match(/[\d.]+/g);
+    return (bg && (bg.length < 4 || +bg[3] > 0.3)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none';
+  };
   function bottomBar() {
     const H = innerHeight, Wd = innerWidth;
-    let top = H;
+    let fixedEl = null;
     for (const fx of [0.2, 0.5, 0.8]) {
       let el = document.elementsFromPoint(Wd * fx, H - 2).find((e) => e !== host && e !== document.documentElement);
-      for (let d = 0; el && el !== document.body && el !== document.documentElement && d < 8; d++, el = el.parentElement) {
+      for (let d = 0; el && el !== document.body && el !== document.documentElement && d < 10; d++, el = el.parentElement) {
         if (el === host) break;
         const cs = getComputedStyle(el);
         if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
         const r = el.getBoundingClientRect();
-        if (r.bottom >= H - 4 && r.width >= Wd * 0.6 && r.height <= H * 0.25 && r.height >= 24 && cs.visibility !== 'hidden' && +cs.opacity > 0.1) top = Math.min(top, r.top);
+        if (r.bottom >= H - 4 && r.height <= H * 0.3 && r.height >= 24 && cs.visibility !== 'hidden' && +cs.opacity > 0.1) fixedEl = el;
         break;
       }
+      if (fixedEl) break;
     }
-    return top;
+    if (!fixedEl) return null;
+    // 框本身有底色就用它；透明的外層就找裡面最寬、有底色或框線的那塊
+    let best = null;
+    const consider = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 160 || r.height < 24 || r.top < H * 0.6 || r.top > H - 16 || r.bottom < H - 80) return;
+      if (best && r.width <= best.width) return;
+      if (painted(getComputedStyle(el))) best = r;
+    };
+    consider(fixedEl);
+    if (!best) { const all = fixedEl.getElementsByTagName('*'); for (let i = 0; i < Math.min(all.length, 400); i++) consider(all[i]); }
+    return best ? { top: best.top, l: best.left, r: best.right } : null;
   }
-  function floorY() {
+  function floorY(x = me.x) {
     const now = performance.now();
-    if (now - barAt > 1000) { barAt = now; try { barTop = bottomBar(); } catch { barTop = innerHeight; } }
-    return Math.min(innerHeight, barTop || innerHeight);
+    if (now - barAt > 1000) { barAt = now; try { bar = bottomBar(); } catch { bar = null; } }
+    return bar && x > bar.l + 6 && x < bar.r - 6 ? Math.min(innerHeight, bar.top) : innerHeight;
+  }
+  // 走到框邊緣外：掉下去；從旁邊走到框上：跳上去（不瞬移）
+  function easeFoot(foot, fy, dt) {
+    if (foot == null) return fy;
+    if (foot < fy - 2) return Math.min(fy, foot + 900 * dt);
+    if (foot > fy + 2) return Math.max(fy, foot - 700 * dt);
+    return fy;
   }
   function surfaceTop() {
     if (!me.surface) return floorY();
@@ -2181,8 +2205,8 @@
           me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
         } else if (!(me.plan && me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))) me.foot = r.top;
       } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly'))) {
-        const fy = floorY();   // 底部橫條不見了：往下掉到新的地板，不瞬移
-        me.foot = me.foot < fy - 2 && me.mode === 'free' ? Math.min(fy, me.foot + 900 * dt) : fy;
+        const fy = floorY();
+        me.foot = me.mode === 'free' ? easeFoot(me.foot, fy, dt) : fy;
       }
 
       const p = me.plan;
@@ -2264,7 +2288,8 @@
       f.t += dt;
       const fps = FPS[anim] || 14;
       while (f.t > 1 / fps) { f.t -= 1 / fps; f.frame++; if (f.frame >= chickUnit.frames[anim]) f.frame = 1; }
-      drawSprite(f.el, chickSheet, chickUnit, f.anim, f.frame, f.x, floorY(), f.dir);
+      f.foot = easeFoot(f.foot, floorY(f.x), dt);
+      drawSprite(f.el, chickSheet, chickUnit, f.anim, f.frame, f.x, f.foot, f.dir);
     });
   }
 
@@ -2320,7 +2345,8 @@
     v.t += dt;
     const fps = FPS[anim] || 14;
     while (v.t > 1 / fps) { v.t -= 1 / fps; v.frame++; if (v.frame >= v.u.frames[anim]) v.frame = 1; }
-    drawSprite(v.el, v.sheet, v.u, v.anim, v.frame, v.x, floorY(), v.dir);
+    v.foot = easeFoot(v.foot, floorY(v.x), dt);
+    drawSprite(v.el, v.sheet, v.u, v.anim, v.frame, v.x, v.foot, v.dir);
   }
   setInterval(() => tryVisit(false), 60000);
 

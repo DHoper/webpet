@@ -66,7 +66,7 @@ chrome.alarms.onAlarm.addListener(async (a) => {
   }
 });
 
-// 工具列圖示上的小標記：大魚上鉤＝紅色「!」；其他在等你的事（收成、旅行回來、魚餓、東西做滿、週目標可領）＝件數
+// 工具列圖示上的小標記：有魚上鉤＝紅色「!」；其他在等你的事（收成、旅行回來、魚餓、東西做滿、週目標可領）＝件數
 async function badge() {
   try {
     const s = await S.load(), now = Date.now();

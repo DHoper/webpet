@@ -1,4 +1,5 @@
-// 垂釣：拋一次竿就一直釣，魚自己上鉤進魚簍；稀有的大魚上鉤時要在 30 秒內點浮標，拉一下收線。
+// 垂釣：拋一次竿就一直釣。魚上鉤時浮標會一直往下沉，要你自己收竿：
+// 普通的魚點一下浮標就收上來（等你 10 分鐘），稀有的大魚 30 秒內要點住浮標拉一下收線。
 // 核心（狀態、時間推進）小視窗和網頁共用；網頁上另外畫一個停在右下角的池塘。
 (() => {
   if (globalThis.WEBPET_ANGLE) return;
@@ -7,6 +8,7 @@
   const CAP = 10;            // 魚簍
   const BITE = 0.25;         // 每分鐘上鉤機率（平均 4 分鐘一條）
   const LIVE = 30e3;         // 大魚等你的時間
+  const HOOK = 10 * 60e3;    // 普通的魚掛在鉤上等你的時間
   const isNight = (t) => { const h = new Date(t).getHours(); return h >= 19 || h < 5; };
 
   function start(s, where = 'pond', lucky = false) {
@@ -15,51 +17,46 @@
   }
   function stop(s) { const a = s.angle; s.angle = null; return a; }
   const full = (a) => !!a && a.got.length >= CAP;
+  const big = (b) => !!b && (b.big ?? FISH()[b.sp]?.rare >= 3);
   function land(s, f, hooks) {
     const r = ST().catchFish(s, f.sp, f.cm, hooks);
     s.angle.got.push({ sp: f.sp, cm: f.cm });
     return r;
   }
-  // 時間往前推：一分鐘一分鐘抽；回傳這次自己上鉤的條數
+  // 時間往前推：一分鐘一分鐘抽。鉤上有魚就不會再有別的魚咬；沒人收就跑掉
   function tick(s, now = Date.now(), hooks) {
     const a = s?.angle;
     if (!a) return 0;
     const sk = ST().skill(s);
-    if (a.bite && now > a.bite.until) {
-      // 黃金獵犬：一半機會跳下水把大魚叼回來
-      if (sk === 'retrieve' && Math.random() < 0.5) land(s, a.bite, hooks); else a.lost++;
-      a.bite = null;
-    }
-    let n = 0;
+    let changed = 0;
     const mins = Math.floor((now - a.last) / 60000);
-    if (mins <= 0) return 0;
-    for (let i = 0; i < Math.min(mins, 720) && !full(a); i++) {
+    for (let i = 0; i < Math.min(mins, 720); i++) {
       const tm = a.last + (i + 1) * 60000;
+      if (a.bite && tm > a.bite.until) { a.bite = null; a.lost++; changed++; }
+      if (a.bite || full(a)) continue;
       if (Math.random() > BITE * (sk === 'alert' ? 1.15 : 1)) continue;
       const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky || sk === 'lookout' });   // 長頸鹿看得遠
-      if (FISH()[f.sp].rare >= 3) {
-        if (!a.bite && now - tm < LIVE) a.bite = { ...f, until: tm + LIVE * (sk === 'alert' ? 2 : 1) }; // 暹羅會叫你：等久一倍
-        else a.lost++;
-        continue;
-      }
-      land(s, f, hooks); n++;
+      const isBig = FISH()[f.sp].rare >= 3;
+      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? 2 : 1) : HOOK) };   // 暹羅會叫你：大魚等久一倍
+      changed++;
     }
-    a.last += mins * 60000;
-    return n;
+    if (mins > 0) a.last += mins * 60000;
+    if (a.bite && now > a.bite.until) { a.bite = null; a.lost++; changed++; }
+    return changed;
   }
-  // 大魚：收到了或跑了
+  // 收竿：收到了或跑了（大魚線斷時，黃金獵犬一半機會跳下水叼回來）
   function reel(s, ok, hooks) {
     const a = s.angle;
     if (!a?.bite) return null;
     const f = a.bite; a.bite = null;
-    if (!ok && !(ST().skill(s) === 'retrieve' && Math.random() < 0.5)) { a.lost++; return null; }   // 黃金獵犬：線斷了也一半機會叼回來
+    if (!ok && !(big(f) && ST().skill(s) === 'retrieve' && Math.random() < 0.5)) { a.lost++; return null; }
     return land(s, f, hooks);
   }
   const mins = (a, now = Date.now()) => Math.floor((now - a.t0) / 60000);
   // 魚簍倒空：魚早就進水桶了，這裡只是清空計數，繼續釣
   function empty(s) { if (!s.angle) return false; s.angle.got = []; s.angle.last = Date.now(); return true; }
 
-  globalThis.WEBPET_ANGLE = { CAP, LIVE, start, stop, tick, reel, full, mins, empty };
+  globalThis.WEBPET_ANGLE = { CAP, LIVE, HOOK, start, stop, tick, reel, full, mins, empty, big };
 
   // ======================= 網頁上的池塘 =======================
   const PG = globalThis.WEBPET_PAGE;
@@ -118,7 +115,7 @@
   function rect() {
     const P = SPOTS[A()?.where] || SPOTS.pond;
     const k = Math.min(3, (VW() - 24) / P.w), w = P.w * k, h = P.h * k;
-    const x = VW() - w - 16, y = PG.floorY() - h, wr = P.water;
+    const x = VW() - w - 16, y = PG.floorY(x + w / 2) - h, wr = P.water;
     return { P, k, x, y, w, h, wx0: x + w * wr.x0, wx1: x + w * wr.x1, wy0: y + h * wr.y0, wy1: y + h * wr.y1 };
   }
   const waterAt = (R, u, v) => [R.wx0 + (R.wx1 - R.wx0) * u, R.wy0 + (R.wy1 - R.wy0) * v];
@@ -151,13 +148,16 @@
     V.msg = V.tag.querySelector('.msg');
     V.els.push(V.pond, V.svg, V.grip, V.bob, V.bang, V.tag, ...V.sh.map((s) => s.d));
     V.pond.animate([{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { duration: 300, easing: 'ease-out' });
+    if (Date.now() - a.t0 < 4000) V.anim = { kind: 'cast', t0: performance.now() + 250, dur: 900 };   // 剛開始：甩竿
   }
   function teardown() { if (!V) return; for (const e of V.els) e.remove(); V = null; mouse.down = false; }
   function setMin(on) { const a = A(); if (!a) return; a.min = on; PG.save(); teardown(); build(); }
   function end() {
     const a = A(); if (!a) return;
-    ANG().stop(PG.st); PG.save(); teardown();
-    PG.say(a.got.length ? `釣到 ${a.got.length} 條！` : '收竿～', 1600);
+    const finish = () => { ANG().stop(PG.st); PG.save(); teardown(); PG.say(a.got.length ? `釣到 ${a.got.length} 條！` : '收竿～', 1600); };
+    if (!V || V.min || V.R) return finish();
+    if (a.bite) { a.bite = null; a.lost++; }
+    V.anim = { kind: 'end', t0: performance.now(), dur: 600, done: finish };   // 先把線收回來
   }
   const ANG = () => globalThis.WEBPET_ANGLE;
 
@@ -184,8 +184,9 @@
   // ---------- 大魚：點浮標，按住收線 ----------
   function onPondDown(e) {
     const a = A();
-    if (!a?.bite || e.button !== 0) return;
+    if (!a?.bite || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
+    if (!ANG().big(a.bite)) return reelCommon();
     mouse.down = true;
     if (V.R) return;
     const f = globalThis.WEBPET_FISH[a.bite.sp];
@@ -198,6 +199,18 @@
     if (PG.spec?.cat || PG.spec?.fav === 'fish') PG.say('大魚！', 900);
   }
   function onUp() { mouse.down = false; }
+  // 普通的魚：點一下就收竿，魚跟著線甩上來，再重新甩竿
+  function reelCommon() {
+    const sp = A().bite.sp, r = ANG().reel(PG.st, true, PG.hooks);
+    PG.save();
+    if (!r) return;
+    V.lastGot = A().got.length;
+    const f = globalThis.WEBPET_FISH[sp], rec = PG.st.derby?.sp === sp && PG.st.derby.best === r.fish.cm;
+    V.anim = { kind: 'reel', t0: performance.now(), dur: 700, sp };
+    say(`+ ${f.name} ${r.fish.cm} 公分${r.isNew ? '・新發現' : r.isBest ? '・最大紀錄' : ''}${rec ? '・大賽新紀錄' : ''}`, rec || r.isNew ? 4000 : 2600, rec || r.isNew);
+    const fishy = PG.spec?.cat || PG.spec?.fav === 'fish';
+    if (PG.me.mode === 'free' && Math.random() < 0.5) { PG.say(fishy ? '魚！' : '釣到了', 900); if (fishy && PG.has('happy')) PG.once('happy'); }
+  }
   function stepReel(dt, now) {
     const R = V.R, sk = PG.st ? ST().skill(PG.st) : '', gear = PG.st?.gear || {};
     if (now > R.next) { R.surge = (0.16 + Math.random() * 0.12) * R.pull; R.next = now + (500 + Math.random() * 800) / R.pull; }
@@ -222,13 +235,13 @@
     const r = ANG().reel(PG.st, ok, PG.hooks);
     PG.save();
     V.msg.textContent = '';
-    if (!r) { say(why, 2400); PG.say('可惜', 1200); return; }
+    if (!r) { say(why, 2400); PG.say('可惜', 1200); V.anim = { kind: 'reel', t0: performance.now(), dur: 600 }; return; }
     if (!ok) PG.say('叼回來了！', 1400);
     const f = globalThis.WEBPET_FISH[sp], rare = globalThis.WEBPET_RARE[f.rare];
     const rec = PG.st.derby?.sp === sp && PG.st.derby.best === r.fish.cm;
     say(`${f.name} ${r.fish.cm} 公分　${rare.name}${r.isNew ? '・新發現' : r.isBest ? '・最大紀錄' : ''}${rec ? '・大賽新紀錄' : ''}`, 5000, true);
-    jump(sp, V.bobAt, V.creelAt());
-    ripple(V.bobAt[0], V.bobAt[1], 2);
+    V.lastGot = A().got.length;
+    V.anim = { kind: 'reel', t0: performance.now(), dur: 800, sp };
     PG.hearts(3); PG.love(2);
     if (ok) PG.say(PG.spec?.cat || PG.spec?.fav === 'fish' ? '魚！' : '好厲害！', 1400);
   }
@@ -243,16 +256,15 @@
     // 時間推進（只在看得到的分頁做，其他分頁和小視窗會跟著同步）
     if (now - lastTick > 2000 && document.visibilityState === 'visible') {
       lastTick = now;
-      const before = !!a.bite, n = ANG().tick(PG.st, Date.now(), PG.hooks);
-      if (n || before !== !!a.bite) PG.save();
+      if (ANG().tick(PG.st, Date.now(), PG.hooks)) PG.save();
     }
     const left = a.bite ? Math.max(0, Math.ceil((a.bite.until - Date.now()) / 1000)) : 0;
     if (a.min) {
       V.chip.classList.toggle('hot', !!a.bite);
       const html = `<img src="${url('sprites/items/bobber.png')}" alt="">${a.bite ? '<b>!</b>' : ''}<span>${a.got.length}/${CAP}</span>`;
-      if (V.chip.dataset.h !== html) { V.chip.innerHTML = html; V.chip.dataset.h = html; V.chip.title = a.bite ? '大魚上鉤了！' : '釣魚中（點一下展開）'; }
+      if (V.chip.dataset.h !== html) { V.chip.innerHTML = html; V.chip.dataset.h = html; V.chip.title = a.bite ? '上鉤了！' : '釣魚中（點一下展開）'; }
       const r = V.chip.getBoundingClientRect();
-      V.chip.style.transform = `translate(${VW() - r.width - 16}px, ${PG.floorY() - r.height - 12}px)`;
+      V.chip.style.transform = `translate(${VW() - r.width - 16}px, ${PG.floorY(VW() - r.width / 2 - 16) - r.height - 12}px)`;
       return;
     }
     const R = rect();
@@ -260,11 +272,43 @@
     V.pond.style.transform = `translate(${R.x}px,${R.y}px)`;
     V.pond.classList.toggle('biting', !!a.bite);
     // 浮標：平常輕輕晃，大魚咬的時候一直往下拉
-    const [bx, by0] = waterAt(R, 0.38, 0.5), bs = Math.round(R.k * 9);
-    const t = now / 1000, bite = !!a.bite;
-    const dy = bite ? (Math.sin(t * 9) > 0.2 ? bs * 0.35 : 0) : Math.round(Math.sin(t * 2.2) * 1.5);
+    const [wx, wy] = waterAt(R, 0.38, 0.5), bs = Math.round(R.k * 9);
+    const t = now / 1000, bite = !!a.bite && !V.anim;
+    // 甩竿／收竿的動畫：竿尖往後再往前，浮標沿著弧線飛
+    const an = V.anim, p = an ? Math.max(0, Math.min(1, (now - an.t0) / an.dur)) : 1;
+    const tip0 = [R.x + R.w * 0.34, R.y - R.h * 0.18];
+    let tipD = [0, 0], bobP = null, sagK = 1;
+    if (an) {
+      const ease = (x) => x * x * (3 - 2 * x), lift = R.h * 0.25;
+      if (an.kind === 'cast') {
+        if (p < 0.3) { const q = ease(p / 0.3); tipD = [-R.w * 0.12 * q, -lift * q]; bobP = 'tip'; }
+        else {
+          const q = (p - 0.3) / 0.7, back = 1 - ease(Math.min(1, q * 2.5));
+          tipD = [-R.w * 0.12 * back + Math.sin(Math.min(1, q * 2) * Math.PI) * R.w * 0.03, -lift * back];
+          bobP = [null, q];
+        }
+        if (p >= 1 && !an.splash) { an.splash = 1; ripple(wx, wy, 1.6); }
+      } else {   // reel／end：竿尖抬起來，浮標拉回竿尖
+        const q = ease(p);
+        tipD = [-R.w * 0.06 * Math.sin(p * Math.PI), -lift * Math.sin(Math.min(1, p * 1.4) * Math.PI / 2)];
+        bobP = [q, null];
+        if (an.kind === 'reel' && an.sp && p > 0.15 && !an.jumped) { an.jumped = 1; jump(an.sp, [wx, wy], V.creelAt()); ripple(wx, wy, 1.8); }
+      }
+      sagK = 0;
+    }
+    const tipA = [tip0[0] + tipD[0], tip0[1] + tipD[1]];
+    let bx = wx, by0 = wy;
+    if (bobP === 'tip') { bx = tipA[0]; by0 = tipA[1] + bs; }
+    else if (bobP && bobP[1] != null) { const q = bobP[1]; bx = tipA[0] + (wx - tipA[0]) * q; by0 = tipA[1] + bs + (wy - tipA[1] - bs) * q - Math.sin(q * Math.PI) * R.h * 0.5; }
+    else if (bobP) { const q = bobP[0]; bx = wx + (tipA[0] - wx) * q; by0 = wy + (tipA[1] + bs - wy) * q - Math.sin(q * Math.PI) * R.h * 0.3; }
+    if (an && p >= 1) {
+      V.anim = null;
+      if (an.kind === 'end') { an.done(); return; }
+      if (an.kind === 'reel' && A()) V.anim = { kind: 'cast', t0: now + 300, dur: 900 };   // 再甩一竿
+    }
+    const dy = bite ? (Math.sin(t * 9) > 0.2 ? bs * 0.35 : 0) : an ? 0 : Math.round(Math.sin(t * 2.2) * 1.5);
     const by = by0 + dy;
-    V.bobAt = [bx, by0];
+    V.bobAt = [wx, wy];
     V.bob.style.width = V.bob.style.height = `${bs}px`;
     V.bob.style.transform = `translate(${bx - bs / 2}px,${by - bs * 0.7}px)`;
     if (bite && Math.random() < dt * 2) ripple(bx, by0, 1);
@@ -276,13 +320,13 @@
     V.grip.style.width = V.grip.style.height = `${gs}px`;
     V.grip.style.transform = `translate(${g0[0] - gs * 0.12}px,${g0[1] - gs * 0.88}px)`;
     const base = [g0[0] - gs * 0.12 + gs * 0.86, g0[1] - gs * 0.88 + gs * 0.14], bend = V.R ? 8 + V.R.ten * 20 : bite ? 6 : 0;
-    const tip = [R.x + R.w * 0.34, R.y - R.h * 0.18 + bend];
+    const tip = [tipA[0], tipA[1] + bend];
     const mid = [(base[0] + tip[0]) / 2 + bend * 0.2, (base[1] + tip[1]) / 2 - 6];
     const pole = `M${base[0]},${base[1]} Q${mid[0]},${mid[1]} ${tip[0]},${tip[1]}`;
     const po = V.svg.querySelector('.po'), pi = V.svg.querySelector('.pi');
     po.setAttribute('d', pole); pi.setAttribute('d', pole);
     po.setAttribute('stroke-width', Math.max(4, R.k * 1.6)); pi.setAttribute('stroke-width', Math.max(2, R.k * 0.8));
-    const sag = V.R || bite ? 0 : 18;
+    const sag = V.R || bite ? 0 : 18 * sagK;
     V.svg.querySelector('.ln').setAttribute('d', `M${tip[0]},${tip[1]} Q${(tip[0] + bx) / 2},${Math.max(tip[1], by - bs * 0.5) + sag} ${bx},${by - bs * 0.5}`);
     // 魚影慢慢游；大魚咬的時候一條靠到浮標下面
     V.sh.forEach((s, i) => {
@@ -314,7 +358,7 @@
       const m = ANG().mins(a); V.tag.querySelector('.t').textContent = m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 小時 ${m % 60} 分`;
     }
     // 自己上鉤的：魚跳進魚簍
-    if (a.got.length > V.lastGot) {
+    if (a.got.length > V.lastGot && !V.anim) {
       const f = a.got[a.got.length - 1], spec = globalThis.WEBPET_FISH[f.sp];
       jump(f.sp, [bx, by0], V.creelAt()); ripple(bx, by0, 1.4);
       const rec = PG.st.derby?.sp === f.sp && PG.st.derby.best === f.cm;
@@ -325,7 +369,10 @@
     }
     V.lastGot = a.got.length;
     if (V.R) stepReel(dt, now);
-    else if (bite) { V.msg.hidden = false; V.msg.classList.add('hot'); V.msg.textContent = `大魚上鉤了！點浮標收線　${left}`; V.msgUntil = performance.now() + 500; }
+    else if (bite) {
+      const isBig = ANG().big(a.bite), lt = isBig ? `${left}` : left > 60 ? `${Math.ceil(left / 60)} 分` : `${left} 秒`;
+      V.msg.hidden = false; V.msg.classList.add('hot'); V.msg.textContent = `${isBig ? '大魚上鉤了！按住浮標收線' : '上鉤了！點浮標收竿'}　${lt}`; V.msgUntil = performance.now() + 500;
+    }
     else if (performance.now() > V.msgUntil) V.msg.hidden = true;
   }
   // 魚簍在牌子上的位置
@@ -335,7 +382,7 @@
   function loop(now) {
     raf = 0;
     // 平常只是浮標輕輕晃：20fps 就夠；大魚咬或收線時全速
-    const calm = !A()?.bite && !V?.R;
+    const calm = !A()?.bite && !V?.R && !V?.anim;
     if (!calm || now - lastDraw > 48) { lastDraw = now; try { frame(now); } catch (e) { console.warn('[webpet] angle', e); } }
     if (A()) raf = requestAnimationFrame(loop);
   }

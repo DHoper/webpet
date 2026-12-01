@@ -498,7 +498,7 @@ function renderBff(id) {
   el.innerHTML = `<img src="sprites/thumbs/${f.id}.png" alt="">${f.name}`;
   el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；在家生產快 ${f.lv * 5}%`;
 }
-// 分頁上的小點：有東西在等你（收成、魚餓、大魚上鉤、旅行回來、目標可以領）
+// 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
   const al = ST.alerts(st), fishing = al.bite || al.creel || al.bucket;
   const on = { pets: petAlert || al.goal || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, collect: false, items: false, focus: false };
@@ -873,6 +873,11 @@ $('cast-go').addEventListener('click', () => {
   toast(`${nameOf(st.active)}在${WATERS[castWhere].name}釣魚`);
 });
 $('ang-empty').addEventListener('click', () => { ANG.empty(st); save(); render(); });
+$('ang-reel').addEventListener('click', () => {
+  const b = st.angle?.bite; if (!b || ANG.big(b)) return;
+  const r = ANG.reel(st, true, hooks); save(); render();
+  if (r) toast(`+ ${FISH[b.sp].name} ${r.fish.cm} 公分${r.isNew ? '　新發現' : ''}`);
+});
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
 // 每週釣魚大賽
 function renderDerby() {
@@ -902,7 +907,9 @@ function renderAngle() {
     box.appendChild(d);
   }
   $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
-  $('ang-state').textContent = a.bite ? '大魚上鉤了！到網頁上點浮標' : ANG.full(a) ? '魚簍滿了，魚都在水桶裡' : '';
+  const big = ANG.big(a.bite);
+  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上按住浮標收線' : '上鉤了！') : ANG.full(a) ? '魚簍滿了，魚都在水桶裡' : '';
+  $('ang-reel').hidden = !a.bite || big;
   $('ang-empty').hidden = !ANG.full(a);
   $('ang-state').hidden = !a.bite && !ANG.full(a);
 }
