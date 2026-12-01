@@ -1283,6 +1283,7 @@
   let rub = null;
   function onRubMove(e, pressed) {
     if ((press && !pressed) || hand || me.mode !== 'free' || !P()) return;
+    if (!pressed && (spec.fears || []).includes('cursor')) return;   // 怕游標的：游標在身上晃是嚇牠，按住搓才是摸摸
     const now = performance.now();
     if (!onPet(e.clientX, e.clientY)) return;
     if (!rub || now - rub.t > 450) rub = { lastX: e.clientX, lastY: e.clientY, dir: 0, leg: 0, rev: [], t: now, active: false, acc: 0, total: 0 };
@@ -1313,12 +1314,13 @@
     bump('pets');
     const asleep = me.anim === 'sleeploop' || me.anim === 'sleep';
     const sitting = me.anim === 'sit' || me.anim === 'sitidle';
-    // 睡著、坐著、在忙（吃飯、玩）：不換動作，只冒愛心
+    // 睡著、在忙（吃飯、玩）：不換動作，只冒愛心；坐著的會站起來給你摸（原地，不會走掉）
     if (asleep) return say('呼…', 1200);
-    if (sitting || (me.plan && me.plan.kind !== 'walk' && me.plan.kind !== 'wait')) return;
+    if (!sitting && me.plan && me.plan.kind !== 'walk' && me.plan.kind !== 'wait') return;
     stopPlan();
     setPlan({ kind: 'rub', last: performance.now() });
-    play('pet', { loop: true, fps: 12 });
+    if (sitting) stand(() => { if (me.plan?.kind === 'rub') play('pet', { loop: true, fps: 12 }); });
+    else play('pet', { loop: true, fps: 12 });
     if (Math.random() < 0.6) { const l = pick('pet'); if (l) say(l); }
   }
   function endRub() {
@@ -2259,15 +2261,23 @@
   }
 
   // ---------- 撲游標 ----------
-  let lastFear = 0, prevMouse = null;
-  function checkFear(now) {
-    if (!(spec.fears || []).includes('cursor') || me.mode !== 'free' || hand || rub || press) return;
-    if (me.anim === 'sleeploop' || (me.plan && me.plan.kind === 'busy') || now - lastFear < 15000) return;
-    const pm = prevMouse; prevMouse = { x: mouse.x, y: mouse.y, t: now };
-    if (!pm || mouse.x < 0 || now - mouse.moved > 120) return;
-    const speed = Math.hypot(mouse.x - pm.x, mouse.y - pm.y) / Math.max(0.016, (now - pm.t) / 1000);
-    const near = Math.abs(mouse.x - me.x) < W() * 0.6 && mouse.y > me.foot - W() * 0.8 && mouse.y < me.foot + 10;
-    if (!near || speed < 900) return;
+  // 怕游標：游標在牠身邊（不用正好在身上）晃來晃去、或很快劃過，就會被嚇到。每次移動都算，不靠每格抽樣
+  let lastFear = 0;
+  const fearT = { acc: 0, t: 0, x: -1, y: -1 };
+  function onFearMove(e) {
+    if (!(spec?.fears || []).includes('cursor') || !P() || me.mode !== 'free' || hand || press) return;
+    const now = performance.now(), body = bodyPx();
+    const dx = e.clientX - fearT.x, dy = e.clientY - fearT.y, step = fearT.x < 0 ? 0 : Math.hypot(dx, dy);
+    const dt = Math.max(0.008, (now - fearT.t) / 1000);
+    fearT.x = e.clientX; fearT.y = e.clientY; fearT.t = now;
+    const near = Math.abs(e.clientX - me.x) < Math.max(body * 1.5, 60) && Math.abs(e.clientY - (me.foot - body * 0.5)) < Math.max(body * 1.3, 55);
+    fearT.acc = near ? fearT.acc * Math.pow(0.5, dt / 0.5) + step : 0;   // 晃的總距離，半秒減半
+    if (!near || now - lastFear < 6000 || P().sleeping || me.anim === 'sleeploop') return;
+    if (fearT.acc > body * 4 || step / dt > 1400) { fearT.acc = 0; scared(now); }
+  }
+  addEventListener('pointermove', onFearMove, { capture: true, passive: true });
+  function scared(now) {
+    if (me.plan && me.plan.kind === 'busy' && !['idle', 'sit', 'sitidle', 'look', 'walk'].includes(me.anim)) return;
     lastFear = now;
     stopPlan();
     me.dir = mouse.x > me.x ? 1 : -1;
@@ -2364,20 +2374,7 @@
       }
     }
     const fears = spec.fears || [];
-    // 有聲音的影片、音樂：怕吵的會嚇到躲開，愛音樂的會跟著唱
-    const media = playingMedia();
-    if (media && fears.includes('loud') && ok('loud', 120000) && Math.random() < 0.6) {
-      reacted.loud = now;
-      const b = media.getBoundingClientRect(), away = b.left + b.width / 2 > VW() / 2 ? -1 : 1;
-      const tx = away < 0 ? W() : VW() - W();
-      if (spec.special === 'brave' && !isBaby() && has('trait1')) { say('好吵…', 1600); return once('trait1', () => walkTo(tx, () => doSit(20), true)), true; }
-      say('好吵…', 1600); once('startle', () => walkTo(tx, () => { me.dir = -away; doSit(20 + Math.random() * 20); }, true)); return true;
-    }
-    if (media && loves.includes('music') && ok('music', 90000) && Math.random() < 0.6) {
-      reacted.music = now;
-      if (spec.special === 'howl' && !isBaby() && has('trait1')) { say('嗷嗚～♪', 2000); hearts(1); once('trait1', () => once('trait1')); return true; }
-      say(spec.cat ? '喵～♪' : '♪', 1800); hearts(1); once('happy', () => once('happy')); return true;
-    }
+    if (reactMedia(false)) return true;
     // 冷的、草地的網頁
     if (topics.cold >= 2 && ok('cold', 120000) && Math.random() < 0.6) {
       if (fears.includes('cold')) { reacted.cold = now; say(pick('bath') || '好冷！', 1800); return once(has('trait1') && !isBaby() && spec.special === 'brave' ? 'trait1' : 'startle'), true; }
@@ -2396,6 +2393,32 @@
     return false;
   }
 
+  // 有聲音的影片、音樂：怕吵的會嚇到躲開，愛音樂的會跟著唱。
+  // 一開始播（或寵物進來時已經在播）就馬上反應，不用等牠剛好想到；之後偶爾再反應一次
+  function reactMedia(now) {
+    const media = playingMedia(), t = Date.now(), fears = spec?.fears || [], loves = spec?.loves || [];
+    if (!media || !P() || me.mode !== 'free' || hand || race || rub) return false;
+    const ok = (k, gap) => !reacted[k] || t - reacted[k] > gap;
+    if (fears.includes('loud') && ok('loud', 120000) && (now || Math.random() < 0.6)) {
+      reacted.loud = t;
+      const b = media.getBoundingClientRect(), away = b.left + b.width / 2 > VW() / 2 ? -1 : 1;
+      const tx = away < 0 ? W() : VW() - W();
+      const go = () => {
+        if (spec.special === 'brave' && !isBaby() && has('trait1')) { say('好吵…', 1600); return once('trait1', () => walkTo(tx, () => doSit(20), true)); }
+        say('好吵…', 1600); once('startle', () => walkTo(tx, () => { me.dir = -away; doSit(20 + Math.random() * 20); }, true));
+      };
+      interrupt(); if (P().sleeping || me.anim === 'sleeploop') wake(go); else go();   // 吵到會醒
+      return true;
+    }
+    if (loves.includes('music') && ok('music', 90000) && (now || Math.random() < 0.6) && !P().sleeping) {
+      reacted.music = t;
+      interrupt();
+      if (spec.special === 'howl' && !isBaby() && has('trait1')) { say('嗷嗚～♪', 2000); hearts(1); once('trait1', () => once('trait1')); return true; }
+      say(spec.cat ? '喵～♪' : '♪', 1800); hearts(1); once('happy', () => once('happy')); return true;
+    }
+    return false;
+  }
+  document.addEventListener('play', () => setTimeout(() => { if (settings.pageAware) reactMedia(true); }, 700), true);
   // 看影片：坐下陪你看，看完伸懶腰
   let video = null, lastMedia = null;
   document.addEventListener('play', (e) => {
@@ -2403,8 +2426,14 @@
     if (e.target instanceof HTMLMediaElement) lastMedia = e.target;
   }, true);
   // 正在播、有開聲音的影片或音樂（看得到的才算）
+  // 寵物來之前就在播的（自動播放、先開影片才裝擴充）收不到 play 事件：沒記到就自己找一次
+  function findPlaying() {
+    for (const m of document.querySelectorAll('video,audio')) if (!m.paused && !m.ended) { lastMedia = m; if (m instanceof HTMLVideoElement) video = m; return m; }
+    return null;
+  }
   function playingMedia() {
-    const m = lastMedia;
+    let m = lastMedia;
+    if (!m || m.paused || !m.isConnected) m = findPlaying();
     if (!m || m.paused || m.muted || m.volume === 0 || !m.isConnected) return null;
     if (m instanceof HTMLVideoElement) { const b = m.getBoundingClientRect(); if (b.width < 80 || b.bottom < 0 || b.top > innerHeight) return null; }
     return m;
@@ -2520,7 +2549,6 @@
         if (now > p.until && N().energy > 60) wake();
       }
       if (!checkTeaser(now)) checkPounce(now);
-      checkFear(now);
     }
 
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
@@ -2852,6 +2880,7 @@
       }
       scanTopics();
       setTimeout(scanTopics, 4000);
+      setTimeout(() => { if (settings.pageAware) reactMedia(true); }, 2500);   // 進來時已經在播的音樂、影片
       if (l.webpet_hidden) { chrome.storage.local.remove(['webpet_hidden', 'webpet_hidden_at']); if (settings.enabled) { settings = { ...settings, enabled: false }; saveSettings(); } } // 舊版的躲起來
       requestAnimationFrame(loop);
     } catch (e) {

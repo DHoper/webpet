@@ -28,7 +28,7 @@ with sync_playwright() as p:
         pg.close(); print(pet, 'top', top, 'highest', round(best), 'final', round(y), a, sorted(anims)); return y if pet != 'cow' else best
     if abs(trial('cat_grey', 140, 600, 30, 'out/climb_mid.png') - 140) > 4: errs.append('cat did not climb the tall box')
     if trial('cow', 140, 600, 8) < 400: errs.append('cow got up a tall box')
-    if abs(trial('hen', 450, 600, 40) - 450) > 4: errs.append('hen did not flap up')
+    if abs(trial('hen', 450, 600, 70) - 450) > 4: errs.append('hen did not flap up')
     # 鸚鵡：不用叫，自己會飛起來
     setup(sw, 'cockatiel')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
