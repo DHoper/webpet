@@ -52,20 +52,33 @@
     charm: { name: '幸運福袋', kind: 'tool', price: 80, desc: '下次敲原石，好寶石的機會變高', lv: 2 },
     stamina: { name: '能量飲', kind: 'tool', price: 30, desc: '挖掘體力 +4' },
     scraper: { name: '鐵鏟', kind: 'gear', price: 0, desc: '挖一下等於兩下' },
+    drill: { name: '鑽頭', kind: 'gear', price: 0, desc: '挖一下等於三下' },
+    lamp: { name: '礦燈', kind: 'gear', price: 0, desc: '照得到挖開那格旁邊藏著什麼' },
+    bomb: { name: '炸藥', kind: 'tool', price: 45, lv: 3, desc: '一次炸開九格（花 1 體力）' },
   });
-  globalThis.WEBPET_SHOP.push('stamina', 'charm');
-  WD.FORGE.splice(WD.FORGE.findIndex((r) => r.id === 'yarn'), 0, { id: 'scraper', need: { ingot: 2, twig: 1 } });
+  // ---------- 化石：越深越稀有，收集用 ----------
+  const FOSSILS = [
+    ['trilobite', '三葉蟲', 1, 40], ['fern', '蕨類化石', 1, 35], ['ammonite', '菊石', 2, 70], ['fishfossil', '魚化石', 2, 80],
+    ['amberbug', '琥珀蚊', 3, 140], ['dinotooth', '恐龍牙', 3, 160], ['tusk', '猛瑪象牙', 4, 260], ['dinoskull', '恐龍頭骨', 5, 420],
+  ];
+  for (const [k, name, f, sell] of FOSSILS) ITEMS[`fo_${k}`] = { name, kind: 'fossil', floor: f, sell, desc: `第 ${f} 層以下` };
+  globalThis.WEBPET_SHOP.push('stamina', 'charm', 'bomb');
+  WD.FORGE.splice(WD.FORGE.findIndex((r) => r.id === 'yarn'), 0, { id: 'scraper', need: { ingot: 2, twig: 1 } },
+    { id: 'lamp', need: { ingot: 1, twig: 2, ore: 2 }, lv: 2 }, { id: 'drill', need: { ingot: 4, ore: 3 }, lv: 3, gear: 'scraper' });
 
   // ---------- 挖掘場：側面剖開的土層 ----------
-  const COLS = 7, ROWS = 5, ENERGY = 8;
-  const HP = [1, 2, 2, 3, 4];               // 越深越硬
-  // 每層會挖到什麼（權重）；gemN = 那個等級的寶石
+  // 每天一座新礦坑，從第 1 層開始；最下面一排藏著往下的梯子，挖到就能下一層（越深越硬、東西越好）
+  const COLS = 7, ROWS = 5, ENERGY = 8, REGEN = 40 * 60000;   // 體力每 40 分鐘回 1
+  const HP = [1, 2, 2, 3, 4];               // 越深越硬（第 2 層起每層再 +1）
+  // 每一段深度會挖到什麼（權重）；gemN = 那個等級的寶石。深度＝排數＋(層數-1)
   const LOOT = [
     [['', 38], ['twig', 18], ['clover', 10], ['ore', 22], ['worm', 12]],
     [['', 35], ['ore', 35], ['rough_s', 30]],
     [['', 30], ['ore', 20], ['rough_s', 30], ['gem1', 20]],
     [['', 25], ['rough_s', 20], ['rough_l', 25], ['gem1', 15], ['gem2', 15]],
     [['', 20], ['rough_l', 30], ['gem2', 20], ['gem3', 15], ['orebox', 10], ['nugget', 5]],
+    [['', 18], ['ore', 12], ['rough_l', 26], ['gem2', 16], ['gem3', 18], ['orebox', 6], ['nugget', 4]],
+    [['', 15], ['ore', 10], ['rough_l', 20], ['gem3', 24], ['gem4', 6], ['orebox', 14], ['nugget', 11]],
   ];
   const rng = (seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -81,23 +94,43 @@
   const perk = (s) => (s.owned?.[s.active]?.stage === 'baby' ? null : PERKS[s.active] || null);
   const maxEnergy = (s) => ENERGY + (s.active === 'dachshund' && perk(s) ? 2 : 0);
 
+  // 一層的格子：t＝'rock' 硬石、'ladder' 梯子、'spring' 地下泉（補體力）
+  function genGrid(s, floor) {
+    const R = rng(`dig-${today()}-${s.created || ''}-${floor}`);
+    const grid = Array.from({ length: COLS * ROWS }, (_, i) => {
+      const r = Math.floor(i / COLS), d = Math.min(LOOT.length - 1, r + floor - 1);
+      let item = pick(R, LOOT[d]);
+      if (/^gem\d$/.test(item)) item = gemOfTier(R, +item[3]);
+      return { hp: HP[r] + Math.min(4, floor - 1), item, open: false };
+    });
+    const at = (r0, r1) => r0 * COLS + Math.floor(R() * (r1 - r0 + 1) * COLS);
+    grid[(ROWS - 1) * COLS + Math.floor(R() * COLS)].t = 'ladder';
+    // 化石：這一層挖得到的幾種裡挑 1～2 個
+    const fos = FOSSILS.filter((f) => f[2] <= floor);
+    for (let n = floor >= 3 ? 2 : 1; n-- > 0;) { const c = grid[at(2, ROWS - 1)]; if (!c.t) c.item = `fo_${fos[Math.floor(R() * fos.length)][0]}`; }
+    if (floor >= 2) {
+      const c = grid[at(1, ROWS - 2)]; if (!c.t) { c.t = 'spring'; c.item = ''; }
+      for (let n = Math.min(6, 2 + floor); n-- > 0;) { const k = at(1, ROWS - 1), c = grid[k]; if (!c.t) { c.t = 'rock'; c.hp = 5 + floor; c.item = R() < 0.5 ? 'ore' : ''; } }
+    }
+    for (const c of grid) c.h0 = c.hp;   // 原本多硬（畫裂痕用）
+    return grid;
+  }
   function ensure(s) {
     if (!s.explore) s.explore = {};
-    const d0 = { day: '', energy: 0, grid: [], found: {}, trip: null };
+    const d0 = { day: '', energy: 0, grid: [], found: {}, trip: null, floor: 1, regen: 0 };
     for (const k in d0) if (!(k in s.explore)) s.explore[k] = d0[k];
-    if (s.explore.day !== today()) {   // 每天換一片新的挖掘場、體力回滿
-      const R = rng(`dig-${today()}-${s.created || ''}`);
-      s.explore.day = today();
-      s.explore.energy = maxEnergy(s);
-      s.explore.grid = Array.from({ length: COLS * ROWS }, (_, i) => {
-        const d = Math.floor(i / COLS);
-        let item = pick(R, LOOT[d]);
-        if (/^gem\d$/.test(item)) item = gemOfTier(R, +item[3]);
-        return { hp: HP[d], item, open: false };
-      });
+    const e = s.explore;
+    if (e.day !== today()) {   // 每天換一座新礦坑、從第 1 層開始、體力回滿
+      e.day = today(); e.floor = 1; e.energy = maxEnergy(s); e.regen = Date.now();
+      e.grid = genGrid(s, 1);
     }
-    return s.explore;
+    // 體力慢慢回來
+    const now = Date.now(), max = maxEnergy(s);
+    if (e.energy >= max) e.regen = now;
+    else if (now - (e.regen || now) >= REGEN) { const n = Math.floor((now - e.regen) / REGEN); e.energy = Math.min(max, e.energy + n); e.regen += n * REGEN; }
+    return e;
   }
+  const regenLeft = (s) => { const e = ensure(s); return e.energy >= maxEnergy(s) ? 0 : Math.max(0, REGEN - (Date.now() - e.regen)); };
   // 能挖：最上面一層，或旁邊已經挖開
   function diggable(s, i) {
     const g = ensure(s).grid, c = i % COLS, r = Math.floor(i / COLS);
@@ -105,31 +138,63 @@
     if (r === 0) return true;
     return [[0, -1], [-1, 0], [1, 0], [0, 1]].some(([dx, dy]) => { const x = c + dx, y = r + dy; return x >= 0 && x < COLS && y >= 0 && y < ROWS && g[y * COLS + x].open; });
   }
-  function dig(s, i, hooks) {
+  const power = (s) => (s.gear?.drill ? 3 : s.gear?.scraper ? 2 : 1);
+  // 一格被挖開：拿東西、泉水補體力
+  function openCell(s, i) {
     const e = ensure(s), t = e.grid[i];
-    if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
-    if (e.energy <= 0) return { ok: false, why: '今天挖不動了，明天再來（能量飲可以補體力）' };
-    e.energy--;
-    const row = Math.floor(i / COLS);
-    t.hp -= (s.gear?.scraper ? 2 : 1) + (s.active === 'rabbit' && perk(s) && row < 3 ? 9 : 0);
-    if (t.hp > 0) return { ok: true, hit: true };
-    t.open = true;
+    t.open = true; t.hp = 0;
     s.stats.digs = (s.stats.digs || 0) + 1;
+    const out = { i };
+    if (t.t === 'spring') { e.energy += 3; out.spring = true; }
+    if (t.t === 'ladder') out.ladder = true;
     if (t.item) {
       const extra = s.active === 'hamster' && perk(s) && Math.random() < 0.2 ? 1 : 0;
       s.inv[t.item] = (s.inv[t.item] || 0) + 1 + extra;
-      const first = find(s, t.item);
-      return { ok: true, broke: true, item: t.item, first, extra };
+      Object.assign(out, { item: t.item, extra, first: find(s, t.item) });
+      if (ITEMS[t.item]?.kind === 'fossil') s.stats.fossils = (s.stats.fossils || 0) + 1;
     }
-    return { ok: true, broke: true };
+    return out;
+  }
+  function dig(s, i, hooks) {
+    const e = ensure(s), t = e.grid[i];
+    if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
+    if (e.energy <= 0) return { ok: false, why: '沒體力了，等一下會慢慢回來（能量飲可以補）' };
+    e.energy--;
+    const row = Math.floor(i / COLS);
+    t.hp -= power(s) + (s.active === 'rabbit' && perk(s) && row < 3 && t.t !== 'rock' && e.floor === 1 ? 9 : 0);
+    if (t.hp > 0) return { ok: true, hit: true };
+    return { ok: true, broke: true, ...openCell(s, i) };
+  }
+  // 炸藥：以這格為中心炸開 3×3（要挨著挖開的地方或在最上面一排）
+  function blast(s, i) {
+    const e = ensure(s);
+    if (!(s.inv.bomb > 0)) return { ok: false, why: '沒有炸藥' };
+    if (!diggable(s, i)) return { ok: false, why: '只能炸已經挖開那格的旁邊' };
+    if (e.energy <= 0) return { ok: false, why: '沒體力了' };
+    e.energy--; s.inv.bomb--; if (!s.inv.bomb) delete s.inv.bomb;
+    const c0 = i % COLS, r0 = Math.floor(i / COLS), got = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = c0 + dx, y = r0 + dy; if (x < 0 || x >= COLS || y < 0 || y >= ROWS) continue;
+      const k = y * COLS + x; if (!e.grid[k].open) got.push(openCell(s, k));
+    }
+    return { ok: true, blast: true, got };
+  }
+  // 下一層：要先挖到梯子
+  const ladderOpen = (s) => ensure(s).grid.some((c) => c.t === 'ladder' && c.open);
+  function descend(s) {
+    const e = ensure(s);
+    if (!ladderOpen(s)) return false;
+    e.floor++; e.grid = genGrid(s, e.floor);
+    s.stats.deepest = Math.max(s.stats.deepest || 1, e.floor);
+    return true;
   }
   // 記錄第一次拿到：寶石、紀念品 → 名聲
   function find(s, k) {
-    const it = ITEMS[k]; if (!it || (it.kind !== 'gem' && it.kind !== 'souvenir')) return false;
+    const it = ITEMS[k]; if (!it || (it.kind !== 'gem' && it.kind !== 'souvenir' && it.kind !== 'fossil')) return false;
     const e = ensure(s);
     if (e.found[k]) return false;
     e.found[k] = Date.now();
-    s.market.rep += it.kind === 'souvenir' ? 5 : 1 + it.tier;
+    s.market.rep += it.kind === 'souvenir' ? 5 : it.kind === 'fossil' ? 2 + it.floor : 1 + it.tier;
     return true;
   }
   function drink(s) {
@@ -210,8 +275,8 @@
   }
 
   globalThis.WEBPET_EXPLORE = {
-    GEMS, TIER, TRIPS, SOUV, COLS, ROWS, HP,
-    ensure, diggable, dig, drink, crack, openBox, find, maxEnergy, perk, PERKS,
+    GEMS, TIER, TRIPS, SOUV, COLS, ROWS, HP, FOSSILS, REGEN,
+    ensure, diggable, dig, drink, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
     bentos, travelers, canGo, go, tripInfo, comeBack, tripHours,
   };
 })();

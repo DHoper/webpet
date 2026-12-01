@@ -1627,12 +1627,30 @@
   const SOLID_TAGS = new Set(['IMG', 'VIDEO', 'CANVAS', 'PICTURE', 'IFRAME']);
   const visibleColour = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return false; const v = m[1].split(',').map(Number); return v.length < 4 || v[3] > 0.15; };
   let pageBg = '';
+  // 看得出來的顏色差：白底上的白色方塊不算有邊
+  const rgb = (c) => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
+  function behindColour(el) {   // 這個元素後面（往上找第一個有底色的祖先）是什麼顏色
+    for (let p = el.parentElement, d = 0; p && d < 30; p = p.parentElement, d++) {
+      const c = getComputedStyle(p).backgroundColor;
+      if (visibleColour(c)) return c;
+    }
+    return 'rgb(255, 255, 255)';
+  }
+  function differs(c, bg) {
+    const a = rgb(c), b = rgb(bg); if (!a || !b) return true;
+    return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 24;
+  }
   function looksSolid(el, cs) {
     if (SOLID_TAGS.has(el.tagName)) return true;
     if (cs.backgroundImage !== 'none' && !cs.backgroundImage.includes('gradient')) return true;
-    if (visibleColour(cs.backgroundColor) && cs.backgroundColor !== pageBg) return true;
-    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && visibleColour(cs.borderTopColor)) return true;
-    if (cs.boxShadow && cs.boxShadow !== 'none') return true;
+    const bg = behindColour(el);
+    if (visibleColour(cs.backgroundColor) && differs(cs.backgroundColor, bg)) return true;
+    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && visibleColour(cs.borderTopColor) && differs(cs.borderTopColor, visibleColour(cs.backgroundColor) ? cs.backgroundColor : bg)) return true;
+    if (cs.boxShadow && cs.boxShadow !== 'none') {   // 陰影要真的看得到：顏色不透明、有偏移或模糊
+      const sh = cs.boxShadow.match(/rgba?\([^)]+\)[^,]*/g) || [];
+      if (sh.some((x) => { const c = rgb(x.match(/rgba?\([^)]+\)/)[0]); const n = (x.replace(/rgba?\([^)]+\)/, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
+        return (c.length < 4 || c[3] > 0.06) && n.some((v) => Math.abs(v) >= 1) && !x.includes('inset'); })) return true;
+    }
     return false;
   }
   function topIsVisible(el, r) {

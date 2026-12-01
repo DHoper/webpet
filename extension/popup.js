@@ -787,7 +787,7 @@ function renderBag() {
   for (const [k, n] of Object.entries(st.inv)) if (n > 0 && ITEMS[k]) rows.push({ k, n });
   for (const pl of st.placed) rows.push({ k: pl.item, placed: pl });
   // 分組：放在網頁上的、食物、玩具和小窩、收集品（可以賣）
-  const KG = { food: 1, seed: 3, crop: 4, material: 4, loot: 5, gem: 5, souvenir: 7 };
+  const KG = { food: 1, bait: 3, seed: 3, crop: 4, material: 4, loot: 5, gem: 5, fossil: 5, souvenir: 7 };
   const group = (r) => (r.placed ? 0 : ITEMS[r.k].dish ? 2 : KG[ITEMS[r.k].kind] ?? 6);
   const NAMES = ['放在網頁上', '食物', '料理', '種子', '作物、材料', '收集品', '玩具、小窩、工具', '紀念品'];
   rows.sort((a, b) => group(a) - group(b));
@@ -1219,18 +1219,34 @@ function renderExplore() {
 
 // 挖掘場：側面剖開的土層。上面是草地，越往下越硬、東西越好
 const DG = { L: 176, H: 138, top: 40, tw: 24, th: 19, x0: 4 };
-const STRATA = [['#C08A55', '#A87445', '#D6A46E'], ['#A66E4B', '#8C5B3D', '#BC845E'], ['#8F6C5C', '#79594B', '#A6816F'], ['#6F6676', '#5C5463', '#877D8E'], ['#555069', '#454056', '#6E6884']];
-const HINT = { ore: '#C9CDD6', rough_s: '#E0A84A', rough_l: '#F0B84E', twig: '#7A5A36', clover: '#7CC452', orebox: '#E05A6A', nugget: '#FFD84A' };
+// 每一層的土色；第 2 層以下整體往深的顏色挪（岩層、礦脈、晶洞、熔岩）
+const STRATA_ALL = [['#C08A55', '#A87445', '#D6A46E'], ['#A66E4B', '#8C5B3D', '#BC845E'], ['#8F6C5C', '#79594B', '#A6816F'], ['#6F6676', '#5C5463', '#877D8E'], ['#555069', '#454056', '#6E6884'],
+  ['#4A4470', '#3B365C', '#62598E'], ['#5A3A44', '#472D36', '#7A4A50']];
+let STRATA = [['#C08A55', '#A87445', '#D6A46E'], ['#A66E4B', '#8C5B3D', '#BC845E'], ['#8F6C5C', '#79594B', '#A6816F'], ['#6F6676', '#5C5463', '#877D8E'], ['#555069', '#454056', '#6E6884']];
+const HINT = { worm: '#E88C96', ore: '#C9CDD6', rough_s: '#E0A84A', rough_l: '#F0B84E', twig: '#7A5A36', clover: '#7CC452', orebox: '#E05A6A', nugget: '#FFD84A' };
 const digImgs = {};
 function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = k.startsWith('sprites/') ? k : icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
 const noise = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return { x: DG.x0 + c * DG.tw, y: DG.top + r * DG.th, w: DG.tw, h: DG.th, r }; }
 function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
-  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${st.gear?.scraper ? `<img src="${icon('scraper')}" alt="鐵鏟" title="鐵鏟：挖一下等於兩下">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
+  const left = EX.regenLeft(st), gear = st.gear?.drill ? 'drill' : st.gear?.scraper ? 'scraper' : '';
+  $('dig-floor').textContent = `第 ${e.floor || 1} 層`;
+  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力每 40 分鐘回 1">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
   $('dig-perk').innerHTML = pk ? `<img src="sprites/thumbs/${st.active}.png" alt="">${pk.name}：${pk.text}` : '';
   $('dig-perk').hidden = !pk;
+  const bb = $('dig-bomb');
+  bb.hidden = !(st.inv.bomb > 0); if (bb.hidden) digBomb = false;
+  bb.innerHTML = `<img src="${icon('bomb')}" alt="">炸藥 ×${st.inv.bomb || 0}`; bb.setAttribute('aria-pressed', String(digBomb));
+  bb.title = digBomb ? '點一格炸開周圍九格' : '';
+  // 挖到梯子：可以往下一層
+  let dn = $('dig-down');
+  if (EX.ladderOpen(st)) {
+    if (!dn) { dn = document.createElement('button'); dn.id = 'dig-down'; dn.className = 'btn px primary dig-down'; $('dig-crack').before(dn);
+      dn.addEventListener('click', () => { if (EX.descend(st)) { save(); render(); toast(`第 ${EX.ensure(st).floor} 層`); } }); }
+    dn.textContent = `往下到第 ${(e.floor || 1) + 1} 層`;
+  } else dn?.remove();
   const dk = $('dig-drink');
   dk.hidden = !(st.inv.stamina > 0);
   dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
@@ -1250,6 +1266,8 @@ function renderDig() {
   if (!digRaf) digRaf = requestAnimationFrame(drawDig);
 }
 $('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); render(); toast('體力 +4'); } });
+let digBomb = false;
+$('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig(); });
 (() => {
   const cv = $('dig-cv');
   sizeCanvas(cv, DG.L * 2, DG.H * 2);
@@ -1270,13 +1288,25 @@ $('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); ren
   cv.addEventListener('click', (e) => digAt(at(e)));
   function digAt(i) {
     if (i < 0) return;
-    const r = EX.dig(st, i, hooks);
+    const r = digBomb ? EX.blast(st, i) : EX.dig(st, i, hooks);
     if (!r.ok) return toast(r.why);
+    if (r.blast) {   // 炸開九格
+      digBomb = false;
+      const q0 = digRect(i);
+      for (let k = 0; k < 40; k++) digFx.push({ x: q0.x + q0.w / 2, y: q0.y + q0.h / 2, vx: (Math.random() - .5) * 5, vy: -Math.random() * 3.5, life: 0, c: ['#FFD84A', '#F07A3A', '#5A4A3A'][k % 3] });
+      digFx.shake = performance.now();
+      const got = r.got.filter((x) => x.item), sp = r.got.some((x) => x.spring), la = r.got.some((x) => x.ladder);
+      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? '，泉水體力 +3' : ''}${la ? '，找到梯子' : ''}`);
+      save(); renderDig(); $('coins').textContent = st.coins; renderRank(); return;
+    }
     digPetGo(i % EX.COLS);
     const q = digRect(i);
     for (let k = 0; k < (r.broke ? 14 : 6); k++) digFx.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 2.2, life: 0, c: STRATA[q.r][Math.floor(Math.random() * 3)] });
     digFx.shake = performance.now();
     if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
+    else if (r.spring) toast('地下泉水，體力 +3');
+    else if (r.ladder) toast('找到往下的梯子');
+    else if (r.hit && EX.ensure(st).grid[i].t === 'rock') toast(`硬石，還要 ${Math.ceil(EX.ensure(st).grid[i].hp / EX.power(st))} 下`);
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
   }
 })();
@@ -1324,10 +1354,15 @@ function drawDig(now) {
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
-  const R = EX.ROWS, C = EX.COLS, X1 = DG.x0 + C * DG.tw;
+  const R = EX.ROWS, C = EX.COLS, X1 = DG.x0 + C * DG.tw, fl = e.floor || 1;
+  STRATA = Array.from({ length: R }, (_, r) => STRATA_ALL[Math.min(STRATA_ALL.length - 1, r + fl - 1)]);
   // 天空、遠山
   const bgi = digImg('sprites/farm/bg.png');
-  if (bgi) g.drawImage(bgi, 0, 14, DG.L, DG.top, 0, 0, DG.L, DG.top);   // 跟農場同一張背景（天空、遠山）
+  if (fl > 1) {   // 地底：洞頂、鐘乳石
+    px(0, 0, DG.L, DG.top, '#2E2838'); px(0, 0, DG.L, 6, '#3A3346');
+    for (let x = 2; x < DG.L; x += 9) { const h = 3 + Math.floor(noise(x, fl) * 7); px(x, 6, 3, h, '#3A3346'); px(x + 1, 6 + h, 1, 2, '#4A4258'); }
+    if (Math.floor(now / 900) % 4 === 0) px(40 + (fl * 37) % 100, 10 + (Math.floor(now / 100) % 20), 1, 2, '#7FB8E0');   // 滴水
+  } else if (bgi) g.drawImage(bgi, 0, 14, DG.L, DG.top, 0, 0, DG.L, DG.top);   // 跟農場同一張背景（天空、遠山）
   else { px(0, 0, DG.L, DG.top, '#CFE6FF'); }
   g.save(); g.translate(shake, 0);
   // 每一層的上緣：高低不平，跟格子無關
@@ -1347,9 +1382,12 @@ function drawDig(now) {
     px(x, y, noise(k, 3) > 0.7 ? 2 : 1, 1, STRATA[r][noise(k, 4) > 0.5 ? 1 : 2]);
     if (noise(k, 5) > 0.93) { px(x, y, 3, 2, '#8E8A86'); px(x, y, 2, 1, '#B4AEA8'); }
   }
-  // 草地
-  px(-2, DG.top - 4, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 4, DG.L + 4, 1, '#B5E2A1'); px(-2, DG.top + 1, DG.L + 4, 1, '#3E272B');
-  for (let x = 0; x < DG.L; x += 3) px(x, DG.top - 6 + (x % 2), 1, 2 + (x % 3 ? 0 : 1), '#72B262');
+  // 地面：第 1 層是草地，下面幾層是岩架
+  if (fl > 1) { px(-2, DG.top - 3, DG.L + 4, 4, STRATA[0][2]); px(-2, DG.top + 1, DG.L + 4, 1, '#251E2D'); }
+  else {
+    px(-2, DG.top - 4, DG.L + 4, 5, '#8DCB7A'); px(-2, DG.top - 4, DG.L + 4, 1, '#B5E2A1'); px(-2, DG.top + 1, DG.L + 4, 1, '#3E272B');
+    for (let x = 0; x < DG.L; x += 3) px(x, DG.top - 6 + (x % 2), 1, 2 + (x % 3 ? 0 : 1), '#72B262');
+  }
   // 洞
   const open = (i) => e.grid[i]?.open;
   for (let i = 0; i < C * R; i++) {
@@ -1368,21 +1406,42 @@ function drawDig(now) {
     if (c === C - 1 || !open(i + 1)) for (let y = 1; y < q.h; y += 2) if (bite(y + 40)) px(q.x + q.w - 1, q.y + y, 1, 2, STRATA[r][0]);
     if (r === R - 1 || !open(i + C)) { for (let x = 0; x < q.w; x += 2) if (bite(x + 80)) px(q.x + x, q.y + q.h - 1, 2, 1, STRATA[r][0]); px(q.x + 2, q.y + q.h - 2, q.w - 4, 1, '#3A3146'); }
     if (r > 0 && !open(i - C)) for (let x = 1; x < q.w; x += 2) if (bite(x + 120)) px(q.x + x, q.y, 1, 1, STRATA[r][1]);
-    if (r === 0 && noise(i, 9) > 0.4) { px(q.x + 6, q.y, 1, 3, '#7A5A36'); px(q.x + 7, q.y + 3, 1, 2, '#7A5A36'); }   // 草根
+    if (r === 0 && noise(i, 9) > 0.4 && fl === 1) { px(q.x + 6, q.y, 1, 3, '#7A5A36'); px(q.x + 7, q.y + 3, 1, 2, '#7A5A36'); }   // 草根
+    const tt = e.grid[i].t;
+    if (tt === 'ladder') {   // 往下的梯子
+      const lx = q.x + q.w / 2 - 4;
+      px(lx, q.y + 2, 1, q.h - 2, '#C08A55'); px(lx + 7, q.y + 2, 1, q.h - 2, '#C08A55');
+      for (let y = q.y + 4; y < q.y + q.h; y += 4) px(lx, y, 8, 1, '#D6A46E');
+      if (Math.floor(now / 500) % 2) px(lx + 3, q.y + q.h - 3, 2, 1, '#FFF2A8');
+    } else if (tt === 'spring') {   // 地下泉
+      px(q.x + 2, q.y + q.h - 6, q.w - 4, 5, '#5AA8D8'); px(q.x + 3, q.y + q.h - 6, q.w - 6, 1, '#9FD4F0');
+      if (Math.floor(now / 350 + i) % 3 === 0) px(q.x + 6 + (Math.floor(now / 350) % 10), q.y + q.h - 5, 2, 1, '#D8F0FF');
+    }
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
     const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
-    const dmg = EX.HP[r] - t.hp;
+    const dmg = Math.min(4, (t.h0 ?? EX.HP[r]) - t.hp);
     if (dmg > 0) {
       g.fillStyle = '#2E2638'; const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
       for (let k = 0; k < dmg * 4; k++) g.fillRect(Math.round(cx - 5 + noise(i * 7 + k, 1) * 10), Math.round(cy - 4 + noise(i * 7 + k, 2) * 8), 1, 1);
       px(cx - 3, cy - 1, 6, 1, '#2E2638'); if (dmg > 1) px(cx - 1, cy - 3, 1, 6, '#2E2638');
     }
+    if (t.t === 'rock') {   // 硬石：一塊灰色大石頭
+      const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
+      px(cx - 8, cy - 5, 16, 11, '#3E3A44'); px(cx - 7, cy - 6, 14, 13, '#3E3A44');
+      px(cx - 7, cy - 5, 14, 10, '#8E8A96'); px(cx - 6, cy - 5, 8, 3, '#B4AEC0'); px(cx + 2, cy + 2, 4, 2, '#6E6A78');
+    }
+    // 礦燈：挖得到的格子直接看到裡面是什麼
+    if (dig && t.item && st.gear?.lamp) {
+      const im = digImg(t.item);
+      if (im) { const sc = 11 / Math.max(im.naturalWidth, im.naturalHeight); g.globalAlpha = 0.75; g.drawImage(im, Math.round(q.x + q.w / 2 - im.naturalWidth * sc / 2), Math.round(q.y + q.h / 2 - im.naturalHeight * sc / 2), Math.round(im.naturalWidth * sc), Math.round(im.naturalHeight * sc)); g.globalAlpha = 1; }
+      continue;
+    }
     // 挖開旁邊的格子才看得到裡面露出一點東西
     if (dig && t.item) {
-      const c = t.item.startsWith('gem_') ? ['#7FE0F0', '#E07FD8', '#9FF07F', '#F07F7F'][ITEMS[t.item].tier - 1] : HINT[t.item] || '#ddd';
+      const c = t.item.startsWith('fo_') ? '#EFE3C4' : t.item.startsWith('gem_') ? ['#7FE0F0', '#E07FD8', '#9FF07F', '#F07F7F'][ITEMS[t.item].tier - 1] : HINT[t.item] || '#ddd';
       const hx = q.x + 4 + Math.floor(noise(i, 11) * (q.w - 8)), hy = q.y + 4 + Math.floor(noise(i, 12) * (q.h - 8));
       px(hx, hy, 2, 1, c); px(hx + 1, hy + 1, 1, 1, c);
       if (Math.floor(now / 400 + i) % 7 === 0) px(hx - 1, hy - 1, 1, 1, '#fff');
@@ -1477,7 +1536,7 @@ function renderBook() {
     for (const k of keys) { const f = e.found[k]; h += `<div class="cell${f ? '' : ' no'}" title="${f ? esc(ITEMS[k].name) : '？'}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
     return h + '</div>';
   };
-  box.innerHTML = sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
+  box.innerHTML = sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + sect('化石', EX.FOSSILS.map(([k]) => `fo_${k}`)) + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
 }
 function petThumb(id) { return `sprites/thumbs/${id}.png`; }
 
