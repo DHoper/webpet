@@ -1525,7 +1525,7 @@ function renderTrip() {
 // ---------- 原石：放在樹墩上，槌子敲三下，裂開跳出寶石 ----------
 const GEM_KINDS = ['rough_s', 'rough_l', 'orebox'];
 const GEM_GLOW = { 1: '#C9D2DC', 2: '#7FD3F2', 3: '#C894F5', 4: '#FFD45A' };
-let gemKind = null, gemBusy = false;
+let gemKind = null, gemBusy = false, gemShow = false;   // gemShow：寶石還浮在上面，下一顆石頭先別放上來
 const gemLog = [];
 function renderGem() {
   const have = GEM_KINDS.filter((k) => st.inv[k] > 0);
@@ -1535,23 +1535,24 @@ function renderGem() {
   const pick = $('gem-pick');
   pick.innerHTML = have.map((k) => `<button role="radio" aria-checked="${k === gemKind}" data-k="${k}"><img src="${icon(k)}" alt="">${ITEMS[k].name}<b>×${st.inv[k]}</b></button>`).join('');
   for (const b of pick.children) b.addEventListener('click', () => { if (gemBusy) return; gemKind = b.dataset.k; $('gem-out').textContent = ''; renderGem(); });
-  if (!gemBusy) {
+  if (!gemBusy && !gemShow) {
     const img = $('gem-rock').querySelector('img');
     if (gemKind) { img.src = icon(gemKind); img.hidden = false; } else img.hidden = true;
+    $('gem-chisel').hidden = !gemKind || gemKind === 'orebox';   // 寶箱不用鑿子，直接敲鎖
   }
   const hit = $('gem-hit');
   hit.textContent = gemKind === 'orebox' ? '打開' : '敲開';
-  hit.disabled = gemBusy || !gemKind;
+  hit.disabled = gemBusy || gemShow || !gemKind;
   if (st.inv.charm > 0 && gemKind && gemKind !== 'orebox') hit.textContent += `（幸運符 ×${st.inv.charm}）`;
   $('gem-log').innerHTML = gemLog.slice(-12).map((g) => `<img src="${icon(g)}" alt="${ITEMS[g].name}" title="${ITEMS[g].name}">`).join('');
 }
 function gemHit() {
-  if (gemBusy || !gemKind || !(st.inv[gemKind] > 0)) return;
+  if (gemBusy || gemShow || !gemKind || !(st.inv[gemKind] > 0)) return;
   const kind = gemKind;
   const res = kind === 'orebox' ? EX.openBox(st) : [EX.crack(st, kind)].filter(Boolean);
   if (!res?.length) return;
   save();   // 先存：動畫播到一半關掉小視窗也不會少
-  gemBusy = true; $('gem-hit').disabled = true; $('gem-out').textContent = '';
+  gemBusy = gemShow = true; $('gem-hit').disabled = true; $('gem-out').textContent = '';
   const done = () => {
     gemBusy = false;
     for (const r of res) gemLog.push(r.gem);
@@ -1561,11 +1562,11 @@ function gemHit() {
   gemAnim(kind, res, done);
 }
 function gemAnim(kind, res, done) {
-  const stage = $('gem-stage'), rockBtn = $('gem-rock'), rock = rockBtn.querySelector('img'), ham = $('gem-hammer'), glow = $('gem-glow');
+  const stage = $('gem-stage'), rockBtn = $('gem-rock'), rock = rockBtn.querySelector('img'), ham = $('gem-hammer'), glow = $('gem-glow'), chisel = $('gem-chisel');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hits = reduce ? 1 : 3, gap = reduce ? 120 : 380;
   // 槌子：抬起 → 敲下去，連三下；每一下石頭震一下、噴火花、裂痕變長
-  ham.animate(Array.from({ length: hits }, () => [{ rotate: '30deg' }, { rotate: '42deg' }, { rotate: '-14deg' }, { rotate: '30deg' }]).flat().map((k, i, a) => ({ ...k, offset: i / (a.length - 1) })),
+  ham.animate(Array.from({ length: hits }, () => [{ rotate: '22deg' }, { rotate: '34deg' }, { rotate: '-10deg' }, { rotate: '22deg' }]).flat().map((k, i, a) => ({ ...k, offset: i / (a.length - 1) })),
     { duration: gap * hits, easing: 'linear' });
   const crackSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   crackSvg.setAttribute('class', 'gem-crack'); crackSvg.setAttribute('viewBox', '0 0 40 40');
@@ -1576,6 +1577,7 @@ function gemAnim(kind, res, done) {
   for (let h = 0; h < hits; h++) {
     setTimeout(() => {
       rock.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-3px,2px) scale(1.06,.92)' }, { transform: 'translate(3px,0) scale(.98,1.03)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 220 });
+      if (!chisel.hidden) chisel.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 2px' }], { duration: 200, fill: 'forwards' });
       paths.forEach((p, i) => { if (i <= h) p.style.strokeDashoffset = String(p.getTotalLength() * Math.max(0, 1 - (h + 1 - i) / (hits - i || 1))); });
       gemSparks(stage, 8);
     }, gap * h + gap * 0.62);
@@ -1583,6 +1585,7 @@ function gemAnim(kind, res, done) {
   // 最後一下：石頭裂成兩半往兩邊掉，寶石跳出來
   setTimeout(() => {
     crackSvg.remove();
+    if (!chisel.hidden) chisel.animate([{ translate: '0 2px', rotate: '-10deg', opacity: 1 }, { translate: '-26px 20px', rotate: '-70deg', opacity: 1, offset: 0.6 }, { translate: '-34px 60px', rotate: '-90deg', opacity: 0 }], { duration: reduce ? 200 : 600, easing: 'ease-in', fill: 'forwards' });
     const R = rockBtn.getBoundingClientRect(), S = stage.getBoundingClientRect();
     for (const side of [-1, 1]) {
       const half = document.createElement('img'); half.src = rock.src; half.className = 'gem-half'; half.alt = '';
@@ -1609,6 +1612,7 @@ function gemAnim(kind, res, done) {
     setTimeout(() => {
       for (const g of gems) g.animate([{ opacity: 1 }, { opacity: 0, transform: g.style.transform }], { duration: 250, fill: 'forwards' }).finished.then(() => g.remove()).catch(() => g.remove());
       glow.animate([{ opacity: getComputedStyle(glow).opacity }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      gemShow = false; for (const a of chisel.getAnimations()) a.cancel(); if (exMode === 'gem' && tab === 'explore') renderGem();
       rock.hidden = !gemKind; if (gemKind) { rock.src = icon(gemKind); rock.animate([{ transform: 'translateY(-18px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
     }, reduce ? 900 : 2200);
   }, gap * hits);

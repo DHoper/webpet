@@ -361,7 +361,8 @@
     css(el, 'backgroundSize', `${cols * w}px ${atlas.anims.length * w}px`);
     css(el, 'backgroundPosition', `${-frame * w}px ${-row * w}px`);
     const top = foot - (u.ground + 1) * sc;
-    css(el, 'transform', `translate(${Math.round((x - w / 2) * 100) / 100}px, ${Math.round(top * 100) / 100}px) scaleX(${dir})`);
+    const dp = window.devicePixelRatio || 1, snap = (v) => Math.round(v * dp) / dp;   // 對齊螢幕像素，移動時才不會一閃一閃
+    css(el, 'transform', `translate(${snap(x - w / 2)}px, ${snap(top)}px) scaleX(${dir})`);
   }
 
   // ---------- 說話、特效 ----------
@@ -2519,13 +2520,16 @@
       const gap = (36 + i * 26) * S;
       let target = me.mode === 'hidden' ? (hiddenSide < 0 ? -W() : VW() + W()) : me.x - me.dir * gap;
       if (me.mode !== 'hidden' && (target < W() * 0.25 || target > VW() - W() * 0.25)) target = me.x + me.dir * gap; // 靠牆時改跟在前面
-      const d = target - f.x;
+      const d = target - f.x, ad = Math.abs(d);
       let anim = 'idle';
-      if (Math.abs(d) > 14 * S) {
-        const sp = (Math.abs(d) > 120 * S ? 52 : 18) * S;
-        f.dir = d > 0 ? 1 : -1;
-        f.x += f.dir * Math.min(Math.abs(d), sp * dt);
-        anim = Math.abs(d) > 120 * S ? 'run' : 'walk';
+      // 走／跑／停各留一段緩衝，不然距離剛好在門檻附近時每一格都換動作，看起來在閃
+      const moving = f.anim === 'walk' || f.anim === 'run';
+      if (ad > (moving ? 6 : 16) * S) {
+        const run = ad > (f.anim === 'run' ? 70 : 120) * S;
+        const sp = (run ? 52 : 18) * S;
+        if (!moving || ad > 10 * S) f.dir = d > 0 ? 1 : -1;
+        f.x += Math.sign(d) * Math.min(ad, sp * dt);
+        anim = run ? 'run' : 'walk';
       } else if (me.anim === 'sleeploop' || me.anim === 'sleep') anim = 'sleeploop';
       else { f.peck -= dt; if (f.peck < -3) f.peck = 2 + Math.random() * 2; anim = f.peck > 0 ? 'eat' : 'idle'; f.dir = me.dir; }
       if (!chickUnit.frames[anim]) anim = 'idle';

@@ -11,6 +11,9 @@ with sync_playwright() as p:
     sw.evaluate("(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.checkin.last=S.today();s.poopDue=Date.now()+9e6;s.poops=[{x:.5,id:3},{x:.8,id:4}];s._w='t';return chrome.storage.local.set({webpet_state:s})})()")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto("http://127.0.0.1:8794/blank.html"); pg.wait_for_timeout(1800)
+    # 先把寵物拎到最左邊，免得擋住便便
+    v = pg.evaluate("document.querySelector('body > div:last-child').dataset.state").split(); px, py = map(float, v[-1].split(','))
+    pg.mouse.move(px, py - 20); pg.mouse.down(); pg.mouse.move(60, py - 20, steps=30); pg.wait_for_timeout(300); pg.mouse.up(); pg.wait_for_timeout(1500)
     # 便便在 x=400、底部：往左拖 200
     pg.mouse.move(400, 393); pg.mouse.down(); pg.mouse.move(300, 393, steps=5); pg.mouse.move(200, 393, steps=5); pg.mouse.up(); pg.wait_for_timeout(400)
     s = sw.evaluate(GET); xs = sorted(round(q['x'], 2) for q in s['poops']); print('poops after drag', xs)
