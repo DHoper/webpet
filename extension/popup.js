@@ -369,7 +369,7 @@ const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 const GROUPS = {
   items: [['bag', '背包'], ['shop', '商店'], ['market', '市集']],
   ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
-  explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行']],
+  explore: [['dig', '挖掘'], ['gem', '原石'], ['fish', '釣魚'], ['trip', '旅行']],
   collect: [['dex', '魚'], ['book', '寶物'], ['ach', '成就']],
 };
 const lastSub = { items: 'bag', ranch: 'farm', explore: 'dig', collect: 'dex' };
@@ -381,7 +381,7 @@ function goTab(name) {
   topTab = grp;
   if (GROUPS[grp]) lastSub[grp] = name;
   // 挖掘、旅行、收藏共用探索面板
-  if (['dig', 'trip', 'book'].includes(name)) { exMode = name; tab = 'explore'; } else tab = name;
+  if (['dig', 'gem', 'trip', 'book'].includes(name)) { exMode = name; tab = 'explore'; } else tab = name;
   for (const o of document.querySelectorAll('.tabs [role="tab"]')) o.setAttribute('aria-selected', String(o.dataset.tab === grp));
   const sub = $('subtabs');
   sub.hidden = !GROUPS[grp];
@@ -627,12 +627,9 @@ function renderShop() {
   const spec = CATALOG[st.active];
   const box = $('shop');
   box.innerHTML = '';
-  // 目前這隻最愛的排前面
-  // 最愛的排前面，牠不吃的食物排後面
-  const noEat = (k) => ITEMS[k].kind === 'food' && !WEBPET_EATS(st.active, k);
-  const eater = (k) => Object.keys(st.owned).find((id) => id !== st.active && WEBPET_EATS(id, k));
-  const list = SHOP.filter((k) => shopFilter === 'all' || ITEMS[k].kind === shopFilter)
-    .sort((a, b) => (b === spec.fav) - (a === spec.fav) || noEat(a) - noEat(b));
+  // 食物標類型就好（肉類／蔬果／都能吃），不看現在帶的是哪一隻
+  const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };
+  const list = SHOP.filter((k) => shopFilter === 'all' || ITEMS[k].kind === shopFilter);
   for (const k of list) {
     const it = ITEMS[k];
     const have = (st.inv[k] || 0) + (st.placed.some((x) => x.item === k) ? 1 : 0);
@@ -641,7 +638,7 @@ function renderShop() {
     li.title = it.desc || '';
     const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時` : '';
     li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${info}${have ? `${info ? '　' : ''}<span class="have">有 ${have}</span>` : ''}</small>
-      ${spec.fav === k ? `<span class="tag">最愛</span>` : noEat(k) ? `<span class="tag no">${eater(k) ? `給${nameOf(eater(k))}` : `${nameOf(st.active)}不吃`}</span>` : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
+      ${it.kind === 'food' ? (([n, tip]) => `<span class="tag ft-${WEBPET_FOODTYPE(k)}" title="${tip}">${n}</span>`)(FT[WEBPET_FOODTYPE(k)]) : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
     const btn = li.querySelector('button');
     const owned = it.once && have > 0;
     const locked = it.lv && WD.level(st) < it.lv;
@@ -1214,8 +1211,8 @@ var exMode = 'dig';
 let digFx = [], digHover = -1, digRaf = 0, tripPet = null, tripBento = null;
 function renderExplore() {
   EX.ensure(st);
-  $('ex-dig').hidden = exMode !== 'dig'; $('ex-trip').hidden = exMode !== 'trip'; $('ex-book').hidden = exMode !== 'book';
-  if (exMode === 'dig') renderDig(); else if (exMode === 'trip') renderTrip(); else renderBook();
+  $('ex-dig').hidden = exMode !== 'dig'; $('ex-gem').hidden = exMode !== 'gem'; $('ex-trip').hidden = exMode !== 'trip'; $('ex-book').hidden = exMode !== 'book';
+  if (exMode === 'dig') renderDig(); else if (exMode === 'gem') renderGem(); else if (exMode === 'trip') renderTrip(); else renderBook();
 }
 
 // 挖掘場：側面剖開的土層。上面是草地，越往下越硬、東西越好
@@ -1251,17 +1248,13 @@ function renderDig() {
   const dk = $('dig-drink');
   dk.hidden = !(st.inv.stamina > 0);
   dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
-  // 原石、寶箱
+  // 原石、寶箱：到「原石」分頁敲
   const ul = $('dig-crack'); ul.innerHTML = '';
-  for (const k of ['rough_s', 'rough_l', 'orebox']) {
-    if (!(st.inv[k] > 0)) continue;
+  const rocks = GEM_KINDS.reduce((n, k) => n + (st.inv[k] || 0), 0);
+  if (rocks) {
     const li = document.createElement('li');
-    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${ITEMS[k].name} ×${st.inv[k]}</b></div><div class="acts"><button class="main">${k === 'orebox' ? '打開' : '敲開'}</button></div>`;
-    li.querySelector('button').addEventListener('click', () => {
-      if (k === 'orebox') { const r = EX.openBox(st); save(); render(); toast(`${r.map((x) => ITEMS[x.gem].name).join('、')}${r.some((x) => x.first) ? '（新發現）' : ''}`); return; }
-      const r = EX.crack(st, k); if (!r) return;
-      save(); render(); toast(`敲出${ITEMS[r.gem].name}！${r.first ? '新發現' : ''}`);
-    });
+    li.innerHTML = `<img src="${icon(GEM_KINDS.find((k) => st.inv[k] > 0))}" alt=""><div><b>原石和寶箱 ×${rocks}</b></div><div class="acts"><button class="main">去敲開</button></div>`;
+    li.querySelector('button').addEventListener('click', () => goTab('gem'));
     ul.appendChild(li);
   }
   if (!digRaf) digRaf = requestAnimationFrame(drawDig);
@@ -1529,6 +1522,111 @@ function renderTrip() {
   box.appendChild(ul);
 }
 // 收藏：寶石、紀念品，沒拿到的是剪影
+// ---------- 原石：放在樹墩上，槌子敲三下，裂開跳出寶石 ----------
+const GEM_KINDS = ['rough_s', 'rough_l', 'orebox'];
+const GEM_GLOW = { 1: '#C9D2DC', 2: '#7FD3F2', 3: '#C894F5', 4: '#FFD45A' };
+let gemKind = null, gemBusy = false;
+const gemLog = [];
+function renderGem() {
+  const have = GEM_KINDS.filter((k) => st.inv[k] > 0);
+  if (!have.includes(gemKind)) gemKind = have[0] || null;
+  $('gem-empty').hidden = !!have.length || gemBusy;
+  for (const id of ['gem-stage', 'gem-pick', 'gem-hit']) $(id).hidden = !have.length && !gemBusy;
+  const pick = $('gem-pick');
+  pick.innerHTML = have.map((k) => `<button role="radio" aria-checked="${k === gemKind}" data-k="${k}"><img src="${icon(k)}" alt="">${ITEMS[k].name}<b>×${st.inv[k]}</b></button>`).join('');
+  for (const b of pick.children) b.addEventListener('click', () => { if (gemBusy) return; gemKind = b.dataset.k; $('gem-out').textContent = ''; renderGem(); });
+  if (!gemBusy) {
+    const img = $('gem-rock').querySelector('img');
+    if (gemKind) { img.src = icon(gemKind); img.hidden = false; } else img.hidden = true;
+  }
+  const hit = $('gem-hit');
+  hit.textContent = gemKind === 'orebox' ? '打開' : '敲開';
+  hit.disabled = gemBusy || !gemKind;
+  if (st.inv.charm > 0 && gemKind && gemKind !== 'orebox') hit.textContent += `（幸運符 ×${st.inv.charm}）`;
+  $('gem-log').innerHTML = gemLog.slice(-12).map((g) => `<img src="${icon(g)}" alt="${ITEMS[g].name}" title="${ITEMS[g].name}">`).join('');
+}
+function gemHit() {
+  if (gemBusy || !gemKind || !(st.inv[gemKind] > 0)) return;
+  const kind = gemKind;
+  const res = kind === 'orebox' ? EX.openBox(st) : [EX.crack(st, kind)].filter(Boolean);
+  if (!res?.length) return;
+  save();   // 先存：動畫播到一半關掉小視窗也不會少
+  gemBusy = true; $('gem-hit').disabled = true; $('gem-out').textContent = '';
+  const done = () => {
+    gemBusy = false;
+    for (const r of res) gemLog.push(r.gem);
+    $('gem-out').innerHTML = res.map((r) => `<span class="t${ITEMS[r.gem].tier}"><b>${ITEMS[r.gem].name}</b><small>${ITEMS[r.gem].desc}${r.first ? '・新發現' : ''}</small></span>`).join('');
+    render();
+  };
+  gemAnim(kind, res, done);
+}
+function gemAnim(kind, res, done) {
+  const stage = $('gem-stage'), rockBtn = $('gem-rock'), rock = rockBtn.querySelector('img'), ham = $('gem-hammer'), glow = $('gem-glow');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hits = reduce ? 1 : 3, gap = reduce ? 120 : 380;
+  // 槌子：抬起 → 敲下去，連三下；每一下石頭震一下、噴火花、裂痕變長
+  ham.animate(Array.from({ length: hits }, () => [{ rotate: '30deg' }, { rotate: '42deg' }, { rotate: '-14deg' }, { rotate: '30deg' }]).flat().map((k, i, a) => ({ ...k, offset: i / (a.length - 1) })),
+    { duration: gap * hits, easing: 'linear' });
+  const crackSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  crackSvg.setAttribute('class', 'gem-crack'); crackSvg.setAttribute('viewBox', '0 0 40 40');
+  crackSvg.innerHTML = '<path d="M20 6 L17 14 L23 19 L18 26 L22 34" /><path d="M23 19 L30 22" /><path d="M17 14 L10 16" />';
+  rockBtn.appendChild(crackSvg);
+  const paths = [...crackSvg.querySelectorAll('path')];
+  for (const p of paths) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; }
+  for (let h = 0; h < hits; h++) {
+    setTimeout(() => {
+      rock.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-3px,2px) scale(1.06,.92)' }, { transform: 'translate(3px,0) scale(.98,1.03)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 220 });
+      paths.forEach((p, i) => { if (i <= h) p.style.strokeDashoffset = String(p.getTotalLength() * Math.max(0, 1 - (h + 1 - i) / (hits - i || 1))); });
+      gemSparks(stage, 8);
+    }, gap * h + gap * 0.62);
+  }
+  // 最後一下：石頭裂成兩半往兩邊掉，寶石跳出來
+  setTimeout(() => {
+    crackSvg.remove();
+    const R = rockBtn.getBoundingClientRect(), S = stage.getBoundingClientRect();
+    for (const side of [-1, 1]) {
+      const half = document.createElement('img'); half.src = rock.src; half.className = 'gem-half'; half.alt = '';
+      Object.assign(half.style, { left: `${R.left - S.left}px`, top: `${R.top - S.top}px`, width: `${R.width}px`, height: `${R.height}px`, clipPath: side < 0 ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)' });
+      stage.appendChild(half);
+      half.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${side * 34}px,-10px) rotate(${side * 18}deg)`, opacity: 1, offset: 0.35 }, { transform: `translate(${side * 52}px,46px) rotate(${side * 40}deg)`, opacity: 0 }],
+        { duration: reduce ? 200 : 650, easing: 'cubic-bezier(.3,.6,.6,1)', fill: 'forwards' }).finished.then(() => half.remove()).catch(() => half.remove());
+    }
+    rock.hidden = true;
+    const top = Math.max(...res.map((r) => ITEMS[r.gem].tier));
+    glow.style.setProperty('--c', GEM_GLOW[top]);
+    glow.animate([{ opacity: 0, transform: 'scale(.3) rotate(0)' }, { opacity: 1, transform: 'scale(1) rotate(40deg)', offset: 0.3 }, { opacity: top >= 3 ? 0.9 : 0.6, transform: 'scale(1.1) rotate(120deg)' }], { duration: 1600, fill: 'forwards' });
+    gemSparks(stage, top >= 3 ? 22 : 12, GEM_GLOW[top]);
+    const gems = res.map((r, i) => {
+      const g = document.createElement('img'); g.className = 'gem-pop'; g.src = icon(r.gem); g.alt = ITEMS[r.gem].name;
+      stage.appendChild(g);
+      const dx = (i - (res.length - 1) / 2) * 56;
+      g.animate([{ transform: `translate(${dx * 0.2}px,30px) scale(.2)`, opacity: 0 }, { transform: `translate(${dx}px,-36px) scale(1.35)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px,-22px) scale(1)`, opacity: 1 }],
+        { duration: reduce ? 200 : 720, delay: i * 90, easing: 'cubic-bezier(.2,1.4,.5,1)', fill: 'forwards' });
+      return g;
+    });
+    setTimeout(done, reduce ? 250 : 800);
+    // 停一下再收掉，換下一顆石頭
+    setTimeout(() => {
+      for (const g of gems) g.animate([{ opacity: 1 }, { opacity: 0, transform: g.style.transform }], { duration: 250, fill: 'forwards' }).finished.then(() => g.remove()).catch(() => g.remove());
+      glow.animate([{ opacity: getComputedStyle(glow).opacity }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      rock.hidden = !gemKind; if (gemKind) { rock.src = icon(gemKind); rock.animate([{ transform: 'translateY(-18px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
+    }, reduce ? 900 : 2200);
+  }, gap * hits);
+}
+function gemSparks(stage, n, color = '#FFF3B0') {
+  const R = $('gem-rock').getBoundingClientRect(), S = stage.getBoundingClientRect();
+  const cx = R.left - S.left + R.width / 2, cy = R.top - S.top + R.height * 0.35;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'); s.className = 'gem-spark'; s.style.background = color; s.style.left = `${cx}px`; s.style.top = `${cy}px`;
+    stage.appendChild(s);
+    const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 38;
+    s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 10}px) scale(.4)`, opacity: 0 }],
+      { duration: 380 + Math.random() * 260, easing: 'ease-out', fill: 'forwards' }).finished.then(() => s.remove()).catch(() => s.remove());
+  }
+}
+$('gem-hit').addEventListener('click', gemHit);
+$('gem-rock').addEventListener('click', gemHit);
+
 function renderBook() {
   const box = $('ex-book'), e = EX.ensure(st);
   const sect = (title, keys) => {

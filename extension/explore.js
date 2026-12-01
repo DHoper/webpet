@@ -45,8 +45,8 @@
 
   // ---------- 挖掘道具 ----------
   Object.assign(ITEMS, {
-    rough_s: { name: '小原石', kind: 'material', sell: 8, desc: '在工坊敲開，裡面有寶石' },
-    rough_l: { name: '大原石', kind: 'material', sell: 20, desc: '在工坊敲開，比較容易出好寶石' },
+    rough_s: { name: '小原石', kind: 'material', sell: 8, desc: '在探索的「原石」敲開，裡面有寶石' },
+    rough_l: { name: '大原石', kind: 'material', sell: 20, desc: '在探索的「原石」敲開，比較容易出好寶石' },
     orebox: { name: '礦石寶箱', kind: 'loot', sell: 60, desc: '打開有三顆寶石' },
     nugget: { name: '金塊', kind: 'loot', sell: 220, desc: '地底最深處才有' },
     charm: { name: '幸運福袋', kind: 'tool', price: 80, desc: '下次敲原石，好寶石的機會變高', lv: 2 },

@@ -38,7 +38,10 @@ with sync_playwright() as p:
         print('no menu at', st(pg)); return []
     b = open_menu(); print('menu', [t for t, *_ in b]); pg.mouse.move(b[1][1], b[1][2]); pg.wait_for_timeout(150); m_, a_, x_, y_ = st(pg); pg.screenshot(path=f'out/menu_{PET}.png', clip={'x': max(0, x_ - 330), 'y': max(0, y_ - 200), 'width': 660, 'height': 230})
     feed = next(t for t in b if t[0] in ('餵食',) or '餵' in t[0] or t[0] in ('綜合瓜子',))
-    pg.mouse.click(feed[1], feed[2]); pg.wait_for_timeout(400); print('after feed click', st(pg)[:2], 'menu left', len(menu_buttons(pg, cdp)))
+    pg.mouse.click(feed[1], feed[2]); pg.wait_for_timeout(400); sub = menu_buttons(pg, cdp); print('feed submenu', [t for t, *_ in sub])
+    if len(sub) < 3 or sub[-1][0] != '返回': errs.append('feed did not open a food list')
+    else: pg.mouse.click(sub[1][1], sub[1][2]); pg.wait_for_timeout(400)
+    print('after feed click', st(pg)[:2], 'menu left', len(menu_buttons(pg, cdp)))
     pg.mouse.click(600, 600); pg.wait_for_timeout(300)
     b = open_menu(); s = next(t for t in b if t[0] == '待著'); pg.mouse.click(s[1], s[2]); pg.wait_for_timeout(500)
     print('stay', sw.evaluate("chrome.storage.sync.get('webpet_settings').then(r=>r.webpet_settings.stay)"))

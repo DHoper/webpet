@@ -235,6 +235,8 @@ globalThis.WEBPET_SIZE = {
 globalThis.WEBPET_EATS = (() => {
   const MEAT = new Set(['can', 'fish', 'bone', 'treat', 'fishsoup', 'sushi', 'omurice']);
   const PLANT = new Set(['greens', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'tomato', 'strawberry', 'salad', 'carrotcake']);
+  // 食物類型：肉類（貓狗、企鵝這類吃飼料的才吃）、蔬果（草食的才吃）、其他大家都能吃
+  globalThis.WEBPET_FOODTYPE = (f) => (MEAT.has(f) ? 'meat' : PLANT.has(f) ? 'plant' : 'any');
   return (id, f) => {
     const sp = globalThis.WEBPET_CATALOG?.[id];
     if (!sp) return true;

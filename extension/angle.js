@@ -1,5 +1,5 @@
 // 垂釣：自己拉竿子往後甩出去，浮標落水後就一直等。魚上鉤時浮標會一直往下沉，要你自己收竿：
-// 普通的魚把竿子往上一拉就收上來（等你 10 分鐘），稀有的大魚 30 秒內要按住竿子收線。收上來之後再自己甩下一竿。
+// 甩竿後至少 15 分鐘才有魚咬。普通的魚把竿子往上一拉就收上來（等你 10 分鐘），稀有的大魚 30 秒內要按住竿子收線。收上來之後再自己甩下一竿。
 // 核心（狀態、時間推進）小視窗和網頁共用；網頁上另外畫一個停在右下角的池塘。
 (() => {
   if (globalThis.WEBPET_ANGLE) return;
@@ -10,6 +10,7 @@
   const BITE = 0.25;         // 每分鐘上鉤機率（平均 4 分鐘一條）
   const LIVE = 30e3;         // 大魚等你的時間
   const HOOK = 10 * 60e3;    // 普通的魚掛在鉤上等你的時間
+  const WAIT = 15 * 60e3;    // 甩竿之後至少等 15 分鐘才會有魚咬
   const isNight = (t) => { const h = new Date(t).getHours(); return h >= 19 || h < 5; };
 
   function start(s, where = 'pond', lucky = false) {
@@ -40,6 +41,7 @@
       const tm = a.last + (i + 1) * 60000;
       if (a.bite && tm > a.bite.until) { a.bite = null; a.lost++; changed++; }
       if (a.bite) continue;
+      if (tm < (a.castAt ?? 0) + WAIT) continue;
       const bt = BAIT[a.bait] || {};
       if (Math.random() > BITE * (sk === 'alert' ? 1.15 : 1) * (bt.bite || 1)) continue;
       const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky || sk === 'lookout', lure: bt.lure });   // 長頸鹿看得遠
@@ -53,7 +55,7 @@
     return changed;
   }
   // 甩竿：u＝浮標落在水面的哪裡（0～1）
-  function cast(s, u) { const a = s.angle; if (!a) return; a.cast = true; a.u = u; a.last = Date.now(); a.bait = s.bait && s.inv[s.bait] > 0 ? s.bait : null; }
+  function cast(s, u) { const a = s.angle; if (!a) return; a.cast = true; a.u = u; a.last = a.castAt = Date.now(); a.bait = s.bait && s.inv[s.bait] > 0 ? s.bait : null; }
   // 餌：蚯蚓＝咬得勤，假餌＝容易來大魚。魚咬下去就吃掉一個
   const BAIT = { worm: { bite: 1.8 }, lure: { bite: 1.2, lure: true } };
   // 沒魚的時候把線收回來
@@ -81,7 +83,8 @@
   const css = document.createElement('style');
   css.textContent = `
     .ang { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
-    .ang-pond.biting { pointer-events: auto; cursor: pointer; }
+    .ang-pond { pointer-events: auto; cursor: grab; }
+    .ang-pond.biting { cursor: pointer; }
     .ang-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
     .ang-sh { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 50%; background: rgba(40,60,90,.3); }
     .ang-bang { position: fixed; left: 0; top: 0; pointer-events: none; font: 30px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-ink);
@@ -154,7 +157,7 @@
   function rect() {
     const P = SPOTS[A()?.where] || SPOTS.pond;
     const k = Math.min(3, (VW() - 24) / P.w), w = P.w * k, h = P.h * k;
-    const x = VW() - w - 16, y = PG.floorY(x + w / 2) - h, wr = P.water;
+    const px = A()?.px, x = px == null ? VW() - w - 16 : Math.max(8, Math.min(VW() - w - 8, px * VW() - w / 2)), y = PG.floorY(x + w / 2) - h, wr = P.water;
     return { P, k, x, y, w, h, wx0: x + w * wr.x0, wx1: x + w * wr.x1, wy0: y + h * wr.y0, wy1: y + h * wr.y1 };
   }
   const waterAt = (R, u, v) => [R.wx0 + (R.wx1 - R.wx0) * u, R.wy0 + (R.wy1 - R.wy0) * v];
@@ -169,13 +172,13 @@
     }
     V.pond = el('img', 'ang ang-pond'); V.pond.alt = ''; V.pond.src = url(R.P.img);
     layer.insertBefore(V.pond, PG.petEl);
-    V.pond.addEventListener('pointerdown', onPondDown);
+    V.pond.addEventListener('pointerdown', onPondDown); V.pond.title = '拖曳可以移動';
     V.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     V.svg.setAttribute('class', 'ang-svg');
-    V.svg.innerHTML = '<path class="po" fill="none" stroke="#6b4a2e" stroke-linecap="round"/><path class="pi" fill="none" stroke="#dcb57c" stroke-linecap="round"/><path class="ln" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="1.5"/>';
+    V.svg.innerHTML = '<path class="ln" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="1.5"/><path class="po" fill="none" stroke="#4a3220" stroke-linecap="round"/><path class="pi" fill="none" stroke="#d9a868" stroke-linecap="round"/>'
+      + '<path class="hd" fill="none" stroke="#4a3220" stroke-linecap="round"/><path class="hi" fill="none" stroke="#b86b3c" stroke-linecap="round"/><circle class="rl" fill="#cfd6dd" stroke="#4a3220"/>';
     layer.insertBefore(V.svg, PG.petEl);
     for (let i = 0; i < 2; i++) { const d = el('div', 'ang-sh'); layer.insertBefore(d, PG.petEl); V.sh.push({ d, u: Math.random(), v: Math.random(), tu: Math.random(), tv: Math.random() }); }
-    V.grip = el('img', 'ang'); V.grip.alt = ''; V.grip.src = url('sprites/items/rod_grip.png'); layer.insertBefore(V.grip, PG.petEl);
     V.rod = el('div', 'ang-rod'); V.rod.title = '拉住竿子往後甩'; V.rod.addEventListener('pointerdown', onRodDown);
     V.bob = el('img', 'ang'); V.bob.alt = ''; V.bob.src = url('sprites/items/bobber.png');
     V.bang = el('div', 'ang-bang'); V.bang.textContent = '!'; V.bang.hidden = true;
@@ -189,7 +192,7 @@
       s.bait = order[(order.indexOf(s.bait ?? null) + 1) % order.length] ?? null; PG.save(); V.head = '';
     });
     V.msg = el('div', 'ang-hint'); V.msg.hidden = true;   // 提示、上鉤、收線拉力：浮在竿子或浮標旁邊，不放在牌子裡
-    V.els.push(V.pond, V.svg, V.grip, V.rod, V.bob, V.bang, V.tag, V.msg, ...V.sh.map((s) => s.d));
+    V.els.push(V.pond, V.svg, V.rod, V.bob, V.bang, V.tag, V.msg, ...V.sh.map((s) => s.d));
     V.pond.animate([{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { duration: 300, easing: 'ease-out' });
   }
   function teardown() { if (!V) return; for (const e of V.els) e.remove(); V = null; mouse.down = false; endDrag(); }
@@ -250,9 +253,15 @@
   // ---------- 大魚：點浮標，按住收線 ----------
   function onPondDown(e) {
     const a = A();
-    if (!a?.bite || e.button !== 0 || V.anim) return;
+    if (!a || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
-    startFight();   // 不論大小魚：按住收線的小遊戲
+    if (a.bite || V.R) return startFight();   // 不論大小魚：按住收線的小遊戲
+    // 沒魚的時候：拖池塘換位置（左右移，放開的地方自己落到地板或底部的框上）
+    const R = rect(), off = e.clientX - (R.x + R.w / 2);
+    V.pond.style.cursor = 'grabbing';
+    const move = (ev) => { a.px = Math.max(0, Math.min(1, (ev.clientX - off) / VW())); V.tagKey = ''; };
+    const up = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); if (V?.pond) V.pond.style.cursor = ''; PG.save(); };
+    addEventListener('pointermove', move, true); addEventListener('pointerup', up, true);
   }
   // ---------- 竿子：拉住往後甩＝甩竿；甩出去之後往上一拉＝收竿 ----------
   function onRodDown(e) {
@@ -260,7 +269,7 @@
     if (!a || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
     if (V.R || a.bite) return startFight();   // 有魚：按住竿子收線
-    V.drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode: a.cast === false ? 'cast' : 'reel' };
+    V.drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode: a.cast === false ? 'cast' : 'reel', a0: V.piv ? angTo(V.piv, e.clientX, e.clientY) : 0 };
     V.rod.classList.add('drag');
     addEventListener('pointermove', onRodMove, true); addEventListener('pointerup', onRodUp, true); addEventListener('pointercancel', endDrag, true);
   }
@@ -274,17 +283,21 @@
     endDrag();
     const moved = Math.hypot(d.x - d.x0, d.y - d.y0);
     if (d.mode === 'reel') { if (moved < 10) reelUp(); return; }   // 點一下竿子也算收
-    const R = rect(), back = Math.max(0, d.x0 - d.x) + Math.max(0, d.y0 - d.y) * 0.6;
-    const power = Math.min(1, back / Math.max(60, R.w * 0.35));
+    const power = dragPower(d);
     if (power < 0.2) { say('往後拉多一點再放開', 1800); return; }
     ANG().cast(PG.st, 0.15 + power * 0.75); PG.save();
-    V.anim = { kind: 'cast', t0: performance.now(), dur: 750, power };
+    V.anim = { kind: 'cast', t0: performance.now(), power, rel: 0 };
     if (Math.random() < 0.3) PG.say(power > 0.85 ? '好遠！' : '甩～', 900);
   }
   function endDrag() {
     removeEventListener('pointermove', onRodMove, true); removeEventListener('pointerup', onRodUp, true); removeEventListener('pointercancel', endDrag, true);
     if (V) { V.drag = null; V.rod?.classList.remove('drag'); }
   }
+  // 竿子繞著竿尾轉：滑鼠往後拉多少，竿子就往後仰多少（最多仰到過頭頂一點）
+  const BACK = 1.25;
+  function angTo(P, x, y) { return Math.atan2(P[1] - y, x - P[0]); }
+  function dragAngle(d) { let da = angTo(V.piv, d.x, d.y) - d.a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; return Math.max(-0.15, Math.min(BACK, da)); }
+  function dragPower(d) { return V.piv ? Math.max(0, Math.min(1, dragAngle(d) / (BACK * 0.85))) : 0; }
   // 收竿：有魚就收上來，沒魚就把線拉回來
   function reelUp() {
     const a = A(); if (!a) return;
@@ -368,37 +381,42 @@
     // 浮標：平常輕輕晃，大魚咬的時候一直往下拉
     const [wx, wy] = waterAt(R, a.u ?? 0.38, 0.5), bs = Math.round(R.k * 9);
     const t = now / 1000, bite = !!a.bite && !V.anim;
-    // 竿子只「彎」不「甩」：flex＜0 往後彎（蓄力），flex＞0 往前彎（甩出去、魚在拉）。竿尾插在岸上不動，竿尖只動一點點
-    const an = V.anim, p = an ? Math.max(0, Math.min(1, (now - an.t0) / an.dur)) : 1;
-    const tip0 = [R.x + R.w * 0.34, R.y - R.h * 0.18];
-    let flex = 0, bobP = null, sagK = 1;
+    // 竿子：竿尾插在左邊岸上當支點，整根竿子繞支點轉（彈簧帶一點晃動），竿身只微微彎
+    const an = V.anim, p = an && an.dur ? Math.max(0, Math.min(1, (now - an.t0) / an.dur)) : 0;
+    const piv = [R.x + R.w * 0.05, R.y + R.h * 0.66], tip0 = [R.x + R.w * 0.34, R.y - R.h * 0.18];
+    const L = Math.hypot(tip0[0] - piv[0], tip0[1] - piv[1]), th0 = angTo(piv, tip0[0], tip0[1]);
+    V.piv = piv;
+    if (V.th == null) { V.th = th0; V.om = 0; }
+    let target = th0, kS = 170, damp = 0.32, load = 0, bobP = null;
     const ease = (x) => x * x * (3 - 2 * x);
-    if (V.drag?.mode === 'cast') {
-      const d = V.drag, back = Math.max(0, d.x0 - d.x) + Math.max(0, d.y0 - d.y) * 0.6;
-      flex = -Math.min(1, back / Math.max(60, R.w * 0.35));
-      bobP = 'tip'; sagK = 0;
-    } else if (!an && a.cast === false) { bobP = 'tip'; sagK = 0; }
-    if (an) {
-      if (an.kind === 'cast') {   // 放手：竿子往前彈一下再晃回來，浮標沿弧線飛出去
-        const k = an.power ?? 0.7;
-        flex = -k * (1 - p) ** 1.6 * Math.cos(p * Math.PI * 3);
-        bobP = [null, ease(Math.min(1, p * 1.25))];
-        if (p >= 1 && !an.splash) { an.splash = 1; ripple(wx, wy, 1.6); }
-      } else {                    // 收竿：竿子往前彎著把線拉回來
-        flex = 0.6 * Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (1 - p * 0.6);
-        bobP = [ease(p), null];
-        if (an.kind === 'reel' && an.sp && p > 0.15 && !an.jumped) { an.jumped = 1; jump(an.sp, [wx, wy], V.catchAt || V.creelAt(), V.catchAt ? 1.6 : 1); ripple(wx, wy, 1.8); }
-      }
-      sagK = 0;
-    } else if (V.R) flex = 0.3 + V.R.ten * 0.7;
-    else if (bite) flex = 0.15 + (Math.sin(t * 9) > 0.2 ? 0.12 : 0);
-    const fb = Math.max(0, -flex), ff = Math.max(0, flex);
-    const tipA = [tip0[0] - fb * R.w * 0.035 + ff * R.w * 0.015, tip0[1] - fb * R.h * 0.03 + ff * R.h * 0.09];
+    if (V.drag?.mode === 'cast') { target = th0 + dragAngle(V.drag); kS = 520; damp = 0.9; bobP = 'tip'; }
+    else if (an?.kind === 'cast') {
+      const since = now - an.t0;
+      target = since < 140 ? th0 - 0.36 : th0;          // 放手：往前甩，彈簧自己會回彈晃兩下
+      if (!an.rel && (since > 110 || (V.th < th0 + 0.35 && V.om < 0))) an.rel = now;
+      bobP = an.rel ? ['fly', Math.min(1, (now - an.rel) / (380 + an.power * 320))] : 'tip';
+    } else if (an) {                                     // 收線：竿子往上抬、把浮標拉回竿尖
+      target = th0 + 0.42 * Math.sin(Math.min(1, p * 1.4) * Math.PI / 2) * (1 - p * 0.7); load = 0.05 * (1 - p);
+      bobP = ['back', ease(p)];
+      if (an.kind === 'reel' && an.sp && p > 0.15 && !an.jumped) { an.jumped = 1; jump(an.sp, [wx, wy], V.catchAt || V.creelAt(), V.catchAt ? 1.6 : 1); ripple(wx, wy, 1.8); }
+    } else if (V.R) {                                    // 拉魚：竿子抬高，拉力越大彎越多、抖越兇
+      target = th0 + 0.3 + Math.sin(t * 23) * 0.012 * V.R.ten - V.R.surge * 0.6; load = 0.03 + V.R.ten * 0.1;
+    } else if (bite) { const j = Math.sin(t * 9) > 0.2; target = th0 - (j ? 0.07 : 0.02); load = j ? 0.05 : 0.02; }
+    else { target = th0 + Math.sin(t * 1.3) * 0.008; if (a.cast === false) bobP = 'tip'; }
+    // 彈簧：kS 越大越跟手；damp＜1 會過頭再回來（甩竿的那一下）
+    const sub = 4, h2 = dt / sub;
+    for (let n = 0; n < sub; n++) { const acc = kS * (target - V.th) - 2 * Math.sqrt(kS) * damp * V.om; V.om += acc * h2; V.th += V.om * h2; }
+    const bend = Math.max(-0.07, Math.min(0.07, -V.om * 0.012)) + load;   // 正＝竿尖往下（往水面）彎
+    const dir = [Math.cos(V.th), -Math.sin(V.th)], nrm = [Math.sin(V.th), Math.cos(V.th)];   // nrm 指向竿子「下方」
+    const tipA = [piv[0] + dir[0] * L + nrm[0] * bend * L * 0.55, piv[1] + dir[1] * L + nrm[1] * bend * L * 0.55];
     let bx = wx, by0 = wy;
-    if (bobP === 'tip') { bx = tipA[0]; by0 = tipA[1] + bs * 1.6; }
-    else if (bobP && bobP[1] != null) { const q = bobP[1]; bx = tipA[0] + (wx - tipA[0]) * q; by0 = tipA[1] + bs + (wy - tipA[1] - bs) * q - Math.sin(q * Math.PI) * R.h * 0.35; }
-    else if (bobP) { const q = bobP[0]; bx = wx + (tipA[0] - wx) * q; by0 = wy + (tipA[1] + bs * 1.6 - wy) * q - Math.sin(q * Math.PI) * R.h * 0.2; }
-    if (an && p >= 1) {
+    if (bobP === 'tip') { bx = tipA[0]; by0 = tipA[1] + bs * 1.8; }
+    else if (bobP?.[0] === 'fly') {
+      const q = bobP[1], f0 = an.from || (an.from = [tipA[0], tipA[1] + bs * 1.8]);
+      bx = f0[0] + (wx - f0[0]) * q; by0 = f0[1] + (wy - f0[1]) * q - Math.sin(q * Math.PI) * R.h * (0.25 + an.power * 0.25);
+      if (q >= 1 && !an.splash) { an.splash = 1; ripple(wx, wy, 1.6); }
+    } else if (bobP?.[0] === 'back') { const q = bobP[1]; bx = wx + (tipA[0] - wx) * q; by0 = wy + (tipA[1] + bs * 1.8 - wy) * q - Math.sin(q * Math.PI) * R.h * 0.2; }
+    if (an && ((an.kind === 'cast' && an.splash && now - an.t0 > 600) || (an.dur && p >= 1))) {
       V.anim = null;
       if (an.kind === 'end') { an.done(); return; }
     }
@@ -410,25 +428,25 @@
     if (bite && Math.random() < dt * 2) ripple(bx, by0, 1);
     V.bang.hidden = !bite || !!V.R;
     if (bite) V.bang.style.transform = `translate(${bx - 6}px,${by0 - bs * 2 - Math.abs(Math.sin(t * 6)) * 6}px)`;
-    // 竿子插在左邊岸上，竿尖伸到水面上
-    // 握把（30×31 斜放）插在左邊岸上，竿身從握把上端接出去
-    const gs = Math.round(30 * R.k * 0.6), g0 = [R.x + R.w * 0.03, R.y + R.h * 0.72];
-    V.grip.style.width = V.grip.style.height = `${gs}px`;
-    V.grip.style.transform = `translate(${g0[0] - gs * 0.12}px,${g0[1] - gs * 0.88}px)`;
-    const base = [g0[0] - gs * 0.12 + gs * 0.86, g0[1] - gs * 0.88 + gs * 0.14];
-    const tip = tipA;
-    { const l = Math.min(g0[0], tip0[0]) - 12, t = tip0[1] - 24, w = Math.abs(tip0[0] - g0[0]) + 36, h = g0[1] - tip0[1] + 30, k = `${l|0},${t|0},${w|0},${h|0}`;
-      if (V.rodKey !== k) { V.rodKey = k; Object.assign(V.rod.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${l}px,${t}px)` }); } }
-    // 竿身的弧度：平常微微上拱；往前彎（魚在拉）拱得多一點，往後彎（蓄力）反過來
-    const cx = tip[0] - base[0], cy = tip[1] - base[1], L = Math.hypot(cx, cy) || 1, nx = cy / L, ny = -cx / L;
-    const arc = L * (0.05 + ff * 0.1 - fb * 0.09);
-    const mid = [(base[0] + tip[0]) / 2 + nx * arc, (base[1] + tip[1]) / 2 + ny * arc];
-    const pole = `M${base[0]},${base[1]} Q${mid[0]},${mid[1]} ${tip[0]},${tip[1]}`;
-    const po = V.svg.querySelector('.po'), pi = V.svg.querySelector('.pi');
-    po.setAttribute('d', pole); pi.setAttribute('d', pole);
-    po.setAttribute('stroke-width', Math.max(4, R.k * 1.6)); pi.setAttribute('stroke-width', Math.max(2, R.k * 0.8));
-    const sag = V.R || bite ? 0 : 18 * sagK;
-    V.svg.querySelector('.ln').setAttribute('d', `M${tip[0]},${tip[1]} Q${(tip[0] + bx) / 2},${Math.max(tip[1], by - bs * 0.5) + sag} ${bx},${by - bs * 0.5}`);
+    // 可以抓的範圍：平常的竿子和收魚時抬高的竿子都抓得到
+    { const up = th0 + 0.45, ux = piv[0] + Math.cos(up) * L, uy = piv[1] - Math.sin(up) * L;
+      const l = Math.min(piv[0], tip0[0], ux) - 14, tp = Math.min(tip0[1], uy) - 18, w = Math.max(tip0[0], ux) - l + 18, hh = piv[1] - tp + 16, k = `${l|0},${tp|0},${w|0},${hh|0}`;
+      if (V.rodKey !== k) { V.rodKey = k; Object.assign(V.rod.style, { width: `${w}px`, height: `${hh}px`, transform: `translate(${l}px,${tp}px)` }); } }
+    // 畫竿子：握把（前 22%）＋捲線器＋竿身（二次曲線，彎曲量很小）
+    const P = (u) => { const b = bend * L * 0.55 * u * u; return [piv[0] + dir[0] * L * u + nrm[0] * b, piv[1] + dir[1] * L * u + nrm[1] * b]; };
+    const hEnd = P(0.22), mid = P(0.6), tip = tipA, wPole = Math.max(4, R.k * 1.6);
+    const ctrl = [2 * mid[0] - (hEnd[0] + tip[0]) / 2, 2 * mid[1] - (hEnd[1] + tip[1]) / 2];
+    const pole = `M${hEnd[0]},${hEnd[1]} Q${ctrl[0]},${ctrl[1]} ${tip[0]},${tip[1]}`, handle = `M${piv[0]},${piv[1]} L${hEnd[0]},${hEnd[1]}`;
+    const q = (s) => V.svg.querySelector(s);
+    q('.po').setAttribute('d', pole); q('.pi').setAttribute('d', pole);
+    q('.po').setAttribute('stroke-width', wPole); q('.pi').setAttribute('stroke-width', Math.max(2, wPole * 0.45));
+    q('.hd').setAttribute('d', handle); q('.hi').setAttribute('d', handle);
+    q('.hd').setAttribute('stroke-width', wPole * 1.9); q('.hi').setAttribute('stroke-width', wPole * 1.2);
+    const rp = P(0.17), rr = wPole * 1.1;
+    q('.rl').setAttribute('cx', rp[0] + nrm[0] * rr * 1.2); q('.rl').setAttribute('cy', rp[1] + nrm[1] * rr * 1.2); q('.rl').setAttribute('r', rr); q('.rl').setAttribute('stroke-width', Math.max(1.5, wPole * 0.35));
+    const taut = V.R || bite || bobP?.[0] === 'fly' || bobP === 'tip';
+    const sag = taut ? 0 : Math.min(26, Math.hypot(bx - tip[0], by - tip[1]) * 0.12);
+    q('.ln').setAttribute('d', `M${tip[0]},${tip[1]} Q${(tip[0] + bx) / 2},${Math.max(tip[1], by - bs * 0.5) + sag} ${bx},${by - bs * 0.5}`);
     // 魚影慢慢游；大魚咬的時候一條靠到浮標下面
     V.sh.forEach((s, i) => {
       if (bite && i === 0) { s.u += ((a.u ?? 0.38) - s.u) * dt * 3; s.v += (0.55 - s.v) * dt * 3; }
@@ -442,11 +460,11 @@
     });
     // 牌子：在哪、魚簍、釣多久
     // 牌子位置：只有大小或內容變了才量高度（每格量會逼瀏覽器重排）
-    const tw = Math.max(R.w * 0.6, 200), key = `${tw}|${R.y}|${V.head}`;
+    const tw = Math.max(R.w * 0.6, 200), key = `${tw}|${R.y}|${R.x | 0}|${V.head}`;
     if (V.tagKey !== key) {
       V.tagKey = key;
       V.tag.style.minWidth = `${tw}px`;   // 內容比較長時可以再寬一點，量實際寬度靠右對齊
-      V.tag.style.transform = `translate(${VW() - V.tag.offsetWidth - 16}px,${Math.max(8, R.y - V.tag.offsetHeight - R.h * 0.2 - 64)}px)`;
+      V.tag.style.transform = `translate(${Math.max(8, Math.min(VW() - V.tag.offsetWidth - 8, R.x + R.w - V.tag.offsetWidth))}px,${Math.max(8, R.y - V.tag.offsetHeight - R.h * 0.2 - 64)}px)`;
     }
     const cnt = ANG().count(a);
     const bait = PG.st.bait && PG.st.inv[PG.st.bait] > 0 ? PG.st.bait : null;

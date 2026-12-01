@@ -9,10 +9,13 @@ with sync_playwright() as p:
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     r = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';
       A.start(s,'pond');s.angle.last=s.angle.t0=Date.now()-60*60e3;A.tick(s,Date.now());const notCast={bite:!!s.angle.bite,lost:s.angle.lost};
-      A.cast(s,.5);s.angle.last=Date.now()-120*60e3;A.tick(s,Date.now());return {notCast,got:s.angle.got.length,lost:s.angle.lost}})()""")
+      A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-120*60e3;A.tick(s,Date.now());return {notCast,got:s.angle.got.length,lost:s.angle.lost}})()""")
     print('core', r)
     b = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.inv.worm=2;s.bait='worm';
-      A.start(s,'pond');A.cast(s,.5);s.angle.last=Date.now()-30*60e3;A.tick(s,Date.now());return {worm:s.inv.worm||0,bite:!!s.angle.bite}})()""")
+      A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-30*60e3;A.tick(s,Date.now());return {worm:s.inv.worm||0,bite:!!s.angle.bite}})()""")
+    w = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let n=0;for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-14*60e3;A.tick(s,Date.now());if(s.angle.bite)n++;}return n})()""")
+    print('bites within 14 min', w)
+    if w: errs.append('fish bit before 15 minutes')
     print('bait', b)
     if b['bite'] and b['worm'] != 1: errs.append('bait not eaten on bite')
     if r['notCast']['bite'] or r['notCast']['lost']: errs.append('bites without a cast line')
