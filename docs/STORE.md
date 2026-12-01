@@ -60,11 +60,11 @@
 不收集、不傳送任何使用者資料。
 
 ## 隱私權政策網址
-https://github.com/DHoper/webpet/blob/main/PRIVACY.md
-（上架前把 v2-wip 合併到 main，這個網址才會有內容）
+https://github.com/DHoper/webpet/blob/v2-wip/PRIVACY.md
+（之後合併到 main 再改成 main 的網址也可以）
 
 ## 截圖（1280×800）
-docs/store/1.png ～ 4.png
+docs/store/1.png ～ 5.png
 
 ## 小型宣傳圖（440×280）
 docs/store/promo-440.png

@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.evaluate(CAP, ['按住搓揉就是摸摸', '像素小動物住在你瀏覽的網頁上', 'right'])
     pg.screenshot(path=f'{outd}/1.png'); pg.mouse.up(); pg.close()
     # 2 垂釣
-    setup(sw, "s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';const n=Date.now();s.angle={where:'pond',cast:true,u:0.55,t0:n-42*60e3,last:n,got:[{sp:'fi01',cm:24},{sp:'fi03',cm:18},{sp:'fi09',cm:38},{sp:'fi05',cm:12},{sp:'fi02',cm:51}],lost:0,bite:{sp:'fi10',cm:48,until:n+60e3},lucky:false,min:false};")
+    setup(sw, "s.owned.cat_calico=S.newPet('cat_calico','adult');s.active='cat_calico';const n=Date.now();s.angle={where:'pond',cast:true,u:0.55,t0:n-42*60e3,last:n,got:[{sp:'fi01',cm:24},{sp:'fi03',cm:18},{sp:'fi09',cm:38},{sp:'fi05',cm:12},{sp:'fi02',cm:51}],lost:0,bite:{sp:'fi10',cm:48,until:n+60e3},lucky:false,min:false};")
     pg = c.new_page(); pg.goto("http://127.0.0.1:8794/demo.html"); pg.wait_for_timeout(5000)
     pg.evaluate(CAP, ['拉住竿子往後甩', '魚上鉤時按住竿子收線，看拉力別讓線斷', 'left'])
     pg.screenshot(path=f'{outd}/2.png'); pg.close()
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('cap').style.top='560px'")
     pg.wait_for_timeout(400); pg.screenshot(path=f'{outd}/3.png'); pg.close()
     # 4 魚缸
-    setup(sw, "s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.inv.tank=1;s.inv.tankup=1;const n=Date.now();s.fish.tank=[{id:1,sp:'fi10',cm:52,at:n,inTank:n},{id:2,sp:'fi10',cm:44,at:n,inTank:n,hue:200},{id:3,sp:'fi23',cm:10,at:n,inTank:n},{id:4,sp:'fi02',cm:40,at:n,inTank:n},{id:5,sp:'fi02',cm:14,at:n,inTank:n,fry:true}];s.fish.fedAt=n;s.fish.decorOwned={castle:1,coral:1,helmet:1,chest:1};s.fish.decor=[{k:'castle',x:.12},{k:'helmet',x:.5},{k:'coral',x:.88},{k:'chest',x:.68}];")
+    setup(sw, "s.owned.capy=S.newPet('capy','adult');s.active='capy';s.inv.tank=1;s.inv.tankup=1;const n=Date.now();s.fish.tank=[{id:1,sp:'fi10',cm:52,at:n,inTank:n},{id:2,sp:'fi10',cm:44,at:n,inTank:n,hue:200},{id:3,sp:'fi23',cm:10,at:n,inTank:n},{id:4,sp:'fi02',cm:40,at:n,inTank:n},{id:5,sp:'fi02',cm:14,at:n,inTank:n,fry:true}];s.fish.fedAt=n;s.fish.decorOwned={castle:1,coral:1,helmet:1,chest:1};s.fish.decor=[{k:'castle',x:.12},{k:'helmet',x:.5},{k:'coral',x:.88},{k:'chest',x:.68}];")
     pg = c.new_page(); pg.goto("http://127.0.0.1:8794/demo.html"); pg.wait_for_timeout(2500)
     side = 'left' if st(pg)[2] < 640 else 'right'   # 魚缸開在寵物（打開那一刻）的另一邊：說明條放寵物這邊
     sw.evaluate("chrome.tabs.query({}).then(ts=>Promise.all(ts.map(t=>chrome.tabs.sendMessage(t.id,{type:'tank'}).catch(()=>0))))"); pg.wait_for_timeout(3000)
@@ -58,15 +58,5 @@ with sync_playwright() as p:
     pg.evaluate(CAP, ['每天一座礦坑', '挖到梯子就往下一層，越深寶石越好，還有化石', 'left'])
     pg.evaluate("document.getElementById('cap').style.top='560px'")
     pg.wait_for_timeout(400); pg.screenshot(path=f'{outd}/5.png'); pg.close()
-    # 宣傳圖
-    setup(sw, "s.owned.shiba=S.newPet('shiba','adult');s.active='shiba';")
-    pg = c.new_page(); pg.set_viewport_size({'width': 440, 'height': 280})
-    pg.goto("http://127.0.0.1:8794/demo.html"); pg.wait_for_timeout(500)
-    pg.evaluate("document.querySelector('header').remove();document.querySelector('main').remove();document.body.insertAdjacentHTML('afterbegin','<div style=\"position:fixed;inset:0;background:linear-gradient(#DCEBFF 0 70%,#A6DDB4 70%)\"></div><div style=\"position:fixed;left:28px;top:34px;font:800 46px/1.1 Noto Sans CJK TC,sans-serif;color:#33305A\">網頁寵物</div><div style=\"position:fixed;left:30px;top:96px;font:500 17px/1.5 Noto Sans CJK TC,sans-serif;color:#4a4670\">住在網頁上的像素小動物</div>')")
-    pg.wait_for_timeout(2500)
-    for _ in range(40):   # 等寵物走到中間偏右、站著或坐著
-        m, a, x, y = st(pg)
-        if 200 < x < 360 and a in ('idle', 'sit', 'sitidle', 'walk'): break
-        pg.wait_for_timeout(400)
-    pg.screenshot(path=f'{outd}/promo-440.png'); pg.close()
+    import subprocess; subprocess.run(['python3', os.path.join(here, 'store_promo.py'), f'{outd}/promo-440.png'], check=True)
     print('done')
