@@ -98,15 +98,16 @@
     </section>
 
     <section id="tab-shop" class="panel" hidden>
+      <div class="filters" id="shop-filters" role="radiogroup" aria-label="商品種類"></div>
+      <ul class="shop" id="shop"></ul>
+    </section>
+    <section id="tab-market" class="panel" hidden>
       <div class="rank px" data-rank></div>
       <h3>今天的訂單</h3>
       <ul class="orders" id="orders"></ul>
       <h3>賣東西<small id="market-note"></small></h3>
       <ul class="list" id="sell"></ul>
       <p class="empty-line" id="sell-empty" hidden>沒有能賣的東西</p>
-      <h3>買東西</h3>
-      <div class="filters" id="shop-filters" role="radiogroup" aria-label="商品種類"></div>
-      <ul class="shop" id="shop"></ul>
     </section>
 
     <section id="tab-farm" class="panel" hidden>
@@ -119,7 +120,7 @@
       <div class="tank-head px" id="tank-head"><span id="tank-count"></span><span id="tank-score" title="越稀有、色變、養到最大都加分；每天照顧好就有小魚乾"></span><button class="btn px sm" id="tank-up"></button></div>
       <div class="tank-box px">
         <canvas id="tank-cv" width="312" height="156" aria-label="魚缸"></canvas>
-        <p class="tank-none" id="tank-none" hidden>還沒有魚缸<button class="btn px sm" data-goto="shop">去市集</button></p>
+        <p class="tank-none" id="tank-none" hidden>還沒有魚缸<button class="btn px sm" data-goto="shop">去商店</button></p>
       </div>
       <div class="tank-acts" id="tank-acts">
         <button class="btn px sm" id="tank-feed"><img src="sprites/items/fishfood.png" alt="">餵魚</button>
@@ -142,7 +143,7 @@
 
     <section id="tab-bag" class="panel" hidden>
       <ul class="list" id="bag"></ul>
-      <div class="empty px" id="bag-empty" hidden><i class="ic" data-ic="bag"></i><p>背包是空的</p><button class="btn px" data-goto="shop">去市集</button></div>
+      <div class="empty px" id="bag-empty" hidden><i class="ic" data-ic="bag"></i><p>背包是空的</p><button class="btn px" data-goto="shop">去商店</button></div>
     </section>
 
     <section id="tab-explore" class="panel" hidden>

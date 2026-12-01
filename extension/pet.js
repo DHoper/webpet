@@ -88,7 +88,8 @@
             text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff; }
     .coin img { width: 24px; height: 10px; object-fit: cover; object-position: 0 100%; image-rendering: pixelated; }
     .item.gift { pointer-events: auto; cursor: pointer; }
-    .item.placed { pointer-events: auto; cursor: grab; transition: filter .15s; }
+    .item.placed, .item.grab { pointer-events: auto; cursor: grab; transition: filter .15s; }
+    .item.grab:hover { filter: brightness(1.06) drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
     .item.placed:hover { filter: brightness(1.06) drop-shadow(0 3px 2px rgba(60,40,30,.25)); }
     .item.placed.dragging { cursor: grabbing; filter: drop-shadow(0 10px 6px rgba(60,40,30,.28)); }
     .hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; }
@@ -392,7 +393,7 @@
     return it;
   }
   function placeItem(it) {
-    const base = it.surface ? it.surface.getBoundingClientRect().top : floorY();
+    const base = it.surface ? it.surface.getBoundingClientRect().top : floorY(it.x);
     if (it.carried) { it.x = me.x + me.dir * ((unit?.mouth ?? 22) - 2) * S; it.lift = (isBaby() ? 8 : 12) * S; }
     css(it.el, 'transform', `translate(${Math.round((it.x - it.size / 2) * 10) / 10}px, ${Math.round((base - (it.h || it.size) + 2 - (it.lift || 0)) * 10) / 10}px)`);
   }
@@ -679,9 +680,9 @@
     it.el.classList.add('dragging');
     const move = (ev) => {
       it.x = Math.max(20, Math.min(VW() - 20, ev.clientX)); it.vx = 0;
-      if (it.surface) { it.lift = Math.max(0, baseOf(it) - floorY()) ; it.surface = null; }
+      if (it.surface) { it.lift = Math.max(0, baseOf(it) - floorY(it.x)) ; it.surface = null; }
       const top = ev.clientY - grabDy;
-      it.lift = Math.max(0, floorY() - (top + (it.h || it.size)));
+      it.lift = Math.max(0, floorY(it.x) - (top + (it.h || it.size)));
       samples.push([ev.clientX, performance.now()]);
       while (samples.length > 2 && performance.now() - samples[0][1] > 100) samples.shift();
     };
@@ -699,7 +700,7 @@
         if (free() || me.plan?.kind === 'wait' || me.plan?.kind === 'walk') { stopPlan(); if (me.anim === 'sitidle' || me.anim === 'sleeploop') wakeIfSleeping(() => {}); else once('look'); }
       } else if (it.lift > 4 * S) {
         // 放在平台上（物品底部靠近某個元素的上緣），不然就掉下去
-        const bottom = floorY() - it.lift;
+        const bottom = floorY(it.x) - it.lift;
         const surf = surfaceAt(it.x, bottom);
         if (surf) { it.surface = surf; it.lift = 0; const r = surf.getBoundingClientRect(); it.x = Math.max(r.left + it.size * 0.4, Math.min(r.right - it.size * 0.4, it.x)); }
       }
@@ -708,7 +709,29 @@
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   }
-  const baseOf = (it) => (it.surface ? it.surface.getBoundingClientRect().top : floorY());
+  const baseOf = (it) => (it.surface ? it.surface.getBoundingClientRect().top : floorY(it.x));
+  // 拖碗（食物、水）：放開的地方有能站的東西就擺上去，不然掉到地上；寵物會改走過去
+  function dragLoose(e, it) {
+    if (e.button !== 0 || it.carried) return;
+    e.preventDefault(); e.stopPropagation();
+    const grabDy = e.clientY - (baseOf(it) - (it.h || it.size) - (it.lift || 0));
+    it.dragging = true; it.vy = 0; it.el.classList.add('dragging');
+    const move = (ev) => {
+      it.x = Math.max(20, Math.min(VW() - 20, ev.clientX));
+      it.surface = null;
+      it.lift = Math.max(0, floorY(it.x) - (ev.clientY - grabDy + (it.h || it.size)));
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      it.dragging = false; it.el.classList.remove('dragging');
+      if (it.lift > 4 * S) {
+        const surf = surfaceAt(it.x, floorY(it.x) - it.lift);
+        if (surf) { it.surface = surf; it.lift = 0; const r = surf.getBoundingClientRect(); it.x = Math.max(r.left + it.size * 0.4, Math.min(r.right - it.size * 0.4, it.x)); }
+      }
+      if (me.mode === 'free' && me.plan?.kind === 'walk') stopPlan();   // 正走過去：重新決定
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  }
   // 你丟我撿：球停下來就跑過去；狗叼回來放在你丟的地方，貓撲上去玩
   let fetchJob = null;
   function stepFetch() {
@@ -750,7 +773,7 @@
       if (it.surface) {
         const r = it.surface.getBoundingClientRect();
         if (!it.surface.isConnected || r.top < 0 || r.top > innerHeight || it.x < r.left || it.x > r.right) {
-          it.lift = Math.max(0, floorY() - r.top); it.surface = null; it.vy = 0;
+          it.lift = Math.max(0, floorY(it.x) - r.top); it.surface = null; it.vy = 0;
         }
       }
       // 空中：往下掉，落地小彈一下
@@ -944,6 +967,8 @@
     x = Math.max(lo, Math.min(hi, x));
     if (pendingFood) removeItem(pendingFood.it);
     const it = addItem(foodIcon(food), x, { size: bowlSize(), surface, body: true });
+    it.el.classList.add('grab'); it.el.title = '拖曳可以移動';
+    it.el.addEventListener('pointerdown', (e) => dragLoose(e, it));
     pendingFood = { it, food };
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
     if (me.surface) { wakeIfSleeping(() => stepOff(x, true)); return; }   // 在高處：跑到邊緣跳下來吃
@@ -1124,7 +1149,7 @@
     const size = 34 * S;
     b.style.width = b.style.height = `${size}px`;
     layer.appendChild(b);
-    const fy = it.surface ? it.surface.getBoundingClientRect().top : floorY();
+    const fy = it.surface ? it.surface.getBoundingClientRect().top : floorY(it.x);
     const x = it.x, dir = x < VW() / 2 ? -1 : 1; // 往螢幕外側掃
     const k = [];
     for (let i = 0; i <= 6; i++) {
@@ -2292,7 +2317,17 @@
     if (now - lastStTxt > 150) { lastStTxt = now; const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`; if (host.dataset.state !== stTxt) host.dataset.state = stTxt; }
     stepPlaced(dt);
     stepFetch();
-    for (const it of items) placeItem(it);
+    for (const it of items) {
+      // 不是擺設的東西（碗、便便、禮物）：平台不見了、被捲走就掉下來；在半空中就往下掉
+      if (!it.placed && !it.dragging && !it.carried) {
+        if (it.surface) {
+          const r = it.surface.getBoundingClientRect();
+          if (!it.surface.isConnected || r.top < 0 || r.top > innerHeight || it.x < r.left || it.x > r.right) { it.lift = Math.max(0, floorY(it.x) - r.top); it.surface = null; it.vy = 0; }
+        }
+        if (!it.surface && it.lift > 0) { it.vy = (it.vy || 0) + 2600 * dt; it.lift = Math.max(0, it.lift - it.vy * dt); if (!it.lift) it.vy = 0; }
+      }
+      placeItem(it);
+    }
     stepFollowers(dt);
     stepVisitor(dt);
     placeSay();

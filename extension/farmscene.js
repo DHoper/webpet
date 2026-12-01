@@ -113,7 +113,7 @@
     });
     function renderSeeds() {
       const box = $('.fs-seeds'), list = seedsHave();
-      box.innerHTML = list.length ? '' : `<span class="none">沒有種子</span>${o.goShop ? '<button class="go-shop">去市集買</button>' : ''}`;
+      box.innerHTML = list.length ? '' : `<span class="none">沒有種子</span>${o.goShop ? '<button class="go-shop">去商店買</button>' : ''}`;
       box.querySelector('.go-shop')?.addEventListener('click', () => o.goShop());
       for (const k of list) {
         const b = document.createElement('button');

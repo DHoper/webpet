@@ -248,15 +248,14 @@
     const a = A();
     if (!a?.bite || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
-    if (!ANG().big(a.bite)) return reelCommon();
-    startFight();
+    startFight();   // 不論大小魚：按住收線的小遊戲
   }
   // ---------- 竿子：拉住往後甩＝甩竿；甩出去之後往上一拉＝收竿 ----------
   function onRodDown(e) {
     const a = A();
     if (!a || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
-    if (V.R || (a.bite && ANG().big(a.bite))) return startFight();   // 大魚：按住竿子收線
+    if (V.R || a.bite) return startFight();   // 有魚：按住竿子收線
     V.drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode: a.cast === false ? 'cast' : 'reel' };
     V.rod.classList.add('drag');
     addEventListener('pointermove', onRodMove, true); addEventListener('pointerup', onRodUp, true); addEventListener('pointercancel', endDrag, true);
@@ -275,7 +274,7 @@
     const power = Math.min(1, back / Math.max(60, R.w * 0.35));
     if (power < 0.2) { say('往後拉多一點再放開', 1800); return; }
     ANG().cast(PG.st, 0.15 + power * 0.75); PG.save();
-    V.anim = { kind: 'cast', t0: performance.now() - 270, dur: 900 };
+    V.anim = { kind: 'cast', t0: performance.now(), dur: 750, power };
     if (Math.random() < 0.3) PG.say(power > 0.85 ? '好遠！' : '甩～', 900);
   }
   function endDrag() {
@@ -285,7 +284,6 @@
   // 收竿：有魚就收上來，沒魚就把線拉回來
   function reelUp() {
     const a = A(); if (!a) return;
-    if (a.bite && !ANG().big(a.bite)) return reelCommon();
     if (a.bite) return startFight();
     ANG().pullIn(PG.st); PG.save();
     V.anim = { kind: 'reel', t0: performance.now(), dur: 500 };
@@ -301,20 +299,9 @@
     V.msg.innerHTML = '<div class="bar ten"><span>拉力</span><b><em></em></b></div><div class="bar prog"><span>收線</span><b><em></em></b></div>';
     V.ten = V.msg.querySelector('.ten em'); V.prog = V.msg.querySelector('.prog em');
     addEventListener('pointerup', onUp, true); addEventListener('pointercancel', onUp, true);
-    if (PG.spec?.cat || PG.spec?.fav === 'fish') PG.say('大魚！', 900);
+    if (ANG().big(a.bite) && (PG.spec?.cat || PG.spec?.fav === 'fish')) PG.say('大魚！', 900);
   }
   function onUp() { mouse.down = false; }
-  // 普通的魚：點一下就收竿，魚跟著線甩上來，再重新甩竿
-  function reelCommon() {
-    const sp = A().bite.sp, r = ANG().reel(PG.st, true, PG.hooks);
-    PG.save();
-    if (!r) return;
-    V.lastGot = ANG().count(A());
-    V.anim = { kind: 'reel', t0: performance.now(), dur: 700, sp };
-    showCatch(r, sp);
-    const fishy = PG.spec?.cat || PG.spec?.fav === 'fish';
-    if (PG.me.mode === 'free' && Math.random() < 0.5) { PG.say(fishy ? '魚！' : '釣到了', 900); if (fishy && PG.has('happy')) PG.once('happy'); }
-  }
   function stepReel(dt, now) {
     const R = V.R, sk = PG.st ? ST().skill(PG.st) : '', gear = PG.st?.gear || {};
     if (now > R.next) { R.surge = (0.16 + Math.random() * 0.12) * R.pull; R.next = now + (500 + Math.random() * 800) / R.pull; }
@@ -344,8 +331,9 @@
     V.lastGot = ANG().count(A());
     V.anim = { kind: 'reel', t0: performance.now(), dur: 800, sp };
     showCatch(r, sp);
-    PG.hearts(3); PG.love(2);
-    if (ok) PG.say(PG.spec?.cat || PG.spec?.fav === 'fish' ? '魚！' : '好厲害！', 1400);
+    const bigOne = globalThis.WEBPET_FISH[sp].rare >= 3;
+    if (bigOne) { PG.hearts(3); PG.love(2); } else PG.love(1);
+    if (ok && (bigOne || Math.random() < 0.5)) PG.say(PG.spec?.cat || PG.spec?.fav === 'fish' ? '魚！' : bigOne ? '好厲害！' : '釣到了', 1200);
   }
 
   // ---------- 每一格 ----------
@@ -376,38 +364,36 @@
     // 浮標：平常輕輕晃，大魚咬的時候一直往下拉
     const [wx, wy] = waterAt(R, a.u ?? 0.38, 0.5), bs = Math.round(R.k * 9);
     const t = now / 1000, bite = !!a.bite && !V.anim;
-    // 甩竿／收竿的動畫：竿尖往後再往前，浮標沿著弧線飛
+    // 竿子只「彎」不「甩」：flex＜0 往後彎（蓄力），flex＞0 往前彎（甩出去、魚在拉）。竿尾插在岸上不動，竿尖只動一點點
     const an = V.anim, p = an ? Math.max(0, Math.min(1, (now - an.t0) / an.dur)) : 1;
     const tip0 = [R.x + R.w * 0.34, R.y - R.h * 0.18];
-    let tipD = [0, 0], bobP = null, sagK = 1;
-    if (V.drag?.mode === 'cast') {   // 拉著竿子往後：竿尖跟著手
-      const d = V.drag;
-      tipD = [Math.max(-R.w * 0.22, Math.min(R.w * 0.05, (d.x - d.x0) * 0.7)), Math.max(-R.h * 0.5, Math.min(R.h * 0.1, (d.y - d.y0) * 0.7))];
+    let flex = 0, bobP = null, sagK = 1;
+    const ease = (x) => x * x * (3 - 2 * x);
+    if (V.drag?.mode === 'cast') {
+      const d = V.drag, back = Math.max(0, d.x0 - d.x) + Math.max(0, d.y0 - d.y) * 0.6;
+      flex = -Math.min(1, back / Math.max(60, R.w * 0.35));
       bobP = 'tip'; sagK = 0;
-    } else if (!an && a.cast === false) { bobP = 'tip'; sagK = 0; }   // 線還沒甩出去：浮標吊在竿尖
+    } else if (!an && a.cast === false) { bobP = 'tip'; sagK = 0; }
     if (an) {
-      const ease = (x) => x * x * (3 - 2 * x), lift = R.h * 0.25;
-      if (an.kind === 'cast') {
-        if (p < 0.3) { const q = ease(p / 0.3); tipD = [-R.w * 0.12 * q, -lift * q]; bobP = 'tip'; }
-        else {
-          const q = (p - 0.3) / 0.7, back = 1 - ease(Math.min(1, q * 2.5));
-          tipD = [-R.w * 0.12 * back + Math.sin(Math.min(1, q * 2) * Math.PI) * R.w * 0.03, -lift * back];
-          bobP = [null, q];
-        }
+      if (an.kind === 'cast') {   // 放手：竿子往前彈一下再晃回來，浮標沿弧線飛出去
+        const k = an.power ?? 0.7;
+        flex = -k * (1 - p) ** 1.6 * Math.cos(p * Math.PI * 3);
+        bobP = [null, ease(Math.min(1, p * 1.25))];
         if (p >= 1 && !an.splash) { an.splash = 1; ripple(wx, wy, 1.6); }
-      } else {   // reel／end：竿尖抬起來，浮標拉回竿尖
-        const q = ease(p);
-        tipD = [-R.w * 0.06 * Math.sin(p * Math.PI), -lift * Math.sin(Math.min(1, p * 1.4) * Math.PI / 2)];
-        bobP = [q, null];
+      } else {                    // 收竿：竿子往前彎著把線拉回來
+        flex = 0.6 * Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (1 - p * 0.6);
+        bobP = [ease(p), null];
         if (an.kind === 'reel' && an.sp && p > 0.15 && !an.jumped) { an.jumped = 1; jump(an.sp, [wx, wy], V.catchAt || V.creelAt(), V.catchAt ? 1.6 : 1); ripple(wx, wy, 1.8); }
       }
       sagK = 0;
-    }
-    const tipA = [tip0[0] + tipD[0], tip0[1] + tipD[1]];
+    } else if (V.R) flex = 0.3 + V.R.ten * 0.7;
+    else if (bite) flex = 0.15 + (Math.sin(t * 9) > 0.2 ? 0.12 : 0);
+    const fb = Math.max(0, -flex), ff = Math.max(0, flex);
+    const tipA = [tip0[0] - fb * R.w * 0.035 + ff * R.w * 0.015, tip0[1] - fb * R.h * 0.03 + ff * R.h * 0.09];
     let bx = wx, by0 = wy;
-    if (bobP === 'tip') { bx = tipA[0]; by0 = tipA[1] + bs; }
-    else if (bobP && bobP[1] != null) { const q = bobP[1]; bx = tipA[0] + (wx - tipA[0]) * q; by0 = tipA[1] + bs + (wy - tipA[1] - bs) * q - Math.sin(q * Math.PI) * R.h * 0.5; }
-    else if (bobP) { const q = bobP[0]; bx = wx + (tipA[0] - wx) * q; by0 = wy + (tipA[1] + bs - wy) * q - Math.sin(q * Math.PI) * R.h * 0.3; }
+    if (bobP === 'tip') { bx = tipA[0]; by0 = tipA[1] + bs * 1.6; }
+    else if (bobP && bobP[1] != null) { const q = bobP[1]; bx = tipA[0] + (wx - tipA[0]) * q; by0 = tipA[1] + bs + (wy - tipA[1] - bs) * q - Math.sin(q * Math.PI) * R.h * 0.35; }
+    else if (bobP) { const q = bobP[0]; bx = wx + (tipA[0] - wx) * q; by0 = wy + (tipA[1] + bs * 1.6 - wy) * q - Math.sin(q * Math.PI) * R.h * 0.2; }
     if (an && p >= 1) {
       V.anim = null;
       if (an.kind === 'end') { an.done(); return; }
@@ -425,11 +411,14 @@
     const gs = Math.round(30 * R.k * 0.6), g0 = [R.x + R.w * 0.03, R.y + R.h * 0.72];
     V.grip.style.width = V.grip.style.height = `${gs}px`;
     V.grip.style.transform = `translate(${g0[0] - gs * 0.12}px,${g0[1] - gs * 0.88}px)`;
-    const base = [g0[0] - gs * 0.12 + gs * 0.86, g0[1] - gs * 0.88 + gs * 0.14], bend = V.R ? 8 + V.R.ten * 20 : bite ? 6 : 0;
-    const tip = [tipA[0], tipA[1] + bend];
+    const base = [g0[0] - gs * 0.12 + gs * 0.86, g0[1] - gs * 0.88 + gs * 0.14];
+    const tip = tipA;
     { const l = Math.min(g0[0], tip0[0]) - 12, t = tip0[1] - 24, w = Math.abs(tip0[0] - g0[0]) + 36, h = g0[1] - tip0[1] + 30, k = `${l|0},${t|0},${w|0},${h|0}`;
       if (V.rodKey !== k) { V.rodKey = k; Object.assign(V.rod.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${l}px,${t}px)` }); } }
-    const mid = [(base[0] + tip[0]) / 2 + bend * 0.2, (base[1] + tip[1]) / 2 - 6];
+    // 竿身的弧度：平常微微上拱；往前彎（魚在拉）拱得多一點，往後彎（蓄力）反過來
+    const cx = tip[0] - base[0], cy = tip[1] - base[1], L = Math.hypot(cx, cy) || 1, nx = cy / L, ny = -cx / L;
+    const arc = L * (0.05 + ff * 0.1 - fb * 0.09);
+    const mid = [(base[0] + tip[0]) / 2 + nx * arc, (base[1] + tip[1]) / 2 + ny * arc];
     const pole = `M${base[0]},${base[1]} Q${mid[0]},${mid[1]} ${tip[0]},${tip[1]}`;
     const po = V.svg.querySelector('.po'), pi = V.svg.querySelector('.pi');
     po.setAttribute('d', pole); pi.setAttribute('d', pole);
@@ -482,7 +471,7 @@
     if (V.R) stepReel(dt, now);
     else if (bite) {
       const isBig = ANG().big(a.bite), lt = isBig ? `${left}` : left > 60 ? `${Math.ceil(left / 60)} 分` : `${left} 秒`;
-      V.msg.hidden = false; V.msg.classList.add('hot'); V.msg.textContent = `${isBig ? '大魚！按住竿子收線' : '上鉤了！竿子往上拉'}　${lt}`; V.msgUntil = performance.now() + 500;
+      V.msg.hidden = false; V.msg.classList.add('hot'); V.msg.textContent = `${isBig ? '大魚！' : '上鉤了！'}按住竿子收線　${lt}`; V.msgUntil = performance.now() + 500;
     }
     else if (a.cast === false && !V.anim && !V.drag && performance.now() > V.msgUntil) { V.msg.hidden = false; V.msg.classList.remove('hot'); V.msg.textContent = '拉住竿子往後甩'; }
     else if (performance.now() > V.msgUntil) V.msg.hidden = true;

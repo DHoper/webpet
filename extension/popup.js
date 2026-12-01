@@ -107,7 +107,7 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'tank') stopTank();
-  ({ pets: renderPets, shop: renderShop, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
+  ({ pets: renderPets, shop: renderShop, market: renderMarket, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -367,7 +367,7 @@ const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 // 分頁：上面 6 個大分類，背包、牧場、探索、圖鑑底下再分子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
 // 背包：自己的東西和買賣／牧場：種、做／探索：出門拿東西回來／圖鑑：收集進度
 const GROUPS = {
-  items: [['bag', '背包'], ['shop', '市集']],
+  items: [['bag', '背包'], ['shop', '商店'], ['market', '市集']],
   ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
   explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行']],
   collect: [['dex', '魚'], ['book', '寶物'], ['ach', '成就']],
@@ -610,9 +610,9 @@ function renderPets() {
 }
 
 // ---------- 商店 ----------
+// 市集：訂單、賣東西；商店：買東西（分開，才不用一直往下捲）
+function renderMarket() { renderOrders(); renderSell(); }
 function renderShop() {
-  renderOrders();
-  renderSell();
   const fb = $('shop-filters');
   if (!fb.childElementCount) {
     for (const [k, label] of FILTERS) {
@@ -900,7 +900,7 @@ function renderAngle() {
   box.innerHTML = a.got.slice(-10).map((f) => `<span class="slot"><img src="${fishIcon(f.sp)}" alt="${FISH[f.sp].name}" title="${FISH[f.sp].name} ${f.cm} 公分"></span>`).join('') + (n ? `<span class="ang-n">${n} 條</span>` : '');
   $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
   const big = ANG.big(a.bite);
-  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上按住竿子收線' : '上鉤了！到網頁上把竿子往上拉') : a.cast === false ? '到網頁上拉住竿子往後甩' : '';
+  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上按住竿子收線' : '上鉤了！到網頁上按住竿子收線') : a.cast === false ? '到網頁上拉住竿子往後甩' : '';
   $('ang-state').hidden = !a.bite && a.cast !== false;
 }
 function fishRow(f, acts, note) {
@@ -948,7 +948,7 @@ function renderFish() {
     const n = k ? st.inv[k] || 0 : 0, b = document.createElement('button');
     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String((st.bait ?? null) === k));
     b.innerHTML = k ? `<img src="${icon(k)}" alt="">${ITEMS[k].name}<small>${n}</small>` : '不掛餌';
-    if (k && !n) { b.disabled = true; b.title = '市集有賣'; } else if (k) b.title = ITEMS[k].desc;
+    if (k && !n) { b.disabled = true; b.title = '商店有賣'; } else if (k) b.title = ITEMS[k].desc;
     b.addEventListener('click', () => { st.bait = k; save(); renderFish(); });
     cb.appendChild(b);
   }
