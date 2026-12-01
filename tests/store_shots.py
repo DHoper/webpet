@@ -27,9 +27,9 @@ with sync_playwright() as p:
     pg.evaluate(CAP, ['按住搓揉就是摸摸', '像素小動物住在你瀏覽的網頁上', 'right'])
     pg.screenshot(path=f'{outd}/1.png'); pg.mouse.up(); pg.close()
     # 2 垂釣
-    setup(sw, "s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';const n=Date.now();s.angle={where:'pond',t0:n-42*60e3,last:n,got:[{sp:'fi01',cm:24},{sp:'fi03',cm:18},{sp:'fi09',cm:38},{sp:'fi05',cm:12},{sp:'fi02',cm:51}],lost:0,bite:{sp:'fi10',cm:48,until:n+60e3},lucky:false,min:false};")
+    setup(sw, "s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';const n=Date.now();s.angle={where:'pond',cast:true,u:0.55,t0:n-42*60e3,last:n,got:[{sp:'fi01',cm:24},{sp:'fi03',cm:18},{sp:'fi09',cm:38},{sp:'fi05',cm:12},{sp:'fi02',cm:51}],lost:0,bite:{sp:'fi10',cm:48,until:n+60e3},lucky:false,min:false};")
     pg = c.new_page(); pg.goto("http://127.0.0.1:8794/demo.html"); pg.wait_for_timeout(5000)
-    pg.evaluate(CAP, ['拋一次竿，魚自己上鉤', '大魚上鉤時點浮標，按住收線', 'left'])
+    pg.evaluate(CAP, ['拉住竿子往後甩', '魚上鉤時按住竿子收線，看拉力別讓線斷', 'left'])
     pg.screenshot(path=f'{outd}/2.png'); pg.close()
     # 3 小視窗（家）
     setup(sw, "for (const id of ['cat_grey','shiba','hen','cow','cockatiel','capy']) s.owned[id]=S.newPet(id,'adult');s.owned.cat_grey.nick='米米';s.owned.cow.home={t:Date.now(),n:1};s.friends={'cat_grey|shiba':60};s.active='cat_grey';s.coins=1680;")
@@ -48,6 +48,16 @@ with sync_playwright() as p:
     pg.evaluate(CAP, ['養魚、生魚苗、擺裝飾', '同種兩條會生魚苗，偶爾還會色變', side])
     pg.evaluate("document.getElementById('cap').style.top='180px'")
     pg.screenshot(path=f'{outd}/4.png'); pg.close()
+    # 5 挖掘（小視窗）
+    setup(sw, "s.owned.dachshund=S.newPet('dachshund','adult');s.active='dachshund';s.gear={scraper:true,lamp:true};s.inv.bomb=2;s.inv.rough_l=3;s.inv.fo_ammonite=1;WEBPET_WORLD.ensure(s);const EX=WEBPET_EXPLORE,e=EX.ensure(s);e.energy=999;for(let k=0;k<2;k++){for(let n=0;n<400&&!EX.ladderOpen(s);n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)){EX.dig(s,i);break;}}}EX.descend(s)}for(let n=0;n<6;n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)){EX.dig(s,i);EX.dig(s,i);EX.dig(s,i);break;}}}e.energy=7;")
+    pp = c.new_page(); pp.set_viewport_size({'width': 380, 'height': 600}); pp.goto(f"chrome-extension://{eid}/popup.html"); pp.wait_for_timeout(900)
+    pp.evaluate("goTab('dig')"); pp.wait_for_timeout(900)
+    pop = base64.b64encode(pp.screenshot()).decode(); pp.close()
+    pg = c.new_page(); pg.goto("http://127.0.0.1:8794/demo.html"); pg.wait_for_timeout(3000)
+    pg.evaluate("(src)=>{const i=document.createElement('img');i.src='data:image/png;base64,'+src;i.style.cssText='position:fixed;right:60px;top:40px;width:380px;border-radius:10px;box-shadow:0 12px 40px rgba(51,48,90,.35);z-index:2';document.body.appendChild(i)}", pop)
+    pg.evaluate(CAP, ['每天一座礦坑', '挖到梯子就往下一層，越深寶石越好，還有化石', 'left'])
+    pg.evaluate("document.getElementById('cap').style.top='560px'")
+    pg.wait_for_timeout(400); pg.screenshot(path=f'{outd}/5.png'); pg.close()
     # 宣傳圖
     setup(sw, "s.owned.shiba=S.newPet('shiba','adult');s.active='shiba';")
     pg = c.new_page(); pg.set_viewport_size({'width': 440, 'height': 280})

@@ -42,7 +42,7 @@
       if (a.bite) continue;
       const bt = BAIT[a.bait] || {};
       if (Math.random() > BITE * (sk === 'alert' ? 1.15 : 1) * (bt.bite || 1)) continue;
-      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky || sk === 'lookout' || bt.lucky });   // 長頸鹿看得遠
+      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky || sk === 'lookout', lure: bt.lure });   // 長頸鹿看得遠
       if (a.bait) { s.inv[a.bait] = (s.inv[a.bait] || 0) - 1; if (s.inv[a.bait] <= 0) delete s.inv[a.bait]; a.bait = null; }   // 餌被吃掉了
       const isBig = FISH()[f.sp].rare >= 3;
       a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? 2 : 1) : HOOK) };   // 暹羅會叫你：大魚等久一倍
@@ -55,7 +55,7 @@
   // 甩竿：u＝浮標落在水面的哪裡（0～1）
   function cast(s, u) { const a = s.angle; if (!a) return; a.cast = true; a.u = u; a.last = Date.now(); a.bait = s.bait && s.inv[s.bait] > 0 ? s.bait : null; }
   // 餌：蚯蚓＝咬得勤，假餌＝容易來大魚。魚咬下去就吃掉一個
-  const BAIT = { worm: { bite: 1.8 }, lure: { bite: 1.2, lucky: true } };
+  const BAIT = { worm: { bite: 1.8 }, lure: { bite: 1.2, lure: true } };
   // 沒魚的時候把線收回來
   function pullIn(s) { const a = s.angle; if (!a || a.bite) return; a.cast = false; }
   // 收竿：收到了或跑了（大魚線斷時，黃金獵犬一半機會跳下水叼回來）

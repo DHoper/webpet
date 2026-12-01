@@ -369,7 +369,9 @@
     const night = opts.night ?? isNight();
     const where = opts.where || 'pond';
     const list = Object.entries(FISH()).filter(([, f]) => f.where === where && (!f.night || night));
-    const w = list.map(([, f]) => R[f.rare].w * (opts.lucky && f.rare >= 3 ? 1.6 : 1));
+    // lucky：稀有以上 ×1.6；假餌：少見 ×1.3、稀有 ×2.5、傳說 ×3
+    const LURE = { 2: 1.3, 3: 2.5, 4: 3 };
+    const w = list.map(([, f]) => R[f.rare].w * (opts.lure ? LURE[f.rare] || 1 : opts.lucky && f.rare >= 3 ? 1.6 : 1));
     let r = Math.random() * w.reduce((a, b) => a + b, 0);
     let i = 0;
     while (r > w[i] && i < list.length - 1) r -= w[i++];
