@@ -193,6 +193,8 @@ globalThis.WEBPET_CHEER = {
 };
 // 叫聲語尾（沒有的就不加）
 // 每種動物自己會碎碎念的話（陪伴時偶爾講，跟鼓勵的話混著出現）
+// 對外連結：上架後把 store 換成商店頁網址，分享圖就會印 QR code、貼文會帶連結
+globalThis.WEBPET_LINKS = { store: '', site: 'https://github.com/DHoper/webpet' };
 globalThis.WEBPET_CHAT = {
   cat_grey: ['外面那隻鳥好吵', '這個位置是我的', '剛剛那是什麼聲音', '你今天比較晚喔'],
   cat_calico: ['才不是在等你', '哼，隨便你', '…你可以繼續摸', '我只是剛好經過'],

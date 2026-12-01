@@ -10,10 +10,10 @@ python3 csp_server.py >/dev/null 2>&1 & SRV=$!
 sleep 1
 run() { printf '%-12s ' "$1"; timeout 200 python3 $1.py 2>&1 | grep -v proxy | grep -E "ERR|PROBLEMS|^\[|coins|after reel|derby" | tail -1 | cut -c1-120; }
 if [ "$PART" != page ]; then
-  for t in popup_all oldsave tank_breed decor_test buyer_test weekly_test derby_test backup_test farm_scene a11y_test race_test ach_test badge_test popup_size dig_test; do run $t; done
+  for t in popup_all oldsave tank_breed decor_test buyer_test weekly_test derby_test backup_test farm_scene a11y_test race_test ach_test badge_test popup_size dig_test share_test; do run $t; done
 fi
 if [ "$PART" != popup ]; then
-  for t in angle_test fish_flow edge_test ledge_test hop_test solid_test layout_test visit_test; do run $t; done
+  for t in angle_test fish_flow edge_test ledge_test hop_test solid_test photo_test layout_test visit_test; do run $t; done
   printf '%-12s ' menu; timeout 150 python3 menu_click.py cat_grey 2>&1 | grep "ERR" | tail -1
   printf '%-12s ' soak; timeout 300 python3 soak.py ${SOAK:-6} ${SOAK_PETS:-cat_grey,shiba,cockatiel,horse,cow} 2>&1 | grep PROBLEMS
 fi

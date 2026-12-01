@@ -536,13 +536,14 @@ function renderStrip() {
 function renderWeekly() {
   const W = ST.weekly(st), left = Math.ceil(ST.derbyLeft() / 864e5);
   const done = W.list.filter((g) => g.done).length;
-  let h = `<div class="wk-head"><b>本週目標</b><small>${done}/3・剩 ${left} 天${W.all ? '' : `・全完成再 +${ST.WEEK_ALL}`}</small></div>`;
+  let h = `<div class="wk-head"><b>本週目標</b><small>${done}/3・剩 ${left} 天${W.all ? '' : `・全完成再 +${ST.WEEK_ALL}`}</small><button class="wk-share" id="wk-share" title="這週回顧做成分享圖" aria-label="這週回顧做成分享圖">${ic('share', 's')}</button></div>`;
   W.list.forEach((g, i) => {
     const p = ST.goalProg(st, g), ok = p >= g.n;
     h += `<div class="wk-row${g.done ? ' done' : ''}"><span class="wk-name">${ST.goalName(g)}</span><div class="pbar sm"><span style="width:${(p / g.n) * 100}%"></span></div><small>${p}/${g.n}</small>${
       g.done ? ic('check', 's') : ok ? `<button class="btn px sm primary" data-wk="${i}">${COIN}${ST.WEEK_PRIZE}</button>` : W.swapped ? '<span class="wk-sp"></span>' : `<button class="wk-swap" data-swap="${i}" title="換一個（每週一次）" aria-label="換一個目標">換</button>`}</div>`;
   });
   $('weekly').innerHTML = h;
+  $('wk-share').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.week(st, atlas), '這週回顧', `這週和${nameOf(st.active)}的陪伴紀錄`));
   for (const b of $('weekly').querySelectorAll('[data-wk]')) b.addEventListener('click', () => { const c = ST.claimGoal(st, +b.dataset.wk, hooks); save(); render(); if (c) toast(`本週目標 +${c} 小魚乾`); });
   for (const b of $('weekly').querySelectorAll('[data-swap]')) b.addEventListener('click', () => { if (ST.swapGoal(st, +b.dataset.swap)) { save(); render(); } });
 }
@@ -1065,7 +1066,7 @@ function renderDex() {
     div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : spec.night ? '晚上才會出現' : '';
     if (d) {
       div.classList.add('got'); div.tabIndex = 0; div.setAttribute('role', 'button');
-      div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`));
+      div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`, `在網頁上釣到${spec.name}，${st.fish?.dex?.[sp]?.best ?? ''} 公分！`));
       div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
     }
     div.innerHTML = `${d?.shiny ? '<i class="shiny" title="養出過色變">✦</i>' : ''}<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : RARE[spec.rare].name}</small>`;
@@ -1533,10 +1534,15 @@ function renderBook() {
   const sect = (title, keys) => {
     const n = keys.filter((k) => e.found[k]).length;
     let h = `<h3>${title}<small>${n} / ${keys.length}</small></h3><div class="book">`;
-    for (const k of keys) { const f = e.found[k]; h += `<div class="cell${f ? '' : ' no'}" title="${f ? esc(ITEMS[k].name) : '？'}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
+    for (const k of keys) { const f = e.found[k], can = f && !k.startsWith('sv_'); h += `<div class="cell${f ? '' : ' no'}${can ? ' share' : ''}"${can ? ` data-share="${k}" role="button" tabindex="0"` : ''} title="${f ? esc(ITEMS[k].name) + (can ? '（做成分享圖）' : '') : '？'}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
     return h + '</div>';
   };
-  box.innerHTML = sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + sect('化石', EX.FOSSILS.map(([k]) => `fo_${k}`)) + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
+  box.innerHTML = (Object.keys(st.owned).length > 1 ? '<button class="btn px sm book-family" id="book-family">全家福分享圖</button>' : '') + sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + sect('化石', EX.FOSSILS.map(([k]) => `fo_${k}`)) + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
+  for (const c of box.querySelectorAll('[data-share]')) {
+    const k = c.dataset.share, go = () => share(() => globalThis.WEBPET_SHARE.find(st, atlas, k), `挖到-${ITEMS[k].name}`, `在網頁上挖到${ITEMS[k].name}！`);
+    c.addEventListener('click', go); c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
+  }
+  $('book-family')?.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.family(st, atlas), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`));
 }
 function petThumb(id) { return `sprites/thumbs/${id}.png`; }
 
@@ -1583,7 +1589,7 @@ function renderAch() {
     li.innerHTML = `<span class="medal">${ic(got[a.id] ? 'star' : 'lock')}</span><div><b>${a.name}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
     if (got[a.id]) {
       li.tabIndex = 0; li.title = '做成分享圖'; li.setAttribute('role', 'button');
-      const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`);
+      const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`, `和${nameOf(st.active)}一起解鎖了「${a.name}」`);
       li.addEventListener('click', go);
       li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     }
@@ -1592,18 +1598,44 @@ function renderAch() {
 }
 
 // ---------- 分享圖 ----------
-let shareBlob = null, shareName = '';
-async function share(make, name) {
+let shareBlob = null, shareName = '', shareText = '';
+async function share(make, name, text) {
+  shareText = text || `我在網頁上養寵物：${name}`;
   try {
     const cv = await make();
     shareName = name;
     shareBlob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     $('share-img').src = URL.createObjectURL(shareBlob);
     $('share-modal').hidden = false;
+    globalThis.WEBPET_SHARETO.mount($('share-to'), () => ({ blob: shareBlob, name: shareName, text: shareText }), toast);
     $('share-dl').focus();
   } catch (e) { toast('做圖失敗了，再試一次'); console.error(e); }
 }
-$('card-share').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.pet(st, atlas, V()), `我的${nameOf(V())}`));
+// 推薦給朋友：全家福（只有一隻就用寵物卡）＋邀請文字；上架後才有「給個評價」
+$('invite').addEventListener('click', () => {
+  const many = Object.keys(st.owned).length > 1;
+  share(() => (many ? globalThis.WEBPET_SHARE.family(st, atlas) : globalThis.WEBPET_SHARE.pet(st, atlas, st.active)), '推薦', `推薦你裝「網頁寵物」：像素小動物住在你瀏覽的網頁上，可以養、釣魚、挖礦`);
+});
+if (globalThis.WEBPET_LINKS?.store) { $('rate').hidden = false; $('rate').href = `${globalThis.WEBPET_LINKS.store}/reviews`; }
+// 拍照：截下目前分頁，裁出寵物附近，做成拍立得
+$('card-photo').addEventListener('click', async () => {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const w = tab?.id != null ? await chrome.tabs.sendMessage(tab.id, { type: 'where' }).catch(() => null) : null;
+    if (!w) return toast('這個分頁上看不到寵物，先到有寵物的網頁');
+    const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = shot; });
+    const k = img.naturalWidth / w.vw;   // 截圖像素 / CSS 像素
+    const bw = Math.min(w.vw, Math.max(w.w * 5, 480)), bh = Math.min(w.vh, bw * 0.75);
+    const cx = Math.max(bw / 2, Math.min(w.vw - bw / 2, w.x)), cy = Math.max(bh / 2, Math.min(w.vh - bh / 2, w.foot - w.h * 0.6 - bh * 0.1));
+    const box = { x: (cx - bw / 2) * k, y: (cy - bh / 2) * k, w: bw * k, h: bh * k };
+    share(() => globalThis.WEBPET_SHARE.photo(st, shot, box), `拍照-${nameOf(st.active)}`, `${nameOf(st.active)}跑到我的網頁上了`);
+  } catch { toast('這個分頁不能拍（瀏覽器的內建頁面不行）'); }
+});
+$('card-share').addEventListener('click', () => {
+  const id = V(), sp = CATALOG[id]?.name || '', nm = nameOf(id);
+  share(() => globalThis.WEBPET_SHARE.pet(st, atlas, id), `我的${nm}`, nm !== sp ? `我在網頁上養了一隻${sp}，叫「${nm}」` : `我在網頁上養了一隻${sp}`);
+});
 $('share-close').addEventListener('click', () => { $('share-modal').hidden = true; });
 $('share-modal').addEventListener('click', (e) => { if (e.target.id === 'share-modal') $('share-modal').hidden = true; });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('share-modal').hidden) $('share-modal').hidden = true; });

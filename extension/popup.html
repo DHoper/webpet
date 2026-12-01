@@ -48,6 +48,7 @@
               <form id="name-form" hidden><input id="name-in" maxlength="8" autocomplete="off" aria-label="名字"></form></div>
             <div class="chips"><span class="chip" id="stage-chip">寶寶</span><span class="chip ghost" id="colour-chip" hidden></span></div>
           </div>
+          <button class="icon-btn" id="card-photo" title="拍照：牠在這個網頁上的樣子" aria-label="拍照"><i class="ic m" data-ic="camera"></i></button>
           <button class="icon-btn" id="card-share" title="做成分享圖" aria-label="把這隻寵物做成分享圖"><i class="ic m" data-ic="share"></i></button>
         </div>
 
@@ -255,6 +256,11 @@
         <button class="btn px sm" id="bk-export">匯出存檔</button>
         <label class="btn px sm" id="bk-import-l">匯入存檔<input type="file" id="bk-import" accept="application/json,.json" hidden></label>
       </div>
+      <h3>推薦</h3>
+      <div class="backup">
+        <button class="btn px sm" id="invite">推薦給朋友</button>
+        <a class="btn px sm" id="rate" target="_blank" rel="noopener" hidden>給個評價</a>
+      </div>
       <a class="link" href="https://github.com/DHoper/webpet" target="_blank" rel="noopener">說明與原始碼（GitHub）</a>
     </section>
   </div>
@@ -267,6 +273,7 @@
         <button class="btn px" id="share-copy">複製圖片</button>
         <button class="icon-btn" id="share-close" aria-label="關閉"><i class="ic m" data-ic="x"></i></button>
       </div>
+      <div class="share-to" id="share-to" aria-label="分享到"></div>
       
     </div>
   </div>
@@ -279,7 +286,9 @@
   <script src="angle.js"></script>
   <script src="farmscene.js"></script>
   <script src="state.js"></script>
+  <script src="lib/qrcode.js"></script>
   <script src="share.js"></script>
+  <script src="shareto.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

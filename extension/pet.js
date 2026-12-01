@@ -82,6 +82,8 @@
     .toast.show { opacity: 1; translate: 0 0; }
     /* 通知放在畫面上方，不會擋到底部的寵物和池塘 */
     .toast b { color: var(--wp-gold); font-weight: 400; }
+    .toast .ta { all: unset; pointer-events: auto; cursor: pointer; margin-left: 8px; padding: 2px 6px 1px; background: var(--wp-gold); color: var(--wp-ink); }
+    .toast .ta:hover, .toast .ta:focus-visible { background: #fff; }
     .medal { width: 18px; height: 18px; background-color: var(--wp-gold); -webkit-mask: var(--ic-star) center/100% no-repeat; mask: var(--ic-star) center/100% no-repeat; }
     .coin { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 2px;
             font: 22px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-goldDeep);
@@ -413,7 +415,7 @@
   function save(now) { st._w = WRITER; ST.save(st, now); }
   const hooks = {
     coins: (n) => coinPop(n),
-    achievement: (a) => toast(`解鎖成就：<b>${a.name}</b>　+${EARN.achievement} 小魚乾`),
+    achievement: (a) => toast(`解鎖成就：<b>${a.name}</b>　+${EARN.achievement} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
     grew: () => later(growUp, 400),
     hatched: (n) => { toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`); if (st.active === 'hen') { setupFollowers(); hearts(3); } },
   };
@@ -441,18 +443,24 @@
       .finished.then(() => el.remove());
   }
   function growUp() {
-    toast(`${P().nick || spec.name}長大了！　+${EARN.grow} 小魚乾`);
+    toast(`${P().nick || spec.name}長大了！　+${EARN.grow} 小魚乾`, { label: '分享', q: 'kind=pet' });
     applyPet(true);
     hearts(6);
     once('happy');
   }
   let toastTimer = 0;
-  function toast(html) {
+  // act：{ label, q }＝旁邊多一顆按鈕（例如「分享」，打開分享頁）
+  function toast(html, act) {
     toastEl.querySelector('.t').innerHTML = html;
+    if (act) {
+      const b = document.createElement('button'); b.className = 'ta'; b.textContent = act.label;
+      b.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'share', q: act.q }).catch(() => {}); toastEl.classList.remove('show'); });
+      toastEl.querySelector('.t').appendChild(b);
+    }
     toastEl.classList.toggle('up', !!globalThis.WEBPET_FISHING?.active() || !!globalThis.WEBPET_ANGLE?.onPage?.());
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), act ? 8000 : 3200);
   }
 
   // ---------- 行為 ----------
@@ -2493,6 +2501,10 @@
     }
     if (!P()) return;
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
+    if (msg?.type === 'where') {   // 拍照用：寵物在畫面上的位置
+      if (!settings.enabled || me.mode === 'hidden' || !unit || document.visibilityState !== 'visible') return void reply(null);
+      return void reply({ x: me.x, foot: me.foot, w: W(), h: (unit.h || 40) * S, vw: innerWidth, vh: innerHeight, host: location.hostname });
+    }
     if (msg?.type === 'visit') return void tryVisit(true);
     if (msg?.type === 'hop') { if (me.mode === 'free' && me.surface) { interrupt(); hopUp(); } return; }   // 測試用：往上爬一層   // 測試用：好朋友馬上來
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式

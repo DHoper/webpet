@@ -73,12 +73,21 @@
     return gy;
   }
   // 底部品牌列
+  // 底部：名字、一句話；上架後右下角印商店的 QR code，沒有的話寫「Chrome 商店搜尋」
   function footer(g, line) {
-    g.fillStyle = C.ink; g.fillRect(0, SIZE - 104, SIZE, 104);
-    icon(g, 'paw', 56, SIZE - 76, 4, C.pink);
-    const w = text(g, '網頁寵物', 116, SIZE - 38, 44, '#fff');
-    text(g, line || '住在網頁底部的像素小動物', 116 + w + 28, SIZE - 40, 33, '#B9B5DA');
-    text(g, 'Chrome 擴充功能', SIZE - 56, SIZE - 40, 22, '#8F8BB8', 'right');
+    const url = globalThis.WEBPET_LINKS?.store, H = 136;
+    g.fillStyle = C.ink; g.fillRect(0, SIZE - H, SIZE, H);
+    icon(g, 'paw', 56, SIZE - H + 26, 4, C.pink);
+    const w = text(g, '網頁寵物', 116, SIZE - H + 62, 44, '#fff');
+    text(g, line || '住在網頁上的像素小動物', 116 + w + 24, SIZE - H + 60, 30, '#B9B5DA');
+    text(g, url ? 'Chrome 擴充功能・掃描右邊安裝' : 'Chrome 線上應用程式商店搜尋「網頁寵物」', 116, SIZE - 30, 24, '#8F8BB8');
+    if (url && globalThis.qrcode) {   // 上架後：右下角印商店的 QR code
+      const q = globalThis.qrcode(0, 'M'); q.addData(url); q.make();
+      const n = q.getModuleCount(), cell = Math.floor((H - 20) / (n + 2)), sz = cell * (n + 2), x0 = SIZE - 32 - sz, y0 = SIZE - H + (H - sz) / 2;
+      g.fillStyle = '#fff'; g.fillRect(x0, y0, sz, sz);
+      g.fillStyle = C.ink;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x0 + (c + 1) * cell, y0 + (r + 1) * cell, cell, cell);
+    }
   }
 
   // 動物的某個動作的某一格，裁掉空白
@@ -200,9 +209,98 @@
     text(g, `${globalThis.WEBPET_WATERS[f.where]?.name || ''}${f.night ? '，晚上才出現' : ''}，${f.desc}`, 64, 920, 33, C.sub);
     const got = Object.keys(st.fish?.dex || {}).length, all = Object.keys(FISH()).length;
     text(g, `圖鑑 ${got}/${all}`, SIZE - 64, 652, 33, C.skyDeep, 'right');
-    footer(g, '在網頁底部釣魚');
+    footer(g, '在網頁上釣魚');
     return c;
   }
 
-  globalThis.WEBPET_SHARE = { pet, ach, fish };
+  // ---------- 全家福：家裡所有動物排排站 ----------
+  async function family(st, atlas) {
+    const [c, g] = await canvas();
+    g.fillStyle = C.paper; g.fillRect(0, 0, SIZE, SIZE);
+    const ids = Object.keys(st.owned).sort((a, b) => (a === st.active ? -1 : b === st.active ? 1 : (st.owned[a].born || 0) - (st.owned[b].born || 0))).slice(0, 12);
+    const gy = room(g, 48, 200, SIZE - 96, 640, 8);
+    text(g, '我家的動物們', 96, 150, 88, C.ink, 'left', C.sky1);
+    text(g, `${Object.keys(st.owned).length} 隻`, SIZE - 96, 150, 44, C.sub, 'right');
+    // 排兩排：後排小一點
+    const rows = ids.length > 6 ? [ids.slice(0, Math.ceil(ids.length / 2)), ids.slice(Math.ceil(ids.length / 2))] : [ids];
+    for (const [ri, row] of rows.entries()) {
+      const base = rows.length > 1 ? (ri === 0 ? gy - 170 : gy + 10) : gy + 10, slot = (SIZE - 160) / row.length;
+      for (const [i, id] of row.entries()) {
+        const fr = await petFrame(atlas, id, st.owned[id], 'idle', 0);
+        const k = Math.max(2, Math.min(rows.length > 1 ? 4 : 6, Math.floor(Math.min((slot - 10) / fr.w, 190 / fr.h))));
+        drawSprite(g, fr, 80 + slot * (i + 0.5), base, k);
+      }
+    }
+    const s = st.stats || {};
+    text(g, `一起 ${daysSince(Math.min(...Object.values(st.owned).map((p) => p.born || Date.now())))} 天`, 96, 920, 44, C.pinkDeep);
+    text(g, `摸摸 ${s.pets || 0}　釣到 ${s.caught || 0} 條　挖開 ${s.digs || 0} 格`, SIZE - 96, 920, 33, C.sub, 'right');
+    footer(g, '全家都住在網頁上');
+    return c;
+  }
+  // ---------- 這週回顧 ----------
+  async function week(st, atlas) {
+    const [c, g] = await canvas();
+    g.fillStyle = C.mintSoft || '#E4F6EC'; g.fillRect(0, 0, SIZE, SIZE);
+    const W = globalThis.WEBPET_STATE.weekly(st), s = st.stats || {}, b = W.base || {};
+    const d = (k) => Math.max(0, (s[k] || 0) - (b[k] || 0));
+    text(g, '這週和', 96, 150, 44, C.sub);
+    text(g, petName(st, st.active), 96, 250, 88, C.ink, 'left', C.sky1);
+    const fr = await petFrame(atlas, st.active, st.owned[st.active], 'happy', 3);
+    drawSprite(g, fr, SIZE - 230, 330, Math.max(3, Math.min(7, Math.floor(260 / fr.h))));
+    const mins = d('minutes');
+    const nums = [['陪伴', mins >= 60 ? `${Math.floor(mins / 60)} 小時` : `${mins} 分`], ['摸摸', d('pets')], ['餵食', d('feeds')], ['釣到魚', d('caught')], ['挖開', `${d('digs')} 格`], ['目標', `${W.list.filter((x) => x.done).length}/${W.list.length}`]];
+    const bw = (SIZE - 96 - 2 * 16) / 3;
+    nums.forEach(([label, v], i) => {
+      const bx = 48 + (i % 3) * (bw + 16), by = 400 + Math.floor(i / 3) * 230;
+      frame(g, bx, by, bw, 200, 6, C.line, '#fff');
+      text(g, String(v || 0), bx + bw / 2, by + 112, 66, C.ink, 'center');
+      text(g, label, bx + bw / 2, by + 168, 33, C.sub, 'center');
+    });
+    footer(g, '這週的陪伴紀錄');
+    return c;
+  }
+  // ---------- 挖到的寶石、化石 ----------
+  async function find(st, atlas, k) {
+    const it = globalThis.WEBPET_ITEMS[k], fossil = it.kind === 'fossil';
+    const [c, g] = await canvas();
+    g.fillStyle = fossil ? '#F3EAD8' : '#ECE6FA'; g.fillRect(0, 0, SIZE, SIZE);
+    frame(g, 48, 48, SIZE - 96, 560, 8, '#5A4A3A', fossil ? '#8C6B4E' : '#3E3654');
+    for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.12)'; g.fillRect(80 + (i * 97) % (SIZE - 180), 80 + (i * 53) % 480, 12, 8); }
+    const im = await loadImg(`sprites/items/${k}.png`);
+    const kk = Math.max(3, Math.floor(Math.min(420 / im.width, 380 / im.height)));
+    g.drawImage(im, Math.round(SIZE / 2 - (im.width * kk) / 2), Math.round(328 - (im.height * kk) / 2), im.width * kk, im.height * kk);
+    const E = globalThis.WEBPET_EXPLORE, e = E.ensure(st);
+    const list = fossil ? E.FOSSILS.map(([x]) => `fo_${x}`) : E.GEMS.map(([x]) => `gem_${x}`);
+    text(g, fossil ? '挖到化石！' : '挖到寶石！', 64, 690, 33, fossil ? '#8C6B4E' : C.skyDeep);
+    const nw = text(g, it.name, 64, 790, 88, C.ink);
+    chip(g, fossil ? `第 ${it.floor} 層以下` : E.TIER[it.tier].name, 64 + nw + 28, 778, C.well, C.sub, C.line, 33);
+    text(g, `${fossil ? '化石' : '寶石'}收藏 ${list.filter((x) => e.found[x]).length}/${list.length}　最深到第 ${st.stats?.deepest || 1} 層`, 64, 880, 33, C.sub);
+    footer(g, '在網頁上挖礦');
+    return c;
+  }
+
+  // ---------- 拍照：牠在你正在看的網頁上（拍立得） ----------
+  // shot：整個分頁的截圖（dataURL），box：要裁的範圍（截圖的像素座標）
+  async function photo(st, shot, box) {
+    const [c, g] = await canvas();
+    g.fillStyle = '#EFEAF8'; g.fillRect(0, 0, SIZE, SIZE);
+    const img = await loadImg(shot);
+    // 拍立得：白框、底下比較寬
+    g.save(); g.translate(SIZE / 2, 470); g.rotate(-0.025);
+    const pw = 860, ph = 645;
+    g.fillStyle = 'rgba(51,48,90,.18)'; g.fillRect(-pw / 2 - 30 + 10, -ph / 2 - 30 + 14, pw + 60, ph + 150);
+    g.fillStyle = '#fff'; g.fillRect(-pw / 2 - 30, -ph / 2 - 30, pw + 60, ph + 150);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(img, box.x, box.y, box.w, box.h, -pw / 2, -ph / 2, pw, ph);
+    g.imageSmoothingEnabled = false;
+    g.strokeStyle = 'rgba(51,48,90,.15)'; g.lineWidth = 2; g.strokeRect(-pw / 2, -ph / 2, pw, ph);
+    const d = new Date();
+    text(g, petName(st, st.active), -pw / 2, ph / 2 + 84, 52, C.ink);
+    text(g, `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, pw / 2, ph / 2 + 80, 30, C.sub, 'right');
+    g.restore();
+    footer(g, `${petName(st, st.active)}在我的網頁上`);
+    return c;
+  }
+
+  globalThis.WEBPET_SHARE = { pet, ach, fish, family, week, find, photo };
 })();

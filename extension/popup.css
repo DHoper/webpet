@@ -568,3 +568,11 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dig-down { width: 100%; margin: 6px 0; }
 #dig-bomb[aria-pressed="true"] { background: var(--wp-goldSoft); box-shadow: inset 0 0 0 2px var(--wp-goldDeep); }
 #dig-bomb img { width: 16px; height: 16px; image-rendering: pixelated; }
+
+.share-to { display: flex; flex-wrap: wrap; gap: 4px; }
+.share-to .btn { flex: 1; min-width: 0; padding: 0 6px; }
+.wk-share { all: unset; display: grid; place-items: center; width: 22px; height: 22px; margin-left: auto; cursor: pointer; color: var(--wp-sub); }
+.wk-share:hover, .wk-share:focus-visible { color: var(--wp-ink); background: var(--wp-goldSoft); }
+.book-family { width: 100%; margin: 4px 0 6px; }
+.book .cell.share { cursor: pointer; }
+.book .cell.share:hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }

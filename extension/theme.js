@@ -44,6 +44,7 @@
     moon: ['....aaaa....', '..aaaa......', '.aaaa.......', '.aaa........', 'aaaa........', 'aaaa........', 'aaaa........', 'aaaaa.......', '.aaaaa....a.', '.aaaaaaaaaa.', '..aaaaaaaa..', '....aaaa....'],
     sun: ['.....aa.....', '.a...aa...a.', '..a......a..', '....aaaa....', '...aaaaaa...', 'aa.aaaaaa.aa', 'aa.aaaaaa.aa', '...aaaaaa...', '....aaaa....', '..a......a..', '.a...aa...a.', '.....aa.....'],
     hide: ['..........aa', '..........aa', '....a.....aa', '....aa....aa', 'aaaaaaa...aa', 'aaaaaaaa..aa', 'aaaaaaa...aa', '....aa....aa', '....a.....aa', '..........aa', '..........aa', '............'],
+    camera: ['............', '...aaaa.....', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaa....aaaa', 'aaa..aa..aaa', 'aaa.aaaa.aaa', 'aaa..aa..aaa', 'aaaa....aaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '............'],
     share: ['.....aa.....', '....aaaa....', '...aaaaaa...', '..aa.aa.aa..', '.....aa.....', '.....aa.....', '.....aa.....', 'aa...aa...aa', 'aa........aa', 'aa........aa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa'],
     gem: ['............', '..aaaaaaaa..', '.aa..aa..aa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aa.aaaa.aa.', '..aa.aa.aa..', '...aa..aa...', '....aaaa....', '.....aa.....', '............', '............'],
     flag: ['.aaaaaaa....', '.aaaaaaaaa..', '.aaaaaaaaaaa', '.aaaaaaaaa..', '.aaaaaaa....', '.a..........', '.a..........', '.a..........', '.a..........', '.a..........', 'aaa.........', '............'],

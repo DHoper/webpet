@@ -91,3 +91,9 @@ chrome.runtime.onInstalled.addListener(async () => {
     chrome.scripting.executeScript({ target: { tabId: t.id }, files }).catch(() => {});
   }
 });
+
+// 網頁上的「分享」：打開分享頁（content script 不能自己開分頁）
+chrome.runtime.onMessage.addListener((msg, from) => {
+  if (msg?.type !== 'share' || typeof msg.q !== 'string') return;
+  chrome.tabs.create({ url: chrome.runtime.getURL(`share.html#${msg.q}`), index: (from.tab?.index ?? -1) + 1 });
+});

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>網頁寵物：分享</title>
+<link rel="stylesheet" href="popup.css">
+<style>
+  html { height: auto; overflow: auto; }
+  body { width: auto; min-height: 100vh; max-width: 560px; margin: 0 auto; padding: 32px 16px; display: grid; align-content: start; gap: 12px; }
+  .share-box { display: grid; gap: 10px; }
+  .share-box img { width: 100%; height: auto; aspect-ratio: 1; }
+  h1 { font: 20px/1.2 var(--wp-px); font-weight: 400; margin: 0; }
+</style>
+</head>
+<body>
+  <h1 id="sh-title">分享</h1>
+  <div class="share-box px">
+    <img id="share-img" alt="分享圖片預覽">
+    <div class="share-acts" style="grid-template-columns: 1fr 1fr">
+      <button class="btn px primary" id="share-dl">下載圖片</button>
+      <button class="btn px" id="share-copy">複製圖片</button>
+    </div>
+    <div class="share-to" id="share-to" aria-label="分享到"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="theme.js"></script>
+  <script src="pets.js"></script>
+  <script src="shop.js"></script>
+  <script src="world.js"></script>
+  <script src="explore.js"></script>
+  <script src="home.js"></script>
+  <script src="angle.js"></script>
+  <script src="state.js"></script>
+  <script src="lib/qrcode.js"></script>
+  <script src="share.js"></script>
+  <script src="shareto.js"></script>
+  <script src="sharepage.js"></script>
+</body>
+</html>

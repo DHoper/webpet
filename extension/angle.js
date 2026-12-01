@@ -136,6 +136,8 @@
     .ang-catch.r3 em { background: var(--wp-warnSoft); color: #A85A1E; }
     .ang-catch.r4 em { background: #C86BC4; color: #fff; }
     .ang-catch i { background: var(--wp-gold); color: var(--wp-ink); }
+    .ang-catch .sh { all: unset; pointer-events: auto; cursor: pointer; align-self: center; margin-left: 4px; padding: 4px 8px 2px; font: 12px/1 var(--wp-px); background: var(--wp-ink); color: var(--wp-paper); }
+    .ang-catch .sh:hover, .ang-catch .sh:focus-visible { background: var(--wp-pinkDeep, #C85A7A); }
     .ang-rod { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: grab; touch-action: none; }
     .ang-rod.drag { cursor: grabbing; }
     .ang-rip { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; }
@@ -226,9 +228,11 @@
     const F = globalThis.WEBPET_FISH[sp], R = rect(), rare = globalThis.WEBPET_RARE[F.rare];
     const rec = PG.st.derby?.sp === sp && PG.st.derby.best === r.fish.cm;
     const tags = [r.isNew && '新發現', !r.isNew && r.isBest && '最大紀錄', rec && '大賽紀錄'].filter(Boolean);
+    const big = F.rare >= 3 || r.isNew || rec;   // 值得分享的：稀有、新發現、大賽紀錄
     const card = el('div', `ang-catch r${F.rare}`);
     card.innerHTML = `<span class="pic"><img src="${url(`sprites/fish/${sp}.png`)}" alt=""></span><div><b>${F.name}</b><span class="cm">${r.fish.cm}<small> 公分</small></span>
-      <span class="tags"><em class="rr">${rare.name}</em>${tags.map((t) => `<i>${t}</i>`).join('')}</span></div>`;
+      <span class="tags"><em class="rr">${rare.name}</em>${tags.map((t) => `<i>${t}</i>`).join('')}</span></div>${big ? '<button class="sh">分享</button>' : ''}`;
+    if (big) card.querySelector('.sh').addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'share', q: `kind=fish&sp=${sp}` }).catch(() => {}); });
     const w = card.offsetWidth, h = card.offsetHeight;
     const cx = Math.max(w / 2 + 8, Math.min(VW() - w / 2 - 8, R.x + R.w * 0.55)), cy = Math.max(h / 2 + 8, R.y - h * 0.6);
     V.catchAt = [cx - w / 2 + 38, cy];
@@ -239,7 +243,7 @@
       { transform: at(cx, cy, 1), opacity: 1, offset: 0.16 },
       { transform: at(cx, cy, 1), opacity: 1, offset: 0.84 },
       { transform: at(to[0], to[1], 0.25), opacity: 0 },
-    ], { duration: F.rare >= 3 || tags.length ? 4200 : 3000, delay: 520, easing: 'ease-out', fill: 'both' }).finished.then(() => card.remove()).catch(() => card.remove());
+    ], { duration: big ? 6500 : 3000, delay: 520, easing: 'ease-out', fill: 'both' }).finished.then(() => card.remove()).catch(() => card.remove());
     if (F.rare >= 3 || r.isNew) setTimeout(() => PG.hearts?.(2), 700);
   }
 
