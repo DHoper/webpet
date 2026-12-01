@@ -24,7 +24,10 @@ with sync_playwright() as p:
     # 池塘
     sw.evaluate("chrome.storage.local.get('webpet_state').then(r=>{const s=r.webpet_state;s.poops=[];WEBPET_ANGLE.start(s,'pond');s._w='y';return chrome.storage.local.set({webpet_state:s})})")
     pg.wait_for_timeout(1500)
-    pg.mouse.move(700, 385); pg.mouse.down(); pg.mouse.move(500, 385, steps=6); pg.mouse.move(300, 385, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
+    P = sw.evaluate("WEBPET_WATERS.pond"); W, H = 800, 400
+    k = min(3, (W - 24) / P['w']); w, h = P['w'] * k, P['h'] * k; x0, y0 = W - w - 16, H - h; wr = P['water']
+    wx, wy = x0 + w * (wr['x0'] + wr['x1']) / 2 + 20, y0 + h * (wr['y0'] + wr['y1']) / 2   # 水面中間偏右（左邊是竿子）
+    pg.mouse.move(wx, wy); pg.mouse.down(); pg.mouse.move(wx - 200, wy, steps=6); pg.mouse.move(wx - 400, wy, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
     a = sw.evaluate(GET)['angle']; print('pond px', a.get('px'))
     if not a.get('px') or a['px'] > 0.7: errs.append('pond did not move')
     pg.screenshot(path='out/drag_pond.png')

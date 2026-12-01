@@ -42,8 +42,8 @@ with sync_playwright() as p:
         if not a.get('cast'): errs.append('drag did not cast')
         sw.evaluate("chrome.storage.local.get('webpet_state').then(r=>{const s=r.webpet_state;s.angle.bite={sp:'fi01',cm:20,big:false,until:Date.now()+600e3};s.angle.last=Date.now();s._w='x';return chrome.storage.local.set({webpet_state:s})})")
         pg.wait_for_timeout(1200); pg.screenshot(path='out/fish_3_bite.png')
-        # 按住竿子收線：按一下放一下，別讓拉力爆掉
-        pg.mouse.move(x, y)
+        # 按住收線（按在水面上，竿子抬高了位置會變）：按一下放一下，別讓拉力爆掉
+        wr = P['water']; pg.mouse.move(x0 + w * (wr['x0'] + wr['x1']) / 2 + 20, y0 + h * (wr['y0'] + wr['y1']) / 2)
         for i in range(40):
             pg.mouse.down(); pg.wait_for_timeout(260); pg.mouse.up(); pg.wait_for_timeout(140)
             if i == 4: pg.screenshot(path='out/fish_3b_fight.png')

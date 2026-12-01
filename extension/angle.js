@@ -83,8 +83,8 @@
   const css = document.createElement('style');
   css.textContent = `
     .ang { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
-    .ang-pond { pointer-events: auto; cursor: grab; }
-    .ang-pond.biting { cursor: pointer; }
+    .ang-hit { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: grab; border-radius: 50%; }
+    .ang-hit.biting { cursor: pointer; }
     .ang-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
     .ang-sh { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 50%; background: rgba(40,60,90,.3); }
     .ang-bang { position: fixed; left: 0; top: 0; pointer-events: none; font: 30px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-ink);
@@ -172,7 +172,8 @@
     }
     V.pond = el('img', 'ang ang-pond'); V.pond.alt = ''; V.pond.src = url(R.P.img);
     layer.insertBefore(V.pond, PG.petEl);
-    V.pond.addEventListener('pointerdown', onPondDown); V.pond.title = '拖曳可以移動';
+    // 只有水面那一圈能抓（拖池塘、收魚），岸邊和透明的地方讓滑鼠穿過去，不擋網頁上的按鈕
+    V.hit = el('div', 'ang-hit'); V.hit.title = '拖曳可以移動'; V.hit.addEventListener('pointerdown', onPondDown);
     V.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     V.svg.setAttribute('class', 'ang-svg');
     V.svg.innerHTML = '<path class="ln" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="1.5"/><path class="po" fill="none" stroke="#4a3220" stroke-linecap="round"/><path class="pi" fill="none" stroke="#d9a868" stroke-linecap="round"/>'
@@ -192,7 +193,7 @@
       s.bait = order[(order.indexOf(s.bait ?? null) + 1) % order.length] ?? null; PG.save(); V.head = '';
     });
     V.msg = el('div', 'ang-hint'); V.msg.hidden = true;   // 提示、上鉤、收線拉力：浮在竿子或浮標旁邊，不放在牌子裡
-    V.els.push(V.pond, V.svg, V.rod, V.bob, V.bang, V.tag, V.msg, ...V.sh.map((s) => s.d));
+    V.els.push(V.pond, V.hit, V.svg, V.rod, V.bob, V.bang, V.tag, V.msg, ...V.sh.map((s) => s.d));
     V.pond.animate([{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { duration: 300, easing: 'ease-out' });
   }
   function teardown() { if (!V) return; for (const e of V.els) e.remove(); V = null; mouse.down = false; endDrag(); }
@@ -377,7 +378,8 @@
     const R = rect();
     V.pond.style.width = `${R.w}px`; V.pond.style.height = `${R.h}px`;
     V.pond.style.transform = `translate(${R.x}px,${R.y}px)`;
-    V.pond.classList.toggle('biting', !!a.bite);
+    { const k = `${R.wx0 | 0},${R.wy0 | 0},${R.wx1 | 0},${R.wy1 | 0}`; if (V.hitKey !== k) { V.hitKey = k; Object.assign(V.hit.style, { width: `${R.wx1 - R.wx0}px`, height: `${R.wy1 - R.wy0}px`, transform: `translate(${R.wx0}px,${R.wy0}px)` }); } }
+    V.pond.classList.toggle('biting', !!a.bite); V.hit.classList.toggle('biting', !!a.bite);
     // 浮標：平常輕輕晃，大魚咬的時候一直往下拉
     const [wx, wy] = waterAt(R, a.u ?? 0.38, 0.5), bs = Math.round(R.k * 9);
     const t = now / 1000, bite = !!a.bite && !V.anim;
@@ -428,10 +430,9 @@
     if (bite && Math.random() < dt * 2) ripple(bx, by0, 1);
     V.bang.hidden = !bite || !!V.R;
     if (bite) V.bang.style.transform = `translate(${bx - 6}px,${by0 - bs * 2 - Math.abs(Math.sin(t * 6)) * 6}px)`;
-    // 可以抓的範圍：平常的竿子和收魚時抬高的竿子都抓得到
-    { const up = th0 + 0.45, ux = piv[0] + Math.cos(up) * L, uy = piv[1] - Math.sin(up) * L;
-      const l = Math.min(piv[0], tip0[0], ux) - 14, tp = Math.min(tip0[1], uy) - 18, w = Math.max(tip0[0], ux) - l + 18, hh = piv[1] - tp + 16, k = `${l|0},${tp|0},${w|0},${hh|0}`;
-      if (V.rodKey !== k) { V.rodKey = k; Object.assign(V.rod.style, { width: `${w}px`, height: `${hh}px`, transform: `translate(${l}px,${tp}px)` }); } }
+    // 可以抓的範圍：沿著竿子的一條窄帶（跟著竿子轉），不擋旁邊網頁的按鈕
+    { const band = Math.max(26, R.k * 9), ang = V.drag ? th0 : V.th, k = `${piv[0] | 0},${piv[1] | 0},${L | 0},${Math.round(ang * 50)}`;
+      if (V.rodKey !== k) { V.rodKey = k; Object.assign(V.rod.style, { width: `${L + band * 0.6}px`, height: `${band}px`, transformOrigin: `0 50%`, transform: `translate(${piv[0]}px,${piv[1] - band / 2}px) rotate(${-ang}rad)` }); } }
     // 畫竿子：握把（前 22%）＋捲線器＋竿身（二次曲線，彎曲量很小）
     const P = (u) => { const b = bend * L * 0.55 * u * u; return [piv[0] + dir[0] * L * u + nrm[0] * b, piv[1] + dir[1] * L * u + nrm[1] * b]; };
     const hEnd = P(0.22), mid = P(0.6), tip = tipA, wPole = Math.max(4, R.k * 1.6);
