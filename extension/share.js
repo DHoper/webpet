@@ -197,19 +197,22 @@
     const [c, g] = await canvas();
     g.fillStyle = C.goldSoft; g.fillRect(0, 0, SIZE, SIZE);
     // 光芒：一圈一圈的像素方塊
-    const cx = SIZE / 2 - 90, cy = 380;
+    const cx = SIZE / 2, cy = 360;   // 成就的圖放正中間（不放寵物，免得跟成就無關的動物搶畫面）
     for (let r = 12; r > 0; r--) {
       g.fillStyle = r % 2 ? '#FFE9B0' : C.goldSoft;
       const s = r * 44;
       g.fillRect(cx - s, cy - s * 0.82, s * 2, s * 1.64);
     }
-    // 大星星
-    icon(g, 'star', cx - 216 + 12, cy - 216 + 24, 36, C.goldDeep);
-    icon(g, 'star', cx - 216, cy - 216, 36, C.gold);
-    // 寵物在旁邊開心
-    const fr = await petFrame(atlas, st.active, st.owned[st.active], 'happy', 4);
-    const k = Math.max(3, Math.min(7, Math.floor(260 / fr.h)));
-    drawSprite(g, fr, SIZE - 210, 610, k);
+    // 成就的圖（第一條魚就是那條魚、夜貓子是月亮…），角落掛一顆星
+    try {
+      const im = await loadImg(globalThis.WEBPET_ACH_SRC(achId, st.active)), k = Math.max(4, Math.floor(300 / Math.max(im.width, im.height)));
+      g.imageSmoothingEnabled = false;
+      { const sh = document.createElement('canvas'); sh.width = im.width; sh.height = im.height; const sg = sh.getContext('2d');   // 跟著圖形的影子（不是方框）
+        sg.drawImage(im, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = 'rgba(184,134,11,.28)'; sg.fillRect(0, 0, im.width, im.height);
+        g.drawImage(sh, Math.round(cx - im.width * k / 2) + 12, Math.round(cy - im.height * k / 2) + 16, im.width * k, im.height * k); }
+      g.drawImage(im, Math.round(cx - im.width * k / 2), Math.round(cy - im.height * k / 2), im.width * k, im.height * k);
+      icon(g, 'star', cx + im.width * k / 2 - 60, cy - im.height * k / 2 - 40, 9, C.gold);
+    } catch { icon(g, 'star', cx - 216, cy - 216, 36, C.gold); }
     // 文字卡
     frame(g, 48, 650, SIZE - 96, 300, 8, C.ink, '#fff');
     text(g, '解鎖成就', 96, 726, 33, C.goldDeep);

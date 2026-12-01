@@ -1672,10 +1672,11 @@ function renderAch() {
   box.innerHTML = '';
   // 分類：照顧、在網頁上、牧場、釣魚和魚缸、專注
   const CAT = (id) => /^(first_pet|pet_|first_feed|feed_|fav_|first_bath|clean_|grow_)/.test(id) ? 0
-    : /^(throw|hide|platform|pounce|drink|watch|night|hour|fetch|race)/.test(id) ? 1
-    : /^(adopt|rich|egg|milk|wool)/.test(id) ? 2
-    : /^(fish|dex|salmon|sea_|tank|derby|fry|shiny)/.test(id) ? 3 : 4;
-  const CN = ['照顧', '在網頁上', '牧場', '釣魚、魚缸', '專注、每天'];
+    : /^(throw|hide|platform|pounce|drink|watch|night|hour|fetch|race|climb)/.test(id) ? 1
+    : /^(adopt|rich|egg|milk|wool|harvest|cared|cook|forge|order)/.test(id) ? 2
+    : /^(fish|dex|salmon|sea_|tank|derby|fry|shiny)/.test(id) ? 3
+    : /^(dig_|fossil|trip|crack)/.test(id) ? 4 : 5;
+  const CN = ['照顧', '在網頁上', '牧場、料理', '釣魚、魚缸', '挖礦、旅行', '專注、每天'];
   let lastC = -1;
   for (const a of [...ACH].sort((x, y) => CAT(x.id) - CAT(y.id) || !!got[y.id] - !!got[x.id])) {
     if (CAT(a.id) !== lastC) {
@@ -1688,7 +1689,7 @@ function renderAch() {
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
     const pr = got[a.id] ? null : achProg(a);
-    li.innerHTML = `<span class="medal">${ic(got[a.id] ? 'star' : 'lock')}</span><div><b>${a.name}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
+    li.innerHTML = `<span class="medal"><img src="${WEBPET_ACH_SRC(a.id, st.active)}" alt="">${got[a.id] ? '' : ic('lock', 's')}</span><div><b>${a.name}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
     if (got[a.id]) {
       li.tabIndex = 0; li.title = '做成分享圖'; li.setAttribute('role', 'button');
       const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`, `和${nameOf(st.active)}一起解鎖了「${a.name}」`);

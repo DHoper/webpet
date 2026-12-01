@@ -236,6 +236,7 @@
     if (again) Object.assign(p, { stage: c.stages - 1, grown: 0, wetUntil: 0, last: Date.now(), dryMs: 0, picks: (p.picks || 0) + 1 });   // 會再長：回到最後一階段
     else s.farm.plots[i] = emptyPlot();
     ST()?.bump?.(s, 'harvests', 1, hooks);
+    if (cared) ST()?.bump?.(s, 'cared', 1, hooks);
     return { item: c.item, n, cared, again };
   }
   function buyPlot(s, hooks) {

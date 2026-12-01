@@ -98,12 +98,41 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'fry_grown', name: '拉拔長大', desc: '把魚苗養大', test: (s) => s.fryGrown >= 1 },
   { id: 'shiny_1', name: '色變', desc: '生出一條顏色不一樣的魚', test: (s) => s.shinyFish >= 1 },
   { id: 'tank_big', name: '水族館', desc: '魚缸加大到最大', test: (s, st) => (st.inv?.tankup || 0) >= 2 },
+  { id: 'climb_10', name: '攀岩高手', desc: '沿著邊緣爬上網頁元素 10 次', test: (s) => s.climbs >= 10 },
+  { id: 'harvest_1', name: '第一次收成', desc: '在農場收成一次', test: (s) => s.harvests >= 1 },
+  { id: 'harvest_50', name: '小農', desc: '累積收成 50 次', test: (s) => s.harvests >= 50 },
+  { id: 'cared_10', name: '細心照顧', desc: '照顧得好、多收一份 10 次', test: (s) => s.cared >= 10 },
+  { id: 'cook_1', name: '第一道料理', desc: '在工坊做一道料理', test: (s) => s.cooked >= 1 },
+  { id: 'cook_30', name: '大廚', desc: '累積做 30 道料理', test: (s) => s.cooked >= 30 },
+  { id: 'forge_5', name: '打鐵匠', desc: '鍛造 5 次', test: (s) => s.forged >= 5 },
+  { id: 'order_10', name: '市集紅人', desc: '交 10 張市集訂單', test: (s) => s.orders >= 10 },
+  { id: 'trip_1', name: '出門走走', desc: '第一次派動物去旅行', test: (s) => s.trips >= 1 },
+  { id: 'trip_10', name: '旅行家', desc: '旅行 10 次', test: (s) => s.trips >= 10 },
+  { id: 'crack_1', name: '開出寶石', desc: '敲開第一顆原石', test: (s) => s.cracked >= 1 },
+  { id: 'crack_30', name: '寶石匠', desc: '敲開 30 顆原石', test: (s) => s.cracked >= 30 },
   { id: 'pomo_1', name: '專心一刻', desc: '完成一輪番茄鐘', test: (s) => s.pomos >= 1 },
   { id: 'pomo_50', name: '專注達人', desc: '完成 50 輪番茄鐘', test: (s) => s.pomos >= 50 },
   { id: 'todo_20', name: '說到做到', desc: '完成 20 項待辦', test: (s) => s.todos >= 20 },
   { id: 'checkin_7', name: '每天都見面', desc: '連續簽到 7 天', test: (s) => s.streak >= 7 },
   { id: 'checkin_30', name: '一個月了', desc: '連續簽到 30 天', test: (s) => s.streak >= 30 },
 ];
+
+// 每個成就的圖：item:物品圖、fish:魚、ach:成就專用圖（sprites/ach）、pet:現在帶的寵物
+globalThis.WEBPET_ACH_ICON = {
+  first_pet: 'item:heart', pet_100: 'item:heart', first_feed: 'item:bowl', feed_30: 'item:can', fav_food: 'item:treat', first_bath: 'item:sponge', clean_10: 'item:broom',
+  throw_10: 'ach:plane', hide_1: 'ach:box', platform_20: 'ach:stairs', pounce_10: 'ach:cursor', drink_page: 'item:water', watch_video: 'ach:tv', night_owl: 'ach:moon',
+  hour_1: 'ach:clock', hour_24: 'ach:clock', grow_1: 'ach:sprout', adopt_3: 'item:bed', adopt_10: 'item:onsen', rich_1000: 'item:coin', egg_hatch: 'item:egg',
+  dig_floor3: 'item:lamp', dig_floor6: 'item:drill', fossil_1: 'item:fo_ammonite', fossil_20: 'item:fo_dinoskull', milk_10: 'item:milk', wool_5: 'item:wool',
+  fetch_10: 'item:ball', race_win: 'ach:trophy', fish_1: 'fish:fi01', fish_50: 'item:rod', dex_8: 'fish:fi10', dex_all: 'fish:fi12', salmon: 'fish:fi11', sea_king: 'fish:fi29',
+  tank_full: 'item:aquarium', tank_feed_7: 'item:fishfood', week_1: 'ach:calendar', derby_gold: 'ach:trophy', fry_1: 'fish:fi04', fry_grown: 'fish:fi02', shiny_1: 'fish:fi23',
+  climb_10: 'ach:rope', harvest_1: 'item:carrot', harvest_50: 'item:hoe', cared_10: 'item:sprinkler', cook_1: 'item:salad', cook_30: 'item:pot', forge_5: 'item:ingot', order_10: 'item:gift',
+  trip_1: 'item:sv_omamori', trip_10: 'item:sv_tokyotower', crack_1: 'item:gem_amethyst', crack_30: 'item:gem_diamond',
+  tank_big: 'item:tank', pomo_1: 'ach:timer', pomo_50: 'ach:timer', todo_20: 'ach:checklist', checkin_7: 'ach:calendar', checkin_30: 'ach:calendar',
+};
+globalThis.WEBPET_ACH_SRC = (id, active) => {
+  const v = globalThis.WEBPET_ACH_ICON[id] || 'ach:trophy', [k, n] = v.split(':');
+  return k === 'item' ? `sprites/items/${n}.png` : k === 'fish' ? `sprites/fish/${n}.png` : k === 'ach' ? `sprites/ach/${n}.png` : `sprites/thumbs/${active || 'cat_grey'}.png`;
+};
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
 globalThis.WEBPET_SHOP = ['worm', 'lure', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];

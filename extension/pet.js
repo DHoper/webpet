@@ -121,6 +121,7 @@
     .race-tip { position: fixed; left: 0; top: 0; padding: 4px 8px 3px; pointer-events: none; color: #fff;
                 border: 6px solid transparent; border-image: var(--wp-f-dark) 3 fill / 6px / 0 stretch;
                 font: 11px/1.3 var(--wp-px); -webkit-font-smoothing: none; white-space: nowrap; }
+    .toast .ti { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; vertical-align: -6px; margin-right: 4px; }
     @media (prefers-reduced-motion: reduce) { .say, .toast { transition: none; } }
   </style>
   <div class="layer"></div>
@@ -465,7 +466,7 @@
   function save(now) { st._w = WRITER; ST.save(st, now); }
   const hooks = {
     coins: (n) => coinPop(n),
-    achievement: (a) => toast(`解鎖成就：<b>${a.name}</b>　+${EARN.achievement} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
+    achievement: (a) => toast(`<img class="ti" src="${url(globalThis.WEBPET_ACH_SRC?.(a.id, st?.active) || 'sprites/items/coin.png')}" alt="">解鎖成就：<b>${a.name}</b>　+${EARN.achievement} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
     grew: () => later(growUp, 400),
     hatched: (n) => { toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`); if (st.active === 'hen') { setupFollowers(); hearts(3); } },
   };
