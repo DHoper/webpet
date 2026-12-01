@@ -2276,6 +2276,7 @@
     }
     if (spec.special === 'bluff' && !isBaby() && has('trait1')) { say('哼！', 1200); return once('trait1'); } // 小熊貓：站起來虛張聲勢
     if (spec.special === 'stash' && !isBaby() && has('trait2')) return once('trait2'); // 兔子：跺腳
+    say(isBaby() ? '嗚…！' : '！', 900);   // 寶寶沒有發抖的動作：嚇一跳、叫一聲，一半機會跑開
     once('startle', () => { if (Math.random() < 0.5) walkTo(Math.max(W(), Math.min(VW() - W(), me.x - me.dir * W() * 1.5)), null, true); });
   }
   // 逗貓棒：記游標左右來回的次數
