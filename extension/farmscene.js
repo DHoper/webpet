@@ -155,7 +155,7 @@
       if (!r) return null;
       pops.push({ k, item: r.item, n: r.n, x: cx(i), y: rect(i).y + rect(i).th - 2, t: performance.now() });
       squash[i] = performance.now(); dust(i, '#C9E89A');
-      if (!quiet) o.toast?.(`收成 ${ITEMS[r.item].name} ×${r.n}`);
+      if (!quiet) o.toast?.(`收成 ${ITEMS[r.item].name} ×${r.n}${r.cared ? '（照顧得好 +1）' : ''}${r.again ? '，會再長' : ''}`);
       o.onHarvest?.(r);
       return r;
     }
@@ -249,8 +249,8 @@
       const f = WD.plotInfo(s, i);
       if (f.empty) return '空田';
       const nm = ITEMS[f.item].name;
-      if (f.ready) return `${nm}，可以收成`;
-      return `${nm} ${f.step}/${f.steps}，${f.wet ? `這階段還要 ${fmtLeft(f.leftMs)}` : '土乾了，澆水長下一階段'}${f.fert ? '，有施肥' : ''}`;
+      if (f.ready) return `${nm}，可以收成${f.cared ? '（照顧得好，多收一個）' : ''}`;
+      return `${nm} ${f.step}/${f.steps}，${f.wet ? `這階段還要 ${fmtLeft(f.leftMs)}` : '土乾了，澆水長下一階段'}${f.fert ? '，有施肥' : ''}${f.picksLeft ? `，還能再收 ${f.picksLeft} 次` : ''}`;
     }
     function status() {
       const el = $('.fs-status');

@@ -234,7 +234,7 @@ globalThis.WEBPET_SIZE = {
 // 吃什麼：吃肉的（主食是飼料）不給蔬果牧草，吃草的不給肉和魚；布丁、草莓牛奶、玉米濃湯大家都能吃
 globalThis.WEBPET_EATS = (() => {
   const MEAT = new Set(['can', 'fish', 'bone', 'treat', 'fishsoup', 'sushi', 'omurice']);
-  const PLANT = new Set(['greens', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'tomato', 'strawberry', 'salad', 'carrotcake']);
+  const PLANT = new Set(['greens', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'tomato', 'strawberry', 'salad', 'carrotcake', 'cabbage', 'sweetpotato', 'watermelon']);
   // 食物類型：肉類（貓狗、企鵝這類吃飼料的才吃）、蔬果（草食的才吃）、其他大家都能吃
   globalThis.WEBPET_FOODTYPE = (f) => (MEAT.has(f) ? 'meat' : PLANT.has(f) ? 'plant' : 'any');
   return (id, f) => {

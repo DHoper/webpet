@@ -21,4 +21,20 @@ with sync_playwright() as p:
     if not o[4][4]: errs.append('not ready after watering every stage')
     if not r['h']: errs.append('harvest failed')
     if r['old'] != [2, 1.0]: errs.append(f'old save conversion wrong {r["old"]}')
+    r2 = sw.evaluate("""(()=>{const S=WEBPET_STATE,W=WEBPET_WORLD,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';W.ensure(s);const H=3600e3,T=Date.now();
+      // 會再長：番茄收完回到最後一階段，共收三次
+      s.inv.seed_tomato=1;W.plant(s,0,'seed_tomato');const p=s.farm.plots[0];const picks=[];
+      for(let k=0;k<4;k++){p.stage=W.CROPS.tomato.stages;const h=W.harvest(s,0);picks.push(h?[h.again,s.farm.plots[0].crop]:null);}
+      // 照顧加成：沒乾太久多收一個；乾很久就沒有
+      s.inv.seed_carrot=2;W.plant(s,1,'seed_carrot');const q=s.farm.plots[1];q.stage=3;q.dryMs=0;const good=W.harvest(s,1);
+      W.plant(s,2,'seed_carrot');const q2=s.farm.plots[2];q2.stage=3;q2.dryMs=9*H;const bad=W.harvest(s,2);
+      // 灑水器：前六塊自己澆，第七塊不會
+      s.gear.sprinkler=true;while(s.farm.plots.length<7)s.farm.plots.push({crop:null,stage:0,grown:0,wetUntil:0,last:T,fert:false});
+      s.inv.seed_hay=2;W.plant(s,3,'seed_hay');W.plant(s,6,'seed_hay');const a=s.farm.plots[3],b=s.farm.plots[6];a.last=b.last=T;
+      const fa=W.plotInfo(s,3,T+3*H),fb=W.plotInfo(s,6,T+3*H);
+      return {picks,good:good.cared,bad:bad.cared,spr:[fa.ready,fb.step]}})()""")
+    print(json.dumps(r2, ensure_ascii=False))
+    if [x[0] for x in r2['picks'][:3]] != [True, True, False] or r2['picks'][3] is not None: errs.append(f"tomato regrow wrong {r2['picks']}")
+    if not r2['good'] or r2['bad']: errs.append('care bonus wrong')
+    if r2['spr'] != [True, 1]: errs.append(f"sprinkler wrong {r2['spr']}")
     print(errs)

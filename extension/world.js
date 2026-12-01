@@ -18,12 +18,21 @@
   // kind：seed 種子、crop 作物（不能直接吃）、material 材料、gear 工具（做一次就一直有效）
   // 能吃的作物和料理用 kind: 'food'（沿用餵食流程），料理多一個 dish: true
   Object.assign(ITEMS, {
-    seed_carrot: { name: '紅蘿蔔種子', kind: 'seed', price: 6, crop: 'carrot', desc: '2 小時長好，兔子和小馬最愛' },
-    seed_hay: { name: '牧草種子', kind: 'seed', price: 4, crop: 'hay', desc: '1 小時長好，牛羊羊駝的食物' },
-    seed_corn: { name: '玉米種子', kind: 'seed', price: 6, crop: 'corn', desc: '4 小時長好，雞的最愛', lv: 2 },
-    seed_tomato: { name: '番茄種子', kind: 'seed', price: 10, crop: 'tomato', desc: '3 小時長好，做料理用' },
-    seed_strawberry: { name: '草莓種子', kind: 'seed', price: 16, crop: 'strawberry', desc: '6 小時長好，很好賣', lv: 3 },
-    seed_rice: { name: '稻米種子', kind: 'seed', price: 12, crop: 'rice', desc: '8 小時長好，做飯用', lv: 4 },
+    seed_carrot: { name: '紅蘿蔔種子', kind: 'seed', price: 6, crop: 'carrot', desc: '兔子和小馬最愛' },
+    seed_hay: { name: '牧草種子', kind: 'seed', price: 4, crop: 'hay', desc: '牛羊羊駝的食物' },
+    seed_cabbage: { name: '高麗菜種子', kind: 'seed', price: 8, crop: 'cabbage', desc: '草食動物都愛，可以炒蛋' },
+    seed_corn: { name: '玉米種子', kind: 'seed', price: 6, crop: 'corn', desc: '雞的最愛', lv: 2 },
+    seed_tomato: { name: '番茄種子', kind: 'seed', price: 10, crop: 'tomato', desc: '收完會再長，可以收三次' },
+    seed_sweetpotato: { name: '地瓜種子', kind: 'seed', price: 10, crop: 'sweetpotato', desc: '收得多，可以烤地瓜', lv: 2 },
+    seed_strawberry: { name: '草莓種子', kind: 'seed', price: 16, crop: 'strawberry', desc: '很好賣，收完會再長，可以收四次', lv: 3 },
+    seed_watermelon: { name: '西瓜種子', kind: 'seed', price: 30, crop: 'watermelon', desc: '長很久，一顆就很值錢', lv: 3 },
+    seed_rice: { name: '稻米種子', kind: 'seed', price: 12, crop: 'rice', desc: '做飯用', lv: 4 },
+    seed_tea: { name: '茶苗', kind: 'seed', price: 40, crop: 'tea', desc: '種一次可以採六次茶葉', lv: 4 },
+    cabbage: { name: '高麗菜', kind: 'food', crop: true, price: 0, sell: 14, hunger: 18, mood: 5, growth: 2, desc: '自己種的，脆脆的' },
+    sweetpotato: { name: '地瓜', kind: 'food', crop: true, price: 0, sell: 15, hunger: 25, mood: 6, growth: 3, desc: '烤了更香' },
+    watermelon: { name: '西瓜', kind: 'food', crop: true, price: 0, sell: 75, hunger: 25, mood: 25, growth: 5, desc: '夏天的味道' },
+    tea: { name: '茶葉', kind: 'crop', sell: 22, desc: '做奶茶用' },
+    sprinkler: { name: '灑水器', kind: 'gear', desc: '前六塊田土乾了會自己澆水' },
     tomato: { name: '番茄', kind: 'food', crop: true, price: 0, sell: 18, hunger: 20, mood: 6, growth: 3, desc: '自己種的，可以吃也可以做料理' },
     strawberry: { name: '草莓', kind: 'food', crop: true, price: 0, sell: 30, hunger: 15, mood: 12, growth: 3, desc: '甜甜的，動物都喜歡' },
     rice: { name: '稻米', kind: 'crop', sell: 24, desc: '煮飯用' },
@@ -45,9 +54,13 @@
     salad: { name: '蔬菜沙拉', kind: 'food', dish: true, price: 0, sell: 45, hunger: 35, mood: 12, growth: 8, desc: '清爽' },
     carrotcake: { name: '紅蘿蔔蛋糕', kind: 'food', dish: true, price: 0, sell: 120, hunger: 45, mood: 40, growth: 25, desc: '要用鐵鍋烤' },
     sushi: { name: '握壽司', kind: 'food', dish: true, price: 0, sell: 110, hunger: 40, mood: 30, growth: 18, desc: '要新鮮的魚' },
+    cabbageegg: { name: '高麗菜炒蛋', kind: 'food', dish: true, price: 0, sell: 50, hunger: 45, mood: 15, growth: 10, desc: '家常菜' },
+    roastpotato: { name: '烤地瓜', kind: 'food', dish: true, price: 0, sell: 55, hunger: 50, mood: 20, growth: 10, desc: '用樹枝生火烤的' },
+    melonjuice: { name: '西瓜汁', kind: 'food', dish: true, price: 0, sell: 130, hunger: 20, mood: 40, growth: 12, desc: '冰涼消暑' },
+    milktea: { name: '珍珠奶茶', kind: 'food', dish: true, price: 0, sell: 150, hunger: 30, mood: 45, growth: 15, desc: '自己種的茶、自家的牛奶' },
   });
   // 種子放進商店（等級不夠的會顯示鎖住）
-  globalThis.WEBPET_SHOP.unshift('seed_hay', 'seed_carrot', 'seed_corn', 'seed_tomato', 'seed_strawberry', 'seed_rice');
+  globalThis.WEBPET_SHOP.unshift('seed_hay', 'seed_carrot', 'seed_cabbage', 'seed_corn', 'seed_tomato', 'seed_sweetpotato', 'seed_strawberry', 'seed_watermelon', 'seed_rice', 'seed_tea');
   // 原本的東西也有了賣價，市集可以收
   // 商店買得到的東西：賣價最多到買價的 2/3，行情最好（1.25×小馬 1.2）也不會比買價高，不能買來轉賣
   const SELL = { carrot: 12, corn: 10, hay: 6, fruit: 11, bamboo: 9, seeds: 5, fish: 12 };
@@ -59,10 +72,14 @@
   const CROPS = {
     hay: { item: 'hay', stages: 2, stageH: 1, yield: [2, 3] },
     carrot: { item: 'carrot', stages: 3, stageH: 1.5, yield: [2, 3] },
-    tomato: { item: 'tomato', stages: 3, stageH: 2, yield: [3, 4] },
+    cabbage: { item: 'cabbage', stages: 3, stageH: 2, yield: [2, 3] },
+    tomato: { item: 'tomato', stages: 3, stageH: 2, yield: [2, 3], regrow: 2 },        // regrow：收完回到最後一階段，再長一次又能收（共收 1+regrow 次）
     corn: { item: 'corn', stages: 4, stageH: 2, yield: [4, 6] },
-    strawberry: { item: 'strawberry', stages: 4, stageH: 3, yield: [4, 5] },
+    sweetpotato: { item: 'sweetpotato', stages: 4, stageH: 2.5, yield: [4, 6] },
+    strawberry: { item: 'strawberry', stages: 4, stageH: 3, yield: [3, 4], regrow: 3 },
+    watermelon: { item: 'watermelon', stages: 5, stageH: 3, yield: [1, 2] },
     rice: { item: 'rice', stages: 5, stageH: 3, yield: [6, 8] },
+    tea: { item: 'tea', stages: 3, stageH: 2, yield: [2, 3], regrow: 5 },
   };
   for (const c of Object.values(CROPS)) c.hours = c.stages * c.stageH;
   const WET_H = 6;                 // 澆一次水最多濕 6 小時（但這個階段長完就乾）
@@ -81,6 +98,10 @@
     { id: 'berrymilk', need: { strawberry: 2, milk: 1 }, lv: 3 },
     { id: 'omurice', need: { egg: 1, rice: 1, tomato: 1 }, lv: 4 },
     { id: 'sushi', need: { rice: 1 }, fish: 1, minRare: 2, gear: 'pot', lv: 3 },
+    { id: 'cabbageegg', need: { cabbage: 1, egg: 1 } },
+    { id: 'roastpotato', need: { sweetpotato: 2, twig: 1 }, lv: 2 },
+    { id: 'melonjuice', need: { watermelon: 1 }, lv: 3 },
+    { id: 'milktea', need: { tea: 2, milk: 1 }, gear: 'pot', lv: 4 },
     { id: 'carrotcake', need: { carrot: 2, egg: 1, milk: 1 }, gear: 'pot', lv: 3 },
   ];
   const FORGE = [
@@ -90,13 +111,14 @@
     { id: 'pot', need: { ingot: 3 }, lv: 2 },
     { id: 'shears2', need: { ingot: 1, wool: 1 }, lv: 2 },
     { id: 'rod2', need: { ingot: 2, bamboo: 2 }, lv: 3 },
+    { id: 'sprinkler', need: { ingot: 3, twig: 2 }, lv: 3 },
     { id: 'yarn', need: { wool: 1 }, repeat: true },             // 羊毛 → 毛線球（玩具）
   ];
 
   // ---------- 市集 ----------
   // 名聲 → 牧場等級；每級解鎖的東西寫在物品／食譜的 lv
   const LEVELS = [0, 30, 90, 200, 400];
-  const CATS = { crop: ['carrot', 'corn', 'hay', 'tomato', 'strawberry', 'rice'], animal: ['egg', 'milk', 'wool', 'fleece', 'onsenegg'],
+  const CATS = { crop: ['carrot', 'corn', 'hay', 'tomato', 'strawberry', 'rice', 'cabbage', 'sweetpotato', 'watermelon', 'tea'], animal: ['egg', 'milk', 'wool', 'fleece', 'onsenegg'],
                  material: ['twig', 'ore', 'ingot', 'bamboo'], dish: Object.keys(ITEMS).filter((k) => ITEMS[k].dish), fish: ['fish'] };
   const catOf = (k) => Object.keys(CATS).find((c) => CATS[c].includes(k)) || 'other';
   // 可以被訂單要的東西（要玩家做得到）
@@ -105,6 +127,8 @@
     { item: 'wool', q: [1, 2] }, { item: 'twig', q: [2, 4] }, { item: 'fish', q: [1, 2] },
     { item: 'corn', q: [3, 6], lv: 2 }, { item: 'tomato', q: [2, 4], lv: 2 }, { item: 'salad', q: [1, 2], lv: 2 }, { item: 'pudding', q: [1, 2], lv: 2 },
     { item: 'ingot', q: [1, 2], lv: 2 }, { item: 'strawberry', q: [2, 4], lv: 3 }, { item: 'cornsoup', q: [1, 1], lv: 3 }, { item: 'fishsoup', q: [1, 1], lv: 3 },
+    { item: 'cabbage', q: [2, 4] }, { item: 'cabbageegg', q: [1, 2], lv: 2 }, { item: 'sweetpotato', q: [3, 6], lv: 2 }, { item: 'roastpotato', q: [1, 2], lv: 3 },
+    { item: 'watermelon', q: [1, 1], lv: 3 }, { item: 'melonjuice', q: [1, 1], lv: 4 }, { item: 'tea', q: [2, 4], lv: 4 }, { item: 'milktea', q: [1, 1], lv: 5 },
     { item: 'berrymilk', q: [1, 1], lv: 4 }, { item: 'omurice', q: [1, 1], lv: 5 }, { item: 'carrotcake', q: [1, 1], lv: 4 },
   ];
   const WHO = ['麵包店', '咖啡廳', '鄰居阿姨', '小學', '漁夫阿伯', '鐵匠', '甜點店', '便當店'];
@@ -128,7 +152,7 @@
     s.stats.harvests = s.stats.harvests || 0; s.stats.cooked = s.stats.cooked || 0; s.stats.forged = s.stats.forged || 0; s.stats.orders = s.stats.orders || 0;
     return s;
   }
-  const emptyPlot = () => ({ crop: null, stage: 0, grown: 0, wetUntil: 0, last: 0, fert: false });
+  const emptyPlot = () => ({ crop: null, stage: 0, grown: 0, wetUntil: 0, last: 0, fert: false, dryMs: 0, picks: 0 });
 
   const ST = () => globalThis.WEBPET_STATE;
   const skill = (s) => ST()?.skill?.(s);
@@ -141,22 +165,29 @@
   // ---------- 農場 ----------
   // 生長速度：肥料 ×1.5、綿羊除草 ×1.15
   const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'wool' ? 1.15 : 1);
+  // 灑水器：前六塊田，土一乾就自己澆
+  const SPRINKLE = 6;
+  const sprinkled = (s, i) => !!s.gear?.sprinkler && i < SPRINKLE;
   function tick(s, now = Date.now()) {
     ensure(s);
-    for (const p of s.farm.plots) {
-      if (!p.crop) continue;
+    s.farm.plots.forEach((p, i) => {
+      if (!p.crop) return;
       const c = CROPS[p.crop], sh = c.stageH * H, sp = speed(s, p);
-      const from = Math.max(p.last || now, 0), to = Math.min(now, p.wetUntil || 0);
-      if (to > from && p.stage < c.stages) {
+      let from = Math.max(p.last || now, 0);
+      for (let g = 0; from < now && p.stage < c.stages && g < 12; g++) {
+        if (sprinkled(s, i) && (p.wetUntil || 0) <= from) p.wetUntil = from + WET_H * H;
+        const to = Math.min(now, p.wetUntil || 0);
+        if (to <= from) { p.dryMs = (p.dryMs || 0) + (now - from); from = now; break; }   // 乾著等你澆水
         p.grown += (to - from) * sp;
         if (p.grown >= sh) {   // 這個階段長完了：進下一階段，土也乾了（乾掉的時間點＝剛好長完的那一刻）
           const done = to - (p.grown - sh) / sp;
-          p.stage++; p.grown = 0; p.wetUntil = Math.min(p.wetUntil, done);
-        }
+          p.stage++; p.grown = 0; p.wetUntil = Math.min(p.wetUntil, done); from = done;
+        } else from = to;
       }
       p.last = now;
-    }
+    });
   }
+  const CARE_MS = 30 * 60000;   // 每個階段乾著沒澆水不超過 30 分鐘＝照顧得好，收成多一個
   function plotInfo(s, i, now = Date.now()) {
     tick(s, now);
     const p = s.farm.plots[i];
@@ -166,14 +197,16 @@
     const wet = !ready && (p.wetUntil || 0) > now;
     const leftMs = ready ? 0 : Math.max(0, (sh - p.grown) / speed(s, p));   // 這個階段還要多久
     const totalMs = ready ? 0 : leftMs + (c.stages - p.stage - 1) * sh / speed(s, p);
-    return { i, crop: p.crop, item: c.item, t, ready, wet, fert: p.fert, step: p.stage + (ready ? 0 : 1), steps: c.stages, stage: ready ? 3 : t >= 0.5 ? 2 : 1, leftMs, totalMs };
+    const picksLeft = c.regrow ? c.regrow - (p.picks || 0) : 0;
+    return { i, crop: p.crop, item: c.item, t, ready, wet, fert: p.fert, step: p.stage + (ready ? 0 : 1), steps: c.stages, stage: ready ? 3 : t >= 0.5 ? 2 : 1, leftMs, totalMs,
+      cared: (p.dryMs || 0) <= CARE_MS * c.stages, picksLeft, sprinkler: sprinkled(s, i) };
   }
   function plant(s, i, seed) {
     tick(s);
     const p = s.farm.plots[i], it = ITEMS[seed];
     if (!p || p.crop || !it || it.kind !== 'seed' || !has(s, seed)) return false;
     take(s, seed);
-    Object.assign(p, { crop: it.crop, stage: 0, grown: 0, last: Date.now(), wetUntil: 0, fert: false });
+    Object.assign(p, { crop: it.crop, stage: 0, grown: 0, last: Date.now(), wetUntil: 0, fert: false, dryMs: 0, picks: 0 });
     return true;
   }
   // 澆水：有大澆水壺一次澆全部，不然澆一塊
@@ -196,10 +229,14 @@
     const c = CROPS[info.crop];
     let n = c.yield[0] + Math.floor(Math.random() * (c.yield[1] - c.yield[0] + 1));
     if (skill(s) === 'eggs' && Math.random() < 0.3) n += 1; // 母雞吃蟲：多收一個
+    const cared = info.cared; if (cared) n += 1;            // 每階段都按時澆水：多收一個
     give(s, c.item, n);
-    s.farm.plots[i] = emptyPlot();
+    const p = s.farm.plots[i];
+    const again = c.regrow && (p.picks || 0) < c.regrow;
+    if (again) Object.assign(p, { stage: c.stages - 1, grown: 0, wetUntil: 0, last: Date.now(), dryMs: 0, picks: (p.picks || 0) + 1 });   // 會再長：回到最後一階段
+    else s.farm.plots[i] = emptyPlot();
     ST()?.bump?.(s, 'harvests', 1, hooks);
-    return { item: c.item, n };
+    return { item: c.item, n, cared, again };
   }
   function buyPlot(s, hooks) {
     ensure(s);
