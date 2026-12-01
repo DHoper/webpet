@@ -1,5 +1,8 @@
 # Chrome 線上應用程式商店 上架資料
 
+## 項目 ID
+iakogppcddkjmjhiphkohlkhnhbicohh（商店網址 https://chromewebstore.google.com/detail/iakogppcddkjmjhiphkohlkhnhbicohh）
+
 ## 名稱
 點點生活 - 網頁上的像素動物、種田、釣魚（來自 manifest name）
 

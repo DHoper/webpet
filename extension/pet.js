@@ -523,7 +523,11 @@
   function setPlan(p) { me.plan = p; }
 
   // 走到某個 x（同一個平面上）
-  function walkTo(x, then, run = false) {
+  // force：你叫牠做的事（吃你放的飯、撿你丟的球、賽跑、叫回來）。其他自己想走的，在「待著」時一律不走，原地坐下
+  let userUntil = 0;   // 你剛叫牠做事（放飯、丟球、賽跑、叫回來）的這段時間內，「待著」也會走過去
+  const userAsked = (ms = 20000) => { userUntil = performance.now() + ms; };
+  function walkTo(x, then, run = false, force = false) {
+    if (settings.stay && !force && performance.now() > userUntil && Math.abs(x - me.x) > 4) { stopPlan(); return doSit(10 + Math.random() * 15); }
     setPlan({ kind: 'walk', x, then, run });
     me.dir = x > me.x ? 1 : -1;
     play(run ? 'run' : 'walk');
@@ -757,7 +761,7 @@
       if (toy && Math.abs(v) > 250 && performance.now() - b[1] < 80) {
         // 丟出去：滾一段，寵物會追
         it.vx = Math.max(-1600, Math.min(1600, v * 0.8));
-        fetchJob = { it, from: Math.max(W(), Math.min(VW() - W(), b[0] - Math.sign(v) * W())) };
+        fetchJob = { it, from: Math.max(W(), Math.min(VW() - W(), b[0] - Math.sign(v) * W())) }; userAsked();
         if (free() || me.plan?.kind === 'wait' || me.plan?.kind === 'walk') { stopPlan(); if (me.anim === 'sitidle' || me.anim === 'sleeploop') wakeIfSleeping(() => {}); else once('look'); }
       } else if (it.lift > 4 * S) {
         // 放在平台上（物品底部靠近某個元素的上緣），不然就掉下去
@@ -1038,7 +1042,7 @@
     const it = addItem(foodIcon(food), x, { size: bowlSize(), surface, body: true });
     it.el.classList.add('grab'); it.el.title = '拖曳可以移動';
     it.el.addEventListener('pointerdown', (e) => dragLoose(e, it));
-    pendingFood = { it, food };
+    pendingFood = { it, food }; userAsked(30000);
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
     if (me.surface) { wakeIfSleeping(() => stepOff(x, true)); return; }   // 在高處：跑到邊緣跳下來吃
     if (me.anim === 'sleeploop' || me.anim === 'sleep') { P().sleeping = false; return wake(() => goEat()); }
@@ -1441,7 +1445,7 @@
   root.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(menuEl)) closeMenu(); }, true);
   function saveSettings() { chrome.storage.sync.set({ webpet_settings: settings }); }
   function setStay(on) {
-    settings = { ...settings, stay: on }; saveSettings();
+    settings = { ...settings, stay: on, stayAt: on ? me.x / VW() : null }; saveSettings();
     if (on) { interrupt(); if (me.mode === 'free') doSit(15); say('好，我待著', 1400); } else { say('出去玩！', 1200); stopPlan(); }
   }
   // 躲起來＝關掉「顯示寵物」：立刻消失，所有分頁一起；從小視窗或 Alt+P 叫回來
@@ -1464,7 +1468,7 @@
     if (me.surface) { me.surface = null; me.foot = floorY(); }
     const fromLeft = me.x < VW() / 2;
     const x0 = fromLeft ? W() * 0.5 : VW() - W() * 0.5, x1 = fromLeft ? VW() - W() * 0.5 : W() * 0.5;
-    race = { x0, x1, dir: fromLeft ? 1 : -1, next: 0, flags: [], els: [] };
+    race = { x0, x1, dir: fromLeft ? 1 : -1, next: 0, flags: [], els: [] }; userAsked(60000);
     say('來比賽！', 1400);
     wakeIfSleeping(() => walkTo(x0, raceCountdown, true));
   }
@@ -1676,7 +1680,7 @@
   function enterFrom(side) {
     interrupt(); me.mode = 'free'; me.surface = null; me.foot = floorY(); me.vx = me.vy = 0;
     me.x = side < 0 ? -W() * 0.6 : VW() + W() * 0.6; me.dir = -side;
-    walkTo(side < 0 ? W() * 1.4 : VW() - W() * 1.4, () => once('happy', () => hearts(2)), true);
+    walkTo(side < 0 ? W() * 1.4 : VW() - W() * 1.4, () => once('happy', () => hearts(2)), true, true);
   }
   // ---------- 換分頁：寵物從旁邊跑進來 ----------
   let hiddenSince = 0;
@@ -2696,6 +2700,8 @@
       settings = { ...DEFAULTS, ...ch.webpet_settings.newValue };
       if (old.size !== settings.size && st) applyPet(true);
       if (!old.enabled && settings.enabled && st && unit) enterFrom(hiddenSide || (Math.random() < 0.5 ? -1 : 1));
+      // 在別的分頁按了「待著」：這一頁的牠也馬上停下來坐好（不用等走完這一段）
+      if (!old.stay && settings.stay && unit && me.mode === 'free' && !race && performance.now() > userUntil) { interrupt(); if (me.surface || me.foot >= floorY() - 2) doSit(15); }
     }
     if (ch[ST.KEY] && area === 'local' && st) {
       const n = ch[ST.KEY].newValue;
@@ -2828,6 +2834,7 @@
       atlas = await (await fetch(url('sprites/atlas.json'))).json();
       const s = await chrome.storage.sync.get('webpet_settings');
       settings = { ...DEFAULTS, ...(s.webpet_settings || {}) };
+      if (settings.stay && settings.stayAt != null) me.x = Math.max(W() * 0.5 || 40, Math.min(VW() - 40, settings.stayAt * VW()));   // 待著：每個分頁都待在同一個位置
       st = await ST.load();
       const l = await chrome.storage.local.get('webpet_hidden');
       if (P()) ST.decay(st);
