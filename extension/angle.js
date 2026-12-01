@@ -394,7 +394,7 @@
     if (V.drag?.mode === 'cast') { target = th0 + dragAngle(V.drag); kS = 520; damp = 0.9; bobP = 'tip'; }
     else if (an?.kind === 'cast') {
       const since = now - an.t0;
-      target = since < 140 ? th0 - 0.36 : th0;          // 放手：往前甩，彈簧自己會回彈晃兩下
+      target = since < 160 ? th0 - 0.25 : th0; kS = 95; damp = 0.42;   // 放手：往前甩（慢一點看得到竿子弓起來），彈簧自己會回彈晃兩下
       if (!an.rel && (since > 110 || (V.th < th0 + 0.35 && V.om < 0))) an.rel = now;
       bobP = an.rel ? ['fly', Math.min(1, (now - an.rel) / (380 + an.power * 320))] : 'tip';
     } else if (an) {                                     // 收線：竿子往上抬、把浮標拉回竿尖
@@ -408,7 +408,9 @@
     // 彈簧：kS 越大越跟手；damp＜1 會過頭再回來（甩竿的那一下）
     const sub = 4, h2 = dt / sub;
     for (let n = 0; n < sub; n++) { const acc = kS * (target - V.th) - 2 * Math.sqrt(kS) * damp * V.om; V.om += acc * h2; V.th += V.om * h2; }
-    const bend = Math.max(-0.07, Math.min(0.07, -V.om * 0.012)) + load;   // 正＝竿尖往下（往水面）彎
+    // 竿身會弓：轉得越快，竿尖越落後（往後拉時竿尖還留在前面、往前甩時竿尖還在後面），彈回來時再往前一甩
+    const held = V.drag?.mode === 'cast' ? dragPower(V.drag) * 0.05 : 0;   // 拉著不放：竿尖被線拉著微微下垂
+    const bend = Math.max(-0.2, Math.min(0.2, V.om * 0.03)) + load + held;   // 正＝竿尖往下（往水面）彎
     const dir = [Math.cos(V.th), -Math.sin(V.th)], nrm = [Math.sin(V.th), Math.cos(V.th)];   // nrm 指向竿子「下方」
     const tipA = [piv[0] + dir[0] * L + nrm[0] * bend * L * 0.55, piv[1] + dir[1] * L + nrm[1] * bend * L * 0.55];
     let bx = wx, by0 = wy;

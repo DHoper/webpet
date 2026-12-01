@@ -593,7 +593,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dc-sw { width: 22px; height: 18px; }
 
 /* 原石：樹墩、石頭、槌子 */
-.gem-stage { position: relative; height: 244px; margin: 4px 0 8px; overflow: hidden; background: linear-gradient(#EEF6EA 0 72%, #D9E8CF 72%); border-radius: 4px; }
+.gem-stage { position: relative; height: 224px; margin: 4px 0 8px; overflow: hidden; background: linear-gradient(#EEF6EA 0 72%, #D9E8CF 72%); border-radius: 4px; }
 .gem-bench { position: absolute; left: 50%; bottom: 6px; width: 196px; height: 100px; margin-left: -98px; image-rendering: pixelated; }
 .gem-rock { all: unset; position: absolute; left: 50%; bottom: 82px; width: 80px; height: 74px; margin-left: -40px; cursor: pointer; display: grid; place-items: end center; }
 .gem-rock img { max-width: 80px; max-height: 74px; width: auto; height: auto; image-rendering: pixelated; transform-origin: 50% 100%; }
@@ -603,7 +603,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .gem-rock:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 2px; }
 .gem-crack { position: absolute; inset: 6px 10px 4px; width: calc(100% - 20px); height: calc(100% - 10px); pointer-events: none; overflow: visible; }
 .gem-crack path { fill: none; stroke: #3B2F2A; stroke-width: 2.2; stroke-linecap: square; transition: stroke-dashoffset .12s steps(3); }
-.gem-hammer { position: absolute; left: calc(50% - 14px); bottom: 145px; width: 68px; height: 72px; image-rendering: pixelated; transform-origin: 94% 92%; rotate: 22deg; pointer-events: none; }
+.gem-hammer { position: absolute; left: calc(50% + 8px); bottom: 112px; width: 68px; height: 72px; image-rendering: pixelated; transform-origin: 94% 92%; rotate: 30deg; pointer-events: none; }
 .gem-half { position: absolute; image-rendering: pixelated; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
 .gem-pop { position: absolute; left: 50%; bottom: 96px; width: 48px; height: 48px; margin-left: -24px; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 0 4px #fff); }
 .gem-glow { position: absolute; left: 50%; bottom: 72px; width: 150px; height: 150px; margin-left: -75px; opacity: 0; pointer-events: none;
@@ -626,5 +626,3 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .shop .tag.ft-meat { background: #C4635A; }
 .shop .tag.ft-plant { background: #5E9E4E; }
 .shop .tag.ft-any { background: var(--wp-well); color: var(--wp-sub); }
-.gem-chisel { position: absolute; left: 50%; bottom: 133px; width: 16px; height: 80px; margin-left: -6px; image-rendering: pixelated; transform-origin: 50% 100%; rotate: -10deg; pointer-events: none; }
-.gem-chisel[hidden] { display: none; }
