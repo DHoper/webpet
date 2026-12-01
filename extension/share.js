@@ -113,9 +113,9 @@
     const url = globalThis.WEBPET_LINKS?.store, H = 136;
     g.fillStyle = C.ink; g.fillRect(0, SIZE - H, SIZE, H);
     icon(g, 'paw', 56, SIZE - H + 26, 4, C.pink);
-    const w = text(g, '網頁寵物', 116, SIZE - H + 62, 44, '#fff');
+    const w = text(g, '點點生活', 116, SIZE - H + 62, 44, '#fff');
     text(g, line || '住在網頁上的像素小動物', 116 + w + 24, SIZE - H + 60, 30, '#B9B5DA');
-    text(g, url ? 'Chrome 擴充功能・掃描右邊安裝' : 'Chrome 線上應用程式商店搜尋「網頁寵物」', 116, SIZE - 30, 24, '#8F8BB8');
+    text(g, url ? 'Chrome 擴充功能・掃描右邊安裝' : 'Chrome 線上應用程式商店搜尋「點點生活」', 116, SIZE - 30, 24, '#8F8BB8');
     if (url && globalThis.qrcode) {   // 上架後：右下角印商店的 QR code
       const q = globalThis.qrcode(0, 'M'); q.addData(url); q.make();
       const n = q.getModuleCount(), cell = Math.floor((H - 20) / (n + 2)), sz = cell * (n + 2), x0 = SIZE - 32 - sz, y0 = SIZE - H + (H - sz) / 2;

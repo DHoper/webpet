@@ -20,7 +20,7 @@
   $('sh-title').textContent = name.replace(/-/, '：');
   const cv = await make, blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
   $('share-img').src = URL.createObjectURL(blob);
-  $('share-dl').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `網頁寵物-${name}.png`; a.click(); });
+  $('share-dl').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `點點生活-${name}.png`; a.click(); });
   $('share-copy').addEventListener('click', async () => toast((await globalThis.WEBPET_SHARETO.copy(blob)) ? '複製好了，貼到聊天或貼文裡' : '這個瀏覽器不能複製圖片，請用下載'));
   globalThis.WEBPET_SHARETO.mount($('share-to'), () => ({ blob, name, text }), toast);
 })();

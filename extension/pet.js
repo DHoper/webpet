@@ -1,4 +1,4 @@
-// 網頁寵物本體。
+// 點點生活：網頁上的寵物本體。
 // 動作：散步、跑、發呆、坐、睡、伸懶腰、理毛、甩水、開心、吃、喝、上廁所、張望、被摸、踩奶、撲、撥、嚇一跳
 // 互動：點一下摸摸；按住拖曳＝拎起來；用力甩＝飛出去翻滾；甩出螢幕左右邊＝躲起來只露出一點點（點牠叫回來）
 // 網頁：跳上圖片／卡片頂端散步、撲游標、陪你打字和看影片、看網頁內容喝水或聞香、把小圖示撥下去（只是動畫）
@@ -2142,6 +2142,7 @@
   let topics = {};
   let reacted = {};
   function scanTopics() {
+    if (!settings.pageAware) { topics = {}; return; }   // 關掉「網頁互動」就完全不讀網頁文字
     const parts = [document.title];
     for (const h of document.querySelectorAll('h1,h2,[property="og:title"],[name="description"]')) parts.push(h.textContent || h.content || '');
     for (const img of Array.from(document.images).slice(0, 40)) parts.push(img.alt || '');
@@ -2456,7 +2457,7 @@
     unit = atlas.units[unitKey()];
     sheet = sheetFor(unitKey(), P().colour);
     const stage = P().stage === 'baby' ? '寶寶' : '';
-    petEl.setAttribute('aria-label', `網頁寵物：${P().nick || spec.name}${stage}（點一下摸摸，右鍵照顧）`);
+    petEl.setAttribute('aria-label', `寵物：${P().nick || spec.name}${stage}（點一下摸摸，右鍵照顧）`);
     stopPlan();
     if (me.mode !== 'hidden') { me.mode = 'free'; me.surface = null; me.foot = floorY(); }
     play(P().sleeping ? 'sleeploop' : 'idle');

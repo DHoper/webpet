@@ -16,7 +16,7 @@ def make(W,H,out,big):
     d.rounded_rectangle([int(80*k),int(7*k),int(300*k),bh-int(7*k)],radius=int(8*k),fill='#FFFFFF',outline='#33305A',width=max(1,int(2*k)))
     # title
     f1=ImageFont.truetype(BLK,int(44*k),index=3); f2=ImageFont.truetype(MED,int(17*k),index=3)
-    d.text((int(26*k),int(44*k)),'網頁寵物',font=f1,fill='#33305A')
+    d.text((int(26*k),int(44*k)),'點點生活',font=f1,fill='#33305A')
     d.text((int(28*k),int(104*k)),'住在網頁上的像素小動物',font=f2,fill='#5A5585')
     # bordered shelf the pets stand on
     sy=int(H-38*k); d.rounded_rectangle([int(-10*k),sy,W+int(10*k),H+int(20*k)],radius=int(10*k),fill='#BFE9C9',outline='#33305A',width=max(2,int(3*k)))

@@ -3,7 +3,7 @@
 (() => {
   const L = () => globalThis.WEBPET_LINKS || {};
   const link = () => L().store || L().site || '';
-  const TAGS = ' #網頁寵物';
+  const TAGS = ' #點點生活 #網頁寵物';
   const open = (url) => (chrome.tabs?.create ? chrome.tabs.create({ url }) : window.open(url, '_blank', 'noopener'));
   async function copy(blob) {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return true; } catch { return false; }
@@ -17,7 +17,7 @@
   // box：放按鈕的地方；get()：回傳 { blob, name, text }；toast：提示
   function mount(box, get, toast) {
     box.innerHTML = '';
-    const file = () => { const g = get(); return new File([g.blob], `網頁寵物-${g.name}.png`, { type: 'image/png' }); };
+    const file = () => { const g = get(); return new File([g.blob], `點點生活-${g.name}.png`, { type: 'image/png' }); };
     if (navigator.canShare) {
       const b = document.createElement('button'); b.className = 'btn px sm st-native'; b.textContent = '分享…';
       b.addEventListener('click', async () => {

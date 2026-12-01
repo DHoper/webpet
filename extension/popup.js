@@ -420,7 +420,7 @@ $('bk-import').addEventListener('change', async (e) => {
     await chrome.storage.local.set({ [ST.KEY]: { ...d.state, _w: 'import' } });
     if (d.settings) await chrome.storage.sync.set({ webpet_settings: d.settings });
     location.reload();
-  } catch { toast('這不是網頁寵物的存檔'); }
+  } catch { toast('這不是點點生活的存檔'); }
 });
 for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
 setInterval(() => { if (!st) return; if (tab === 'farm') renderFarm(); if (tab === 'fish' && st.angle) renderAngle(); }, 15000); // 農場倒數、垂釣進度
@@ -1637,7 +1637,7 @@ function renderDeco() {
 // 推薦給朋友：全家福（只有一隻就用寵物卡）＋邀請文字；上架後才有「給個評價」
 $('invite').addEventListener('click', () => {
   const many = Object.keys(st.owned).length > 1;
-  share((d) => (many ? globalThis.WEBPET_SHARE.family(st, atlas, d) : globalThis.WEBPET_SHARE.pet(st, atlas, st.active, d)), '推薦', `推薦你裝「網頁寵物」：像素小動物住在你瀏覽的網頁上，可以養、釣魚、挖礦`, 'all');
+  share((d) => (many ? globalThis.WEBPET_SHARE.family(st, atlas, d) : globalThis.WEBPET_SHARE.pet(st, atlas, st.active, d)), '推薦', `推薦你裝「點點生活」：像素小動物住在你瀏覽的網頁上，可以養、釣魚、挖礦`, 'all');
 });
 if (globalThis.WEBPET_LINKS?.store) { $('rate').hidden = false; $('rate').href = `${globalThis.WEBPET_LINKS.store}/reviews`; }
 // 拍照：截下目前分頁，裁出寵物附近，做成拍立得
@@ -1664,7 +1664,7 @@ $('share-modal').addEventListener('click', (e) => { if (e.target.id === 'share-m
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('share-modal').hidden) $('share-modal').hidden = true; });
 $('share-dl').addEventListener('click', () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(shareBlob); a.download = `網頁寵物-${shareName}.png`;
+  a.href = URL.createObjectURL(shareBlob); a.download = `點點生活-${shareName}.png`;
   a.click();
 });
 $('share-copy').addEventListener('click', async () => {
