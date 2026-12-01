@@ -318,6 +318,7 @@
     sayEl.innerHTML = '';
     if (iconSrc) { const i = document.createElement('img'); i.src = iconSrc; i.alt = ''; sayEl.appendChild(i); }
     if (text) sayEl.append(text);
+    host.dataset.say = text || '';
     sayEl.classList.add('show');
     clearTimeout(sayTimer);
     sayTimer = setTimeout(() => sayEl.classList.remove('show'), ms);
@@ -546,6 +547,13 @@
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) return doPoop();
     if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
+    // 你教的話：待著、還小也會講
+    const taught = P().words || [];
+    if (taught.length && !focusing() && Math.random() < 0.3) {
+      const w = taught[Math.floor(Math.random() * taught.length)];
+      say(Math.random() < 0.5 ? `${w}！${w}！` : w, 2200);
+      return once(has('trait2') ? 'trait2' : 'happy', () => (settings.stay ? doSit(6 + Math.random() * 8) : null));
+    }
     // 待著：原地坐、發呆、理毛，不走動
     if (settings.stay) return r < 0.12 && has('groom') ? once('groom', () => doSit(8 + Math.random() * 10)) : r < 0.6 ? doSit(12 + Math.random() * 25) : doIdle(4 + Math.random() * 6);
     // 番茄鐘專心時段：安靜陪在旁邊，不搗蛋、不亂跳
@@ -584,6 +592,7 @@
     }
     // 一般閒逛（鳥：常常直接飛過去）
     if (r < 0.34 && spec.special === 'fly' && !isBaby() && Math.random() < 0.6) return flutter(1 + Math.floor(Math.random() * 2));
+    if (r < 0.34 && me.surface && settings.pageAware && !settings.stay && Math.random() < 0.3) return spec.cat ? jumpDown() : stepOff();   // 走到邊緣就下去了
     if (r < 0.34) {
       const span = (me.surface ? me.surface.getBoundingClientRect().width : VW()) * (0.2 + Math.random() * 0.5);
       let tx = me.x + (Math.random() < 0.5 ? -1 : 1) * span;
@@ -766,7 +775,7 @@
     const kind = pl.item;
     // 東西放在平台上：先跳上去（人在別的平台上就先下來）
     if ((me.surface || null) !== (it.surface || null)) {
-      if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; }
+      if (me.surface) return stepOff(it.x);
       const r = it.surface.getBoundingClientRect();
       if (r.top < 60 || floorY() - r.top > innerHeight * 0.8) return doIdle(1);
       const fromLeft = me.x < r.left + r.width / 2;
@@ -936,7 +945,7 @@
     const it = addItem(foodIcon(food), x, { size: bowlSize(), surface, body: true });
     pendingFood = { it, food };
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
-    if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; }
+    if (me.surface) { wakeIfSleeping(() => stepOff(x, true)); return; }   // 在高處：跑到邊緣跳下來吃
     if (me.anim === 'sleeploop' || me.anim === 'sleep') { P().sleeping = false; return wake(() => goEat()); }
     if (!me.plan || me.plan.kind !== 'busy') { stopPlan(); goEat(); }
   }
@@ -949,7 +958,7 @@
       if (!surf.isConnected || r.top < 40 || r.top > innerHeight || r.width < W()) { pf.it.surface = null; placeItem(pf.it); } // 平台不見了：碗掉到地上
     }
     if ((me.surface || null) !== (pf.it.surface || null)) {
-      if (me.surface) { me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = false; stopPlan(); play('idle'); return; } // 先下來，落地後會再來吃
+      if (me.surface) return wakeIfSleeping(() => stepOff(pf.it.x, true)); // 先下來，落地後會再來吃
       // 碗在平台上：走到旁邊跳上去，再走過去吃
       const r = pf.it.surface.getBoundingClientRect();
       const fromLeft = me.x < r.left + r.width / 2;
@@ -1504,6 +1513,7 @@
     const travel = Math.hypot(b[0] - a[0], b[1] - a[1]);
     me.vx = Math.max(-4000, Math.min(4000, (b[0] - a[0]) / dt));
     me.vy = Math.max(-3500, Math.min(3000, (b[1] - a[1]) / dt));
+    scanPlatforms();   // 放手的時候重新看一次能站的地方（網頁可能捲動或變了）
     me.mode = 'air'; me.airT = 0; me.righted = false;
     me.thrown = !stale && travel > 70 * Math.max(1, S / 2) && Math.hypot(me.vx, me.vy) > 1500;
     if (me.thrown) { play('tumble', { fps: 24 }); bump('throws'); }
@@ -1585,15 +1595,14 @@
 
   // ---------- 網頁元素當平台 ----------
   let platforms = [];
-  // 能站上去的東西：看得到上緣的「實體」——圖片、影片、按鈕，或有底色／邊框／陰影的方塊（卡片、表格、程式碼區塊）。
-  // 透明的排版容器（看不到邊）不算；被別的東西蓋住、太窄、太靠近畫面上下緣的也不算。
+  // 能站上去的東西：看得到邊的「實體」——圖片、影片，或有底色／邊框／陰影的方塊（卡片、表格、按鈕、程式碼區塊）。
+  // 看不到邊的不算：透明的排版容器、沒有框也沒有底色的文字按鈕、圖示；被蓋住、太窄、太靠近畫面上下緣的也不算。
   const PLATFORM_SEL = 'img,video,canvas,picture,svg,iframe,button,[role="button"],input[type="submit"],figure,article,section,aside,table,pre,blockquote,li,div,a';
-  const SOLID_TAGS = new Set(['IMG', 'VIDEO', 'CANVAS', 'PICTURE', 'SVG', 'svg', 'IFRAME']);
+  const SOLID_TAGS = new Set(['IMG', 'VIDEO', 'CANVAS', 'PICTURE', 'IFRAME']);
   const visibleColour = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return false; const v = m[1].split(',').map(Number); return v.length < 4 || v[3] > 0.15; };
   let pageBg = '';
   function looksSolid(el, cs) {
     if (SOLID_TAGS.has(el.tagName)) return true;
-    if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || el.tagName === 'INPUT') return true;
     if (cs.backgroundImage !== 'none' && !cs.backgroundImage.includes('gradient')) return true;
     if (visibleColour(cs.backgroundColor) && cs.backgroundColor !== pageBg) return true;
     if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && visibleColour(cs.borderTopColor)) return true;
@@ -1662,6 +1671,25 @@
       },
       onEnd: () => { me.surface = el; me.foot = surfaceTop(); bump('platforms'); stopPlan(); then?.(); },
     });
+  }
+  // 從站著的網頁元素邊緣走下去，掉到下面（可能落在另一個元素上，或掉到地上）
+  function stepOff(towardX, run = false) {
+    if (!me.surface) return;
+    const r = me.surface.getBoundingClientRect(), mid = (r.left + r.right) / 2;
+    const right = towardX != null ? towardX > mid : me.x > mid;
+    const tx = right ? r.right + W() * 0.6 : r.left - W() * 0.6;
+    if (spec.special === 'fly' && !isBaby()) return flyTo(Math.max(W(), Math.min(VW() - W(), towardX ?? tx)), floorY(towardX ?? tx), null);
+    stopPlan();
+    setPlan({ kind: 'walk', x: tx, off: true, run });
+    me.dir = right ? 1 : -1;
+    play(run && has('run') ? 'run' : 'walk');
+  }
+  function fallOff() {
+    const speed = speedOf(me.plan?.run) * S;
+    me.surface = null; me.mode = 'air'; me.airT = 0; me.thrown = false; me.righted = false;
+    me.vx = me.dir * speed * 0.9; me.vy = -60;
+    stopPlan();
+    play(has('jumpdown') ? 'jumpdown' : 'idle', { loop: true });
   }
   function jumpDown() {
     const r = me.surface.getBoundingClientRect();
@@ -2221,7 +2249,8 @@
         } else {
           me.dir = d > 0 ? 1 : -1;
           me.x += me.dir * speed * dt;
-          { const [lo, hi] = bounds(); if ((me.x < lo - 2 && me.dir < 0) || (me.x > hi + 2 && me.dir > 0)) { me.x = Math.max(lo, Math.min(hi, me.x)); me.plan = null; } } // 從畫面外走進來可以，往外走就停
+          if (p.off && me.surface) { const r = me.surface.getBoundingClientRect(); if (me.x < r.left || me.x > r.right) fallOff(); }
+          else { const [lo, hi] = bounds(); if ((me.x < lo - 2 && me.dir < 0) || (me.x > hi + 2 && me.dir > 0)) { me.x = Math.max(lo, Math.min(hi, me.x)); me.plan = null; } } // 從畫面外走進來可以，往外走就停
         }
       } else if (p.kind === 'race') stepRace(dt);
       else if (p.kind === 'rub' && now - p.last > 700) endRub();
@@ -2497,7 +2526,7 @@
     skillTick();
     cheerTick();
     morningPaper();
-    if (spec.special === 'fly' && P().words?.length && free() && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
+    if (P().words?.length && me.mode === 'free' && !P().sleeping && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
     countSheep();
     longRead();
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
