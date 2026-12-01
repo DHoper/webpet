@@ -11,9 +11,9 @@
   const jobs = {
     fish: () => [SH.fish(st, q.get('sp')), `釣到-${F[q.get('sp')].name}`, `在網頁上釣到${F[q.get('sp')].name}，${st.fish?.dex?.[q.get('sp')]?.best ?? ''} 公分！`],
     find: () => [SH.find(st, atlas, q.get('k')), `挖到-${I[q.get('k')].name}`, `在網頁上挖到${I[q.get('k')].name}！`],
-    pet: () => [SH.pet(st, atlas, st.active), `我的${nm(st.active)}`, `我在網頁上養了一隻${CAT[st.active]?.name || ''}`],
-    family: () => [SH.family(st, atlas), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`],
-    week: () => [SH.week(st, atlas), '這週回顧', `這週和${nm(st.active)}的陪伴紀錄`],
+    pet: () => [SH.pet(st, atlas, st.active, st.shareDeco), `我的${nm(st.active)}`, `我在網頁上養了一隻${CAT[st.active]?.name || ''}`],
+    family: () => [SH.family(st, atlas, st.shareDeco), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`],
+    week: () => [SH.week(st, atlas, st.shareDeco), '這週回顧', `這週和${nm(st.active)}的陪伴紀錄`],
     ach: () => { const a = globalThis.WEBPET_ACHIEVEMENTS.find((x) => x.id === q.get('id')); return [SH.ach(st, atlas, q.get('id')), `成就-${a?.name || ''}`, `和${nm(st.active)}一起解鎖了「${a?.name || ''}」`]; },
   };
   const [make, name, text] = (jobs[kind] || jobs.pet)();

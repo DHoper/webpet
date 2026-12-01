@@ -576,3 +576,16 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .book-family { width: 100%; margin: 4px 0 6px; }
 .book .cell.share { cursor: pointer; }
 .book .cell.share:hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+
+.share-modal { overflow-y: auto; align-items: start; }
+.share-box { max-height: none; }
+.share-deco { display: grid; gap: 4px; }
+.dc-row { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
+.dc-row > div { display: flex; flex-wrap: wrap; gap: 3px; }
+.dc-row button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 34px; height: 26px; cursor: pointer; background: var(--wp-well); }
+.dc-row button img { max-width: 30px; max-height: 22px; image-rendering: pixelated; }
+.dc-row button[data-bg] img { width: 32px; height: 22px; object-fit: cover; }
+.dc-row button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-goldSoft); }
+.dc-row button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
+.dc-sky { width: 32px; height: 22px; background: linear-gradient(#CFE6FF 0 65%, #A6DDB4 65%); }
+.dc-sw { width: 22px; height: 18px; }

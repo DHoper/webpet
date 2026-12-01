@@ -62,8 +62,43 @@
     g.fillRect(x + u, y, u * 2, u); g.fillRect(x, y + u, u * 6, u); g.fillRect(x - u, y + u * 2, u * 9, u);
   }
   // 小房間：天空、雲、草地（跟小視窗上面那間一樣）
-  function room(g, x, y, w, h, u) {
-    frame(g, x, y, w, h, u, C.ink, C.sky1);
+  // ---------- 裝飾：背景、相框、貼紙 ----------
+  const BGS = { meadow: ['草地', 0], beach: ['海邊', 0.9], night: ['星空', 0.9], sakura: ['櫻花', 0.9], snow: ['雪地', 0.9], autumn: ['楓葉', 0.92], room: ['客廳', 0.95] };
+  const FRAMES = {
+    ink: ['經典', C.ink, null, C.paper], wood: ['木框', '#6B4226', '#B07A4A', '#FBF3EA'], gold: ['金框', '#9A6B1C', '#F2C14E', '#FFF8E6'],
+    candy: ['糖果', '#C2557E', '#FFC2D8', '#FFF1F6'], mint: ['薄荷', '#2F7F62', '#A8E3CC', '#EEFAF4'], night: ['夜空', '#24285A', '#8B93D8', '#ECEDFA'],
+  };
+  const STICKERS = ['heart', 'star', 'crown', 'bow', 'daisy', 'paw', 'rainbow', 'note'];
+  const deco0 = (d) => ({ bg: BGS[d?.bg] ? d.bg : 'meadow', frame: FRAMES[d?.frame] ? d.frame : 'ink', stickers: (d?.stickers || []).filter((x) => STICKERS.includes(x)) });
+  const paperOf = (d) => FRAMES[deco0(d).frame][3];
+  // 相框：外框＋裡面一圈亮色
+  function themedFrame(g, x, y, w, h, u, d, fill) {
+    const [, out, inner] = FRAMES[deco0(d).frame];
+    frame(g, x, y, w, h, u, out, fill);
+    if (inner) { g.fillStyle = inner; g.fillRect(x + u, y + u, w - 2 * u, u); g.fillRect(x + u, y + h - 2 * u, w - 2 * u, u); g.fillRect(x + u, y + u, u, h - 2 * u); g.fillRect(x + w - 2 * u, y + u, u, h - 2 * u); }
+  }
+  // 貼紙：貼在框的角落和邊上，稍微歪一點
+  const SLOTS = [[0.95, 0.07, 0.16], [0.05, 0.62, -0.15], [0.93, 0.86, -0.12], [0.64, 0.06, -0.1], [0.08, 0.9, 0.12], [0.8, 0.07, 0.2], [0.42, 0.93, -0.06], [0.97, 0.46, 0.1]];   // 避開左上角的名字
+  async function stickers(g, x, y, w, h, d) {
+    const list = deco0(d).stickers;
+    for (const [i, n] of list.entries()) {
+      const im = await loadImg(`sprites/share/st_${n}.png`), [sx, sy, rot] = SLOTS[i % SLOTS.length], k = 3;
+      g.save(); g.translate(Math.round(x + w * sx), Math.round(y + h * sy)); g.rotate(rot);
+      g.drawImage(im, Math.round(-im.width * k / 2), Math.round(-im.height * k / 2), im.width * k, im.height * k);
+      g.restore();
+    }
+  }
+  async function room(g, x, y, w, h, u, d) {
+    const dd = deco0(d);
+    if (dd.bg !== 'meadow') {   // 風景背景：圖片鋪滿框裡面（裁掉多的），動物站在前景
+      themedFrame(g, x, y, w, h, u, d, C.sky1);
+      const pad = FRAMES[dd.frame][2] ? 2 * u : u;   // 有內圈就畫在內圈裡面
+      const im = await loadImg(`sprites/share/bg_${dd.bg}.png`), iw = w - 2 * pad, ih = h - 2 * pad;
+      const k = Math.max(iw / im.width, ih / im.height), sw = iw / k, sh = ih / k;
+      g.drawImage(im, (im.width - sw) / 2, im.height - sh, sw, sh, x + pad, y + pad, iw, ih);
+      return Math.round(y + pad + ih * BGS[dd.bg][1]);
+    }
+    themedFrame(g, x, y, w, h, u, d, C.sky1);
     const gy = y + h - Math.round(h * 0.2);
     g.fillStyle = C.grassDeep; g.fillRect(x + u, gy, w - 2 * u, u);
     g.fillStyle = C.grass; g.fillRect(x + u, gy + u, w - 2 * u, y + h - gy - 3 * u); g.fillRect(x + 2 * u, y + h - 2 * u, w - 4 * u, u);
@@ -118,12 +153,12 @@
   const petName = (st, id) => st.owned[id]?.nick || CAT()[id]?.name || '';
 
   // ---------- 寵物卡 ----------
-  async function pet(st, atlas, id = st.active) {
+  async function pet(st, atlas, id = st.active, deco) {
     const [c, g] = await canvas();
     const p = st.owned[id], spec = CAT()[id];
-    g.fillStyle = C.paper; g.fillRect(0, 0, SIZE, SIZE);
+    g.fillStyle = paperOf(deco); g.fillRect(0, 0, SIZE, SIZE);
     // 小房間和大大的動物（整數倍放大，像素清楚）
-    const gy = room(g, 48, 48, SIZE - 96, 600, 8);
+    const gy = await room(g, 48, 48, SIZE - 96, 600, 8, deco);
     const fr = await petFrame(atlas, id, p, 'idle', 0);
     const k = Math.max(3, Math.min(10, Math.floor(Math.min(520 / fr.w, 380 / fr.h))));
     drawSprite(g, fr, SIZE / 2 + 60, gy + 40, k);
@@ -151,6 +186,7 @@
       text(g, String(v || 0), bx + bw / 2, by + 92, 66, C.ink, 'center');
       text(g, label, bx + bw / 2, by + 140, 33, C.sub, 'center');
     });
+    await stickers(g, 48, 48, SIZE - 96, 600, deco);
     footer(g, `我在網頁上養了一隻${spec?.name || ''}`);
     return c;
   }
@@ -214,11 +250,11 @@
   }
 
   // ---------- 全家福：家裡所有動物排排站 ----------
-  async function family(st, atlas) {
+  async function family(st, atlas, deco) {
     const [c, g] = await canvas();
-    g.fillStyle = C.paper; g.fillRect(0, 0, SIZE, SIZE);
+    g.fillStyle = paperOf(deco); g.fillRect(0, 0, SIZE, SIZE);
     const ids = Object.keys(st.owned).sort((a, b) => (a === st.active ? -1 : b === st.active ? 1 : (st.owned[a].born || 0) - (st.owned[b].born || 0))).slice(0, 12);
-    const gy = room(g, 48, 200, SIZE - 96, 640, 8);
+    const gy = await room(g, 48, 200, SIZE - 96, 640, 8, deco);
     text(g, '我家的動物們', 96, 150, 88, C.ink, 'left', C.sky1);
     text(g, `${Object.keys(st.owned).length} 隻`, SIZE - 96, 150, 44, C.sub, 'right');
     // 排兩排：後排小一點
@@ -234,11 +270,12 @@
     const s = st.stats || {};
     text(g, `一起 ${daysSince(Math.min(...Object.values(st.owned).map((p) => p.born || Date.now())))} 天`, 96, 920, 44, C.pinkDeep);
     text(g, `摸摸 ${s.pets || 0}　釣到 ${s.caught || 0} 條　挖開 ${s.digs || 0} 格`, SIZE - 96, 920, 33, C.sub, 'right');
+    await stickers(g, 48, 200, SIZE - 96, 640, deco);
     footer(g, '全家都住在網頁上');
     return c;
   }
   // ---------- 這週回顧 ----------
-  async function week(st, atlas) {
+  async function week(st, atlas, deco) {
     const [c, g] = await canvas();
     g.fillStyle = C.mintSoft || '#E4F6EC'; g.fillRect(0, 0, SIZE, SIZE);
     const W = globalThis.WEBPET_STATE.weekly(st), s = st.stats || {}, b = W.base || {};
@@ -256,6 +293,7 @@
       text(g, String(v || 0), bx + bw / 2, by + 112, 66, C.ink, 'center');
       text(g, label, bx + bw / 2, by + 168, 33, C.sub, 'center');
     });
+    await stickers(g, 48, 380, SIZE - 96, 470, deco);
     footer(g, '這週的陪伴紀錄');
     return c;
   }
@@ -281,15 +319,16 @@
 
   // ---------- 拍照：牠在你正在看的網頁上（拍立得） ----------
   // shot：整個分頁的截圖（dataURL），box：要裁的範圍（截圖的像素座標）
-  async function photo(st, shot, box) {
+  async function photo(st, shot, box, deco) {
     const [c, g] = await canvas();
-    g.fillStyle = '#EFEAF8'; g.fillRect(0, 0, SIZE, SIZE);
+    g.fillStyle = deco0(deco).frame === 'ink' ? '#EFEAF8' : paperOf(deco); g.fillRect(0, 0, SIZE, SIZE);
     const img = await loadImg(shot);
     // 拍立得：白框、底下比較寬
     g.save(); g.translate(SIZE / 2, 470); g.rotate(-0.025);
     const pw = 860, ph = 645;
     g.fillStyle = 'rgba(51,48,90,.18)'; g.fillRect(-pw / 2 - 30 + 10, -ph / 2 - 30 + 14, pw + 60, ph + 150);
-    g.fillStyle = '#fff'; g.fillRect(-pw / 2 - 30, -ph / 2 - 30, pw + 60, ph + 150);
+    const fr = FRAMES[deco0(deco).frame];
+    g.fillStyle = deco0(deco).frame === 'ink' ? '#fff' : fr[2]; g.fillRect(-pw / 2 - 30, -ph / 2 - 30, pw + 60, ph + 150);
     g.imageSmoothingEnabled = true;
     g.drawImage(img, box.x, box.y, box.w, box.h, -pw / 2, -ph / 2, pw, ph);
     g.imageSmoothingEnabled = false;
@@ -298,9 +337,10 @@
     text(g, petName(st, st.active), -pw / 2, ph / 2 + 84, 52, C.ink);
     text(g, `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, pw / 2, ph / 2 + 80, 30, C.sub, 'right');
     g.restore();
+    await stickers(g, 60, 90, SIZE - 120, 820, deco);
     footer(g, `${petName(st, st.active)}在我的網頁上`);
     return c;
   }
 
-  globalThis.WEBPET_SHARE = { pet, ach, fish, family, week, find, photo };
+  globalThis.WEBPET_SHARE = { pet, ach, fish, family, week, find, photo, BGS, FRAMES, STICKERS };
 })();

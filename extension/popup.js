@@ -543,7 +543,7 @@ function renderWeekly() {
       g.done ? ic('check', 's') : ok ? `<button class="btn px sm primary" data-wk="${i}">${COIN}${ST.WEEK_PRIZE}</button>` : W.swapped ? '<span class="wk-sp"></span>' : `<button class="wk-swap" data-swap="${i}" title="換一個（每週一次）" aria-label="換一個目標">換</button>`}</div>`;
   });
   $('weekly').innerHTML = h;
-  $('wk-share').addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.week(st, atlas), '這週回顧', `這週和${nameOf(st.active)}的陪伴紀錄`));
+  $('wk-share').addEventListener('click', () => share((d) => globalThis.WEBPET_SHARE.week(st, atlas, d), '這週回顧', `這週和${nameOf(st.active)}的陪伴紀錄`, 'frame'));
   for (const b of $('weekly').querySelectorAll('[data-wk]')) b.addEventListener('click', () => { const c = ST.claimGoal(st, +b.dataset.wk, hooks); save(); render(); if (c) toast(`本週目標 +${c} 小魚乾`); });
   for (const b of $('weekly').querySelectorAll('[data-swap]')) b.addEventListener('click', () => { if (ST.swapGoal(st, +b.dataset.swap)) { save(); render(); } });
 }
@@ -1542,7 +1542,7 @@ function renderBook() {
     const k = c.dataset.share, go = () => share(() => globalThis.WEBPET_SHARE.find(st, atlas, k), `挖到-${ITEMS[k].name}`, `在網頁上挖到${ITEMS[k].name}！`);
     c.addEventListener('click', go); c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
   }
-  $('book-family')?.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.family(st, atlas), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`));
+  $('book-family')?.addEventListener('click', () => share((d) => globalThis.WEBPET_SHARE.family(st, atlas, d), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`, 'all'));
 }
 function petThumb(id) { return `sprites/thumbs/${id}.png`; }
 
@@ -1599,22 +1599,45 @@ function renderAch() {
 
 // ---------- 分享圖 ----------
 let shareBlob = null, shareName = '', shareText = '';
-async function share(make, name, text) {
+// deco：這張卡能不能換裝飾（'all'＝背景、相框、貼紙；'frame'＝只有相框和貼紙）
+let shareMake = null, shareDecoKind = '';
+async function share(make, name, text, deco = '') {
   shareText = text || `我在網頁上養寵物：${name}`;
+  shareMake = make; shareDecoKind = deco; shareName = name;
   try {
-    const cv = await make();
-    shareName = name;
-    shareBlob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-    $('share-img').src = URL.createObjectURL(shareBlob);
+    await drawShare();
     $('share-modal').hidden = false;
     globalThis.WEBPET_SHARETO.mount($('share-to'), () => ({ blob: shareBlob, name: shareName, text: shareText }), toast);
+    renderDeco();
     $('share-dl').focus();
   } catch (e) { toast('做圖失敗了，再試一次'); console.error(e); }
+}
+async function drawShare() {
+  const cv = await shareMake(st.shareDeco || {});
+  shareBlob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  $('share-img').src = URL.createObjectURL(shareBlob);
+}
+// 裝飾面板：背景（風景）、相框顏色、貼紙（可以多選）
+function renderDeco() {
+  const box = $('share-deco'), SH = globalThis.WEBPET_SHARE;
+  box.hidden = !shareDecoKind;
+  if (!shareDecoKind) return;
+  const d = st.shareDeco = { bg: 'meadow', frame: 'ink', stickers: [], ...(st.shareDeco || {}) };
+  const row = (label, items) => `<div class="dc-row"><span>${label}</span><div>${items}</div></div>`;
+  let h = '';
+  if (shareDecoKind === 'all') h += row('背景', Object.entries(SH.BGS).map(([k, [n]]) => `<button data-bg="${k}" aria-pressed="${d.bg === k}" title="${n}">${k === 'meadow' ? '<i class="dc-sky"></i>' : `<img src="sprites/share/bg_${k}.png" alt="">`}</button>`).join(''));
+  h += row('相框', Object.entries(SH.FRAMES).map(([k, [n, out, inner]]) => `<button data-fr="${k}" aria-pressed="${d.frame === k}" title="${n}"><i class="dc-sw" style="background:${out};box-shadow:inset 0 0 0 3px ${inner || out}"></i></button>`).join(''));
+  h += row('貼紙', SH.STICKERS.map((k) => `<button data-st="${k}" aria-pressed="${d.stickers.includes(k)}"><img src="sprites/share/st_${k}.png" alt=""></button>`).join(''));
+  box.innerHTML = h;
+  const redo = async () => { save(); renderDeco(); try { await drawShare(); } catch (e) { console.error(e); } };
+  for (const b of box.querySelectorAll('[data-bg]')) b.addEventListener('click', () => { d.bg = b.dataset.bg; redo(); });
+  for (const b of box.querySelectorAll('[data-fr]')) b.addEventListener('click', () => { d.frame = b.dataset.fr; redo(); });
+  for (const b of box.querySelectorAll('[data-st]')) b.addEventListener('click', () => { const k = b.dataset.st, i = d.stickers.indexOf(k); if (i >= 0) d.stickers.splice(i, 1); else if (d.stickers.length < 6) d.stickers.push(k); redo(); });
 }
 // 推薦給朋友：全家福（只有一隻就用寵物卡）＋邀請文字；上架後才有「給個評價」
 $('invite').addEventListener('click', () => {
   const many = Object.keys(st.owned).length > 1;
-  share(() => (many ? globalThis.WEBPET_SHARE.family(st, atlas) : globalThis.WEBPET_SHARE.pet(st, atlas, st.active)), '推薦', `推薦你裝「網頁寵物」：像素小動物住在你瀏覽的網頁上，可以養、釣魚、挖礦`);
+  share((d) => (many ? globalThis.WEBPET_SHARE.family(st, atlas, d) : globalThis.WEBPET_SHARE.pet(st, atlas, st.active, d)), '推薦', `推薦你裝「網頁寵物」：像素小動物住在你瀏覽的網頁上，可以養、釣魚、挖礦`, 'all');
 });
 if (globalThis.WEBPET_LINKS?.store) { $('rate').hidden = false; $('rate').href = `${globalThis.WEBPET_LINKS.store}/reviews`; }
 // 拍照：截下目前分頁，裁出寵物附近，做成拍立得
@@ -1629,12 +1652,12 @@ $('card-photo').addEventListener('click', async () => {
     const bw = Math.min(w.vw, Math.max(w.w * 5, 480)), bh = Math.min(w.vh, bw * 0.75);
     const cx = Math.max(bw / 2, Math.min(w.vw - bw / 2, w.x)), cy = Math.max(bh / 2, Math.min(w.vh - bh / 2, w.foot - w.h * 0.6 - bh * 0.1));
     const box = { x: (cx - bw / 2) * k, y: (cy - bh / 2) * k, w: bw * k, h: bh * k };
-    share(() => globalThis.WEBPET_SHARE.photo(st, shot, box), `拍照-${nameOf(st.active)}`, `${nameOf(st.active)}跑到我的網頁上了`);
+    share((d) => globalThis.WEBPET_SHARE.photo(st, shot, box, d), `拍照-${nameOf(st.active)}`, `${nameOf(st.active)}跑到我的網頁上了`, 'frame');
   } catch { toast('這個分頁不能拍（瀏覽器的內建頁面不行）'); }
 });
 $('card-share').addEventListener('click', () => {
   const id = V(), sp = CATALOG[id]?.name || '', nm = nameOf(id);
-  share(() => globalThis.WEBPET_SHARE.pet(st, atlas, id), `我的${nm}`, nm !== sp ? `我在網頁上養了一隻${sp}，叫「${nm}」` : `我在網頁上養了一隻${sp}`);
+  share((d) => globalThis.WEBPET_SHARE.pet(st, atlas, id, d), `我的${nm}`, nm !== sp ? `我在網頁上養了一隻${sp}，叫「${nm}」` : `我在網頁上養了一隻${sp}`, 'all');
 });
 $('share-close').addEventListener('click', () => { $('share-modal').hidden = true; });
 $('share-modal').addEventListener('click', (e) => { if (e.target.id === 'share-modal') $('share-modal').hidden = true; });
