@@ -646,7 +646,6 @@
     const made = Object.values(s.owned).map((p) => p.home?.n || 0);
     return {
       bite: !!(s.angle?.bite && s.angle.bite.until > now),
-      creel: !!(s.angle && A?.full(s.angle)),
       bucket: (s.fish?.bucket?.length || 0) >= 38,
       trip: !!(s.explore?.trip && now >= s.explore.trip.end),
       crops,
@@ -656,7 +655,7 @@
       goal,
     };
   }
-  const badgeCount = (a) => ['trip', 'creel', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
+  const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
 
   globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
 })();

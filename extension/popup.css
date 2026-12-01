@@ -4,8 +4,9 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scrollbar-width: thin; scrollbar-color: var(--wp-line) transparent; }
-body { margin: 0; width: 380px; padding: 10px 12px 14px; background: var(--wp-paper); color: var(--wp-ink);
+/* 小視窗固定 600 高：內容多了就在裡面捲動，切分頁、東西出現或消失時外框不會忽大忽小 */
+html { height: 600px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--wp-line) transparent; }
+body { margin: 0; width: 380px; min-height: 600px; box-sizing: border-box; padding: 10px 12px 14px; background: var(--wp-paper); color: var(--wp-ink);
        font: 13px/1.5 var(--wp-sans); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 2px; }
@@ -216,7 +217,7 @@ h3 small { font: 11.5px/1.3 var(--wp-sans); color: var(--wp-sub); }
 .tank-none { margin: 0; padding: 20px 12px; text-align: center; color: var(--wp-sub); font-size: 12px; }
 .tank-acts { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; }
 .tank-acts .btn img { width: 20px; height: 20px; }
-.tank-state { margin: 6px 2px 6px; font-size: 12px; color: var(--wp-mintDeep); }
+.tank-state { margin: 6px 2px 6px; min-height: 15px; font-size: 12px; color: var(--wp-mintDeep); }
 .tank-state.warn { color: #B8562A; }
 .r3 { color: #C0702F; }
 .r4 { color: #B54FB0; }
@@ -554,3 +555,11 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .ach .ach-p { display: inline-block; width: 64px; height: 4px; background: rgba(51, 48, 90, .14); margin-right: 6px; vertical-align: middle; }
 .ach .ach-p i { display: block; height: 100%; background: var(--wp-gold); }
 .ach .ach-n { display: inline; font-size: 10.5px; }
+.angle .ang-n { align-self: center; margin-left: 4px; font-size: 12px; color: var(--wp-sub); white-space: nowrap; }
+.cast-bait { display: flex; gap: 4px; flex-wrap: wrap; }
+.cast-bait button { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 0; cursor: pointer; font: 12px/1 var(--wp-px); color: var(--wp-sub); background: var(--wp-well); }
+.cast-bait button img { width: 18px; height: 18px; image-rendering: pixelated; }
+.cast-bait button small { font-size: 11px; }
+.cast-bait button[aria-checked="true"] { background: var(--wp-panel); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.cast-bait button:disabled { cursor: default; opacity: .55; }
+.cast-bait button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }

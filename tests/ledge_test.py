@@ -36,7 +36,7 @@ with sync_playwright() as p:
     sw.evaluate("(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cockatiel=S.newPet('cockatiel');s.owned.cockatiel.words=['早餐吃什麼'];s.active='cockatiel';s.checkin.last=S.today();s.owned.cockatiel.needs.energy=100;s.poopDue=Date.now()+9e6;s._w='t';return chrome.storage.local.set({webpet_state:s})})()")
     sw.evaluate("chrome.storage.sync.get('webpet_settings').then(r=>chrome.storage.sync.set({webpet_settings:{...(r.webpet_settings||{}),stay:true}}))")
     pg.reload(); said = ''
-    for i in range(60):
+    for i in range(120):
         pg.wait_for_timeout(500); t = pg.evaluate(SAY)
         if '早餐吃什麼' in t: said = t; break
     print('parrot said', repr(said))

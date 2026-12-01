@@ -625,6 +625,7 @@
     if (r < 0.86 && spec.cat && !isBaby()) { setPlan({ kind: 'wait', until: performance.now() + 4000 }); return play('knead'); }
     if (r < 0.88 && lazy > 0.5) return doSleep(30 + Math.random() * 60);
     if (isBaby()) return doIdle(2); // 寶寶還不會跳上跳下、搗蛋
+    if (r < 0.95 && settings.pageAware && me.surface && !settings.stay && canClimb() && Math.random() < 0.5 && hopUp()) return;
     if (r < 0.95 && settings.pageAware && !me.surface) return tryJumpUp();
     if (r < 0.98 && settings.pageAware && me.surface) return spec.special === 'fly' ? flyTo(me.x + me.dir * W(), floorY(), null) : jumpDown();
     if (settings.mischief && spec.cat) return tryMischief(Math.random() < 0.5 ? 'knock' : 'press');   // 貓：玩網頁元素
@@ -1672,6 +1673,28 @@
       onEnd: () => { me.surface = el; me.foot = surfaceTop(); bump('platforms'); stopPlan(); then?.(); },
     });
   }
+  // 攀爬：貓、小熊貓、倉鼠站在元素上時，會往上跳到附近更高的元素，一層一層爬上去（照重力、不會穿過畫面邊界）
+  const CLIMBERS = new Set(['redpanda', 'hamster']);
+  const canClimb = () => !isBaby() && (spec.cat || CLIMBERS.has(st.active));
+  function hopUp() {
+    if (!me.surface) return false;
+    scanPlatforms();
+    const cur = me.surface.getBoundingClientRect(), reach = W() * 3.2, gap = W() * 2.2;
+    const cands = [];
+    for (const el of platforms) {
+      if (el === me.surface || el.contains(me.surface)) continue;
+      const r = el.getBoundingClientRect(), rise = cur.top - r.top;
+      if (rise < W() * 0.5 || rise > reach || r.top < 70) continue;
+      const tx = Math.max(r.left + W() * 0.4, Math.min(r.right - W() * 0.4, me.x));
+      const sx = Math.max(cur.left + W() * 0.3, Math.min(cur.right - W() * 0.3, tx));
+      if (Math.abs(tx - sx) > gap) continue;
+      cands.push({ el, tx, sx });
+    }
+    if (!cands.length) return false;
+    const c = cands[Math.floor(Math.random() * cands.length)];
+    walkTo(c.sx, () => { if (me.surface && c.el.isConnected) jumpOnto(c.el, c.tx); });
+    return true;
+  }
   // 從站著的網頁元素邊緣走下去，掉到下面（可能落在另一個元素上，或掉到地上）
   function stepOff(towardX, run = false) {
     if (!me.surface) return;
@@ -2442,7 +2465,8 @@
     }
     if (!P()) return;
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
-    if (msg?.type === 'visit') return void tryVisit(true);   // 測試用：好朋友馬上來
+    if (msg?.type === 'visit') return void tryVisit(true);
+    if (msg?.type === 'hop') { if (me.mode === 'free' && me.surface) { interrupt(); hopUp(); } return; }   // 測試用：往上爬一層   // 測試用：好朋友馬上來
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式
       const T = { hurdles, measureUp, links: () => hurdles({ sel: 'a[href]', minW: 24, minH: 10, solid: false, say: '蹦！', onTop: (el, next) => once(has('trait1') ? 'trait1' : 'happy', next) }), slide: slideOnTop, graze: grazePic, paper: () => { P().paperDay = ''; morningPaper(); }, spit: () => { has('trait2') && once('trait2'); setTimeout(spitSplat, 350); }, sheep: () => countSheep(true),
                   knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); }, snow: () => fx('snow'), confetti: () => fx('confetti'), hearts: () => fx('hearts') };

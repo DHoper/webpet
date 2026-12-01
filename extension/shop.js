@@ -5,6 +5,8 @@ globalThis.WEBPET_ITEMS = {
   kibble: { name: '飼料', kind: 'food', price: 0, hunger: 35, mood: 2, growth: 3, desc: '基本款，吃不完' },
   greens: { name: '牧草蔬菜', kind: 'food', price: 0, hunger: 35, mood: 2, growth: 3, desc: '草食動物的主食，吃不完' },
   can: { name: '高級罐罐', kind: 'food', price: 25, hunger: 50, mood: 12, growth: 8, desc: '貓咪最愛' },
+  worm: { name: '蚯蚓', kind: 'bait', price: 4, desc: '掛在鉤上，魚咬得勤快很多' },
+  lure: { name: '亮片假餌', kind: 'bait', price: 30, desc: '比較會引來稀有的大魚' },
   fish: { name: '烤魚', kind: 'food', price: 20, hunger: 45, mood: 10, growth: 7, desc: '貓和企鵝都愛' },
   bone: { name: '潔牙骨', kind: 'food', price: 20, hunger: 30, mood: 12, growth: 6, desc: '狗狗可以啃很久' },
   treat: { name: '肉乾零食', kind: 'food', price: 12, hunger: 15, mood: 10, growth: 4, desc: '訓練時的獎勵' },
@@ -100,7 +102,7 @@ globalThis.WEBPET_ACHIEVEMENTS = [
 ];
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
-globalThis.WEBPET_SHOP = ['can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];
+globalThis.WEBPET_SHOP = ['worm', 'lure', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
 globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', cushion: 'home', onsen: 'home' };
 

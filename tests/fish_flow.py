@@ -1,4 +1,4 @@
-# 垂釣流程：甩竿動畫、普通魚上鉤要自己點才收、收竿動畫、過期會跑掉
+# 垂釣：拉住竿子往後甩、浮標落水；上鉤後竿子往上拉收魚；收上來之後要再甩；線沒甩出去不會有魚咬
 import os, tempfile
 from playwright.sync_api import sync_playwright
 ext = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "extension"); errs = []
@@ -7,28 +7,40 @@ with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path="/usr/bin/google-chrome", headless=False,
         args=["--headless=new", "--no-sandbox", f"--disable-extensions-except={ext}", f"--load-extension={ext}"], viewport={"width": 900, "height": 560})
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
-    # 核心：普通魚上鉤不會自己進魚簍，10 分鐘沒收就跑掉
     r = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';
-      A.start(s,'pond');s.angle.last=s.angle.t0=Date.now()-120*60e3;A.tick(s,Date.now());return {got:s.angle.got.length,lost:s.angle.lost,bite:!!s.angle.bite}})()""")
-    print('2h offline', r)
+      A.start(s,'pond');s.angle.last=s.angle.t0=Date.now()-60*60e3;A.tick(s,Date.now());const notCast={bite:!!s.angle.bite,lost:s.angle.lost};
+      A.cast(s,.5);s.angle.last=Date.now()-120*60e3;A.tick(s,Date.now());return {notCast,got:s.angle.got.length,lost:s.angle.lost}})()""")
+    print('core', r)
+    b = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.inv.worm=2;s.bait='worm';
+      A.start(s,'pond');A.cast(s,.5);s.angle.last=Date.now()-30*60e3;A.tick(s,Date.now());return {worm:s.inv.worm||0,bite:!!s.angle.bite}})()""")
+    print('bait', b)
+    if b['bite'] and b['worm'] != 1: errs.append('bait not eaten on bite')
+    if r['notCast']['bite'] or r['notCast']['lost']: errs.append('bites without a cast line')
     if r['got']: errs.append('fish landed by itself')
-    sw.evaluate("(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.checkin.last=S.today();s.owned.cat_grey.needs.energy=100;WEBPET_ANGLE.start(s,'pond');s._w='t';return chrome.storage.local.set({webpet_state:s})})()")
+    sw.evaluate("(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.checkin.last=S.today();s.owned.cat_grey.needs.energy=100;s.inv.worm=3;s.bait='worm';WEBPET_ANGLE.start(s,'pond');s._w='t';return chrome.storage.local.set({webpet_state:s})})()")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto("http://127.0.0.1:8794/page.html"); pg.wait_for_timeout(1000)
-    pg.screenshot(path='out/fish_cast.png')
-    pg.wait_for_timeout(1500)
-    sw.evaluate("chrome.storage.local.get('webpet_state').then(r=>{const s=r.webpet_state;s.angle.bite={sp:'fi01',cm:20,big:false,until:Date.now()+600e3};s.angle.last=Date.now();s._w='x';return chrome.storage.local.set({webpet_state:s})})")
-    pg.wait_for_timeout(1200)
-    pg.screenshot(path='out/fish_bite.png')
-    a = sw.evaluate(GETA); print('before click', len(a['got']), bool(a['bite']))
-    # 點池塘（浮標附近）
-    box = pg.evaluate("(()=>{const h=document.querySelector('body > div:last-child');return [innerWidth,innerHeight]})()")
-    for x in range(box[0] - 300, box[0] - 20, 40):
-        pg.mouse.click(x, box[1] - 60); pg.wait_for_timeout(150)
-        a = sw.evaluate(GETA)
-        if a['got']: break
-    pg.wait_for_timeout(250); pg.screenshot(path='out/fish_reel.png')
-    print('after click', len(a['got']), bool(a['bite']))
-    if not a['got']: errs.append('click did not reel')
-    pg.wait_for_timeout(2500); pg.screenshot(path='out/fish_recast.png')
+    pg.goto("http://127.0.0.1:8794/page.html"); pg.wait_for_timeout(1500)
+    pg.screenshot(path='out/fish_0_ready.png')
+    # 竿子的位置：照 angle.js 的 rect() 算（池塘靠右下，竿子從左邊岸上斜向水面）
+    P = sw.evaluate("WEBPET_WATERS.pond"); W, H = 900, 560
+    k = min(3, (W - 24) / P['w']); w, h = P['w'] * k, P['h'] * k; x0, y0 = W - w - 16, H - h
+    g0 = (x0 + w * 0.03, y0 + h * 0.72); tip = (x0 + w * 0.34, y0 - h * 0.18)
+    found = (int((g0[0] + tip[0]) / 2), int((g0[1] + tip[1]) / 2))
+    print('rod at', found)
+    if not found: errs.append('no grabbable rod')
+    else:
+        x, y = found
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x - 120, y - 60, steps=8); pg.wait_for_timeout(150)
+        pg.screenshot(path='out/fish_1_pull.png'); pg.mouse.up(); pg.wait_for_timeout(350)
+        pg.screenshot(path='out/fish_2_cast.png'); pg.wait_for_timeout(900)
+        a = sw.evaluate(GETA); print('cast', a.get('cast'), round(a.get('u', 0), 2), 'bait', a.get('bait'))
+        if a.get('bait') != 'worm': errs.append('cast without the chosen bait')
+        if not a.get('cast'): errs.append('drag did not cast')
+        sw.evaluate("chrome.storage.local.get('webpet_state').then(r=>{const s=r.webpet_state;s.angle.bite={sp:'fi01',cm:20,big:false,until:Date.now()+600e3};s.angle.last=Date.now();s._w='x';return chrome.storage.local.set({webpet_state:s})})")
+        pg.wait_for_timeout(1200); pg.screenshot(path='out/fish_3_bite.png')
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 10, y - 60, steps=6); pg.mouse.up(); pg.wait_for_timeout(300)
+        pg.wait_for_timeout(900); pg.screenshot(path='out/fish_4_reel.png'); pg.wait_for_timeout(1200)
+        a = sw.evaluate(GETA); print('after reel', len(a['got']), bool(a['bite']), a.get('cast'))
+        if not a['got']: errs.append('pulling the rod up did not land the fish')
+        if a.get('cast'): errs.append('line recast by itself')
     print(errs)

@@ -27,7 +27,7 @@
   }
 
   const CSS = `
-    .fs { display: grid; gap: 6px; font: 11px/1.3 var(--wp-px); color: var(--wp-ink); -webkit-font-smoothing: none; }
+    .fs { position: relative; display: grid; gap: 6px; font: 11px/1.3 var(--wp-px); color: var(--wp-ink); -webkit-font-smoothing: none; }
     .fs [hidden] { display: none !important; }
     .fs-tools { display: flex; align-items: center; gap: 4px; height: 28px; }
     .fs-tool { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 5px 0 2px; cursor: pointer;
@@ -42,7 +42,8 @@
     .fs-sp { flex: 1; }
     .fs-go { background: var(--wp-mintSoft); box-shadow: inset 0 0 0 2px var(--wp-mint); }
     .fs-go.water { background: var(--wp-skySoft); box-shadow: inset 0 0 0 2px var(--wp-sky); }
-    .fs-seeds { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; background: var(--wp-well); }
+    /* 種子清單浮在田上面，打開關掉都不會把下面的東西推來推去 */
+    .fs-seeds { position: absolute; left: 0; right: 0; top: 34px; z-index: 3; display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; background: var(--wp-well); box-shadow: 0 3px 0 rgba(51,48,90,.18); }
     .fs-seeds .fs-tool { height: 26px; }
     .fs-seeds .none { color: var(--wp-sub); font: 11.5px/1.4 var(--wp-sans); padding: 2px; }
     .fs-seeds .go-shop { border: 0; cursor: pointer; font: 11px/1 var(--wp-px); padding: 5px 8px 3px; background: var(--wp-ink); color: var(--wp-paper); margin-left: 6px; }
@@ -50,7 +51,7 @@
     .fs-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; }
     .fs-stage .hit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; pointer-events: none; }
     .fs-stage .hit:focus-visible { outline: 2px solid var(--wp-pink); outline-offset: 0; }
-    .fs-status { min-height: 15px; text-align: center; color: var(--wp-sub); font: 11px/1.4 var(--wp-px); }
+    .fs-status { height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; color: var(--wp-sub); font: 11px/1.4 var(--wp-px); }
     .fs-status b { color: var(--wp-ink); font-weight: 400; }
   `;
 

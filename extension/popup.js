@@ -500,7 +500,7 @@ function renderBff(id) {
 }
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
-  const al = ST.alerts(st), fishing = al.bite || al.creel || al.bucket;
+  const al = ST.alerts(st), fishing = al.bite || al.bucket;
   const on = { pets: petAlert || al.goal || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, collect: false, items: false, focus: false };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
   subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip };
@@ -831,6 +831,8 @@ function renderBag() {
       if (already) acts.firstChild.title = '同一種一次放一個';
     } else if (r.k === 'tank') {
       add('打開魚缸', () => openTank());
+    } else if (it.kind === 'bait') {
+      add(st.bait === r.k ? '掛著' : '掛這個', () => { st.bait = r.k; save(); render(); toast(`釣魚時掛${it.name}`); }, st.bait === r.k);
     } else if (it.kind === 'loot') {
       if (r.k === 'egg' && st.owned.hen) {
         const young = !ST.henAdult(st), full = ST.chicksOf(st) >= ST.MAX_CHICKS, busy = st.eggs.length > 0;
@@ -872,13 +874,7 @@ $('cast-go').addEventListener('click', () => {
   ANG.start(st, castWhere); st.castWhere = castWhere; save(); render();
   toast(`${nameOf(st.active)}在${WATERS[castWhere].name}釣魚`);
 });
-$('ang-empty').addEventListener('click', () => { ANG.empty(st); save(); render(); });
-$('ang-reel').addEventListener('click', () => {
-  const b = st.angle?.bite; if (!b || ANG.big(b)) return;
-  const r = ANG.reel(st, true, hooks); save(); render();
-  if (r) toast(`+ ${FISH[b.sp].name} ${r.fish.cm} 公分${r.isNew ? '　新發現' : ''}`);
-});
-$('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(a?.got.length ? `收竿，釣到 ${a.got.length} 條` : '收竿了'); });
+$('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(ANG.count(a) ? `收竿，釣到 ${ANG.count(a)} 條` : '收竿了'); });
 // 每週釣魚大賽
 function renderDerby() {
   const d = ST.derby(st), f = FISH[d.sp], n = ST.derbyTier(st);
@@ -899,19 +895,13 @@ function renderAngle() {
   $('angle').style.cssText = `--w-img:url('${W.img}');--w-bw:${W.w * 2}px;--w-sky:${W.sky};--w-ground:${W.ground}`;
   const m = ANG.mins(a);
   $('ang-time').textContent = m < 60 ? `釣了 ${m} 分` : `釣了 ${Math.floor(m / 60)} 小時 ${m % 60} 分`;
-  const box = $('ang-creel'); box.innerHTML = '';
-  for (let i = 0; i < ANG.CAP; i++) {
-    const f = a.got[i], d = document.createElement('span');
-    d.className = 'slot';
-    if (f) { d.innerHTML = `<img src="${fishIcon(f.sp)}" alt="${FISH[f.sp].name}">`; d.title = `${FISH[f.sp].name} ${f.cm} 公分`; }
-    box.appendChild(d);
-  }
+  // 釣到的魚：最近 10 條＋總數（不限條數）
+  const box = $('ang-creel'), n = ANG.count(a);
+  box.innerHTML = a.got.slice(-10).map((f) => `<span class="slot"><img src="${fishIcon(f.sp)}" alt="${FISH[f.sp].name}" title="${FISH[f.sp].name} ${f.cm} 公分"></span>`).join('') + (n ? `<span class="ang-n">${n} 條</span>` : '');
   $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
   const big = ANG.big(a.bite);
-  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上按住浮標收線' : '上鉤了！') : ANG.full(a) ? '魚簍滿了，魚都在水桶裡' : '';
-  $('ang-reel').hidden = !a.bite || big;
-  $('ang-empty').hidden = !ANG.full(a);
-  $('ang-state').hidden = !a.bite && !ANG.full(a);
+  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上按住竿子收線' : '上鉤了！到網頁上把竿子往上拉') : a.cast === false ? '到網頁上拉住竿子往後甩' : '';
+  $('ang-state').hidden = !a.bite && a.cast !== false;
 }
 function fishRow(f, acts, note) {
   const sp = FISH[f.sp];
@@ -950,6 +940,17 @@ function renderFish() {
     if (open !== true) { b.disabled = true; b.title = `${open}開放`; }
     b.addEventListener('click', () => { castWhere = k; renderFish(); });
     cw.appendChild(b);
+  }
+  // 餌
+  const cb = $('cast-bait'); cb.innerHTML = '';
+  if (st.bait && !(st.inv[st.bait] > 0)) st.bait = null;
+  for (const k of [null, ...Object.keys(ANG.BAIT)]) {
+    const n = k ? st.inv[k] || 0 : 0, b = document.createElement('button');
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String((st.bait ?? null) === k));
+    b.innerHTML = k ? `<img src="${icon(k)}" alt="">${ITEMS[k].name}<small>${n}</small>` : '不掛餌';
+    if (k && !n) { b.disabled = true; b.title = '市集有賣'; } else if (k) b.title = ITEMS[k].desc;
+    b.addEventListener('click', () => { st.bait = k; save(); renderFish(); });
+    cb.appendChild(b);
   }
   // 水桶
   const ul = $('bucket');
