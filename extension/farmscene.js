@@ -193,7 +193,7 @@
         if (!(s.inv.fertilizer > 0)) { if (!dragging) o.toast?.('沒有肥料了，掃便便會有'); return false; }
         WD.fertilize(s, i); sprinkle(i); return true;
       }
-      if (!dragging && !f.empty && !f.ready) o.toast?.(`${ITEMS[f.item].name}還要 ${fmtLeft(f.leftMs)}`);
+      if (!dragging && !f.empty && !f.ready) o.toast?.(`${ITEMS[f.item].name} ${f.step}/${f.steps}：${f.wet ? `這階段還要 ${fmtLeft(f.leftMs)}` : '要澆水'}`);
       return false;
     }
     function commit() { o.save(); sync(); o.onChange?.(); dirty = true; }
@@ -250,7 +250,7 @@
       if (f.empty) return '空田';
       const nm = ITEMS[f.item].name;
       if (f.ready) return `${nm}，可以收成`;
-      return `${nm}，${f.wet ? `還要 ${fmtLeft(f.leftMs)}` : '土乾了，澆水才會繼續長'}${f.fert ? '，有施肥' : ''}`;
+      return `${nm} ${f.step}/${f.steps}，${f.wet ? `這階段還要 ${fmtLeft(f.leftMs)}` : '土乾了，澆水長下一階段'}${f.fert ? '，有施肥' : ''}`;
     }
     function status() {
       const el = $('.fs-status');

@@ -54,16 +54,18 @@
   for (const [k, v] of Object.entries(SELL)) if (ITEMS[k] && !ITEMS[k].sell) ITEMS[k].sell = v;
 
   // ---------- 作物 ----------
-  // hours：要「濕的時間」累積幾小時才長好；乾掉就暫停。yield：收成幾個
+  // 分階段長大：每個階段要「濕的時間」累積 stageH 小時；一個階段長完土就乾了，要再澆水才會進下一階段。
+  // hours＝全部階段加起來（商店顯示用）。yield：收成幾個
   const CROPS = {
-    hay: { item: 'hay', hours: 1, yield: [2, 3] },
-    carrot: { item: 'carrot', hours: 2, yield: [2, 3] },
-    tomato: { item: 'tomato', hours: 3, yield: [2, 4] },
-    corn: { item: 'corn', hours: 4, yield: [4, 6] },
-    strawberry: { item: 'strawberry', hours: 6, yield: [3, 5] },
-    rice: { item: 'rice', hours: 8, yield: [5, 7] },
+    hay: { item: 'hay', stages: 2, stageH: 1, yield: [2, 3] },
+    carrot: { item: 'carrot', stages: 3, stageH: 1.5, yield: [2, 3] },
+    tomato: { item: 'tomato', stages: 3, stageH: 2, yield: [3, 4] },
+    corn: { item: 'corn', stages: 4, stageH: 2, yield: [4, 6] },
+    strawberry: { item: 'strawberry', stages: 4, stageH: 3, yield: [4, 5] },
+    rice: { item: 'rice', stages: 5, stageH: 3, yield: [6, 8] },
   };
-  const WET_H = 6;                 // 澆一次水濕 6 小時
+  for (const c of Object.values(CROPS)) c.hours = c.stages * c.stageH;
+  const WET_H = 6;                 // 澆一次水最多濕 6 小時（但這個階段長完就乾）
   const PLOTS_START = 4, PLOTS_MAX = 12;
   // 第 n 塊田（從 0 數）的價錢、需要的條件
   const plotCost = (n) => (n < 6 ? 150 : n < 9 ? 300 : 500);
@@ -119,12 +121,14 @@
   function ensure(s) {
     s.farm = s.farm || { plots: [] };
     while (s.farm.plots.length < PLOTS_START) s.farm.plots.push(emptyPlot());
+    // 舊存檔：只有總長了多久，換算成第幾階段
+    for (const p of s.farm.plots) if (p.crop && p.stage == null && CROPS[p.crop]) { const c = CROPS[p.crop], sh = c.stageH * H; p.stage = Math.min(c.stages, Math.floor(p.grown / sh)); p.grown = p.stage >= c.stages ? 0 : p.grown - p.stage * sh; }
     s.market = { rep: 0, day: '', orders: [], sold: {}, ...(s.market || {}) };
     s.gear = s.gear || {};
     s.stats.harvests = s.stats.harvests || 0; s.stats.cooked = s.stats.cooked || 0; s.stats.forged = s.stats.forged || 0; s.stats.orders = s.stats.orders || 0;
     return s;
   }
-  const emptyPlot = () => ({ crop: null, grown: 0, wetUntil: 0, last: 0, fert: false });
+  const emptyPlot = () => ({ crop: null, stage: 0, grown: 0, wetUntil: 0, last: 0, fert: false });
 
   const ST = () => globalThis.WEBPET_STATE;
   const skill = (s) => ST()?.skill?.(s);
@@ -141,8 +145,15 @@
     ensure(s);
     for (const p of s.farm.plots) {
       if (!p.crop) continue;
+      const c = CROPS[p.crop], sh = c.stageH * H, sp = speed(s, p);
       const from = Math.max(p.last || now, 0), to = Math.min(now, p.wetUntil || 0);
-      if (to > from) p.grown += (to - from) * speed(s, p);
+      if (to > from && p.stage < c.stages) {
+        p.grown += (to - from) * sp;
+        if (p.grown >= sh) {   // 這個階段長完了：進下一階段，土也乾了（乾掉的時間點＝剛好長完的那一刻）
+          const done = to - (p.grown - sh) / sp;
+          p.stage++; p.grown = 0; p.wetUntil = Math.min(p.wetUntil, done);
+        }
+      }
       p.last = now;
     }
   }
@@ -150,17 +161,19 @@
     tick(s, now);
     const p = s.farm.plots[i];
     if (!p.crop) return { i, empty: true };
-    const c = CROPS[p.crop], need = c.hours * H, t = Math.min(1, p.grown / need);
-    const wet = (p.wetUntil || 0) > now;
-    const left = Math.max(0, (need - p.grown) / speed(s, p));
-    return { i, crop: p.crop, item: c.item, t, ready: t >= 1, wet, fert: p.fert, stage: t >= 1 ? 3 : t >= 0.5 ? 2 : 1, leftMs: left };
+    const c = CROPS[p.crop], sh = c.stageH * H, ready = p.stage >= c.stages;
+    const t = ready ? 1 : Math.min(0.999, (p.stage + p.grown / sh) / c.stages);
+    const wet = !ready && (p.wetUntil || 0) > now;
+    const leftMs = ready ? 0 : Math.max(0, (sh - p.grown) / speed(s, p));   // 這個階段還要多久
+    const totalMs = ready ? 0 : leftMs + (c.stages - p.stage - 1) * sh / speed(s, p);
+    return { i, crop: p.crop, item: c.item, t, ready, wet, fert: p.fert, step: p.stage + (ready ? 0 : 1), steps: c.stages, stage: ready ? 3 : t >= 0.5 ? 2 : 1, leftMs, totalMs };
   }
   function plant(s, i, seed) {
     tick(s);
     const p = s.farm.plots[i], it = ITEMS[seed];
     if (!p || p.crop || !it || it.kind !== 'seed' || !has(s, seed)) return false;
     take(s, seed);
-    Object.assign(p, { crop: it.crop, grown: 0, last: Date.now(), fert: false });
+    Object.assign(p, { crop: it.crop, stage: 0, grown: 0, last: Date.now(), wetUntil: 0, fert: false });
     return true;
   }
   // 澆水：有大澆水壺一次澆全部，不然澆一塊
@@ -168,7 +181,7 @@
     tick(s);
     const idx = s.gear.can2 ? s.farm.plots.map((_, j) => j) : [i];
     let n = 0;
-    for (const j of idx) { const p = s.farm.plots[j]; if (p?.crop) { p.wetUntil = Date.now() + WET_H * H; p.last = Date.now(); n++; } }
+    for (const j of idx) { const p = s.farm.plots[j]; if (p?.crop && p.stage < CROPS[p.crop].stages) { p.wetUntil = Date.now() + WET_H * H; p.last = Date.now(); n++; } }
     return n;
   }
   function fertilize(s, i) {

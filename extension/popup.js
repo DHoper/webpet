@@ -636,7 +636,7 @@ function renderShop() {
     const li = document.createElement('li');
     li.className = 'px';
     li.title = it.desc || '';
-    const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時` : '';
+    const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時・澆 ${WD.CROPS[it.crop].stages} 次` : '';
     li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${info}${have ? `${info ? '　' : ''}<span class="have">有 ${have}</span>` : ''}</small>
       ${it.kind === 'food' ? (([n, tip]) => `<span class="tag ft-${WEBPET_FOODTYPE(k)}" title="${tip}">${n}</span>`)(FT[WEBPET_FOODTYPE(k)]) : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
     const btn = li.querySelector('button');
