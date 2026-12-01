@@ -1696,13 +1696,28 @@
 
   // ---------- 網頁元素當平台 ----------
   let platforms = [];
-  // 能站上去的東西：有框線的元素（卡片、表格、輸入框、有框的按鈕）。
-  // 沒有框線的一律不算：圖片、只有底色或陰影的方塊、文字按鈕；被蓋住、太窄、太靠近畫面上下緣的也不算。
+  // 能站上去的東西：看得出「邊」的方塊——
+  //   1. 上緣有看得到的框線（卡片、表格、輸入框、有框的按鈕）
+  //   2. 有陰影的卡片（很多網站的卡片沒有框線，是用陰影做出邊）
+  //   3. 實心色塊，而且顏色跟後面明顯不同（藍色標題列、彩色按鈕）
+  // 不算：跟背景差不多顏色的區塊、純文字、圖片；被蓋住、太窄、太靠近畫面上下緣的也不算。
   const PLATFORM_SEL = 'img,video,canvas,picture,svg,iframe,button,[role="button"],input[type="submit"],figure,article,section,aside,table,pre,blockquote,li,div,a';
   const visibleColour = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return false; const v = m[1].split(',').map(Number); return v.length < 4 || v[3] > 0.15; };
   // 能站的：有框線的東西（上緣有實線，而且不是透明的）。沒有框線的一律不能站
+  const rgba = (c) => { const m = c && c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
+  // 元素後面的顏色：往上找第一個不透明的底色（找不到就當白色）
+  function behind(el) {
+    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const c = rgba(getComputedStyle(p).backgroundColor); if (c && c[3] > 0.6) return c;
+    }
+    return rgba(getComputedStyle(document.body).backgroundColor)?.[3] > 0.6 ? rgba(getComputedStyle(document.body).backgroundColor) : [255, 255, 255, 1];
+  }
   function looksSolid(el, cs) {
-    return parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && visibleColour(cs.borderTopColor);
+    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && visibleColour(cs.borderTopColor)) return true;
+    if (cs.boxShadow && cs.boxShadow !== 'none' && /rgba?\(/.test(cs.boxShadow) && visibleColour(cs.boxShadow.match(/rgba?\([^)]+\)/)[0])) return true;
+    const bg = rgba(cs.backgroundColor);
+    if (bg && bg[3] > 0.85) { const b = behind(el); if (Math.abs(bg[0] - b[0]) + Math.abs(bg[1] - b[1]) + Math.abs(bg[2] - b[2]) >= 90) return true; }
+    return false;
   }
   function topIsVisible(el, r) {
     // 上緣中間往下一點點，最上面的東西要是它（或它裡面的東西）
@@ -1719,7 +1734,7 @@
       const el = list[i];
       if (host.contains(el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < W() * 1.3 || r.height < 20) continue;
+      if (r.width < Math.max(56, W() * 0.9) || r.height < 20) continue;   // 夠站得下腳就好（有框的按鈕也算）
       if (r.width > VW() * 0.92) continue; // 整條橫跨畫面的（頁首、整段）不算
       if (r.top < 70 || r.top > floorY() - W() * 0.9) continue;
       if (r.right < 0 || r.left > VW()) continue;
