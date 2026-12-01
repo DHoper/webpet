@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><title>Shadow DOM</title>
+<style>body{margin:0;background:#fff;font:14px sans-serif}.feed{margin:140px 80px;display:flex;flex-direction:column;gap:30px;width:640px}</style>
+<div class=feed><post-card></post-card><post-card></post-card></div>
+<script>customElements.define('post-card',class extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:'open'});r.innerHTML='<style>.c{height:140px;border:1px solid #ccc;border-radius:16px;background:#fff}</style><article class=c data-expect=yes>post</article>';}});</script>

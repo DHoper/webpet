@@ -1702,50 +1702,82 @@
   //   3. 實心色塊，而且顏色跟後面明顯不同（藍色標題列、彩色按鈕）
   // 不算：跟背景差不多顏色的區塊、純文字、圖片；被蓋住、太窄、太靠近畫面上下緣的也不算。
   const PLATFORM_SEL = 'img,video,canvas,picture,svg,iframe,button,[role="button"],input[type="submit"],figure,article,section,aside,table,pre,blockquote,li,div,a';
-  const visibleColour = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return false; const v = m[1].split(',').map(Number); return v.length < 4 || v[3] > 0.15; };
-  // 能站的：有框線的東西（上緣有實線，而且不是透明的）。沒有框線的一律不能站
   const rgba = (c) => { const m = c && c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
   // 元素後面的顏色：往上找第一個不透明的底色（找不到就當白色）
   function behind(el) {
-    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+    for (let p = el.parentElement || el.getRootNode()?.host; p && p !== document.documentElement; p = p.parentElement || p.getRootNode()?.host) {
       const c = rgba(getComputedStyle(p).backgroundColor); if (c && c[3] > 0.6) return c;
     }
-    return rgba(getComputedStyle(document.body).backgroundColor)?.[3] > 0.6 ? rgba(getComputedStyle(document.body).backgroundColor) : [255, 255, 255, 1];
+    const b = rgba(getComputedStyle(document.body).backgroundColor);
+    return b && b[3] > 0.6 ? b : [255, 255, 255, 1];
   }
-  function looksSolid(el, cs) {
-    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && visibleColour(cs.borderTopColor)) return true;
-    if (cs.boxShadow && cs.boxShadow !== 'none' && /rgba?\(/.test(cs.boxShadow) && visibleColour(cs.boxShadow.match(/rgba?\([^)]+\)/)[0])) return true;
-    const bg = rgba(cs.backgroundColor);
-    if (bg && bg[3] > 0.85) { const b = behind(el); if (Math.abs(bg[0] - b[0]) + Math.abs(bg[1] - b[1]) + Math.abs(bg[2] - b[2]) >= 90) return true; }
+  // 疊在後面顏色上之後，看起來跟後面差多少（半透明的框線、陰影要先混色再比）
+  const seen = (c, b) => { if (!c) return 0; const a = Math.min(1, c[3]); return Math.abs(c[0] - b[0]) * a + Math.abs(c[1] - b[1]) * a + Math.abs(c[2] - b[2]) * a; };
+  // 能站的理由；不能站就回傳原因（測試用 plats/why 會用到）
+  function edgeOf(el, cs) {
+    let b = null; const bg = () => b || (b = behind(el));
+    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && seen(rgba(cs.borderTopColor), bg()) >= 24) return 'border';
+    if (cs.boxShadow && cs.boxShadow !== 'none') {
+      const cols = (cs.boxShadow.match(/rgba?\([^)]+\)/g) || []).map(rgba);
+      if (cols.reduce((n, c) => n + seen(c, bg()), 0) >= 30) return 'shadow';
+    }
+    const f = rgba(cs.backgroundColor);
+    if (f && f[3] > 0.85 && seen(f, bg()) >= 90) return 'fill';
+    return null;
+  }
+  const looksSolid = (el, cs) => !!edgeOf(el, cs);
+  function topIsVisible(el, r) {
+    // 上緣往下一點點，左中右三個點至少一個最上面是它（或它裡面的東西）
+    const y = r.top + 3;
+    for (const fx of [0.5, 0.2, 0.8]) {
+      const x = Math.max(1, Math.min(VW() - 2, r.left + r.width * fx));
+      let hit = document.elementFromPoint(x, y);
+      while (hit?.shadowRoot) { const inner = hit.shadowRoot.elementFromPoint(x, y); if (!inner || inner === hit) break; hit = inner; }
+      if (hit && (hit === el || el.contains(hit) || (el.getRootNode() !== document && el.getRootNode().contains(hit) && el.contains(hit)))) return true;
+    }
     return false;
   }
-  function topIsVisible(el, r) {
-    // 上緣中間往下一點點，最上面的東西要是它（或它裡面的東西）
-    const x = Math.max(1, Math.min(VW() - 2, r.left + r.width / 2)), y = r.top + 3;
-    const hit = document.elementFromPoint(x, y);
-    return !!hit && (hit === el || el.contains(hit));
+  // 不能站的原因（null＝可以站）
+  function whyNot(el) {
+    if (host.contains(el)) return 'self';
+    const r = el.getBoundingClientRect();
+    if (r.width < Math.max(48, Math.min(bodyPx(), W() * 0.7)) || r.height < 18) return 'small';   // 放得下腳就好
+    if (r.width > VW() * 0.92) return 'full-width';
+    if (r.top < Math.max(40, bodyPx() * 0.9) || r.top > floorY() - W() * 0.9) return 'edge-of-screen';
+    if (r.right < 0 || r.left > VW()) return 'offscreen';
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || +cs.opacity < 0.2 || cs.display === 'contents') return 'hidden';
+    if (!edgeOf(el, cs)) return 'no-edge';
+    if (!topIsVisible(el, r)) return 'covered';
+    return null;
+  }
+  // 掃描：在畫面上撒點，用 elementsFromPoint 收集看得到的元素（不受網頁元素總數影響，也看得到開放的 Shadow DOM 裡面）
+  function candidates() {
+    const set = new Set(), sx = 56, sy = 24, H = floorY();
+    const add = (list, x, y) => {
+      for (const e of list) {
+        if (set.has(e) || e === document.documentElement || e === document.body || host === e) continue;
+        set.add(e);
+        if (e.shadowRoot) add(e.shadowRoot.elementsFromPoint(x, y), x, y);
+      }
+    };
+    for (let y = 40; y < H - 20; y += sy) for (let x = 12; x < VW(); x += sx) add(document.elementsFromPoint(x, y), x, y);
+    return set;
   }
   function scanPlatforms() {
     if (!settings.pageAware) { platforms = []; return; }
     const out = [];
-    const list = document.querySelectorAll(PLATFORM_SEL);
     host.style.visibility = 'hidden'; // 檢查「上緣有沒有被蓋住」時，先把寵物自己藏起來（整次掃描只切一次）
-    for (let i = 0; i < list.length && out.length < 60 && i < 4000; i++) {
-      const el = list[i];
-      if (host.contains(el)) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < Math.max(56, W() * 0.9) || r.height < 20) continue;   // 夠站得下腳就好（有框的按鈕也算）
-      if (r.width > VW() * 0.92) continue; // 整條橫跨畫面的（頁首、整段）不算
-      if (r.top < 70 || r.top > floorY() - W() * 0.9) continue;
-      if (r.right < 0 || r.left > VW()) continue;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || +cs.opacity < 0.2 || cs.display === 'contents') continue;
-      if (!looksSolid(el, cs) || !topIsVisible(el, r)) continue;
-      // 同一個上緣只留最外層那個
-      if (out.some((o) => o.contains(el) && Math.abs(o.getBoundingClientRect().top - r.top) < 4)) continue;
-      out.push(el);
-    }
-    host.style.visibility = '';
+    try {
+      const list = [...candidates()].map((el) => ({ el, r: el.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top || b.r.width - a.r.width);
+      for (const { el, r } of list) {
+        if (out.length >= 80) break;
+        if (whyNot(el)) continue;
+        // 同一個上緣只留最外層那個
+        if (out.some((o) => (o.contains(el) || el.getRootNode()?.host && o.contains(el.getRootNode().host)) && Math.abs(o.getBoundingClientRect().top - r.top) < 4)) continue;
+        out.push(el);
+      }
+    } finally { host.style.visibility = ''; }
     platforms = out;
   }
 
@@ -2682,6 +2714,8 @@
       if (!settings.enabled || me.mode === 'hidden' || !unit || document.visibilityState !== 'visible') return void reply(null);
       return void reply({ x: me.x, foot: me.foot, w: W(), h: (unit.h || 40) * S, vw: innerWidth, vh: innerHeight, host: location.hostname });
     }
+    if (msg?.type === 'plats') { scanPlatforms(); return void reply(platforms.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })); }   // 測試用：現在哪些能站
+    if (msg?.type === 'why') { host.style.visibility = 'hidden'; let e = document.elementFromPoint(msg.x, msg.y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(msg.x, msg.y); if (!i || i === e) break; e = i; } const out = []; for (; e && out.length < 6; e = e.parentElement || e.getRootNode()?.host) out.push((e.className || e.tagName) + ':' + (whyNot(e) || 'ok')); host.style.visibility = ''; return void reply(out); }
     if (msg?.type === 'visit') return void tryVisit(true);
     if (msg?.type === 'up') { if (me.mode === 'free' && !me.surface) { interrupt(); tryJumpUp(); } return; }   // 測試用：從地上往上
     if (msg?.type === 'hop') { if (me.mode === 'free' && me.surface) { interrupt(); hopUp(); } return; }   // 測試用：往上爬一層   // 測試用：好朋友馬上來
