@@ -12,7 +12,7 @@ def drag(pg, tx, ty):
     x, y = pos(pg); pg.mouse.move(x, y - 15); pg.mouse.down(); pg.mouse.move(tx, ty - 40, steps=10); pg.mouse.move(tx, ty, steps=6); pg.wait_for_timeout(300); pg.mouse.up()
 with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path="/usr/bin/google-chrome", headless=False,
-        args=["--headless=new", "--no-sandbox", f"--disable-extensions-except={ext}", f"--load-extension={ext}"], viewport={"width": 1000, "height": 600})
+        args=["--headless=new", "--no-sandbox", f"--disable-extensions-except={ext}", f"--load-extension={ext}"], viewport={"width": 1000, "height": 600}, timezone_id="Asia/Taipei")
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     sw.evaluate("(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.shiba=S.newPet('shiba','adult');s.active='shiba';s.checkin.last=S.today();s.owned.shiba.needs.energy=100;s.owned.shiba.needs.hunger=40;s.poopDue=Date.now()+9e6;s._w='t';return chrome.storage.local.set({webpet_state:s})})()")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: print(m.text) if 'PLAT' in m.text else None)

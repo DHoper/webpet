@@ -549,7 +549,7 @@
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
     // 你教的話：待著、還小也會講
     const taught = P().words || [];
-    if (taught.length && !focusing() && Math.random() < 0.3) {
+    if (taught.length && !focusing() && Math.random() < 0.45) {
       const w = taught[Math.floor(Math.random() * taught.length)];
       say(Math.random() < 0.5 ? `${w}！${w}！` : w, 2200);
       return once(has('trait2') ? 'trait2' : 'happy', () => (settings.stay ? doSit(6 + Math.random() * 8) : null));
