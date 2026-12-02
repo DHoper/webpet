@@ -268,6 +268,22 @@ function animate(cv, id, p, size) {
   loops.set(cv, requestAnimationFrame(tick));
 }
 
+// 技能說明＋升級（1～5 級，每級加成多 10%）
+function skillSheet(id) {
+  const sk = globalThis.WEBPET_SKILLS[id], p = st.owned[id], baby = p?.stage === 'baby';
+  const lv = ST.skillLv(st, id), price = ST.skillUpPrice(st, id);
+  const el = sheet(`<div class="iv-head"><i class="ic m" data-ic="star"></i><div><b>${sk.name}</b><small>${baby ? '長大後才會' : `Lv${lv} / ${ST.SKILL_MAX}`}</small></div></div>
+    <p class="iv-desc">${sk.desc}</p>${lv > 1 ? `<p class="iv-fact">效果加強 ${(lv - 1) * 10}%</p>` : ''}
+    ${!baby && price != null ? `<button class="btn px primary sheet-act">升到 Lv${lv + 1}（效果 +${lv * 10}%）<span class="price">${COIN}${price}</span></button>` : ''}`);
+  const b = el.querySelector('.sheet-act');
+  if (!b) return;
+  lock(b, st.coins < price, `還差 ${price - st.coins} 小魚乾`);
+  b.addEventListener('click', () => {
+    if (!ST.upgradeSkill(st, id, hooks)) return;
+    save(); render(); toast(`${nameOf(id)}的${sk.name}升到 Lv${lv + 1}！`); skillSheet(id);
+  });
+}
+
 // ---------- 第一次：挑寶寶（每一隻都可以選，第一隻免費） ----------
 let obPick = null;
 function renderOnboard() {
@@ -332,9 +348,10 @@ function renderCard() {
   $('skill').hidden = !sk;
   if (sk) {
     $('skill').classList.toggle('later', baby);
-    $('skill-name').textContent = sk.name;
+    const lv = ST.skillLv(st, id);
+    $('skill-name').textContent = baby ? sk.name : `${sk.name} Lv${lv}`;
     $('skill').title = (baby ? '長大後：' : '') + sk.desc;
-    $('skill').onclick = () => sheet(`<div class="iv-head"><i class="ic m" data-ic="star"></i><div><b>${sk.name}</b><small>${baby ? '長大後才會' : '技能'}</small></div></div><p class="iv-desc">${sk.desc}</p>`);
+    $('skill').onclick = () => skillSheet(id);
   }
   $('feed-icon').src = icon(st.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : spec.food);
   const away = st.explore?.trip?.pet === id;
@@ -669,11 +686,13 @@ function renderPets() {
   if (cols.length >= 2) {
     const sw = $('swatches');
     sw.innerHTML = '';
+    ST.colourInfo(p);
     for (const [k, name] of cols) {
-      const b = document.createElement('button');
+      const b = document.createElement('button'), own = ST.ownsColour(p, k);
       b.setAttribute('aria-pressed', String(k === p.colour));
+      if (!own) b.className = 'dc-lock';
       b.innerHTML = `<i style="background:${SWATCH[k] || '#ccc'}"></i>${name}`;
-      b.addEventListener('click', () => { p.colour = k; save(); render(); });
+      b.addEventListener('click', () => { if (own) { p.colour = k; save(); render(); } else colourSheet(V(), k, name); });
       sw.appendChild(b);
     }
   }
@@ -793,7 +812,7 @@ function renderOrders() {
 function renderSell() {
   const m = WD.market(st), ul = $('sell');
   const hotName = ITEMS[m.hot]?.name;
-  $('market-note').textContent = `今天的熱門：${hotName}（1.5 倍）${ST.skill(st) === 'cart' ? '，小馬載貨再多 20%' : ''}`;
+  $('market-note').textContent = `今天的熱門：${hotName}（1.5 倍）${ST.skill(st) === 'cart' ? `，小馬載貨再多 ${Math.round((ST.skillBoost(st, 1.2) - 1) * 100)}%` : ''}`;
   ul.innerHTML = '';
   const keys = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.sell).sort((a, b) => WD.priceOf(st, b) - WD.priceOf(st, a));
   $('sell-empty').hidden = keys.length > 0;
@@ -1052,7 +1071,7 @@ function renderFish() {
   const full = f.tank.length >= ST.tankMax(st);
   for (const x of f.bucket) {
     const wants = ST.buyerWants(st, x);
-    const price = wants ? ST.buyerPrice(x) : ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * 1.2) : ST.fishPrice(x);
+    const price = wants ? ST.buyerPrice(x) : ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * ST.skillBoost(st, 1.2)) : ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
       ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x, st),
         !hasTank ? '先買魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
@@ -1825,17 +1844,54 @@ function renderDeco() {
   const box = $('share-deco'), SH = globalThis.WEBPET_SHARE;
   box.hidden = !shareDecoKind;
   if (!shareDecoKind) return;
+  ST.shareOwn(st);
   const d = st.shareDeco = { bg: 'meadow', frame: 'ink', stickers: [], ...(st.shareDeco || {}) };
   const row = (label, items) => `<div class="dc-row"><span>${label}</span><div>${items}</div></div>`;
+  const lk = (kind, k) => (ST.ownsDeco(st, kind, k) ? '' : ` class="dc-lock" data-kind="${kind}" data-k="${k}"`);
   let h = '';
-  if (shareDecoKind === 'all') h += row('背景', Object.entries(SH.BGS).map(([k, [n]]) => `<button data-bg="${k}" aria-pressed="${d.bg === k}" title="${n}">${k === 'meadow' ? '<i class="dc-sky"></i>' : `<img src="sprites/share/bg_${k}.png" alt="">`}</button>`).join(''));
-  h += row('相框', Object.entries(SH.FRAMES).map(([k, [n, out, inner]]) => `<button data-fr="${k}" aria-pressed="${d.frame === k}" title="${n}"><i class="dc-sw" style="background:${out};box-shadow:inset 0 0 0 3px ${inner || out}"></i></button>`).join(''));
-  h += row('貼紙', SH.STICKERS.map((k) => `<button data-st="${k}" aria-pressed="${d.stickers.includes(k)}"><img src="sprites/share/st_${k}.png" alt=""></button>`).join(''));
+  if (shareDecoKind === 'all') h += row('背景', Object.entries(SH.BGS).map(([k, [n]]) => `<button data-bg="${k}" aria-pressed="${d.bg === k}" title="${n}"${lk('bg', k)}>${k === 'meadow' ? '<i class="dc-sky"></i>' : `<img src="sprites/share/bg_${k}.png" alt="">`}</button>`).join(''));
+  h += row('相框', Object.entries(SH.FRAMES).map(([k, [n, out, inner]]) => `<button data-fr="${k}" aria-pressed="${d.frame === k}" title="${n}"${lk('frame', k)}><i class="dc-sw" style="background:${out};box-shadow:inset 0 0 0 3px ${inner || out}"></i></button>`).join(''));
+  h += row('貼紙', SH.STICKERS.map((k) => `<button data-st="${k}" aria-pressed="${d.stickers.includes(k)}"${lk('st', k)}><img src="sprites/share/st_${k}.png" alt=""></button>`).join(''));
   box.innerHTML = h;
   const redo = async () => { save(); renderDeco(); try { await drawShare(); } catch (e) { console.error(e); } };
+  // 還沒解鎖的：點了先看套上去的樣子，再決定要不要買
+  for (const b of box.querySelectorAll('.dc-lock')) b.addEventListener('click', (e) => { e.stopImmediatePropagation(); buyDecoSheet(b.dataset.kind, b.dataset.k, b.title || ''); }, true);
   for (const b of box.querySelectorAll('[data-bg]')) b.addEventListener('click', () => { d.bg = b.dataset.bg; redo(); });
   for (const b of box.querySelectorAll('[data-fr]')) b.addEventListener('click', () => { d.frame = b.dataset.fr; redo(); });
   for (const b of box.querySelectorAll('[data-st]')) b.addEventListener('click', () => { const k = b.dataset.st, i = d.stickers.indexOf(k); if (i >= 0) d.stickers.splice(i, 1); else if (d.stickers.length < 6) d.stickers.push(k); redo(); });
+}
+document.documentElement.style.setProperty('--wp-lock', TH.icon('lock'));   // 裝飾面板上的小鎖頭
+// 換成還沒解鎖的花色：先看樣子，第一次免費，之後要小魚乾
+function colourSheet(id, k, name) {
+  const p = st.owned[id], free = ST.colourInfo(p).colourFree, price = free ? 0 : ST.COLOUR_PRICE;
+  const unit = p.stage === 'baby' && atlas.units[id + '_baby'] ? id + '_baby' : id;
+  const el = sheet(`<div class="iv-head"><img src="sprites/thumbs/${unit}@${k}.png" alt=""><div><b>${nameOf(id)}換成${name}</b><small>${free ? '第一次換花色免費' : ''}</small></div></div>
+    <button class="btn px primary sheet-act">${free ? '換' : `解鎖 <span class="price">${COIN}${price}</span>`}</button>`);
+  const b = el.querySelector('.sheet-act');
+  lock(b, st.coins < price, `還差 ${price - st.coins} 小魚乾`);
+  b.addEventListener('click', () => {
+    if (!ST.buyColour(st, id, k)) return;
+    p.colour = k; el.close(); save(); render(); toast(`${nameOf(id)}換成${name}了`);
+  });
+}
+async function buyDecoSheet(kind, k, name) {
+  const SH = globalThis.WEBPET_SHARE, d = st.shareDeco, price = ST.DECO_PRICE[kind];
+  const label = { bg: '背景', frame: '相框', st: '貼紙' }[kind];
+  const nm = name || (kind === 'bg' ? SH.BGS[k]?.[0] : kind === 'frame' ? SH.FRAMES[k]?.[0] : '');
+  const tryD = { ...d, stickers: [...d.stickers] };
+  if (kind === 'bg') tryD.bg = k; else if (kind === 'frame') tryD.frame = k; else if (!tryD.stickers.includes(k)) tryD.stickers = [...tryD.stickers.slice(0, 5), k];
+  let src = '';
+  try { const cv = await shareMake(tryD); src = cv.toDataURL('image/png'); } catch { /* 看不到預覽也可以買 */ }
+  const el = sheet(`<div class="iv-head"><div><b>解鎖${label}${nm ? `「${nm}」` : ''}</b></div></div>${src ? `<img class="dc-try" src="${src}" alt="套上去的樣子">` : ''}
+    <button class="btn px primary sheet-act">解鎖 <span class="price">${COIN}${price}</span></button>`);
+  const b = el.querySelector('.sheet-act');
+  lock(b, st.coins < price, `還差 ${price - st.coins} 小魚乾`);
+  b.addEventListener('click', async () => {
+    if (!ST.buyDeco(st, kind, k)) return;
+    if (kind === 'bg') d.bg = k; else if (kind === 'frame') d.frame = k; else if (!d.stickers.includes(k) && d.stickers.length < 6) d.stickers.push(k);
+    el.close(); save(); render(); renderDeco(); toast(`解鎖了${label}${nm ? `「${nm}」` : ''}`);
+    try { await drawShare(); } catch (e) { console.error(e); }
+  });
 }
 // 推薦給朋友：全家福（只有一隻就用寵物卡）＋邀請文字；上架後才有「給個評價」
 $('invite').addEventListener('click', () => {

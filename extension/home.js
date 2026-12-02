@@ -59,7 +59,7 @@
     const lv = frLv(best.pts);
     return { ...best, lv, name: FR[lv][1], next: FR[lv + 1]?.[0] ?? null };
   }
-  const speed = (s, id) => 1 - 0.05 * (bestFriend(s, id)?.lv || 0);   // 朋友 -5%、好朋友 -10%、死黨 -15%
+  const speed = (s, id) => (1 - 0.05 * (bestFriend(s, id)?.lv || 0)) / (ST().skillK?.(s, id) ?? 1);   // 朋友 -5%、好朋友 -10%、死黨 -15%；技能每升一級快 10%
   // 家裡同時在做事的越多，每隻做得越慢（總產量照「隻數的平方根」長）：前期多養有感，中期收入平穩
   const slow = (h) => (h < 12 ? 2 : h < 24 ? 1.5 : 1);   // 做得快的放慢一倍；一天一次的不變
   const crowd = (s) => { const n = Object.entries(s.owned).filter(([id, p]) => makeOf(id) && working(p)).length; return Math.max(1, Math.sqrt(n / 4)); };

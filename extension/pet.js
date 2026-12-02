@@ -3034,7 +3034,7 @@
     bump('minutes');
     { // 陪伴：每分鐘 0.4（招財、唱歌的動物多一點），湊滿 1 才給；成長 +1（寶寶一天最多長 250，見 ST.grow）
       const D = daily(); D.min++;
-      D.acc = (D.acc || 0) + EARN.minute * (ST.skill(st) === 'luck' ? 2 : ST.skill(st) === 'song' ? 1.5 : 1);
+      D.acc = (D.acc || 0) + EARN.minute * (ST.skill(st) === 'luck' ? ST.skillBoost(st, 2) : ST.skill(st) === 'song' ? ST.skillBoost(st, 1.5) : 1);
       if (D.acc >= 1) { const n = Math.floor(D.acc); D.acc -= n; earn(n, 'minute'); } else save();
       grow(1);
     }

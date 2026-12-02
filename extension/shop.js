@@ -83,6 +83,8 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'grow_1', r: 2, gift: { growmilk: 2 }, name: '長大了', desc: '第一隻寶寶長大', test: (s) => s.grown >= 1 },
   { id: 'adopt_3', r: 2, gift: { growmilk: 2 }, name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 3 },
   { id: 'adopt_10', r: 4, name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10 },
+  { id: 'skill_up', r: 2, name: '更上一層', desc: '升級一次技能', test: (s) => s.skillUps >= 1 },
+  { id: 'skill_max', r: 4, name: '技能大師', desc: '一隻動物的技能升到 5 級', test: (s) => s.skillMax >= 5 },
   { id: 'rich_1000', r: 2, name: '小富翁', desc: '累積賺到 1000 小魚乾', test: (s) => s.earned >= 1000 },
   { id: 'egg_hatch', r: 2, gift: { growmilk: 1 }, name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
   { id: 'dig_floor3', r: 2, gift: { rough_s: 2 }, name: '往地底去', desc: '挖掘場下到第 3 層', test: (s) => s.deepest >= 3 },
@@ -136,6 +138,7 @@ globalThis.WEBPET_ACH_ICON = {
   tank_full: 'item:aquarium', tank_feed_7: 'item:fishfood', week_1: 'ach:calendar', derby_gold: 'ach:trophy', fry_1: 'fish:fi04', fry_grown: 'fish:fi02', shiny_1: 'fish:fi23',
   climb_10: 'ach:rope', harvest_1: 'item:carrot', harvest_50: 'item:hoe', cared_10: 'item:sprinkler', cook_1: 'item:salad', cook_30: 'item:pot', forge_5: 'item:ingot', order_10: 'item:gift',
   trip_1: 'item:sv_omamori', trip_10: 'item:sv_tokyotower', crack_1: 'item:gem_amethyst', crack_30: 'item:gem_diamond',
+  skill_up: 'ach:stairs', skill_max: 'ach:trophy',
   tank_big: 'item:tank', pomo_1: 'ach:timer', pomo_50: 'ach:timer', todo_20: 'ach:checklist', checkin_7: 'ach:calendar', checkin_30: 'ach:calendar',
 };
 globalThis.WEBPET_ACH_SRC = (id, active) => {

@@ -136,7 +136,7 @@
     if (s.fish?.tank?.length) s.fish.dirt = clamp((s.fish.dirt || 0) + 2 * h); // 魚缸慢慢變髒（大約兩天要擦一次）
     for (const [id, p] of Object.entries(s.owned)) {
       const active = id === s.active;
-      const f = (active ? 1 : 0.35) * (active && skill(s) === 'calm' ? 0.7 : 1); // 沒帶出門的動物需求降得慢；水豚療癒再慢三成
+      const f = (active ? 1 : 0.35) * (active && skill(s) === 'calm' ? 1 - 0.3 * skillK(s) : 1); // 沒帶出門的動物需求降得慢；水豚療癒再慢三成（升級更慢）
       const n = p.needs;
       n.hunger = clamp(n.hunger - 6 * h * f);
       n.clean = clamp(n.clean - (3 + (active ? s.poops.length * 2 : 0)) * h * f);
@@ -241,8 +241,56 @@
     if (!p || p.stage === 'baby') return null;
     return globalThis.WEBPET_SKILLS?.[s.active]?.id || null;
   }
-  // 小馬載貨：賣東西多 20%
-  const cart = (s, n) => (skill(s) === 'cart' ? Math.round(n * 1.2) : n);
+  // 技能等級 1～5：花小魚乾升級。每升一級，技能的加成多 10%（5 級＝加成 ×1.4）；生產型的在家做得快 10%
+  const SKILL_UP = [300, 800, 2000, 5000];   // 1→2、2→3、3→4、4→5
+  const SKILL_MAX = SKILL_UP.length + 1;
+  const skillLv = (s, id = s.active) => Math.max(1, Math.min(SKILL_MAX, s?.owned?.[id]?.skillLv || 1));
+  const skillK = (s, id = s.active) => 1 + 0.1 * (skillLv(s, id) - 1);
+  // 有加成的倍率：base 是 1 級時的倍率（例如 1.2），等級越高超過 1 的部分越多
+  const skillBoost = (s, base, id = s.active) => 1 + (base - 1) * skillK(s, id);
+  const skillUpPrice = (s, id) => (skillLv(s, id) >= SKILL_MAX ? null : SKILL_UP[skillLv(s, id) - 1]);
+  function upgradeSkill(s, id, hooks) {
+    const p = s.owned[id], price = skillUpPrice(s, id);
+    if (!p || p.stage === 'baby' || price == null) return false;
+    if (!spend(s, price)) return false;
+    p.skillLv = skillLv(s, id) + 1;
+    s.stats.skillMax = Math.max(s.stats.skillMax || 1, p.skillLv);   // 升過最高的等級（成就用）
+    bump(s, 'skillUps', 1, hooks);
+    return true;
+  }
+  // 分享圖的裝飾：預設送幾樣，其他用小魚乾解鎖（s.shareOwn = { bg: [], frame: [], st: [] }）
+  const DECO_FREE = { bg: ['meadow', 'room'], frame: ['ink', 'wood'], st: ['heart', 'star', 'paw'] };
+  const DECO_PRICE = { bg: 800, frame: 500, st: 300 };
+  function shareOwn(s) {
+    if (!s.shareOwn) {   // 舊存檔：已經在用的裝飾算你的
+      const d = s.shareDeco || {};
+      s.shareOwn = { bg: d.bg ? [d.bg] : [], frame: d.frame ? [d.frame] : [], st: [...(d.stickers || [])] };
+    }
+    return s.shareOwn;
+  }
+  const ownsDeco = (s, kind, k) => DECO_FREE[kind].includes(k) || shareOwn(s)[kind].includes(k);
+  function buyDeco(s, kind, k) {
+    if (ownsDeco(s, kind, k) || !spend(s, DECO_PRICE[kind])) return false;
+    shareOwn(s)[kind].push(k);
+    return true;
+  }
+  // 花色：每隻有自己現在的花色，第一次換免費，之後每個花色 400 解鎖（p.colours＝解鎖的、p.colourFree＝還有一次免費）
+  const COLOUR_PRICE = 400;
+  function colourInfo(p) {
+    if (!p.colours) { p.colours = p.colour ? [p.colour] : []; p.colourFree = true; }
+    return p;
+  }
+  const ownsColour = (p, k) => colourInfo(p).colours.includes(k);
+  function buyColour(s, id, k) {
+    const p = s.owned[id];
+    if (!p || ownsColour(p, k)) return !!p;
+    if (p.colourFree) p.colourFree = false;
+    else if (!spend(s, COLOUR_PRICE)) return false;
+    p.colours.push(k);
+    return true;
+  }
+  // 小馬載貨：賣東西多 20%（升級後更多）
+  const cart = (s, n) => (skill(s) === 'cart' ? Math.round(n * skillBoost(s, 1.2)) : n);
 
   function sell(s, item, qty = 1, hooks) {
     const it = ITEMS[item];
@@ -375,7 +423,7 @@
     if (was === 'focus') {
       s.pomo.round += 1;
       bump(s, 'pomos', 1, hooks);
-      earn(s, EARN.pomodoro + (skill(s) === 'study' ? 10 : 0), 'pomodoro', hooks);
+      earn(s, EARN.pomodoro + (skill(s) === 'study' ? Math.round(10 * skillK(s)) : 0), 'pomodoro', hooks);
       grow(s, 15, hooks);
     }
     pomoStop(s);
@@ -434,7 +482,7 @@
     const list = Object.entries(FISH()).filter(([, f]) => f.where === where && (!f.night || night));
     // lucky：稀有以上 ×1.6；假餌：少見 ×1.3、稀有 ×2.5、傳說 ×3
     const LURE = { 2: 1.3, 3: 2.5, 4: 3 };
-    const w = list.map(([, f]) => R[f.rare].w * (opts.lure ? LURE[f.rare] || 1 : opts.lucky && f.rare >= 3 ? 1.6 : 1));
+    const w = list.map(([, f]) => R[f.rare].w * (opts.lure ? LURE[f.rare] || 1 : opts.lucky && f.rare >= 3 ? (typeof opts.lucky === 'number' ? opts.lucky : 1.6) : 1));
     let r = Math.random() * w.reduce((a, b) => a + b, 0);
     let i = 0;
     while (r > w[i] && i < list.length - 1) r -= w[i++];
@@ -663,7 +711,7 @@
       const sp = FISH()[f.sp];
       n += RARE_PT[sp.rare] + (f.hue != null ? 4 : 0) + (f.cm >= sp.cm[1] ? 1 : 0);
     }
-    return skill(s) === 'admire' ? Math.round(n * 1.3) : n;   // 波斯：愛看魚缸，觀賞值多三成
+    return skill(s) === 'admire' ? Math.round(n * skillBoost(s, 1.3)) : n;   // 波斯：愛看魚缸，觀賞值多三成
   }
   const tankCared = (s) => s.fish.tank.length > 0 && !tankHungry(s) && (s.fish.dirt || 0) <= 60;
   // 繁殖：一天看一次。照顧得好、還有空位時，同種有兩條大魚就可能生魚苗；魚苗少數會色變
@@ -722,5 +770,5 @@
   }
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

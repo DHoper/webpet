@@ -14,6 +14,7 @@ with sync_playwright() as p:
     eid = sw.url.split('/')[2]
     pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(500)
+    while pg.locator('.sheet button:has-text("好")').count(): pg.locator('.sheet button:has-text("好")').first.click(); pg.wait_for_timeout(200)   # 打開時補解鎖的成就卡
     pg.evaluate(f"(()=>{{const S=WEBPET_STATE;const s=S.fresh();{SETUP}s.checkin.last=S.today();s._w='t';return chrome.storage.local.set({{webpet_state:s}})}})()")
     pg.reload(); pg.wait_for_timeout(1200)
     pg.screenshot(path='out/home.png', full_page=True)

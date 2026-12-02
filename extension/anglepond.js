@@ -274,7 +274,7 @@
     const R = V.R, sk = PG.st ? ST().skill(PG.st) : '', gear = PG.st?.gear || {};
     if (now > R.next) { R.surge = (0.16 + Math.random() * 0.12) * R.pull; R.next = now + (500 + Math.random() * 800) / R.pull; }
     const surge = R.surge * Math.min(1, dt * 6); R.surge -= surge;
-    const strong = sk === 'pull' ? 0.75 : 1;               // 哈士奇：拉力漲得慢
+    const strong = sk === 'pull' ? 1 - 0.25 * ST().skillK(PG.st) : 1;               // 哈士奇：拉力漲得慢
     // 比舊版好收：上班時隨手拉一下也能成功，但一直按著不放還是會斷
     if (mouse.down) { R.prog += dt * 0.42 / Math.sqrt(R.pull); R.ten += (dt * (0.2 + 0.14 * R.pull) + surge * 0.5) * strong; }
     else { R.ten -= dt * 1.0; R.prog -= dt * 0.03 * R.pull; R.ten += surge * 0.25; }

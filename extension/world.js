@@ -165,7 +165,7 @@
 
   // ---------- 農場 ----------
   // 生長速度：肥料 ×1.5、綿羊除草 ×1.15
-  const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'wool' ? 1.15 : 1);
+  const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'wool' ? ST()?.skillBoost?.(s, 1.15) ?? 1.15 : 1);
   // 灑水器：前六塊田，土一乾就自己澆
   const SPRINKLE = 6;
   const sprinkled = (s, i) => !!s.gear?.sprinkler && i < SPRINKLE;
@@ -229,7 +229,7 @@
     if (!info.ready) return null;
     const c = CROPS[info.crop];
     let n = c.yield[0] + Math.floor(Math.random() * (c.yield[1] - c.yield[0] + 1));
-    if (skill(s) === 'eggs' && Math.random() < 0.3) n += 1; // 母雞吃蟲：多收一個
+    if (skill(s) === 'eggs' && Math.random() < 0.3 * (ST()?.skillK?.(s) ?? 1)) n += 1; // 母雞吃蟲：多收一個
     const cared = info.cared; if (cared) n += 1;            // 每階段都按時澆水：多收一個
     give(s, c.item, n);
     const p = s.farm.plots[i];
@@ -294,7 +294,7 @@
     if (!it?.sell) return 0;
     const m = market(s);
     let p = it.sell * m.trend[catOf(k)] * (k === m.hot ? 1.5 : 1);
-    if (skill(s) === 'cart') p *= 1.2; // 小馬載貨
+    if (skill(s) === 'cart') p *= ST()?.skillBoost?.(s, 1.2) ?? 1.2; // 小馬載貨
     if (it.price > 0) p = Math.min(p, it.price * 0.95);   // 保險：商店買得到的永遠賣不到買價
     return Math.max(1, Math.round(p));
   }

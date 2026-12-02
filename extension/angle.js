@@ -43,11 +43,11 @@
       if (a.bite) continue;
       if (tm < (a.castAt ?? 0) + WAIT) continue;
       const bt = BAIT[a.bait] || {};
-      if (Math.random() > BITE * (sk === 'alert' ? 1.15 : 1) * (bt.bite || 1)) continue;
-      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: a.lucky || sk === 'lookout', lure: bt.lure });   // 長頸鹿看得遠
+      if (Math.random() > BITE * (sk === 'alert' ? ST().skillBoost(s, 1.15) : 1) * (bt.bite || 1)) continue;
+      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: sk === 'lookout' ? ST().skillBoost(s, 1.6) : a.lucky, lure: bt.lure });   // 長頸鹿看得遠
       if (a.bait) { s.inv[a.bait] = (s.inv[a.bait] || 0) - 1; if (s.inv[a.bait] <= 0) delete s.inv[a.bait]; a.bait = null; }   // 餌被吃掉了
       const isBig = FISH()[f.sp].rare >= 3;
-      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? 2 : 1) : HOOK) };   // 暹羅會叫你：大魚等久一倍
+      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? ST().skillBoost(s, 2) : 1) : HOOK) };   // 暹羅會叫你：大魚等久一倍
       changed++;
     }
     if (mins > 0) a.last += mins * 60000;
@@ -65,7 +65,7 @@
     const a = s.angle;
     if (!a?.bite) return null;
     const f = a.bite; a.bite = null; a.cast = false;   // 收上來了，要再甩一竿
-    if (!ok && !(big(f) && ST().skill(s) === 'retrieve' && Math.random() < 0.5)) { a.lost++; return null; }
+    if (!ok && !(big(f) && ST().skill(s) === 'retrieve' && Math.random() < 0.5 * ST().skillK(s))) { a.lost++; return null; }
     return land(s, f, hooks);
   }
   const mins = (a, now = Date.now()) => Math.floor((now - a.t0) / 60000);
