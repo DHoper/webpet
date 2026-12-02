@@ -524,7 +524,7 @@
   function save(now) { st._w = WRITER; ST.save(st, now); }
   const hooks = {
     coins: (n) => coinPop(n),
-    achievement: (a) => toast(`<img class="ti" src="${url(globalThis.WEBPET_ACH_SRC?.(a.id, st?.active) || 'sprites/items/coin.png')}" alt="">解鎖成就：<b>${a.name}</b>　+${EARN.achievement} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
+    achievement: (a) => toast(`<img class="ti" src="${url(globalThis.WEBPET_ACH_SRC?.(a.id, st?.active) || 'sprites/items/coin.png')}" alt="">解鎖成就：<b>${a.name}</b>　+${globalThis.WEBPET_ACH_PRIZE?.(a) ?? EARN.achievement} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
     grew: () => later(growUp, 400),
     hatched: (n) => { toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`); if (st.active === 'hen') { setupFollowers(); hearts(3); } },
   };
@@ -539,6 +539,12 @@
   function earn(n, why) { ST.earn(st, n, why, hooks); save(); }
   function grow(n) { ST.grow(st, n, hooks); save(); }
   function gainExp(n) { love(n); grow(n); }
+  // 今天的計數（摸摸給了多少、陪伴幾分鐘、零頭的小魚乾），跨日就重來
+  function daily() {
+    const d = ST.today();
+    if (st.daily?.d !== d) st.daily = { d, rub: 0, min: 0, acc: st.daily?.acc || 0 };
+    return st.daily;
+  }
   function coinPop(n) {
     if (!n || me.mode === 'hidden' || !unit) return; // 還沒載入完（例如開頁時的簽到）就不跳動畫
     const el = document.createElement('div');
@@ -1375,7 +1381,7 @@
       hearts(1);
       N().mood = clamp(N().mood + 2);
       rub.ticks = (rub.ticks || 0) + 1;
-      if (rub.ticks % 2 === 0) gainExp(1);
+      if (rub.ticks % 2 === 0 && daily().rub < EARN.rubDay) { daily().rub++; gainExp(1); }   // 一天摸到上限後只剩愛心
       save();
     }
   }
@@ -1946,6 +1952,8 @@
     const el = p.el;
     if (!el.isConnected) { stopPlan(); me.mode = 'air'; me.vx = 0; me.vy = 0; return; }
     const r = el.getBoundingClientRect();
+    p.top0 ??= r.top;
+    if (Math.abs(r.top - p.top0) > bodyPx() * 0.6) { me.plan = null; return dropDown(); }   // 爬到一半元素被捲走了：放手掉下來，不跟著被帶上去
     me.x = p.x + Math.sin(performance.now() / 90) * 0.6;   // 爬的時候身體微微晃
     const goal = r.top + bodyPx() * 0.15;
     const below = me.foot > r.bottom + bodyPx() * 0.2;   // 還沒搆到元素底部：先往上一躍抓住
@@ -1974,7 +1982,7 @@
     p.t += dt;
     const fr = HOP_FR[p.anim], ty = p.top();
     p.ty0 ??= ty;
-    if (p.el && !p.landed && (Math.abs(ty - p.ty0) > bodyPx() * 0.6 || ty < 60)) { me.plan = null; return dropDown(); }   // 目標被捲走了：不追著飛上去
+    if (p.el && !p.landed && Math.abs(ty - p.ty0) > bodyPx() * 0.6) { me.plan = null; return dropDown(); }   // 目標被捲走了：不追著飛上去
     const at = (a, b, k) => Math.round(a + (b - a) * Math.max(0, Math.min(1, k)));
     if (p.t < p.crouch) { me.frame = at(fr[0], fr[1], p.t / p.crouch); return; }
     const k = Math.min(1, (p.t - p.crouch) / p.air);
@@ -2996,8 +3004,12 @@
     ST.tankDaily(st, hooks);
     if (P().sleeping && placedOf('bed')) N().energy = clamp(N().energy + 3);
     bump('minutes');
-    earn(EARN.minute * (ST.skill(st) === 'luck' ? 2 : ST.skill(st) === 'song' ? 1.5 : 1), 'minute');
-    grow(1);
+    { // 陪伴：每分鐘 0.5（招財、唱歌的動物多一點）；一天超過 3 小時後減半。湊滿 1 才給
+      const D = daily(); D.min++;
+      D.acc = (D.acc || 0) + EARN.minute * (ST.skill(st) === 'luck' ? 2 : ST.skill(st) === 'song' ? 1.5 : 1) * (D.min > EARN.minuteCap ? 0.5 : 1);
+      if (D.acc >= 1) { const n = Math.floor(D.acc); D.acc -= n; earn(n, 'minute'); } else save();
+      grow(D.min > EARN.minuteCap ? 0.5 : 1);   // 成長也一樣：一天超過 3 小時後慢一半
+    }
     const h = new Date().getHours();
     if (h === 2 && !st.stats.nights) bump('nights');
     if (spec.special === 'gift' && !isBaby() && !focusing() && Math.random() < 0.03) bringGift();

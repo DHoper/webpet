@@ -51,7 +51,7 @@ function saveSettings() { chrome.storage.sync.set({ webpet_settings: settings })
 
 const hooks = {
   coins: () => bumpCoins(),
-  achievement: (a) => toast(`解鎖成就「${a.name}」 +${EARN.achievement}`),
+  achievement: (a) => toast(`解鎖成就「${a.name}」 +${WEBPET_ACH_PRIZE(a)}`),
   grew: (id) => toast(`${nameOf(id)}長大了！ +${EARN.grow}`),
   hatched: (n) => toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`),
 };
@@ -235,7 +235,7 @@ function renderCard() {
   $('love-next').textContent = nx.need > nx.have ? `再 ${Math.ceil(nx.need - nx.have)} 升級` : '';
   $('grow-row').hidden = !baby;
   if (baby) {
-    const g = spec.grow || 300;
+    const g = spec.grow || 840;
     $('grow-bar').style.width = `${Math.min(100, (p.growth / g) * 100)}%`;
     $('grow-next').textContent = `${Math.min(100, Math.floor((p.growth / g) * 100))}%`;
   }
@@ -1191,7 +1191,7 @@ function renderFocus() {
     ul.appendChild(li);
   }
   const done = st.todos.filter((t) => t.done).length;
-  $('todo-count').textContent = st.todos.length ? `${done}/${st.todos.length} 完成` : '每完成一項 +5 小魚乾';
+  $('todo-count').textContent = st.todos.length ? `${done}/${st.todos.length} 完成` : `每完成一項 +${EARN.todo} 小魚乾`;
   $('todo-clear').hidden = !done;
   // 提醒
   $('remind-on').checked = !!st.remind.on;
@@ -1693,7 +1693,7 @@ function renderAch() {
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
     const pr = got[a.id] ? null : achProg(a);
-    li.innerHTML = `<span class="medal"><img src="${WEBPET_ACH_SRC(a.id, st.active)}" alt="">${got[a.id] ? '' : ic('lock', 's')}</span><div><b>${a.name}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
+    li.innerHTML = `<span class="medal"><img src="${WEBPET_ACH_SRC(a.id, st.active)}" alt="">${got[a.id] ? '' : ic('lock', 's')}</span><div><b>${a.name}${got[a.id] ? '' : `<span class="ach-prize price">${COIN}${WEBPET_ACH_PRIZE(a)}</span>`}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
     if (got[a.id]) {
       li.tabIndex = 0; li.title = '做成分享圖'; li.setAttribute('role', 'button');
       const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`, `和${nameOf(st.active)}一起解鎖了「${a.name}」`);

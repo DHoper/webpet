@@ -139,7 +139,8 @@
       if (s.ach[a.id] || a.later) continue;
       if (a.test(s.stats, s)) {
         s.ach[a.id] = Date.now();
-        s.coins += EARN.achievement; s.stats.earned += EARN.achievement;
+        const prize = globalThis.WEBPET_ACH_PRIZE?.(a) ?? EARN.achievement;   // 照難度給
+        s.coins += prize; s.stats.earned += prize;
         hooks?.achievement?.(a);
       }
     }
@@ -150,7 +151,7 @@
     const p = s.owned[id];
     if (!p || p.stage !== 'baby') return false;
     p.growth += n;
-    if (p.growth >= (CAT[id]?.grow || 300)) {
+    if (p.growth >= (CAT[id]?.grow || 840)) {
       p.stage = 'adult';
       s.stats.grown += 1;
       earn(s, EARN.grow, 'grow', hooks);
@@ -209,7 +210,8 @@
   }
 
   // 領養價格跟著已經養的數量往上加：第 2 隻 300，之後每多一隻多 150（第 22 隻 3,150）
-  const adoptPrice = (s) => 300 + 150 * Math.max(0, Object.keys(s.owned).length - 1);
+  // 第 2 隻 300，之後越來越貴：前幾隻靠成就就買得到，後面每隻要存一兩週（全部收集大約半年，見 docs/ECONOMY.md）
+  const adoptPrice = (s) => { const k = Math.max(0, Object.keys(s.owned).length - 1); return Math.round((300 + 200 * k + 20 * k * k) / 10) * 10; };
   function adopt(s, id, hooks) {
     if (s.owned[id] || !CAT[id] || !(globalThis.WEBPET_READY || []).includes(id)) return false;
     if (!spend(s, adoptPrice(s))) return false;
@@ -227,7 +229,7 @@
     s.checkin.streak = s.checkin.last === y ? s.checkin.streak + 1 : 1;
     s.checkin.last = d;
     s.stats.streak = Math.max(s.stats.streak, s.checkin.streak);
-    const bonus = EARN.checkin + Math.min(50, (s.checkin.streak - 1) * EARN.checkinStreak);
+    const bonus = EARN.checkin + Math.min(30, (s.checkin.streak - 1) * EARN.checkinStreak);
     earn(s, bonus, 'checkin', hooks);
     return bonus;
   }
@@ -318,7 +320,7 @@
     if (was === 'focus') {
       s.pomo.round += 1;
       bump(s, 'pomos', 1, hooks);
-      earn(s, EARN.pomodoro + (skill(s) === 'study' ? 15 : 0), 'pomodoro', hooks);
+      earn(s, EARN.pomodoro + (skill(s) === 'study' ? 10 : 0), 'pomodoro', hooks);
       grow(s, 15, hooks);
     }
     pomoStop(s);

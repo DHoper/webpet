@@ -637,3 +637,4 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .chg { display: inline-block; margin-left: 6px; padding: 1px 4px 0; font: 10px/1.3 var(--wp-px); }
 .chg.up { color: #3E7F36; background: #E3F2DC; } .chg.dn { color: #B04A40; background: #F8E1DD; }
 .need small { margin-left: 4px; font-size: 10px; opacity: .8; }
+.ach-prize { margin-left: 6px; font-weight: normal; color: var(--wp-sub); font-size: 11px; vertical-align: 1px; }

@@ -39,82 +39,88 @@ globalThis.WEBPET_ITEMS = {
   onsenegg: { name: '溫泉蛋', kind: 'loot', sell: 40, desc: '水豚泡溫泉時順便泡好的' },
 };
 
-// 怎麼賺小魚乾
+// 怎麼賺小魚乾（數值設計見 docs/ECONOMY.md）
+// 陪伴類、放置類：一開始靠成就多給一點，讓新玩家能多試幾隻喜歡的動物；之後收入平穩，不會一下就沒事做
 globalThis.WEBPET_EARN = {
-  minute: 1,        // 每陪伴 1 分鐘
+  minute: 0.5,      // 每陪伴 1 分鐘（瀏覽器在前面、這頁看得到）；一天超過 3 小時後再減半
+  minuteCap: 180,   // 一天陪伴幾分鐘之後收入減半
   pet: 0,           // 摸摸（不給錢，避免狂點）
-  feed: 2, bath: 4, clean: 3,
-  checkin: 30,      // 每日簽到
-  checkinStreak: 5, // 連續簽到每天多 5，上限 +50
-  pomodoro: 25,     // 完成一輪番茄鐘
-  todo: 5,          // 完成一項待辦（每天最多 10 項有獎勵）
-  achievement: 50,
-  race: 20,         // 跑贏小馬
+  rubDay: 40,       // 摸摸一天最多給 40 點感情和成長（之後只有愛心，不會一直搓就長大）
+  feed: 1, bath: 3, clean: 2,
+  checkin: 25,      // 每日簽到
+  checkinStreak: 3, // 連續簽到每天多 3，上限 +30
+  pomodoro: 15,     // 完成一輪番茄鐘
+  todo: 3,          // 完成一項待辦（每天最多 10 項有獎勵）
+  achievement: 100, // 舊的固定值（現在照成就難度給，見 WEBPET_ACH_PRIZE）
+  race: 15,         // 跑贏小馬
   tankDay: 2,       // 魚缸照顧得好：每天 觀賞值 × 2
-  grow: 100,        // 寶寶長大
+  grow: 150,        // 寶寶長大
 };
+// 成就照難度給：1 剛開始幾天就會拿到、2 玩一週、3 玩一個月、4 長期目標
+globalThis.WEBPET_ACH_TIER = { 1: 60, 2: 80, 3: 200, 4: 400 };
+globalThis.WEBPET_ACH_PRIZE = (a) => globalThis.WEBPET_ACH_TIER[a?.r] || 100;
 
 globalThis.WEBPET_ACHIEVEMENTS = [
-  { id: 'first_pet', name: '第一次摸摸', desc: '摸了寵物一次', test: (s) => s.pets >= 1 },
-  { id: 'pet_100', name: '摸摸大師', desc: '累積摸摸 100 次', test: (s) => s.pets >= 100 },
-  { id: 'first_feed', name: '開飯囉', desc: '第一次餵食', test: (s) => s.feeds >= 1 },
-  { id: 'feed_30', name: '專屬廚師', desc: '累積餵食 30 次', test: (s) => s.feeds >= 30 },
-  { id: 'fav_food', name: '懂牠的胃', desc: '餵牠最愛的食物', test: (s) => s.favs >= 1 },
-  { id: 'first_bath', name: '香噴噴', desc: '第一次洗澡', test: (s) => s.baths >= 1 },
-  { id: 'clean_10', name: '鏟屎官', desc: '清掉 10 坨便便', test: (s) => s.cleans >= 10 },
-  { id: 'throw_10', name: '空中飛人', desc: '把寵物甩飛 10 次', test: (s) => s.throws >= 10 },
-  { id: 'hide_1', name: '躲貓貓', desc: '第一次叫牠躲起來', test: (s) => s.hides >= 1 },
-  { id: 'platform_20', name: '跑酷高手', desc: '跳上網頁元素 20 次', test: (s) => s.platforms >= 20 },
-  { id: 'pounce_10', name: '游標獵人', desc: '被撲 10 次', test: (s) => s.pounces >= 10 },
-  { id: 'drink_page', name: '口渴了', desc: '在有水的網頁上喝水', test: (s) => s.drinks >= 1 },
-  { id: 'watch_video', name: '一起追劇', desc: '陪你看影片', test: (s) => s.watches >= 1 },
-  { id: 'night_owl', name: '夜貓子', desc: '半夜兩點還在上網', test: (s) => s.nights >= 1 },
-  { id: 'hour_1', name: '好夥伴', desc: '一起瀏覽滿 1 小時', test: (s) => s.minutes >= 60 },
-  { id: 'hour_24', name: '形影不離', desc: '一起瀏覽滿 24 小時', test: (s) => s.minutes >= 1440 },
-  { id: 'grow_1', name: '長大了', desc: '第一隻寶寶長大', test: (s) => s.grown >= 1 },
-  { id: 'adopt_3', name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 3 },
-  { id: 'adopt_10', name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10 },
-  { id: 'rich_1000', name: '小富翁', desc: '累積賺到 1000 小魚乾', test: (s) => s.earned >= 1000 },
-  { id: 'egg_hatch', name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
-  { id: 'dig_floor3', name: '往地底去', desc: '挖掘場下到第 3 層', test: (s) => s.deepest >= 3 },
-  { id: 'dig_floor6', name: '地心探險家', desc: '挖掘場下到第 6 層', test: (s) => s.deepest >= 6 },
-  { id: 'fossil_1', name: '第一塊化石', desc: '挖到化石', test: (s) => s.fossils >= 1 },
-  { id: 'fossil_20', name: '化石獵人', desc: '累積挖到 20 塊化石', test: (s) => s.fossils >= 20 },
-  { id: 'milk_10', name: '牧場主人', desc: '收集 10 瓶牛奶', test: (s) => s.milks >= 10 },
-  { id: 'wool_5', name: '毛線工坊', desc: '剪 5 次羊毛', test: (s) => s.shears >= 5 },
-  { id: 'fetch_10', name: '你丟我撿', desc: '玩 10 次丟球', test: (s) => s.fetches >= 10 },
-  { id: 'race_win', name: '游標賽跑', desc: '跑贏小馬一次', test: (s) => s.raceWins >= 1 },
-  { id: 'fish_1', name: '第一條魚', desc: '釣到第一條魚', test: (s) => s.caught >= 1 },
-  { id: 'fish_50', name: '釣魚高手', desc: '累積釣到 50 條魚', test: (s) => s.caught >= 50 },
-  { id: 'dex_8', name: '小小圖鑑', desc: '釣到 10 種不同的魚', test: (s, st) => Object.keys(st.fish?.dex || {}).length >= 10 },
-  { id: 'dex_all', name: '魚類博士', desc: '圖鑑全部收集完成', test: (s, st) => Object.keys(st.fish?.dex || {}).length >= Object.keys(globalThis.WEBPET_FISH).length },
-  { id: 'salmon', name: '國寶魚', desc: '釣到櫻花鉤吻鮭', test: (s, st) => !!st.fish?.dex?.fi11 },
-  { id: 'sea_king', name: '深海傳說', desc: '在海邊釣到皇帶魚', test: (s, st) => !!st.fish?.dex?.fi29 },
-  { id: 'tank_full', name: '滿缸', desc: '魚缸養滿 6 條魚', test: (s, st) => (st.fish?.tank || []).length >= 6 },
-  { id: 'tank_feed_7', name: '魚缸管理員', desc: '餵魚 7 次', test: (s) => s.tankFeeds >= 7 },
-  { id: 'week_1', name: '完美的一週', desc: '完成一週的三個目標', test: (s) => s.weeksDone >= 1 },
-  { id: 'derby_gold', name: '大賽冠軍', desc: '在每週釣魚大賽拿到金牌', test: (s) => s.derbyGold >= 1 },
-  { id: 'fry_1', name: '添丁', desc: '魚缸裡生了第一條魚苗', test: (s) => s.fry >= 1 },
-  { id: 'fry_grown', name: '拉拔長大', desc: '把魚苗養大', test: (s) => s.fryGrown >= 1 },
-  { id: 'shiny_1', name: '色變', desc: '生出一條顏色不一樣的魚', test: (s) => s.shinyFish >= 1 },
-  { id: 'tank_big', name: '水族館', desc: '魚缸加大到最大', test: (s, st) => (st.inv?.tankup || 0) >= 2 },
-  { id: 'climb_10', name: '攀岩高手', desc: '沿著邊緣爬上網頁元素 10 次', test: (s) => s.climbs >= 10 },
-  { id: 'harvest_1', name: '第一次收成', desc: '在農場收成一次', test: (s) => s.harvests >= 1 },
-  { id: 'harvest_50', name: '小農', desc: '累積收成 50 次', test: (s) => s.harvests >= 50 },
-  { id: 'cared_10', name: '細心照顧', desc: '照顧得好、多收一份 10 次', test: (s) => s.cared >= 10 },
-  { id: 'cook_1', name: '第一道料理', desc: '在工坊做一道料理', test: (s) => s.cooked >= 1 },
-  { id: 'cook_30', name: '大廚', desc: '累積做 30 道料理', test: (s) => s.cooked >= 30 },
-  { id: 'forge_5', name: '打鐵匠', desc: '鍛造 5 次', test: (s) => s.forged >= 5 },
-  { id: 'order_10', name: '市集紅人', desc: '交 10 張市集訂單', test: (s) => s.orders >= 10 },
-  { id: 'trip_1', name: '出門走走', desc: '第一次派動物去旅行', test: (s) => s.trips >= 1 },
-  { id: 'trip_10', name: '旅行家', desc: '旅行 10 次', test: (s) => s.trips >= 10 },
-  { id: 'crack_1', name: '開出寶石', desc: '敲開第一顆原石', test: (s) => s.cracked >= 1 },
-  { id: 'crack_30', name: '寶石匠', desc: '敲開 30 顆原石', test: (s) => s.cracked >= 30 },
-  { id: 'pomo_1', name: '專心一刻', desc: '完成一輪番茄鐘', test: (s) => s.pomos >= 1 },
-  { id: 'pomo_50', name: '專注達人', desc: '完成 50 輪番茄鐘', test: (s) => s.pomos >= 50 },
-  { id: 'todo_20', name: '說到做到', desc: '完成 20 項待辦', test: (s) => s.todos >= 20 },
-  { id: 'checkin_7', name: '每天都見面', desc: '連續簽到 7 天', test: (s) => s.streak >= 7 },
-  { id: 'checkin_30', name: '一個月了', desc: '連續簽到 30 天', test: (s) => s.streak >= 30 },
+  { id: 'first_pet', r: 1, name: '第一次摸摸', desc: '摸了寵物一次', test: (s) => s.pets >= 1 },
+  { id: 'pet_100', r: 2, name: '摸摸大師', desc: '累積摸摸 100 次', test: (s) => s.pets >= 100 },
+  { id: 'first_feed', r: 1, name: '開飯囉', desc: '第一次餵食', test: (s) => s.feeds >= 1 },
+  { id: 'feed_30', r: 2, name: '專屬廚師', desc: '累積餵食 30 次', test: (s) => s.feeds >= 30 },
+  { id: 'fav_food', r: 1, name: '懂牠的胃', desc: '餵牠最愛的食物', test: (s) => s.favs >= 1 },
+  { id: 'first_bath', r: 1, name: '香噴噴', desc: '第一次洗澡', test: (s) => s.baths >= 1 },
+  { id: 'clean_10', r: 2, name: '鏟屎官', desc: '清掉 10 坨便便', test: (s) => s.cleans >= 10 },
+  { id: 'throw_10', r: 1, name: '空中飛人', desc: '把寵物甩飛 10 次', test: (s) => s.throws >= 10 },
+  { id: 'hide_1', r: 1, name: '躲貓貓', desc: '第一次叫牠躲起來', test: (s) => s.hides >= 1 },
+  { id: 'platform_20', r: 2, name: '跑酷高手', desc: '跳上網頁元素 20 次', test: (s) => s.platforms >= 20 },
+  { id: 'pounce_10', r: 2, name: '游標獵人', desc: '被撲 10 次', test: (s) => s.pounces >= 10 },
+  { id: 'drink_page', r: 1, name: '口渴了', desc: '在有水的網頁上喝水', test: (s) => s.drinks >= 1 },
+  { id: 'watch_video', r: 1, name: '一起追劇', desc: '陪你看影片', test: (s) => s.watches >= 1 },
+  { id: 'night_owl', r: 2, name: '夜貓子', desc: '半夜兩點還在上網', test: (s) => s.nights >= 1 },
+  { id: 'hour_1', r: 1, name: '好夥伴', desc: '一起瀏覽滿 1 小時', test: (s) => s.minutes >= 60 },
+  { id: 'hour_24', r: 3, name: '形影不離', desc: '一起瀏覽滿 24 小時', test: (s) => s.minutes >= 1440 },
+  { id: 'grow_1', r: 2, name: '長大了', desc: '第一隻寶寶長大', test: (s) => s.grown >= 1 },
+  { id: 'adopt_3', r: 2, name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 3 },
+  { id: 'adopt_10', r: 4, name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10 },
+  { id: 'rich_1000', r: 2, name: '小富翁', desc: '累積賺到 1000 小魚乾', test: (s) => s.earned >= 1000 },
+  { id: 'egg_hatch', r: 2, name: '破殼而出', desc: '孵出一隻小雞', test: (s) => s.hatched >= 1 },
+  { id: 'dig_floor3', r: 2, name: '往地底去', desc: '挖掘場下到第 3 層', test: (s) => s.deepest >= 3 },
+  { id: 'dig_floor6', r: 3, name: '地心探險家', desc: '挖掘場下到第 6 層', test: (s) => s.deepest >= 6 },
+  { id: 'fossil_1', r: 2, name: '第一塊化石', desc: '挖到化石', test: (s) => s.fossils >= 1 },
+  { id: 'fossil_20', r: 3, name: '化石獵人', desc: '累積挖到 20 塊化石', test: (s) => s.fossils >= 20 },
+  { id: 'milk_10', r: 3, name: '牧場主人', desc: '收集 10 瓶牛奶', test: (s) => s.milks >= 10 },
+  { id: 'wool_5', r: 2, name: '毛線工坊', desc: '剪 5 次羊毛', test: (s) => s.shears >= 5 },
+  { id: 'fetch_10', r: 2, name: '你丟我撿', desc: '玩 10 次丟球', test: (s) => s.fetches >= 10 },
+  { id: 'race_win', r: 2, name: '游標賽跑', desc: '跑贏小馬一次', test: (s) => s.raceWins >= 1 },
+  { id: 'fish_1', r: 1, name: '第一條魚', desc: '釣到第一條魚', test: (s) => s.caught >= 1 },
+  { id: 'fish_50', r: 3, name: '釣魚高手', desc: '累積釣到 50 條魚', test: (s) => s.caught >= 50 },
+  { id: 'dex_8', r: 3, name: '小小圖鑑', desc: '釣到 10 種不同的魚', test: (s, st) => Object.keys(st.fish?.dex || {}).length >= 10 },
+  { id: 'dex_all', r: 4, name: '魚類博士', desc: '圖鑑全部收集完成', test: (s, st) => Object.keys(st.fish?.dex || {}).length >= Object.keys(globalThis.WEBPET_FISH).length },
+  { id: 'salmon', r: 3, name: '國寶魚', desc: '釣到櫻花鉤吻鮭', test: (s, st) => !!st.fish?.dex?.fi11 },
+  { id: 'sea_king', r: 4, name: '深海傳說', desc: '在海邊釣到皇帶魚', test: (s, st) => !!st.fish?.dex?.fi29 },
+  { id: 'tank_full', r: 3, name: '滿缸', desc: '魚缸養滿 6 條魚', test: (s, st) => (st.fish?.tank || []).length >= 6 },
+  { id: 'tank_feed_7', r: 2, name: '魚缸管理員', desc: '餵魚 7 次', test: (s) => s.tankFeeds >= 7 },
+  { id: 'week_1', r: 3, name: '完美的一週', desc: '完成一週的三個目標', test: (s) => s.weeksDone >= 1 },
+  { id: 'derby_gold', r: 3, name: '大賽冠軍', desc: '在每週釣魚大賽拿到金牌', test: (s) => s.derbyGold >= 1 },
+  { id: 'fry_1', r: 3, name: '添丁', desc: '魚缸裡生了第一條魚苗', test: (s) => s.fry >= 1 },
+  { id: 'fry_grown', r: 3, name: '拉拔長大', desc: '把魚苗養大', test: (s) => s.fryGrown >= 1 },
+  { id: 'shiny_1', r: 4, name: '色變', desc: '生出一條顏色不一樣的魚', test: (s) => s.shinyFish >= 1 },
+  { id: 'tank_big', r: 4, name: '水族館', desc: '魚缸加大到最大', test: (s, st) => (st.inv?.tankup || 0) >= 2 },
+  { id: 'climb_10', r: 2, name: '攀岩高手', desc: '沿著邊緣爬上網頁元素 10 次', test: (s) => s.climbs >= 10 },
+  { id: 'harvest_1', r: 1, name: '第一次收成', desc: '在農場收成一次', test: (s) => s.harvests >= 1 },
+  { id: 'harvest_50', r: 3, name: '小農', desc: '累積收成 50 次', test: (s) => s.harvests >= 50 },
+  { id: 'cared_10', r: 2, name: '細心照顧', desc: '照顧得好、多收一份 10 次', test: (s) => s.cared >= 10 },
+  { id: 'cook_1', r: 1, name: '第一道料理', desc: '在工坊做一道料理', test: (s) => s.cooked >= 1 },
+  { id: 'cook_30', r: 3, name: '大廚', desc: '累積做 30 道料理', test: (s) => s.cooked >= 30 },
+  { id: 'forge_5', r: 2, name: '打鐵匠', desc: '鍛造 5 次', test: (s) => s.forged >= 5 },
+  { id: 'order_10', r: 3, name: '市集紅人', desc: '交 10 張市集訂單', test: (s) => s.orders >= 10 },
+  { id: 'trip_1', r: 1, name: '出門走走', desc: '第一次派動物去旅行', test: (s) => s.trips >= 1 },
+  { id: 'trip_10', r: 3, name: '旅行家', desc: '旅行 10 次', test: (s) => s.trips >= 10 },
+  { id: 'crack_1', r: 1, name: '開出寶石', desc: '敲開第一顆原石', test: (s) => s.cracked >= 1 },
+  { id: 'crack_30', r: 3, name: '寶石匠', desc: '敲開 30 顆原石', test: (s) => s.cracked >= 30 },
+  { id: 'pomo_1', r: 1, name: '專心一刻', desc: '完成一輪番茄鐘', test: (s) => s.pomos >= 1 },
+  { id: 'pomo_50', r: 3, name: '專注達人', desc: '完成 50 輪番茄鐘', test: (s) => s.pomos >= 50 },
+  { id: 'todo_20', r: 2, name: '說到做到', desc: '完成 20 項待辦', test: (s) => s.todos >= 20 },
+  { id: 'checkin_7', r: 2, name: '每天都見面', desc: '連續簽到 7 天', test: (s) => s.streak >= 7 },
+  { id: 'checkin_30', r: 4, name: '一個月了', desc: '連續簽到 30 天', test: (s) => s.streak >= 30 },
 ];
 
 // 每個成就的圖：item:物品圖、fish:魚、ach:成就專用圖（sprites/ach）、pet:現在帶的寵物

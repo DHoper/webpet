@@ -60,16 +60,20 @@
     return { ...best, lv, name: FR[lv][1], next: FR[lv + 1]?.[0] ?? null };
   }
   const speed = (s, id) => 1 - 0.05 * (bestFriend(s, id)?.lv || 0);   // 朋友 -5%、好朋友 -10%、死黨 -15%
+  // 家裡同時在做事的越多，每隻做得越慢（總產量照「隻數的平方根」長）：前期多養有感，中期收入平穩
+  const slow = (h) => (h < 12 ? 2 : h < 24 ? 1.5 : 1);   // 做得快的放慢一倍；一天一次的不變
+  const crowd = (s) => { const n = Object.entries(s.owned).filter(([id, p]) => makeOf(id) && working(p)).length; return Math.max(1, Math.sqrt(n / 4)); };
 
   // 時間經過：每隻在家的動物照進度生產
   function tick(s, now = Date.now()) {
     friendsTick(s);
+    const cw = crowd(s);
     for (const [id, p] of Object.entries(s.owned)) {
       const m = makeOf(id); if (!m) continue;
       p.home = p.home || { t: now, n: 0 };
       if (s.explore?.trip?.pet === id) { p.home.t = now; continue; }   // 去旅行了
       if (!working(p) || p.home.n >= CAP) { p.home.t = now; continue; } // 停工、滿了：時間不累積
-      const every = m.h * H * speed(s, id);
+      const every = slow(m.h) * m.h * H * speed(s, id) * cw;
       while (now - p.home.t >= every && p.home.n < CAP) { p.home.n++; p.home.t += every; }
       if (p.home.n >= CAP) p.home.t = now;
     }
@@ -78,7 +82,7 @@
   function nextIn(s, id, now = Date.now()) {
     const m = makeOf(id), p = s.owned[id];
     if (!m || !p?.home || !working(p) || p.home.n >= CAP) return null;
-    return Math.max(0, p.home.t + m.h * H * speed(s, id) - now);
+    return Math.max(0, p.home.t + slow(m.h) * m.h * H * speed(s, id) * crowd(s) - now);
   }
   // 收下做好的東西
   function collect(s, id, hooks) {
