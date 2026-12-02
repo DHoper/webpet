@@ -1526,12 +1526,14 @@ function renderTrip() {
 const GEM_KINDS = ['rough_s', 'rough_l', 'orebox'];
 const GEM_GLOW = { 1: '#C9D2DC', 2: '#7FD3F2', 3: '#C894F5', 4: '#FFD45A' };
 let gemKind = null, gemBusy = false, gemShow = false;   // gemShow：寶石還浮在上面，下一顆石頭先別放上來
-const gemLog = [];
 function renderGem() {
   const have = GEM_KINDS.filter((k) => st.inv[k] > 0);
   if (!have.includes(gemKind)) gemKind = have[0] || null;
-  $('gem-empty').hidden = !!have.length || gemBusy;
-  for (const id of ['gem-stage', 'gem-pick', 'gem-hit']) $(id).hidden = !have.length && !gemBusy;
+  // 敲完最後一顆：等寶石的動畫播完才換成「沒有原石」，畫面只留那一塊（不留上一次的結果）
+  const none = !have.length && !gemBusy && !gemShow;
+  $('gem-empty').hidden = !none;
+  for (const id of ['gem-stage', 'gem-pick', 'gem-hit', 'gem-out']) $(id).hidden = none;
+  if (none) $('gem-out').textContent = '';
   const pick = $('gem-pick');
   pick.innerHTML = have.map((k) => `<button role="radio" aria-checked="${k === gemKind}" data-k="${k}"><img src="${icon(k)}" alt="">${ITEMS[k].name}<b>×${st.inv[k]}</b></button>`).join('');
   for (const b of pick.children) b.addEventListener('click', () => { if (gemBusy) return; gemKind = b.dataset.k; $('gem-out').textContent = ''; renderGem(); });
@@ -1543,7 +1545,6 @@ function renderGem() {
   hit.textContent = gemKind === 'orebox' ? '打開' : '敲開';
   hit.disabled = gemBusy || gemShow || !gemKind;
   if (st.inv.charm > 0 && gemKind && gemKind !== 'orebox') hit.textContent += `（幸運符 ×${st.inv.charm}）`;
-  $('gem-log').innerHTML = gemLog.slice(-12).map((g) => `<img src="${icon(g)}" alt="${ITEMS[g].name}" title="${ITEMS[g].name}">`).join('');
 }
 function gemHit() {
   if (gemBusy || gemShow || !gemKind || !(st.inv[gemKind] > 0)) return;
@@ -1554,7 +1555,6 @@ function gemHit() {
   gemBusy = gemShow = true; $('gem-hit').disabled = true; $('gem-out').textContent = '';
   const done = () => {
     gemBusy = false;
-    for (const r of res) gemLog.push(r.gem);
     $('gem-out').innerHTML = res.map((r) => `<span class="t${ITEMS[r.gem].tier}"><b>${ITEMS[r.gem].name}</b><small>${ITEMS[r.gem].desc}${r.first ? '・新發現' : ''}</small></span>`).join('');
     render();
   };

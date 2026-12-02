@@ -27,6 +27,14 @@ with sync_playwright() as p:
     gems = sum(v for k, v in inv.items() if k.startswith('gem_')); print('after box', gems)
     if gems != 4: errs.append('box did not give three gems')
     pg.screenshot(path='out/gem_page.png')
+    # 敲光：剩下的原石全部敲掉，動畫播完後只剩「沒有原石」那塊，不留結果文字、不留小圖示
+    for _ in range(4):
+        if not pg.locator('#gem-pick button').count(): break
+        pg.locator('#gem-pick button').first.click(); pg.click('#gem-hit'); pg.wait_for_timeout(4200)
+    vis = pg.evaluate("['gem-empty','gem-stage','gem-pick','gem-hit','gem-out'].filter(id=>!document.getElementById(id).hidden)")
+    print('after all', vis, repr(pg.locator('#gem-out').inner_text()))
+    if vis != ['gem-empty']: errs.append('leftovers after the last stone: ' + str(vis))
+    pg.screenshot(path='out/gem_empty.png')
     ims = [Image.open(io.BytesIO(b)) for b in frames]; w, h = ims[0].size
     sh = Image.new('RGB', (w * 4, h * ((len(ims) + 3) // 4)), 'white')
     for i, im in enumerate(ims): sh.paste(im, ((i % 4) * w, (i // 4) * h))
