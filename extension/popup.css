@@ -214,7 +214,7 @@ h3 small { font: 11.5px/1.3 var(--wp-sans); color: var(--wp-sub); }
 /* ---------- 釣魚 ---------- */
 .tank-box { position: relative; padding: 2px; }
 .tank-box canvas { display: block; width: 312px; height: 156px; margin: 0 auto; image-rendering: pixelated; box-shadow: 0 0 0 4px #D8A57E, 0 -2px 0 4px #E6BB93; }
-.tank-none { margin: 0; padding: 20px 12px; text-align: center; color: var(--wp-sub); font-size: 12px; }
+.empty .none-img { width: 40px; height: auto; image-rendering: pixelated; filter: grayscale(1) opacity(.45); }
 .tank-acts { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; }
 .tank-acts .btn img { width: 20px; height: 20px; }
 .tank-state { margin: 6px 2px 6px; min-height: 15px; font-size: 12px; color: var(--wp-mintDeep); }
@@ -372,6 +372,7 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .dig-bar b { color: var(--wp-ink); font-weight: 400; }
 .dig-bar .ic { color: var(--wp-gold); vertical-align: -2px; }
 .dig-bar .btn { margin-left: auto; }
+.dig-energy, .dig-floor { display: inline-flex; align-items: center; gap: 3px; }
 .dig-bar > span img { width: 20px; height: 20px; vertical-align: -6px; margin-left: 8px; image-rendering: pixelated; }
 .dig-bar .btn img { width: 18px; height: 18px; }
 .dig-stage canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
@@ -550,9 +551,10 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .shop .tag.no { background: var(--wp-well); color: var(--wp-sub); }
 .tp-none .text-btn { box-shadow: none; background: none; height: auto; padding: 0 2px; text-decoration: underline; color: var(--wp-ink); }
-.adopt-tg { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 8px; width: 100%; cursor: pointer; font: inherit; color: inherit; padding: 2px 0; }
+.adopt-tg { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer; font: inherit; color: inherit; padding: 2px 0; }
 .adopt-tg .ic { margin-left: auto; align-self: center; color: var(--wp-sub); }
 .adopt-tg:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 2px; }
+.adopt-tg small { font-size: 12px; color: var(--wp-ink); }
 .adopt-tg small.short { color: var(--wp-sub); }
 .ach .ach-p { display: inline-block; width: 64px; height: 4px; background: rgba(51, 48, 90, .14); margin-right: 6px; vertical-align: middle; }
 .ach .ach-p i { display: block; height: 100%; background: var(--wp-gold); }
@@ -611,7 +613,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
   -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
 .gem-spark { position: absolute; width: 4px; height: 4px; margin: -2px 0 0 -2px; pointer-events: none; }
 .gem-out { min-height: 40px; margin: -2px 0 6px; display: flex; justify-content: center; gap: 10px; font: 12px/1.3 var(--wp-px); color: var(--wp-ink); pointer-events: none; }
-.gem-out:empty { visibility: hidden; }
+.gem-out:empty { display: none; }
 .gem-out span { display: grid; justify-items: center; padding: 3px 8px 4px; background: rgba(255,255,255,.9); box-shadow: 0 2px 0 rgba(51,48,90,.15); }
 .gem-out small { font-size: 10px; color: var(--wp-sub); }
 .gem-out .t3 b { color: #8A4FC4; } .gem-out .t4 b { color: #B8860B; }
@@ -624,7 +626,9 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .shop .tag.ft-meat { background: #C4635A; }
 .shop .tag.ft-plant { background: #5E9E4E; }
 .shop .tag.ft-any { background: var(--wp-well); color: var(--wp-sub); }
-.gem-none { width: 40px; height: auto; image-rendering: pixelated; filter: grayscale(1) opacity(.45); }
 .toast { display: flex; align-items: center; gap: 8px; padding-right: 4px; }
 .toast-x { all: unset; cursor: pointer; display: grid; place-items: center; width: 18px; height: 18px; flex: none; color: #fff; opacity: .7; }
 .toast-x:hover, .toast-x:focus-visible { opacity: 1; background: rgba(255,255,255,.18); }
+.list .acts .ftag { display: inline-flex; align-items: center; height: 26px; box-sizing: border-box; font: 11px/1 var(--wp-px); padding: 1px 6px 0; color: var(--wp-paper); background: var(--wp-goldDeep); }
+.list .acts .ftag.ft-meat { background: #C4635A; } .list .acts .ftag.ft-plant { background: #5E9E4E; } .list .acts .ftag.ft-any { background: var(--wp-well); color: var(--wp-sub); }
+.tp-none { display: inline-flex; align-items: center; gap: 8px; }

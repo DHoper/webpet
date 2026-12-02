@@ -70,16 +70,17 @@
   // 分階段長大：每個階段要「濕的時間」累積 stageH 小時；一個階段長完土就乾了，要再澆水才會進下一階段。
   // hours＝全部階段加起來（商店顯示用）。yield：收成幾個
   const CROPS = {
-    hay: { item: 'hay', stages: 2, stageH: 1, yield: [2, 3] },
-    carrot: { item: 'carrot', stages: 3, stageH: 1.5, yield: [2, 3] },
-    cabbage: { item: 'cabbage', stages: 3, stageH: 2, yield: [2, 3] },
-    tomato: { item: 'tomato', stages: 3, stageH: 2, yield: [2, 3], regrow: 2 },        // regrow：收完回到最後一階段，再長一次又能收（共收 1+regrow 次）
-    corn: { item: 'corn', stages: 4, stageH: 2, yield: [4, 6] },
-    sweetpotato: { item: 'sweetpotato', stages: 4, stageH: 2.5, yield: [4, 6] },
-    strawberry: { item: 'strawberry', stages: 4, stageH: 3, yield: [3, 4], regrow: 3 },
-    watermelon: { item: 'watermelon', stages: 5, stageH: 3, yield: [1, 2] },
-    rice: { item: 'rice', stages: 5, stageH: 3, yield: [6, 8] },
-    tea: { item: 'tea', stages: 3, stageH: 2, yield: [2, 3], regrow: 5 },
+    // stageH：每個階段要濕著長幾小時（＝多久要澆一次水）；長得越久的作物，階段越多、間隔也越長
+    hay: { item: 'hay', stages: 3, stageH: 2, yield: [2, 3] },
+    carrot: { item: 'carrot', stages: 4, stageH: 2, yield: [2, 3] },
+    cabbage: { item: 'cabbage', stages: 4, stageH: 2.5, yield: [3, 4] },
+    tomato: { item: 'tomato', stages: 4, stageH: 2.5, yield: [2, 3], regrow: 2 },        // regrow：收完回到最後一階段，再長一次又能收（共收 1+regrow 次）
+    tea: { item: 'tea', stages: 4, stageH: 2.5, yield: [2, 3], regrow: 5 },
+    corn: { item: 'corn', stages: 5, stageH: 3, yield: [4, 6] },
+    sweetpotato: { item: 'sweetpotato', stages: 5, stageH: 3, yield: [4, 6] },
+    strawberry: { item: 'strawberry', stages: 5, stageH: 3.5, yield: [3, 4], regrow: 3 },
+    watermelon: { item: 'watermelon', stages: 6, stageH: 4, yield: [2, 3] },
+    rice: { item: 'rice', stages: 6, stageH: 4, yield: [7, 9] },
   };
   for (const c of Object.values(CROPS)) c.hours = c.stages * c.stageH;
   const WET_H = 6;                 // 澆一次水最多濕 6 小時（但這個階段長完就乾）
@@ -187,7 +188,7 @@
       p.last = now;
     });
   }
-  const CARE_MS = 30 * 60000;   // 每個階段乾著沒澆水不超過 30 分鐘＝照顧得好，收成多一個
+  const careMs = (c) => c.stageH * H * 0.25;   // 每個階段長完後，在間隔的四分之一內澆水（2 小時的作物＝30 分鐘）＝照顧得好，收成多一個
   function plotInfo(s, i, now = Date.now()) {
     tick(s, now);
     const p = s.farm.plots[i];
@@ -199,7 +200,7 @@
     const totalMs = ready ? 0 : leftMs + (c.stages - p.stage - 1) * sh / speed(s, p);
     const picksLeft = c.regrow ? c.regrow - (p.picks || 0) : 0;
     return { i, crop: p.crop, item: c.item, t, ready, wet, fert: p.fert, step: p.stage + (ready ? 0 : 1), steps: c.stages, stage: ready ? 3 : t >= 0.5 ? 2 : 1, leftMs, totalMs,
-      cared: (p.dryMs || 0) <= CARE_MS * c.stages, picksLeft, sprinkler: sprinkled(s, i) };
+      cared: (p.dryMs || 0) <= careMs(c) * c.stages, picksLeft, sprinkler: sprinkled(s, i) };
   }
   function plant(s, i, seed) {
     tick(s);

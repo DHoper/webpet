@@ -32,6 +32,7 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const icon = (item) => `sprites/items/${item === 'kibble' ? 'bowl' : item}.png`;
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
+const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };   // 食物類型的標籤
 const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '道具']];
 const WD = globalThis.WEBPET_WORLD;
 let craftMode = 'cook';
@@ -593,7 +594,7 @@ function renderPets() {
   const poorAll = st.coins < ST.adoptPrice(st), open = adoptOpen ?? !poorAll;
   const at = $('adopt-title');
   at.hidden = !left.length;
-  at.innerHTML = `<button type="button" class="adopt-tg" aria-expanded="${open}">領養<small>${COIN}${ST.adoptPrice(st)}</small>${poorAll ? `<small class="short">還差 ${ST.adoptPrice(st) - st.coins}</small>` : ''}${ic(open ? 'minus' : 'plus', 's')}</button>`;
+  at.innerHTML = `<button type="button" class="adopt-tg" aria-expanded="${open}">領養<small class="price">${COIN}${ST.adoptPrice(st)}</small>${poorAll ? `<small class="short">還差 ${ST.adoptPrice(st) - st.coins}</small>` : ''}${ic(open ? 'minus' : 'plus', 's')}</button>`;
   at.title = '每多養一隻，下一隻多 150';
   at.querySelector('button').addEventListener('click', () => { adoptOpen = !open; render(); });
   ad.hidden = !open || !left.length;
@@ -631,7 +632,6 @@ function renderShop() {
   const box = $('shop');
   box.innerHTML = '';
   // 食物標類型就好（肉類／蔬果／都能吃），不看現在帶的是哪一隻
-  const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };
   const list = SHOP.filter((k) => shopFilter === 'all' || ITEMS[k].kind === shopFilter);
   for (const k of list) {
     const it = ITEMS[k];
@@ -805,9 +805,10 @@ function renderBag() {
     li.title = it.desc || '';
     li.innerHTML = `<img src="${icon(r.k)}" alt=""><div><b>${it.name}${r.n > 1 ? ` ×${r.n}` : ''}</b>${r.placed ? '<small>在網頁上</small>' : ''}</div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
-    const add = (label, fn, dis) => {
+    // main：主要動作（實心）；賣東西一律是次要（空心），每一列看起來才一致
+    const add = (label, fn, dis, main = !acts.querySelector('button')) => {
       const b = document.createElement('button');
-      if (!acts.childElementCount) b.className = 'main';
+      if (main) b.className = 'main';
       b.innerHTML = label;
       if (dis) b.disabled = true;
       b.addEventListener('click', fn);
@@ -816,12 +817,13 @@ function renderBag() {
     if (r.placed) {
       add('收回', () => { ST.pickup(st, r.placed.id); save(); render(); });
     } else if (it.kind === 'food') {
-      add(WEBPET_EATS(st.active, r.k) ? '餵牠' : '牠不吃', () => care('feed', r.k), !WEBPET_EATS(st.active, r.k));
-      if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
+      if (WEBPET_EATS(st.active, r.k)) add('餵牠', () => care('feed', r.k));
+      else { const [n, tip] = FT[WEBPET_FOODTYPE(r.k)]; acts.insertAdjacentHTML('beforeend', `<span class="ftag ft-${WEBPET_FOODTYPE(r.k)}" title="${tip}">${n}</span>`); }   // 這隻不吃：寫是什麼類型的食物
+      if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
     } else if (it.kind === 'seed') {
       add('去種', () => goTab('farm'));
     } else if (it.kind === 'crop' || it.kind === 'material') {
-      if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
+      if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
     } else if (PLACEABLE[r.k]) {
       const already = st.placed.some((x) => x.item === r.k);
       add('放到網頁', () => {
@@ -840,7 +842,7 @@ function renderBag() {
         add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); }, young || full || busy);
         if (young) acts.lastChild.title = '母雞長大才會孵蛋'; else if (full) acts.lastChild.title = '母雞身邊的小雞已經滿了'; else if (busy) acts.lastChild.title = '一次孵一顆';
       }
-      add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); });
+      add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
     }
     box.appendChild(li);
   }
@@ -1508,7 +1510,7 @@ function renderTrip() {
       r.appendChild(g); pick.appendChild(r);
     };
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: `sprites/thumbs/${id}.png` })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
-    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理　<button class="text-btn" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
+    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理<button class="btn px sm" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
     pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
     box.appendChild(pick);
   }
