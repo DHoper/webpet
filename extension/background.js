@@ -11,14 +11,19 @@ async function tellTab(msg) {
   const tab = await activeTab();
   if (tab?.id) chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
 }
-// 提醒：先讓目前分頁的動物說；動物不在畫面上（關掉、這個網站不顯示、瀏覽器不在前面）才用系統通知
+// 提醒：讓目前分頁的動物說。你把動物關掉、叫牠躲起來、或這個網站設成不顯示：就不提醒（也不跳系統通知）
+// 只有瀏覽器不在前面、或在動物去不了的頁面（瀏覽器設定頁之類）才改用系統通知
 async function remind(kind, id, title, message) {
-  let spoke = false;
   try {
+    const cfg = (await chrome.storage.sync.get('webpet_settings')).webpet_settings || {};
+    if (cfg.enabled === false) return;
     const tab = await activeTab(), win = await chrome.windows.getLastFocused().catch(() => null);
-    if (tab?.id && win?.focused) spoke = !!(await chrome.tabs.sendMessage(tab.id, { type: 'remind', kind }).catch(() => null))?.spoke;
+    if (tab?.id && win?.focused) {
+      const r = await chrome.tabs.sendMessage(tab.id, { type: 'remind', kind }).catch(() => null);
+      if (r?.spoke || r?.off) return;
+    }
   } catch {}
-  if (!spoke) notify(id, title, message);
+  notify(id, title, message);
 }
 function notify(id, title, message) {
   chrome.notifications.create(id + Date.now(), { type: 'basic', iconUrl: 'icons/128.png', title, message, priority: 1 });

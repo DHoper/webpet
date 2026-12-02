@@ -2906,11 +2906,13 @@
     if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind') {
-      const seen = settings.enabled && me.mode !== 'hidden' && document.visibilityState === 'visible' && !(settings.blocked || []).includes(location.hostname);
+      // 你把牠關掉、叫牠躲起來、或這個網站設成不顯示：提醒就不講（背景也不會改跳系統通知）
+      const off = !settings.enabled || me.mode === 'hidden' || (settings.blocked || []).includes(location.hostname);
+      const seen = !off && document.visibilityState === 'visible';
       const topic = { water: 'water', stand: 'stand', focusEnd: 'focusEnd', breakEnd: 'breakEnd' }[msg.kind] || 'stand';
       const ok = seen && speak(topic);
       if (ok && free()) { if (msg.kind === 'water') drinkHere(false); else if (msg.kind === 'stand') once('stretch'); else once('happy'); }
-      return void reply({ spoke: !!ok });
+      return void reply({ spoke: !!ok, off });
     }
   });
 
