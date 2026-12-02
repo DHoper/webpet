@@ -24,6 +24,7 @@ with sync_playwright() as p:
     sw.evaluate("(()=>{const S=WEBPET_STATE,EX=WEBPET_EXPLORE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';WEBPET_WORLD.ensure(s);s.checkin.last=S.today();s.gear={scraper:true,lamp:true};s.inv.bomb=2;const e=EX.ensure(s);e.energy=999;for(let k=0;k<3;k++){for(let n=0;n<400&&!EX.ladderOpen(s);n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)){EX.dig(s,i);break;}}}if(k<1)EX.descend(s)}e.energy=6;return chrome.storage.local.set({webpet_state:s})})()")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(800)
+    while pg.locator('.sheet button:has-text("好")').count(): pg.locator('.sheet button:has-text("好")').first.click(); pg.wait_for_timeout(200)   # 打開時補解鎖的成就卡
     pg.evaluate("goTab('dig')"); pg.wait_for_timeout(600)
     pg.screenshot(path='out/dig_floor2.png', clip={'x': 0, 'y': 90, 'width': 404, 'height': 470})
     print('ladder open', pg.evaluate('EX.ladderOpen(st)'), pg.evaluate('!!document.getElementById("dig-down")'))

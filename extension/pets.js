@@ -188,6 +188,7 @@ globalThis.WEBPET_DEFAULTS = {
   mischief: true,     // 撥小東西、假裝按按鈕（只是視覺效果）
   sound: false,       // 預留
   who: 'other',       // 身分：work 上班族、student 學生、other；鼓勵台詞跟著變
+  talk: 'normal',     // 話量：quiet 安靜（只回應你、提醒照講）、normal、more 多話
 };
 
 // 鼓勵台詞：很短，像動物會講的。依身分和時段挑，偶爾加動物的叫聲當語尾

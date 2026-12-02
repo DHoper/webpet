@@ -159,10 +159,12 @@ async function load() {
   ST.decay(st);
   ST.tickEggs(st, hooks);
   ST.tankDaily(st, hooks);
-  const bonus = ST.checkin(st, hooks);
+  const fresh = !Object.keys(st.owned).length;   // 第一次打開還沒挑動物：先挑，簽到等挑完再跳
+  const bonus = fresh ? 0 : ST.checkin(st, hooks);
   const fry = st.fish.news || 0; st.fish.news = 0;
-  const hol = ST.holidayGift(st, hooks), ann = ST.anniversaries(st, hooks);
+  const hol = fresh ? null : ST.holidayGift(st, hooks), ann = fresh ? [] : ST.anniversaries(st, hooks);
   ST.weekly(st); ST.derby(st);
+  if (!fresh) ST.checkAch(st, hooks);   // 已經達成但還沒解鎖的（例如之後新增的成就、舊存檔）：打開就補上
   const back = st.unclaimed || 0; st.unclaimed = 0;
   save();
   render();
@@ -227,7 +229,7 @@ function animate(cv, id, p, size) {
   const img = new Image();
   if (!u) {
     img.onload = () => { ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, size, size); ctx.drawImage(img, 0, 0, size, size); };
-    img.src = `sprites/thumbs/${id}.png`;
+    img.src = petThumb(id);
     return;
   }
   img.src = src;
@@ -274,7 +276,7 @@ function renderOnboard() {
   for (const id of globalThis.WEBPET_STARTERS) {
     const b = document.createElement('button');
     b.className = 'starter'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
-    b.innerHTML = `<img src="sprites/thumbs/${id}.png" alt=""><span>${CATALOG[id].name}</span>`;
+    b.innerHTML = `<img src="${petThumb(id, 'baby')}" alt=""><span>${CATALOG[id].name}</span>`;
     b.addEventListener('click', () => {
       obPick = id;
       for (const x of box.children) x.setAttribute('aria-checked', String(x === b));
@@ -290,8 +292,11 @@ function renderOnboard() {
 }
 $('ob-go').addEventListener('click', () => {
   if (!obPick || !ST.choose(st, obPick)) return;
+  const bonus = ST.checkin(st, hooks), hol = ST.holidayGift(st, hooks);
   save(); render();
   toast(`${CATALOG[obPick].name}寶寶來到你家了！打開任何網頁就能看到牠`);
+  if (bonus) reward('今日簽到', { coins: bonus });
+  if (hol) reward(`${hol.name}快樂！`, { coins: hol.gift });
 });
 
 // ---------- 寵物卡 ----------
@@ -584,9 +589,9 @@ function renderBff(id) {
   const f = globalThis.WEBPET_HOME.bestFriend(st, id), el = $('bff');
   el.hidden = !f;
   if (!f) return;
-  el.innerHTML = `<img src="sprites/thumbs/${f.id}.png" alt="">${f.name}`;
+  el.innerHTML = `<img src="${petThumb(f.id)}" alt="">${f.name}`;
   el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；在家生產快 ${f.lv * 5}%`;
-  el.onclick = () => sheet(`<div class="iv-head"><img src="sprites/thumbs/${f.id}.png" alt=""><div><b>和${nameOf(f.id)}是${f.name}</b><small>${f.next ? `${f.pts} / ${f.next}` : '最好的朋友'}</small></div></div><p class="iv-fact">一起待在家、一起玩會越來越要好</p><p class="iv-fact">在家做東西快 ${f.lv * 5}%</p>`);
+  el.onclick = () => sheet(`<div class="iv-head"><img src="${petThumb(f.id)}" alt=""><div><b>和${nameOf(f.id)}是${f.name}</b><small>${f.next ? `${f.pts} / ${f.next}` : '最好的朋友'}</small></div></div><p class="iv-fact">一起待在家、一起玩會越來越要好</p><p class="iv-fact">在家做東西快 ${f.lv * 5}%</p>`);
 }
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
@@ -611,7 +616,7 @@ function renderStrip() {
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === V()));
     b.className = `ps${id === st.active && settings.enabled ? ' out' : ''}${st.explore?.trip?.pet === id ? ' away' : ''}`;
     b.title = [nameOf(id), id === st.active && settings.enabled ? '在網頁上' : st.explore?.trip?.pet === id ? '旅行中' : '', w.hungry ? '餓了' : w.dirty ? '髒了' : w.sad ? '心情不好' : '', n ? `做好 ${n} 份` : ''].filter(Boolean).join('・');
-    b.innerHTML = `<img src="sprites/thumbs/${id}.png" alt="${nameOf(id)}"${p.stage === 'baby' ? ' class="baby"' : ''}>${n ? `<em>${n}</em>` : want ? '<i></i>' : ''}`;
+    b.innerHTML = `<img src="${petThumb(id)}" alt="${nameOf(id)}">${n ? `<em>${n}</em>` : want ? '<i></i>' : ''}`;
     b.addEventListener('click', () => { viewId = id; render(); });
     box.appendChild(b);
   }
@@ -852,7 +857,7 @@ function renderCraft() {
     });
     if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}${have >= r.fish ? '' : `<small>有 ${have}</small>`}`;
       needs.push(have >= r.fish ? `<span>${t}</span>` : lockedLv ? `<span class="lack">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="去釣">${t}</button>`); }
-    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}${it.dish ? '　可當便當' : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
+    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
     b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
@@ -1322,7 +1327,7 @@ function renderDig() {
   $('dig-floor').textContent = `第 ${e.floor || 1} 層`;
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力每小時回 1">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
-  $('dig-perk').innerHTML = pk ? `<img src="sprites/thumbs/${st.active}.png" alt="">${pk.name}：${pk.text}` : '';
+  $('dig-perk').innerHTML = pk ? `<img src="${petThumb(st.active)}" alt="">${pk.name}：${pk.text}` : '';
   $('dig-perk').hidden = !pk;
   const bb = $('dig-bomb');
   bb.hidden = !(st.inv.bomb > 0); if (bb.hidden) digBomb = false;
@@ -1595,7 +1600,7 @@ function renderTrip() {
       }
       r.appendChild(g); pick.appendChild(r);
     };
-    row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: `sprites/thumbs/${id}.png` })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
+    row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: petThumb(id) })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
     row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理<button class="btn px sm" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
     pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
     box.appendChild(pick);
@@ -1734,7 +1739,14 @@ function renderBook() {
   }
   $('book-family')?.addEventListener('click', () => share((d) => globalThis.WEBPET_SHARE.family(st, atlas, d), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`, 'all'));
 }
-function petThumb(id) { return `sprites/thumbs/${id}.png`; }
+// 縮圖：照這隻的階段（寶寶）和花色挑；沒養的動物用成年的
+function petThumb(id, stage) {
+  const p = st?.owned?.[id], baby = (stage || p?.stage) === 'baby';
+  const unit = baby && atlas?.units?.[id + '_baby'] ? id + '_baby' : id;
+  const cols = atlas?.units?.[unit]?.colours;
+  const c = cols && p?.colour && cols.includes(p.colour) ? `@${p.colour}` : '';
+  return `sprites/thumbs/${unit}${c}.png`;
+}
 
 // ---------- 成就 ----------
 // 還沒拿到、要累積次數的成就：從條件讀出「現在幾 / 要幾」
@@ -1867,6 +1879,7 @@ $('share-copy').addEventListener('click', async () => {
 function renderSettings() {
   for (const b of document.querySelectorAll('#size button')) b.setAttribute('aria-checked', String(b.dataset.size === settings.size));
   for (const b of document.querySelectorAll('#who button')) b.setAttribute('aria-checked', String(b.dataset.who === (settings.who || 'other')));
+  for (const b of document.querySelectorAll('#talk button')) b.setAttribute('aria-checked', String(b.dataset.talk === (settings.talk || 'normal')));
   for (const k of ['enabled', 'pageAware', 'mischief']) $(k).checked = !!settings[k];
   $('site-row').hidden = !siteHost;
   $('site-name').textContent = siteHost;
@@ -1877,6 +1890,9 @@ for (const b of document.querySelectorAll('#size button')) {
 }
 for (const b of document.querySelectorAll('#who button')) {
   b.addEventListener('click', () => { settings.who = b.dataset.who; saveSettings(); renderSettings(); });
+}
+for (const b of document.querySelectorAll('#talk button')) {
+  b.addEventListener('click', () => { settings.talk = b.dataset.talk; saveSettings(); renderSettings(); });
 }
 for (const k of ['enabled', 'pageAware', 'mischief']) {
   $(k).addEventListener('change', (e) => { settings[k] = e.target.checked; saveSettings(); });

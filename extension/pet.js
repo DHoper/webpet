@@ -33,6 +33,7 @@
   host.dataset.webpet = '1';
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483645;';
   const root = host.attachShadow({ mode: 'closed' });
+  root.addEventListener('pointerdown', () => touched(), true);   // 碰到寵物、選單、物品
   const TH = globalThis.WEBPET_THEME;
   TH.font();
   root.innerHTML = `<style>
@@ -400,6 +401,7 @@
     if (def.keep) save();
     const now = performance.now();
     const item = { text, group: def.group || topic, pri: o.pri ?? def.pri ?? 0, ms: o.ms ?? def.ms ?? 2400, until: now + (o.ttl ?? def.ttl ?? 10000) };
+    if (item.pri <= 0 && hush()) return false;
     for (let i = talkQ.length - 1; i >= 0; i--) if (talkQ[i].group === item.group) talkQ.splice(i, 1);   // 同一組只留最新的一句
     if (now >= talking.until || item.pri > talking.pri || item.group === talking.group) showTalk(item);
     else { talkQ.push(item); talkQ.sort((a, b) => b.pri - a.pri); }
@@ -419,7 +421,12 @@
     if (talking.group === group && performance.now() < talking.until) { clearTimeout(sayTimer); sayEl.classList.remove('show'); talking.until = 0; }
   }
   // 平常的碎念：優先值最低，正在講重要的話就不插嘴
+  // 話量「安靜」：只有你剛碰牠、叫牠做事時才回話；提醒、魚上鉤（優先值 > 0）照講
+  let touchT = -1e9;
+  const touched = () => { touchT = performance.now(); };
+  const hush = () => settings.talk === 'quiet' && performance.now() - touchT > 8000;
   function say(text, ms = 1800, iconSrc) {
+    if (text && hush()) return;
     if (text && talking.pri > 0 && performance.now() < talking.until) return;
     if (text) talking = { pri: 0, until: performance.now() + ms, group: null };
     sayRaw(text, ms, iconSrc);
@@ -2910,6 +2917,7 @@
   });
 
   chrome.runtime.onMessage.addListener((msg, _from, reply) => {
+    if (/^(care|tank|farm|fish|toggle-hide)$/.test(msg?.type)) touched();   // 從小視窗叫牠做事
     if (msg?.type === 'ping') {
       reply({ enabled: !!settings.enabled, blocked: (settings.blocked || []).includes(location.hostname), ready: !!(P() && unit) });
       return;
@@ -3006,8 +3014,10 @@
     }
   }
   function cheerTick() {
-    // 15～25 分鐘一句；專心時、睡覺、躲起來、在忙都不講
-    if (Date.now() - lastCheer < (15 + Math.random() * 10) * 60000) return;
+    // 15～25 分鐘一句（多話 6～10 分鐘；安靜不講）；專心時、睡覺、躲起來、在忙都不講
+    if (settings.talk === 'quiet') return;
+    const gap = settings.talk === 'more' ? 6 + Math.random() * 4 : 15 + Math.random() * 10;
+    if (Date.now() - lastCheer < gap * 60000) return;
     if (focusing() || !free() || P().sleeping || me.mode !== 'free' || siteOf()?.quiet) return;
     lastCheer = Date.now();
     say(cheerLine(), 2600);

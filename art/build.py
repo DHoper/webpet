@@ -122,13 +122,22 @@ def build():
         bb = base_strip.crop((0, 0, CELL, CELL)).getbbox()
         if bb: info['h'] = bb[3] - bb[1]
         variants = VARIANTS.get(unit)
+        def thumb(img, name):   # 小視窗用的縮圖＝待機第一格；內容一樣就不重寫（避免圖檔重新壓縮）
+            t = img.crop((0, ANIMS.index('idle') * CELL, CELL, ANIMS.index('idle') * CELL + CELL)).convert('RGBA')
+            path = os.path.join(EXT, 'sprites', 'thumbs', name + '.png')
+            if os.path.exists(path) and Image.open(path).convert('RGBA').tobytes() == t.tobytes():
+                return
+            t.save(path, optimize=True)
         if variants:
             info['colours'] = variants
             for v in variants:
                 out = atlas if v == variants[0] else recolour(atlas, RECOL.get(unit.replace('_baby', ''), {}).get(v, v))
                 out.save(os.path.join(EXT, 'sprites', f'{unit}@{v}.png'), optimize=True)
+                thumb(out, f'{unit}@{v}')
+                if v == variants[0]: thumb(out, unit)
         else:
             atlas.save(os.path.join(EXT, 'sprites', f'{unit}.png'), optimize=True)
+            thumb(atlas, unit)
         meta['units'][unit] = info
         print(unit, len(counts), 'anims', info.get('colours', ''))
     with open(os.path.join(EXT, 'sprites', 'atlas.json'), 'w') as f:

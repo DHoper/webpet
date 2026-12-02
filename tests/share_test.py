@@ -19,6 +19,7 @@ with sync_playwright() as p:
     # 小視窗：寵物分享 → 視窗裡有社群按鈕
     pp = ctx.new_page(); pp.on('pageerror', lambda e: errs.append(str(e)))
     pp.goto(f"chrome-extension://{eid}/popup.html"); pp.wait_for_timeout(800)
+    while pp.locator('.sheet button:has-text("好")').count(): pp.locator('.sheet button:has-text("好")').first.click(); pp.wait_for_timeout(200)   # 打開時補解鎖的成就卡
     pp.click('#card-share'); pp.wait_for_timeout(1500)
     print('popup modal', pp.evaluate("!document.getElementById('share-modal').hidden"), pp.evaluate("document.querySelectorAll('#share-to button').length"))
     pp.screenshot(path='out/share_modal.png')
