@@ -20,10 +20,11 @@ with sync_playwright() as p:
     if abs(pos(pg)[1] - 380) > 4: errs.append('did not land on the low card')
     top = 999
     sw.evaluate("chrome.tabs.query({}).then(ts=>Promise.all(ts.map(t=>chrome.tabs.sendMessage(t.id,{type:'hop'}).catch(()=>0))))")
-    for i in range(50):
-        pg.wait_for_timeout(200); top = min(top, pos(pg)[1])
-        if 'jumpup' not in pg.evaluate(ST) and abs(pos(pg)[1] - 250) < 2: break
+    stood = 0
+    for i in range(60):
+        pg.wait_for_timeout(100); s = pg.evaluate(ST); top = min(top, pos(pg)[1])
+        stood = stood + 1 if abs(pos(pg)[1] - 250) < 2 and 'jump' not in s else 0
+        if stood >= 3: break
     print('highest foot', top, pg.evaluate(ST))
-    pg.wait_for_timeout(300); y = pos(pg)[1]
-    if abs(y - 250) > 4: errs.append(f'not standing on the higher card: {y}')
+    if stood < 3: errs.append(f'not standing on the higher card: {pos(pg)[1]}')
     print(errs)

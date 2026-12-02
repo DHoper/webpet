@@ -141,6 +141,8 @@
     .ang-catch i { background: var(--wp-gold); color: var(--wp-ink); }
     .ang-catch .sh { all: unset; pointer-events: auto; cursor: pointer; align-self: center; margin-left: 4px; padding: 4px 8px 2px; font: 12px/1 var(--wp-px); background: var(--wp-ink); color: var(--wp-paper); }
     .ang-catch .sh:hover, .ang-catch .sh:focus-visible { background: var(--wp-pinkDeep, #C85A7A); }
+    .ang-catch .x { all: unset; pointer-events: auto; cursor: pointer; position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 18px; height: 18px; color: var(--wp-sub); }
+    .ang-catch .x .ic { width: 10px; height: 10px; } .ang-catch .x:hover, .ang-catch .x:focus-visible { color: var(--wp-ink); background: var(--wp-goldSoft); }
     .ang-rod { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: grab; touch-action: none; }
     .ang-rod.drag { cursor: grabbing; }
     .ang-rip { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; }
@@ -235,19 +237,22 @@
     const big = F.rare >= 3 || r.isNew || rec;   // 值得分享的：稀有、新發現、大賽紀錄
     const card = el('div', `ang-catch r${F.rare}`);
     card.innerHTML = `<span class="pic"><img src="${url(`sprites/fish/${sp}.png`)}" alt=""></span><div><b>${F.name}</b><span class="cm">${r.fish.cm}<small> 公分</small></span>
-      <span class="tags"><em class="rr">${rare.name}</em>${tags.map((t) => `<i>${t}</i>`).join('')}</span></div>${big ? '<button class="sh">分享</button>' : ''}`;
+      <span class="tags"><em class="rr">${rare.name}</em>${tags.map((t) => `<i>${t}</i>`).join('')}</span></div>${big ? '<button class="sh">分享</button>' : ''}<button class="x" title="關閉" aria-label="關閉">${icon('x')}</button>`;
     if (big) card.querySelector('.sh').addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'share', q: `kind=fish&sp=${sp}` }).catch(() => {}); });
     const w = card.offsetWidth, h = card.offsetHeight;
     const cx = Math.max(w / 2 + 8, Math.min(VW() - w / 2 - 8, R.x + R.w * 0.55)), cy = Math.max(h / 2 + 8, R.y - h * 0.6);
     V.catchAt = [cx - w / 2 + 38, cy];
     const to = V.creelAt(), at = (x, y, k) => `translate(${x - w / 2}px,${y - h / 2}px) scale(${k})`;
-    card.animate([
+    const anim = card.animate([
       { transform: at(cx, cy + 20, 0.6), opacity: 0 },
       { transform: at(cx, cy, 1.06), opacity: 1, offset: 0.1 },
       { transform: at(cx, cy, 1), opacity: 1, offset: 0.16 },
       { transform: at(cx, cy, 1), opacity: 1, offset: 0.84 },
       { transform: at(to[0], to[1], 0.25), opacity: 0 },
-    ], { duration: big ? 6500 : 3000, delay: 520, easing: 'ease-out', fill: 'both' }).finished.then(() => card.remove()).catch(() => card.remove());
+    ], { duration: big ? 6500 : 3000, delay: 520, easing: 'ease-out', fill: 'both' });
+    anim.finished.then(() => card.remove()).catch(() => card.remove());
+    card.querySelector('.x').addEventListener('pointerdown', (e) => e.stopPropagation());
+    card.querySelector('.x').addEventListener('click', (e) => { e.stopPropagation(); anim.finish(); });   // 提早收進魚簍
     if (F.rare >= 3 || r.isNew) setTimeout(() => PG.hearts?.(2), 700);
   }
 

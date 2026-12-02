@@ -625,3 +625,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .shop .tag.ft-plant { background: #5E9E4E; }
 .shop .tag.ft-any { background: var(--wp-well); color: var(--wp-sub); }
 .gem-none { width: 40px; height: auto; image-rendering: pixelated; filter: grayscale(1) opacity(.45); }
+.toast { display: flex; align-items: center; gap: 8px; padding-right: 4px; }
+.toast-x { all: unset; cursor: pointer; display: grid; place-items: center; width: 18px; height: 18px; flex: none; color: #fff; opacity: .7; }
+.toast-x:hover, .toast-x:focus-visible { opacity: 1; background: rgba(255,255,255,.18); }

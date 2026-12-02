@@ -61,8 +61,11 @@ function toast(text) {
   const el = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
-  el.textContent = text;
+  el.innerHTML = '<span></span><button class="toast-x" title="關閉" aria-label="關閉"><i class="ic s" data-ic="x"></i></button>';
+  el.firstChild.textContent = text;
+  el.querySelector('button').addEventListener('click', () => { clearTimeout(toastT); el.remove(); });
   document.body.appendChild(el);
+  paintIcons(el);
   clearTimeout(toastT);
   toastT = setTimeout(() => el.remove(), 2200);
 }

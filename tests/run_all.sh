@@ -17,7 +17,7 @@ if [ "$PART" = behave ] || [ "$PART" = all ]; then
   for t in fear_test rub_test play_test behavior_audit; do run $t; done
 fi
 if [ "$PART" != popup ] && [ "$PART" != behave ]; then
-  for t in angle_test fish_flow edge_test ledge_test hop_test solid_test photo_test layout_test visit_test climb_test drag_test real_audit real_motion stay_test; do run $t; done
+  for t in angle_test fish_flow edge_test ledge_test hop_test solid_test photo_test layout_test visit_test climb_test reach_test close_test drag_test real_audit real_motion stay_test; do run $t; done
   printf '%-12s ' menu; timeout 150 python3 menu_click.py cat_grey 2>&1 | grep "ERR" | tail -1
   printf '%-12s ' soak; timeout 300 python3 soak.py ${SOAK:-6} ${SOAK_PETS:-cat_grey,shiba,cockatiel,horse,cow} 2>&1 | grep PROBLEMS
 fi

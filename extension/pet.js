@@ -84,6 +84,13 @@
     .toast b { color: var(--wp-gold); font-weight: 400; }
     .toast .ta { all: unset; pointer-events: auto; cursor: pointer; margin-left: 8px; padding: 2px 6px 1px; background: var(--wp-gold); color: var(--wp-ink); }
     .toast .ta:hover, .toast .ta:focus-visible { background: #fff; }
+    /* 關閉鈕：通知、比較久的對話框、比賽說明都有，可以提早關掉 */
+    .x { all: unset; pointer-events: auto; cursor: pointer; display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+    .toast .x { color: #fff; opacity: .7; margin: -2px -6px -2px 0; } .toast .x:hover, .toast .x:focus-visible { opacity: 1; background: rgba(255,255,255,.18); }
+    .say .x { position: absolute; top: -13px; right: -13px; width: 16px; height: 16px; color: var(--wp-ink); background: #fff; box-shadow: inset 0 0 0 2px var(--wp-ink); }
+    .say .x .ic { width: 10px; height: 10px; } .say .x:hover, .say .x:focus-visible { background: var(--wp-goldSoft); }
+    .say:not(.show) .x { display: none; }
+    .race-tip { display: flex; align-items: center; gap: 6px; } .race-tip .x { color: #fff; opacity: .75; } .race-tip .x:hover { opacity: 1; }
     .medal { width: 18px; height: 18px; background-color: var(--wp-gold); -webkit-mask: var(--ic-star) center/100% no-repeat; mask: var(--ic-star) center/100% no-repeat; }
     .coin { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 2px;
             font: 22px/1 var(--wp-px); -webkit-font-smoothing: none; color: var(--wp-goldDeep);
@@ -127,11 +134,20 @@
   <div class="layer"></div>
   <div class="menu" hidden role="menu" aria-label="照顧寵物"></div>
   <div class="say" aria-live="polite"></div>
-  <div class="toast" aria-live="polite"><span class="medal"></span><span class="t"></span></div>`;
+  <div class="toast" aria-live="polite"><span class="medal"></span><span class="t"></span><button class="x" aria-label="關閉通知"><i class="ic s" style='--ic:${TH.icon("x")}'></i></button></div>`;
   const layer = root.querySelector('.layer');
   const menuEl = root.querySelector('.menu');
   const sayEl = root.querySelector('.say');
   const toastEl = root.querySelector('.toast');
+  const closeBtn = (label, onClose) => {
+    const b = document.createElement('button'); b.className = 'x'; b.setAttribute('aria-label', label); b.title = '關閉';
+    b.innerHTML = `<i class="ic s" style='--ic:${TH.icon("x")}'></i>`;
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClose(); });
+    return b;
+  };
+  toastEl.querySelector('.x').addEventListener('pointerdown', (e) => e.stopPropagation());
+  toastEl.querySelector('.x').addEventListener('click', (e) => { e.stopPropagation(); clearTimeout(toastTimer); toastEl.classList.remove('show'); });
 
   const petEl = document.createElement('div');
   petEl.className = 'sprite pet';
@@ -264,7 +280,7 @@
   function enterBar() {
     const rise = me.foot - bar.top;
     interrupt();
-    if (rise <= jumpReach() * 1.15) return jumpOnto(barEl, Math.max(bar.l + W() * 0.4, Math.min(bar.r - W() * 0.4, me.x + me.dir * W() * 0.3)));
+    if (canRise(rise)) return jumpOnto(barEl, Math.max(bar.l + W() * 0.4, Math.min(bar.r - W() * 0.4, me.x + me.dir * W() * 0.3)));
     me.x = me.x < (bar.l + bar.r) / 2 ? bar.l + 4 : bar.r - 4;   // 跳不上去：停在框旁邊
     me.dir = -me.dir; doIdle(2);
   }
@@ -372,6 +388,7 @@
     sayEl.innerHTML = '';
     if (iconSrc) { const i = document.createElement('img'); i.src = iconSrc; i.alt = ''; sayEl.appendChild(i); }
     if (text) sayEl.append(text);
+    if (text && ms >= 2500) sayEl.appendChild(closeBtn('關閉對話框', () => { clearTimeout(sayTimer); sayEl.classList.remove('show'); }));   // 講比較久的才放關閉鈕
     host.dataset.say = text || '';
     sayEl.classList.add('show');
     clearTimeout(sayTimer);
@@ -873,10 +890,10 @@
     if ((me.surface || null) !== (it.surface || null)) {
       if (me.surface) return stepOff(it.x);
       const r = it.surface.getBoundingClientRect();
-      if (r.top < 60 || floorY() - r.top > innerHeight * 0.8) return doIdle(1);
+      if (r.top < 60 || !canRise(floorY() - r.top)) return doIdle(1);
       const fromLeft = me.x < r.left + r.width / 2;
       const edge = fromLeft ? r.left + W() * 0.4 : r.right - W() * 0.4;
-      const from = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, edge + (fromLeft ? -1 : 1) * W() * 0.55));
+      const from = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, runUpX(r, floorY() - r.top, fromLeft)));
       return walkTo(from, () => jumpOnto(it.surface, edge, () => { if (me.surface === it.surface) goUse(pl); }));
     }
     const side = me.x < it.x ? -1 : 1;
@@ -1045,7 +1062,6 @@
     it.el.addEventListener('pointerdown', (e) => dragLoose(e, it));
     pendingFood = { it, food }; userAsked(30000);
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
-    if (me.surface) { wakeIfSleeping(() => stepOff(x, true)); return; }   // 在高處：跑到邊緣跳下來吃
     if (me.anim === 'sleeploop' || me.anim === 'sleep') { P().sleeping = false; return wake(() => goEat()); }
     if (!me.plan || me.plan.kind !== 'busy') { stopPlan(); goEat(); }
   }
@@ -1057,17 +1073,28 @@
       const r = surf.getBoundingClientRect();
       if (!surf.isConnected || r.top < 40 || r.top > innerHeight || r.width < W()) { pf.it.surface = null; placeItem(pf.it); } // 平台不見了：碗掉到地上
     }
-    if ((me.surface || null) !== (pf.it.surface || null)) {
-      if (me.surface) return wakeIfSleeping(() => stepOff(pf.it.x, true)); // 先下來，落地後會再來吃
-      // 碗在平台上：走到旁邊跳上去，再走過去吃
-      const r = pf.it.surface.getBoundingClientRect();
+    const fs = pf.it.surface || null, cur = me.surface || null;
+    if (cur !== fs) {
+      const ty = fs ? fs.getBoundingClientRect().top : floorY(pf.it.x);
+      if (ty >= me.foot - W() * 0.3) return cur ? wakeIfSleeping(() => stepOff(pf.it.x, true)) : null;   // 碗在比較低的地方：走下去／跳下去
+      // 碗在上面：只跳得上一階。搆不到就在底下跳一跳，等你把碗挪低（15 秒內不重複）
+      if (pf.stuck && performance.now() - pf.stuck < 15000) return doIdle(2);
+      const r = fs.getBoundingClientRect(), rise = me.foot - r.top;
+      const how = rise <= W() * 0.3 ? 'jump' : wayUp(fs, me.foot);
+      if (how === 'climb') return cur ? wakeIfSleeping(() => stepOff(pf.it.x, true)) : wakeIfSleeping(() => goUp(fs, 'climb', () => { if (pendingFood === pf) goEat(); }));
+      if (!how) { pf.stuck = performance.now(); return wakeIfSleeping(() => cantReach(pf.it.x)); }
       const fromLeft = me.x < r.left + r.width / 2;
       const edge = fromLeft ? r.left + W() * 0.4 : r.right - W() * 0.4;
-      const from = edge + (fromLeft ? -1 : 1) * W() * 0.55;
+      let from = runUpX(r, rise, fromLeft);
+      if (cur) {
+        const c = cur.getBoundingClientRect();
+        from = Math.max(c.left + W() * 0.3, Math.min(c.right - W() * 0.3, from));
+        if (Math.abs(from - edge) > W() * 2.2 && how !== 'fly') return wakeIfSleeping(() => stepOff(pf.it.x, true));   // 隔太遠跳不過去：先下來
+      } else from = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from));
       say(pick('hungry') || '開飯了！', 1400);
-      return wakeIfSleeping(() => walkTo(Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from)), () => {
+      return wakeIfSleeping(() => walkTo(from, () => {
         if (pendingFood !== pf) return;
-        jumpOnto(pf.it.surface, edge, () => { if (pendingFood === pf) goEat(); });
+        jumpOnto(fs, edge, () => { if (pendingFood === pf) goEat(); });
       }, true));
     }
     const bx = pf.it.x;
@@ -1488,7 +1515,8 @@
     play('idle', { loop: true });
     const fin = raceEl('race-finish', '<span>終點</span>');
     fin.style.transform = `translate(${race.x1 - 2}px, ${floorY() - 90 * S}px)`; fin.style.height = `${90 * S}px`;
-    const tip = raceEl('race-tip', '小馬跑到終點前，依序點完 5 面旗子');
+    const tip = raceEl('race-tip', '<span>小馬跑到終點前，依序點完 5 面旗子</span>');
+    tip.appendChild(closeBtn('關閉說明', () => tip.remove()));
     tip.style.transform = `translate(${VW() / 2}px, ${Math.round(innerHeight * 0.08)}px) translate(-50%,0)`;
     const steps = ['3', '2', '1', '跑！'];
     steps.forEach((t, i) => later(() => {
@@ -1799,10 +1827,17 @@
   function moveOf() {
     const m = MOVE[st.active] || {}, baby = isBaby();
     const fly = (m.fly || spec.special === 'fly') && !baby;
-    return { fly, flap: fly ? 0 : m.flap || (m.fly && baby ? 3 : 0), climb: !baby && (m.climb ?? !!spec.cat), jump: (m.jump ?? (spec.cat ? 3 : spec.dog ? 1.6 : 1.4)) * (baby ? 0.6 : 1) };
+    return { fly, flap: fly ? 0 : baby ? (m.fly ? 1.5 : 0) : m.flap || 0, climb: !baby && (m.climb ?? !!spec.cat), jump: (m.jump ?? (spec.cat ? 3 : spec.dog ? 1.6 : 1.4)) * (baby ? 0.6 : 1) };
   }
   const bodyPx = () => (unit?.h || 36) * S;
   const jumpReach = (M = moveOf()) => bodyPx() * Math.max(M.jump, M.flap);
+  // 往上「一階」：高度差在這隻跳得到（或拍翅膀飛得到）的範圍內才行；會飛的不限
+  function canRise(rise, M = moveOf()) {
+    if (M.fly) return rise > bodyPx() * 0.6 ? 'fly' : 'jump';
+    if (rise <= bodyPx() * M.jump) return 'jump';
+    if (M.flap && rise <= bodyPx() * M.flap) return 'flap';
+    return null;
+  }
   // 從某個高度（腳底 y）能怎麼上到這個元素：'jump'、'flap'、'climb'，或上不去
   function wayUp(el, fromY, M = moveOf()) {
     const r = el.getBoundingClientRect(), rise = fromY - r.top;
@@ -1813,14 +1848,16 @@
     if (M.climb && fromY - r.bottom <= bodyPx() * M.jump && r.bottom > r.top + 16) return 'climb';
     return null;
   }
-  function goUp(el, how) {
+  // 跳上元素前要站多遠（助跑）：離邊緣 0.45 個身寬，再加高度的三分之一
+  const runUpX = (r, rise, left) => (left ? r.left : r.right) + (left ? -1 : 1) * (W() * 0.45 + Math.max(0, rise) * 0.35);
+  function goUp(el, how, then) {
     const r = el.getBoundingClientRect();
     if (how === 'climb') {
       // 走到比較近的那一側，貼著邊緣往上爬，到頂再翻上去
       const left = Math.abs(me.x - r.left) < Math.abs(me.x - r.right);
       const sx = left ? r.left - bodyPx() * 0.35 : r.right + bodyPx() * 0.35;
       if (sx < W() * 0.3 || sx > VW() - W() * 0.3) return false;
-      const go = () => { if (!el.isConnected) return stopPlan(); me.dir = left ? 1 : -1; startClimb(el, left ? 1 : -1); };
+      const go = () => { if (!el.isConnected) return stopPlan(); me.dir = left ? 1 : -1; startClimb(el, left ? 1 : -1, then); };
       if (me.surface) walkTo(Math.max(me.surface.getBoundingClientRect().left + W() * 0.3, Math.min(me.surface.getBoundingClientRect().right - W() * 0.3, sx)), () => (me.surface ? jumpTo(sx, Math.min(floorY(sx), r.bottom), go) : go()));
       else walkTo(sx, go);
       return true;
@@ -1828,12 +1865,12 @@
     const edge = Math.max(r.left + W() * 0.4, Math.min(r.right - W() * 0.4, Math.random() < 0.5 ? r.left + W() * 0.4 : r.right - W() * 0.4));
     if (how === 'fly' || how === 'flap') {
       const from = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, edge + (edge > r.left + r.width / 2 ? 1 : -1) * W() * (how === 'flap' ? 0.8 : 1.5)));
-      const lift = () => flyTo(edge, r.top, el, null, 0, how === 'flap' ? 'flap' : null);
+      const lift = () => flyTo(edge, r.top, el, then || null, 0, how === 'flap' ? 'flap' : null);
       if (me.surface || Math.abs(me.x - from) < W() * 0.3) lift(); else walkTo(from, lift);
       return true;
     }
-    const from = edge + (edge > r.left + r.width / 2 ? 1 : -1) * W() * 0.55;
-    walkTo(Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from)), () => jumpOnto(el, edge));
+    const from = runUpX(r, me.foot - r.top, edge < r.left + r.width / 2);
+    walkTo(Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, from)), () => jumpOnto(el, edge, then));
     return true;
   }
   function tryJumpUp() {
@@ -1852,9 +1889,9 @@
     flyTo(tx, floorY(tx), null, null, 0, 'flap');
   }
   // 爬：x 貼著元素側邊不動，腳底一路往上，用「站起來伸手」那幾格當爬的動作
-  function startClimb(el, side) {
+  function startClimb(el, side, then) {
     me.surface = null; me.dir = side;
-    setPlan({ kind: 'climb', el, side, x: me.x });
+    setPlan({ kind: 'climb', el, side, x: me.x, then });
     if (has('jumpup')) play('jumpup', { loop: true, fps: 10, range: spec.cat ? [8, 15] : [6, 13] });
   }
   function stepClimb(p, dt) {
@@ -1865,31 +1902,82 @@
     const goal = r.top + bodyPx() * 0.15;
     const below = me.foot > r.bottom + bodyPx() * 0.2;   // 還沒搆到元素底部：先往上一躍抓住
     me.foot = Math.max(goal, me.foot - (below ? 320 : 70) * S * dt);
-    if (me.foot <= goal + 0.5) { me.plan = null; jumpOnto(el, Math.max(r.left + W() * 0.4, Math.min(r.right - W() * 0.4, p.x + p.side * W() * 0.6)), () => bump('climbs')); }
+    if (me.foot <= goal + 0.5) { me.plan = null; jumpOnto(el, Math.max(r.left + W() * 0.4, Math.min(r.right - W() * 0.4, p.x + p.side * W() * 0.6)), () => { bump('climbs'); p.then?.(); }); }
+  }
+  // ---------- 跳：位置照時間算（每一幀都動，不跟著圖格一格一格跳）：蹲下 → 騰空的拋物線 → 落地 ----------
+  // el：落在這個元素上（null＝落在地上 ty）。圖格也照時間挑，蹲／空中／落地各用對應那幾格
+  const HOP_FR = { jumpup: [0, 4, 5, 13, 14, 20], jumpdown: [0, 4, 5, 13, 14, 20], walk: [0, 0, 3, 9, 0, 0] };
+  function hop(tx, el, then, o = {}) {
+    const x0 = me.x, y0 = me.foot;
+    const top = () => (el ? el.getBoundingClientRect().top : o.ty ?? floorY(tx));
+    const ty0 = top(), rise = y0 - ty0, dx = Math.abs(tx - x0);
+    const anim = has('jumpup') ? (rise < -W() * 0.3 && has('jumpdown') ? 'jumpdown' : 'jumpup') : 'walk';
+    const small = anim === 'walk';   // 寶寶沒有跳的圖：身體保持直立，用走路那幾格（腳在動）當騰空
+    const air = o.air ?? Math.min(0.7, 0.3 + Math.max(0, rise) / bodyPx() * 0.12 + dx / W() * 0.05 + (rise < 0 ? 0.08 : 0));
+    const lift = o.lift ?? (rise > 0 ? bodyPx() * 0.22 : bodyPx() * 0.12) + dx * 0.08;
+    if (tx !== x0) me.dir = tx > x0 ? 1 : -1;
+    me.surface = null;
+    setPlan({ kind: 'hop', x0, y0, tx, el, top, then, t: 0, crouch: o.crouch ?? (small ? 0.07 : 0.17), air, lift, settle: small ? 0.06 : 0.2, anim, rose: rise > W() * 0.3, easeX: !!el && rise > W() * 0.3 });
+    play(anim, { fps: 0.0001 });   // 圖格交給 stepHop 決定
+    me.frame = HOP_FR[anim][0];
+  }
+  function stepHop(p, dt) {
+    if (p.el && !p.el.isConnected) { stopPlan(); me.mode = 'air'; me.vx = 0; me.vy = 0; return; }
+    p.t += dt;
+    const fr = HOP_FR[p.anim], ty = p.top();
+    const at = (a, b, k) => Math.round(a + (b - a) * Math.max(0, Math.min(1, k)));
+    if (p.t < p.crouch) { me.frame = at(fr[0], fr[1], p.t / p.crouch); return; }
+    const k = Math.min(1, (p.t - p.crouch) / p.air);
+    if (!p.landed) {
+      // 二次曲線：起點 y0、終點 ty，最高點比兩端高的那一端再高 lift
+      const apex = Math.min(p.y0, ty) - p.lift, c = 2 * apex - (p.y0 + ty) / 2;
+      me.x = p.x0 + (p.tx - p.x0) * (p.easeX ? k * k * (1.6 - 0.6 * k) : k);
+      me.foot = (1 - k) * (1 - k) * p.y0 + 2 * k * (1 - k) * c + k * k * ty;
+      me.frame = at(fr[2], fr[3], k);
+      if (k < 1) return;
+      p.landed = p.t; me.x = p.tx; me.foot = ty;
+      if (p.el) me.surface = p.el;
+    }
+    const s = (p.t - p.landed) / p.settle;
+    if (s < 1) { me.frame = at(fr[4], fr[5], s); return; }
+    me.plan = null;
+    if (p.el && p.rose) bump('platforms');
+    play('idle');
+    p.then?.();
   }
   // 從元素上跳到旁邊某個點（爬牆前先跳到牆腳）
-  function jumpTo(tx, ty, then) {
-    const x0 = me.x, y0 = me.foot; me.surface = null; setPlan({ kind: 'busy' });
-    play('jumpdown', { onFrame: (f) => { const k = Math.max(0, Math.min(1, (f - 5) / 9)); me.x = x0 + (tx - x0) * k; me.foot = y0 + (ty - y0) * k * k - Math.sin(k * Math.PI) * 14; },
-      onEnd: () => { me.x = tx; me.foot = ty; stopPlan(); then?.(); } });
-  }
+  function jumpTo(tx, ty, then) { hop(tx, null, then, { ty }); }
+  // 跳上元素：只上得去「一階」（高度在這隻的能力內）；會飛的用飛的、母雞拍翅膀；上不去就在底下跳一跳
   function jumpOnto(el, tx, then) {
     const r = el.getBoundingClientRect();
     if (r.top < 40 || r.top > innerHeight) { stopPlan(); return then?.(); }
-    me.dir = tx > me.x ? 1 : -1;
-    const x0 = me.x, y0 = me.foot;
-    setPlan({ kind: 'busy' });
-    // 第 6～15 格在空中：沿拋物線從地面移到元素頂端
-    play('jumpup', {
-      onFrame: (f) => {
-        const t = Math.max(0, Math.min(1, (f - 6) / 9));
-        const top = el.getBoundingClientRect().top;
-        me.x = x0 + (tx - x0) * t;
-        me.foot = y0 + (top - y0) * t - Math.sin(t * Math.PI) * 40;
-        if (t >= 1) { me.surface = el; me.foot = top; }
-      },
-      onEnd: () => { me.surface = el; me.foot = surfaceTop(); bump('platforms'); stopPlan(); then?.(); },
-    });
+    const rise = me.foot - r.top, how = rise <= W() * 0.3 ? 'jump' : canRise(rise);
+    if (!how) return cantReach(tx);
+    if (how === 'fly' || how === 'flap') return flyTo(tx, r.top, el, then || null, 0, how === 'flap' ? 'flap' : null);
+    // 從旁邊跳上去：離邊緣要有一段助跑距離，落點在邊緣裡面一點，身體才不會穿過框的側邊
+    // 人在元素正下方（元素比頭還高）：不能直直穿過去，先走到旁邊再跳
+    if (rise > W() * 0.3 && r.left !== undefined) {
+      const left = me.x < r.left + r.width / 2, edgeX = left ? r.left : r.right, need = W() * 0.45 + rise * 0.35;
+      tx = left ? Math.max(tx, r.left + W() * 0.5) : Math.min(tx, r.right - W() * 0.5);
+      const gap = left ? edgeX - me.x : me.x - edgeX;   // 離邊緣多遠（負的＝在元素底下）
+      if (gap < need * 0.8) {
+        const c = me.surface?.getBoundingClientRect();
+        const lo = c ? c.left + W() * 0.3 : W() * 0.4, hi = c ? c.right - W() * 0.3 : VW() - W() * 0.4;
+        const bx = Math.max(lo, Math.min(hi, edgeX + (left ? -1 : 1) * need));
+        if ((left ? edgeX - bx : bx - edgeX) < W() * 0.3) return cantReach(tx);   // 站的地方擠不出助跑距離
+        return walkTo(bx, () => { me.dir = left ? 1 : -1; hop(tx, el, then); });
+      }
+    }
+    hop(tx, el, then);
+  }
+  // 搆不到：走到底下，朝上面跳幾下（原地跳，不會上去）
+  function cantReach(x, n = 3) {
+    const c = me.surface?.getBoundingClientRect();
+    const lo = c ? c.left + W() * 0.3 : W() * 0.4, hi = c ? c.right - W() * 0.3 : VW() - W() * 0.4;
+    const sx = Math.max(lo, Math.min(hi, x));
+    const jumps = (k) => { if (k <= 0) return doIdle(2); hop(me.x, me.surface || null, () => jumps(k - 1), { air: 0.3, lift: bodyPx() * 0.3, crouch: 0.1 }); };
+    const go = () => { if (Math.abs(x - me.x) > 2) me.dir = x > me.x ? 1 : -1; say('搆不到…', 1000); jumps(n); };
+    if (Math.abs(sx - me.x) > W() * 0.3) walkTo(sx, go, true); else go();
   }
   // 往上一層：站在元素上時，找附近更高、這隻上得去的元素（跳、拍翅膀、或爬）
   const canClimb = () => moveOf().climb;
@@ -1905,8 +1993,13 @@
       const how = wayUp(el, cur.top, M);
       if (!how || how === 'climb') continue;   // 從元素上只用跳的（要爬的從地上爬）
       const tx = Math.max(r.left + W() * 0.4, Math.min(r.right - W() * 0.4, me.x));
-      const sx = Math.max(cur.left + W() * 0.3, Math.min(cur.right - W() * 0.3, tx));
-      if (Math.abs(tx - sx) > gap && how !== 'fly') continue;
+      let sx = Math.max(cur.left + W() * 0.3, Math.min(cur.right - W() * 0.3, tx));
+      if (how !== 'fly') {
+        const left = sx < r.left + r.width / 2;
+        sx = Math.max(cur.left + W() * 0.3, Math.min(cur.right - W() * 0.3, runUpX(r, cur.top - r.top, left)));
+        if ((left ? r.left - sx : sx - r.right) < W() * 0.3) continue;   // 旁邊沒地方助跑：不跳（不從底下穿過去）
+        if (Math.abs(tx - sx) > gap) continue;
+      }
       cands.push({ el, tx, sx, how });
     }
     if (!cands.length) return false;
@@ -1943,20 +2036,11 @@
     const edge = toRight ? r.right - W() * 0.35 : r.left + W() * 0.35;
     walkTo(edge, () => {
       me.dir = toRight ? 1 : -1;
-      const x0 = me.x, y0 = me.foot;
-      const tx = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, x0 + me.dir * W() * 0.9));
-      me.surface = null;
-      setPlan({ kind: 'busy' });
-      play('jumpdown', {
-        onFrame: (f) => {
-          const t = Math.max(0, Math.min(1, (f - 5) / 9));
-          me.x = x0 + (tx - x0) * t;
-          me.foot = y0 + (floorY() - y0) * (t * t) - Math.sin(t * Math.PI) * 14;
-        },
-        onEnd: () => { me.foot = floorY(); stopPlan(); },
-      });
+      const tx = Math.max(W() * 0.4, Math.min(VW() - W() * 0.4, me.x + me.dir * W() * 0.9));
+      hop(tx, null, null);
     });
   }
+
 
   // 貓的調皮：把小圖示撥下去（只動 transform，動畫結束自動復原）
   // press＝假裝按按鈕（按鈕只會「看起來」被壓下去，不會真的點擊）
@@ -1982,6 +2066,7 @@
     const side = Math.random() < 0.5 ? -1 : 1;
     const standX = side < 0 ? r.left - W() * 0.32 : r.right + W() * 0.32;
     // 跳到那個東西旁邊（站在它的底線上），撥它
+    { const rise = me.foot - r.bottom; if (rise > W() * 0.3 && !canRise(rise)) return doIdle(2); }   // 搆不到那一層就不去
     const ledge = { get isConnected() { return el.isConnected; }, getBoundingClientRect: () => { const q = el.getBoundingClientRect(); return { top: q.bottom, left: q.left - W(), right: q.right + W(), width: q.width + 2 * W() }; } };
     walkTo(standX + side * W() * 0.6, () => {
       jumpOnto(ledge, standX);
@@ -2115,7 +2200,7 @@
     if (isBaby() || me.surface) return doIdle(2);
     const SEL = opts.sel || PLATFORM_SEL, minW = opts.minW ?? W() * 0.7, solid = opts.solid ?? true;
     const d = me.x < VW() / 2 ? 1 : -1;
-    const reach = Math.min(innerHeight * 0.6, 360);
+    const reach = bodyPx() * moveOf().jump;   // 只挑跳得上去的（一階）
     // 欄架：前方看起來實心、夠高跳得上去的元素（比一般能站的放寬寬度，小卡片也算）
     host.style.visibility = 'hidden';
     const seen = [];
@@ -2150,7 +2235,7 @@
     if (settings.stay) return false; // 待著：不自己跑去哪
     if (isBaby() || me.surface || !has('trait1')) return doIdle(2);
     scanPlatforms();
-    const wide = platforms.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > Math.max(260, W() * 4) && floorY() - r.top < Math.min(innerHeight * 0.6, 360));
+    const wide = platforms.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > Math.max(260, W() * 4) && canRise(floorY() - r.top) === 'jump');
     if (!wide.length) return doIdle(2);
     const { el, r } = wide[Math.floor(Math.random() * wide.length)];
     const fromLeft = Math.abs(me.x - r.left) < Math.abs(me.x - r.right), start = fromLeft ? r.left + W() * 0.5 : r.right - W() * 0.5, end = fromLeft ? r.right - W() * 0.5 : r.left + W() * 0.5;
@@ -2202,7 +2287,7 @@
     if (typed.n < 15 || now - lastSitInput < 5 * 60000 || !idle || me.surface || focusing()) return;
     stopPlan();
     const r = el.getBoundingClientRect();
-    if (r.top < 70 || r.top > innerHeight - 40 || r.width < W()) return;
+    if (r.top < 70 || r.top > innerHeight - 40 || r.width < W() || !canRise(floorY() - r.top)) return;
     lastSitInput = now; typed.n = 0;
     const x = r.left + Math.min(r.width - W() * 0.5, Math.max(W() * 0.5, r.width * 0.75));
     walkTo(x - W(), () => jumpOnto(el, x, () => { say('我也要打', 1600); doSit(25); }), true);
@@ -2508,8 +2593,8 @@
         // 元素被捲出畫面或消失：掉下來
         if (!me.surface.isConnected || r.top < 20 || r.top > innerHeight - 4 || me.x < r.left - 4 || me.x > r.right + 4) {
           me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
-        } else if (!(me.plan && me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))) me.foot = r.top;
-      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly' || me.plan.kind === 'climb'))) {
+        } else if (!(me.plan && (me.plan.kind === 'hop' || (me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))))) me.foot = r.top;
+      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly' || me.plan.kind === 'climb' || me.plan.kind === 'hop'))) {
         const fy = floorY();
         if (fy < me.foot - 6 && bar && !barRoom()) enterBar();   // 衝刺、撲、從旁邊走進來時碰到底部的框：跳上去或停在旁邊，不直接升上去
         else me.foot = me.mode === 'free' ? easeFoot(me.foot, fy, dt) : fy;
@@ -2519,6 +2604,7 @@
       if (!p) decide();
       else if (p.kind === 'fly') stepFly(p, now);
       else if (p.kind === 'climb') stepClimb(p, dt);
+      else if (p.kind === 'hop') stepHop(p, dt);
       else if (p.kind === 'walk') {
         const speed = speedOf(p.run) * S;
         const d = p.x - me.x;
@@ -2533,7 +2619,7 @@
             if (!inNow && inNext && me.foot > bar.top + 4) {
               const rise = me.foot - bar.top;
               me.plan = null;
-              if (rise <= jumpReach() * 1.15) jumpOnto(barEl, Math.max(bar.l + W() * 0.4, Math.min(bar.r - W() * 0.4, me.x + me.dir * W() * 0.6)), p.then);
+              if (canRise(rise)) jumpOnto(barEl, Math.max(bar.l + W() * 0.4, Math.min(bar.r - W() * 0.4, me.x + me.dir * W() * 0.6)), p.then);
               else doIdle(2);
             }
           }
@@ -2554,7 +2640,7 @@
 
     drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
     // 給測試讀的狀態：改 host 屬性會讓網頁重算樣式，所以最多 0.15 秒寫一次
-    if (now - lastStTxt > 150) { lastStTxt = now; const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`; if (host.dataset.state !== stTxt) host.dataset.state = stTxt; }
+    if (now - lastStTxt > 150 || me.plan?.kind === 'hop') { lastStTxt = now; const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`; if (host.dataset.state !== stTxt) host.dataset.state = stTxt; }
     stepPlaced(dt);
     stepFetch();
     for (const it of items) {
@@ -2575,7 +2661,7 @@
   }
   // 平常 30fps 就夠（像素動畫本身才 8～12fps），不用每一格都叫瀏覽器重畫；被拎著、在空中、手上拿東西時才跑滿，拖曳才跟手
   function next() {
-    if (me.mode === 'held' || me.mode === 'air' || hand || race) requestAnimationFrame(loop);
+    if (me.mode === 'held' || me.mode === 'air' || hand || race || me.plan?.kind === 'hop' || me.plan?.kind === 'fly') requestAnimationFrame(loop);
     else setTimeout(() => requestAnimationFrame(loop), 26);
   }
 
@@ -2746,6 +2832,7 @@
     }
     if (!P()) return;
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
+    if (msg?.type === 'toast') { toast(msg.html || '測試通知', msg.act); return; }   // 測試用：跳一則通知
     if (msg?.type === 'where') {   // 拍照用：寵物在畫面上的位置
       if (!settings.enabled || me.mode === 'hidden' || !unit || document.visibilityState !== 'visible') return void reply(null);
       return void reply({ x: me.x, foot: me.foot, w: W(), h: (unit.h || 40) * S, vw: innerWidth, vh: innerHeight, host: location.hostname });

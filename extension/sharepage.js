@@ -1,7 +1,12 @@
 // 分享頁：網頁上點「分享」打開，#kind=fish&sp=fi10 / #kind=find&k=fo_trilobite / #kind=pet / #kind=family / #kind=week
 (async () => {
   const $ = (id) => document.getElementById(id);
-  const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); };
+  const toast = (t) => {
+    const el = $('toast'); el.innerHTML = '<span></span><button class="toast-x" title="關閉" aria-label="關閉"><i class="ic s"></i></button>';
+    el.firstChild.textContent = t; el.querySelector('.ic').style.setProperty('--ic', globalThis.WEBPET_THEME.icon('x'));
+    el.querySelector('button').addEventListener('click', () => { clearTimeout(toast.t); el.classList.remove('show'); });
+    el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+  };
   const q = new URLSearchParams(location.hash.slice(1)), kind = q.get('kind');
   const ST = globalThis.WEBPET_STATE, SH = globalThis.WEBPET_SHARE, I = globalThis.WEBPET_ITEMS, F = globalThis.WEBPET_FISH, CAT = globalThis.WEBPET_CATALOG;
   let atlas = { units: {}, anims: [] };
