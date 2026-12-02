@@ -105,6 +105,15 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
+// 魚缸、農場的程式平常不載入，網頁上要打開時才放進那個分頁（只接受這幾支）
+const LAZY_OK = new Set(['fish.js', 'farmscene.js', 'farm.js']);
+chrome.runtime.onMessage.addListener((msg, from, reply) => {
+  if (msg?.type !== 'need' || !from.tab?.id || !Array.isArray(msg.files) || !msg.files.every((f) => LAZY_OK.has(f))) return;
+  chrome.scripting.executeScript({ target: { tabId: from.tab.id, frameIds: [from.frameId ?? 0] }, files: msg.files })
+    .then(() => reply(true), () => reply(false));
+  return true;
+});
+
 // 網頁上的「分享」：打開分享頁（content script 不能自己開分頁）
 chrome.runtime.onMessage.addListener((msg, from) => {
   if (msg?.type !== 'share' || typeof msg.q !== 'string') return;

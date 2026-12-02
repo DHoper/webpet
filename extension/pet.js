@@ -533,7 +533,7 @@
     const before = ST.level(p);
     p.love = (p.love || 0) + n;
     const after = ST.level(p);
-    if (after > before) { toast(`和${P().nick || spec.name}的親密度升到 <b>${after}</b> 級！`); hearts(5); }
+    if (after > before) { toast(`和${esc(P().nick || spec.name)}的親密度升到 <b>${after}</b> 級！`); hearts(5); }
   }
   function bump(stat, n = 1) { ST.bump(st, stat, n, hooks); save(); }
   function earn(n, why) { ST.earn(st, n, why, hooks); save(); }
@@ -558,13 +558,14 @@
       .finished.then(() => el.remove());
   }
   function growUp() {
-    toast(`${P().nick || spec.name}長大了！　+${EARN.grow} 小魚乾`, { label: '分享', q: 'kind=pet' });
+    toast(`${esc(P().nick || spec.name)}長大了！　+${EARN.grow} 小魚乾`, { label: '分享', q: 'kind=pet' });
     applyPet(true);
     hearts(6);
     once('happy');
   }
   let toastTimer = 0;
   // act：{ label, q }＝旁邊多一顆按鈕（例如「分享」，打開分享頁）
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // 玩家取的名字放進 toast 前要跳脫
   function toast(html, act) {
     TH.more(html);
     toastEl.querySelector('.t').innerHTML = html;
@@ -658,7 +659,7 @@
     const bed = placedOf('bed');
     if (pendingFood) return goEat();
     // 釣魚時陪在池塘邊
-    const spot = globalThis.WEBPET_FISHING?.spot();
+    const spot = globalThis.WEBPET_FISHING ? globalThis.WEBPET_FISHING.spot() : (globalThis.WEBPET_ANGLE?.spot?.() || null);
     if (spot && !me.surface) {
       if (Math.abs(me.x - spot.x) > W() * 0.6) return walkTo(spot.x, () => { me.dir = spot.face; doSit(20 + Math.random() * 30); });
       if (spot.tank && (spec.cat || spec.fav === 'fish') && r < 0.2) { me.dir = spot.face; say('魚…', 1400); return once('look', () => doSit(8 + Math.random() * 10)); }
@@ -1490,8 +1491,8 @@
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: () => (ST.skill(st) === 'fleece' ? '剪羊駝毛' : '剪羊毛'), icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
-    { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => globalThis.WEBPET_FARM?.open() },
-    ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => globalThis.WEBPET_FISHING?.openTank() }] : []),
+    { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => openFarm() },
+    ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => openTank() }] : []),
     { id: 'fish', label: () => (st.angle && !st.angle.min ? '收竿' : '釣魚'), icon: () => url('sprites/items/rod.png'), run: () => (st.angle && !st.angle.min ? globalThis.WEBPET_ANGLE?.end() : globalThis.WEBPET_ANGLE?.begin()) },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
@@ -2929,8 +2930,11 @@
                   knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); }, snow: () => fx('snow'), confetti: () => fx('confetti'), hearts: () => fx('hearts') };
       interrupt(); T[msg.name]?.(); return;
     }
+    if (msg?.type === 'tank') { openTank(msg.tool); return; }
+    if (msg?.type === 'farm') { openFarm(); return; }
+    if (msg?.type === 'fish') { globalThis.WEBPET_FISHING?.closeTank(); globalThis.WEBPET_ANGLE?.begin?.(msg.where); return; }
     if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
-    if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
+    if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => openTank('food'), tankclean: () => openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind') {
       // 你把牠關掉、叫牠躲起來、或這個網站設成不顯示：提醒就不講（背景也不會改跳系統通知）
       const off = !settings.enabled || me.mode === 'hidden' || (settings.blocked || []).includes(location.hostname);
@@ -3029,7 +3033,21 @@
   }, 60000);
   setInterval(() => { if (settings.pageAware && settings.enabled && unit && me.mode === 'free' && document.visibilityState === 'visible' && !(settings.blocked || []).includes(location.hostname)) scanPlatforms(); }, 3000);
 
-  // 給 fish.js（釣魚、魚缸）用的介面
+  // ---------- 魚缸、農場：用到才載入（平常每個分頁只載寵物本體） ----------
+  const LAZY = { tank: ['fish.js'], farm: ['farmscene.js', 'farm.js'] };
+  const lazyP = {};
+  function need(k) {
+    const ready = () => (k === 'tank' ? globalThis.WEBPET_FISHING : globalThis.WEBPET_FARM);
+    if (ready()) return Promise.resolve(true);
+    return (lazyP[k] ||= chrome.runtime.sendMessage({ type: 'need', files: LAZY[k] })
+      .then(() => !!ready())
+      .catch(() => false)
+      .then((ok) => { if (!ok) delete lazyP[k]; return ok; }));
+  }
+  function openTank(tool) { need('tank').then((ok) => ok && globalThis.WEBPET_FISHING.openTank(tool)); }
+  function openFarm() { need('farm').then((ok) => ok && globalThis.WEBPET_FARM.open()); }
+
+  // 給 fish.js（魚缸）、farm.js（農場）、angle.js（垂釣）用的介面
   globalThis.WEBPET_PAGE = {
     get st() { return st; }, get S() { return S; }, get WS() { return WS; }, get spec() { return spec; }, get unit() { return unit; }, get hand() { return hand; },
     me, layer, root, url, VW, W, floorY, save, toast, say, hearts, earn, bump, love, gainExp, pick, isBaby, has, free, interrupt,

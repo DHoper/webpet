@@ -28,7 +28,7 @@ with sync_playwright() as p:
         if btn.count(): btn.click(); pg.wait_for_timeout(150)
     pg.evaluate("goTab('trip')"); pg.wait_for_timeout(300)
     pg.screenshot(path='out/ex_trip.png', full_page=True)
-    pg.locator('.trips button:not([disabled])').first.click(); pg.wait_for_timeout(300)
+    pg.locator('.trips button:not([disabled]):not([aria-disabled="true"])').first.click(); pg.wait_for_timeout(300)
     pg.evaluate("st.explore.trip.end = Date.now() - 1; renderExplore()"); pg.wait_for_timeout(200)
     pg.screenshot(path='out/ex_trip2.png', full_page=True)
     pg.click('.trip-now button'); pg.wait_for_timeout(300)

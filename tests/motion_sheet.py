@@ -17,8 +17,8 @@ with sync_playwright() as p:
         shots = []
         def grab(label):
             m, a, x, y = st(pg); x0 = max(0, min(1000 - 200, x - 100)); y0 = max(0, min(640 - 200, y - 170))
-            pg.screenshot(path='/tmp/s/m.png', clip={'x': x0, 'y': y0, 'width': 200, 'height': 200})
-            im = Image.open('/tmp/s/m.png').convert('RGB'); shots.append((label + ' ' + a, im))
+            pg.screenshot(path=os.path.join(tempfile.gettempdir(), 'webpet-m.png'), clip={'x': x0, 'y': y0, 'width': 200, 'height': 200})
+            im = Image.open(os.path.join(tempfile.gettempdir(), 'webpet-m.png')).convert('RGB'); shots.append((label + ' ' + a, im))
         for _ in range(20):
             m, a, x, y = st(pg)
             if a == 'walk' or a == 'trait1': break

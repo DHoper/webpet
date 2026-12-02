@@ -88,6 +88,6 @@
     requestAnimationFrame(place);
   }
 
-  chrome.runtime.onMessage.addListener((msg) => { if (msg?.type === 'farm') open(); });
+  // 小視窗傳來的「farm」由 pet.js 接（這支是用到才載入的）
   globalThis.WEBPET_FARM = { open, close, get isOpen() { return !!FM; } };
 })();

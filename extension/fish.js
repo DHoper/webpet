@@ -325,10 +325,7 @@
     requestAnimationFrame(stepAq);
   }
 
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === 'fish') { closeTank(); globalThis.WEBPET_ANGLE?.begin?.(msg.where); }
-    if (msg?.type === 'tank') openTank(msg.tool);
-  });
+  // 小視窗傳來的「tank」「fish」由 pet.js 接（這支是用到才載入的）
 
   // 寵物陪釣的位置：釣竿旁邊、岸上
   function spot() {

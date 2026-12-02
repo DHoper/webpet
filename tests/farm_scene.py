@@ -35,6 +35,8 @@ with sync_playwright() as p:
     pg.click('[data-go="harvest"]'); pg.wait_for_timeout(250)
     pg.screenshot(path='out/farm_harvest_fx.png', clip={'x': b['x'], 'y': b['y'] - 40, 'width': b['width'], 'height': b['height'] + 60})
     pg.wait_for_timeout(800)
+    # 第一次收成會跳成就卡，先關掉
+    while pg.locator('.sheet button:has-text("好")').count(): pg.locator('.sheet button:has-text("好")').first.click(); pg.wait_for_timeout(200)
     # 種子模式：點種子 → 選紅蘿蔔 → 拖過前排
     pg.click('[data-tool="seed"]'); pg.wait_for_timeout(150)
     print('seeds', pg.evaluate("document.querySelector('.fs-seeds').hidden + ' ' + document.querySelector('.fs-seeds').innerText"))

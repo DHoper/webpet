@@ -16,8 +16,17 @@ ok(W.plant(s, 0, 'seed_carrot'), '種紅蘿蔔');
 ok(!W.plotInfo(s, 0).wet, '剛種是乾的');
 W.water(s, 0); ok(W.plotInfo(s, 0).wet, '澆水後是濕的');
 ok(W.fertilize(s, 0), '撒肥料');
-const p = s.farm.plots[0]; p.last -= 1.4 * 3600e3; // 濕的狀態下過了 1.4 小時，肥料 ×1.5 → 2.1 小時 > 2
-ok(W.plotInfo(s, 0).ready, '有肥料，1.4 小時就長好（要 2 小時）');
+// 紅蘿蔔 4 個階段、每階段濕著長 2 小時；肥料 ×1.5 → 每階段 1.4 小時就夠（2.1 > 2）
+const p = s.farm.plots[0];
+const pass = (h) => { p.last -= h * 3600e3; p.wetUntil -= h * 3600e3; };   // 假裝過了 h 小時
+pass(1.4);
+ok(W.plotInfo(s, 0).step === 2, '有肥料，1.4 小時就長完第一階段（沒肥料要 2 小時）');
+ok(!W.plotInfo(s, 0).wet, '一個階段長完，土就乾了');
+pass(1.4);
+ok(W.plotInfo(s, 0).step === 2, '沒澆水不會進下一階段');
+p.dryMs = 0;   // 上面故意沒澆的那段不算，後面照顧好
+for (let k = 0; k < 3; k++) { W.water(s, 0); pass(1.4); }
+ok(W.plotInfo(s, 0).ready, '每階段都澆水，四個階段長完可以收成');
 const h = W.harvest(s, 0); ok(h && h.item === 'carrot' && s.inv.carrot >= 2, `收成紅蘿蔔 ×${h && h.n}`);
 s.inv.tomato = 1;
 const salad = W.RECIPES.find((r) => r.id === 'salad');

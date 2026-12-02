@@ -29,7 +29,7 @@ with sync_playwright() as p:
         if label == '老手':
             pg.evaluate("goTab('fish')"); pg.wait_for_timeout(300)
             for i in range(6):
-                b = pg.locator('#bucket li .acts button:not([disabled])').first
+                b = pg.locator('#bucket li .acts button:not([disabled]):not([aria-disabled="true"])').first
                 if b.count(): b.click(); pg.wait_for_timeout(150)
             pg.evaluate("goTab('bag')"); pg.wait_for_timeout(300)
             pg.screenshot(path=f'out/pa_{label}_bag2.png', full_page=True)

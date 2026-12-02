@@ -63,8 +63,7 @@ iakogppcddkjmjhiphkohlkhnhbicohh（商店網址 https://chromewebstore.google.co
 不收集、不傳送任何使用者資料。
 
 ## 隱私權政策網址
-https://github.com/DHoper/webpet/blob/v2-wip/PRIVACY.md
-（之後合併到 main 再改成 main 的網址也可以）
+https://github.com/DHoper/webpet/blob/main/PRIVACY.md
 
 ## 截圖（1280×800）
 docs/store/1.png ～ 5.png
