@@ -1,6 +1,8 @@
 /* 小視窗。顏色、像素框、圖示的變數由 theme.js 放進 :root（--wp-*）。
    原則：像素字型給標題、名字、數字、按鈕；說明文字用一般字型才好讀。像素框只在需要分區的地方用。 */
 @font-face { font-family: 'webpet px'; src: url('fonts/px.woff2') format('woff2'); font-display: block; }
+/* 小字型裡沒有的字（自己取的名字）：同一套字型的其他字，用到才下載 */
+@font-face { font-family: 'webpet px2'; src: url('fonts/px-more.woff2') format('woff2'); font-display: swap; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -632,3 +634,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .list .acts .ftag { display: inline-flex; align-items: center; height: 26px; box-sizing: border-box; font: 11px/1 var(--wp-px); padding: 1px 6px 0; color: var(--wp-paper); background: var(--wp-goldDeep); }
 .list .acts .ftag.ft-meat { background: #C4635A; } .list .acts .ftag.ft-plant { background: #5E9E4E; } .list .acts .ftag.ft-any { background: var(--wp-well); color: var(--wp-sub); }
 .tp-none { display: inline-flex; align-items: center; gap: 8px; }
+.chg { display: inline-block; margin-left: 6px; padding: 1px 4px 0; font: 10px/1.3 var(--wp-px); }
+.chg.up { color: #3E7F36; background: #E3F2DC; } .chg.dn { color: #B04A40; background: #F8E1DD; }
+.need small { margin-left: 4px; font-size: 10px; opacity: .8; }

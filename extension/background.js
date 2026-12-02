@@ -11,6 +11,15 @@ async function tellTab(msg) {
   const tab = await activeTab();
   if (tab?.id) chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
 }
+// 提醒：先讓目前分頁的動物說；動物不在畫面上（關掉、這個網站不顯示、瀏覽器不在前面）才用系統通知
+async function remind(kind, id, title, message) {
+  let spoke = false;
+  try {
+    const tab = await activeTab(), win = await chrome.windows.getLastFocused().catch(() => null);
+    if (tab?.id && win?.focused) spoke = !!(await chrome.tabs.sendMessage(tab.id, { type: 'remind', kind }).catch(() => null))?.spoke;
+  } catch {}
+  if (!spoke) notify(id, title, message);
+}
 function notify(id, title, message) {
   chrome.notifications.create(id + Date.now(), { type: 'basic', iconUrl: 'icons/128.png', title, message, priority: 1 });
 }
@@ -50,10 +59,10 @@ chrome.alarms.onAlarm.addListener(async (a) => {
     if (was === 'focus') {
       S.pomoStart(s, 'break');
       s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s });
-      notify('pomo', '專心結束', `+${globalThis.WEBPET_EARN.pomodoro} 小魚乾，休息 ${s.pomo.brk} 分鐘`);
+      remind('focusEnd', 'pomo', '專心結束', `+${globalThis.WEBPET_EARN.pomodoro} 小魚乾，休息 ${s.pomo.brk} 分鐘`);
     } else {
       s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s });
-      notify('pomo', '休息結束', '要再專心一輪嗎？');
+      remind('breakEnd', 'pomo', '休息結束', '要再專心一輪嗎？');
     }
     return;
   }
@@ -61,8 +70,7 @@ chrome.alarms.onAlarm.addListener(async (a) => {
     const kind = a.name.slice(7);
     const s = await S.load();
     if (!s.remind.on || s.pomo.mode === 'focus') return; // 專心時段不打擾
-    notify(a.name, kind === 'water' ? '喝水時間' : '起來動一動', kind === 'water' ? '喝口水吧' : '站起來伸展一下');
-    tellTab({ type: 'remind', kind });
+    remind(kind, a.name, kind === 'water' ? '喝水時間' : '起來動一動', kind === 'water' ? '喝口水吧' : '站起來伸展一下');
   }
 });
 

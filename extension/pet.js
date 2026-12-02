@@ -384,15 +384,52 @@
 
   // ---------- 說話、特效 ----------
   let sayTimer = 0;
+  // ---------- 說話佇列：提醒、上鉤這類重要的話有優先值，不會被平常的碎念蓋掉；同時來的照優先值排隊 ----------
+  let talking = { pri: -1, until: 0, group: null };
+  const talkQ = [], talkMem = {};
+  function speak(topic, o = {}) {
+    const T = globalThis.WEBPET_TALK, def = T?.TOPICS[topic];
+    if (!def || !P() || !unit) return false;
+    const mem = def.keep ? (st.talk ||= {}) : talkMem;
+    const text = T.choose(topic, { spec, id: st.active, baby: isBaby(), name: P().nick || spec.name, hour: new Date().getHours() }, mem);
+    if (!text) return false;
+    if (def.keep) save();
+    const now = performance.now();
+    const item = { text, group: def.group || topic, pri: o.pri ?? def.pri ?? 0, ms: o.ms ?? def.ms ?? 2400, until: now + (o.ttl ?? def.ttl ?? 10000) };
+    for (let i = talkQ.length - 1; i >= 0; i--) if (talkQ[i].group === item.group) talkQ.splice(i, 1);   // 同一組只留最新的一句
+    if (now >= talking.until || item.pri > talking.pri || item.group === talking.group) showTalk(item);
+    else { talkQ.push(item); talkQ.sort((a, b) => b.pri - a.pri); }
+    return true;
+  }
+  function showTalk(item) {
+    talking = { pri: item.pri, until: performance.now() + item.ms, group: item.group };
+    sayRaw(item.text, item.ms);
+  }
+  function nextTalk() {
+    const now = performance.now();
+    while (talkQ.length && talkQ[0].until < now) talkQ.shift();   // 太久沒輪到的就不講了
+    if (talkQ.length && now >= talking.until) showTalk(talkQ.shift());
+  }
+  function cancelTalk(group) {
+    for (let i = talkQ.length - 1; i >= 0; i--) if (talkQ[i].group === group) talkQ.splice(i, 1);
+    if (talking.group === group && performance.now() < talking.until) { clearTimeout(sayTimer); sayEl.classList.remove('show'); talking.until = 0; }
+  }
+  // 平常的碎念：優先值最低，正在講重要的話就不插嘴
   function say(text, ms = 1800, iconSrc) {
+    if (text && talking.pri > 0 && performance.now() < talking.until) return;
+    if (text) talking = { pri: 0, until: performance.now() + ms, group: null };
+    sayRaw(text, ms, iconSrc);
+  }
+  function sayRaw(text, ms = 1800, iconSrc) {
+    if (text) TH.more(text);
     sayEl.innerHTML = '';
     if (iconSrc) { const i = document.createElement('img'); i.src = iconSrc; i.alt = ''; sayEl.appendChild(i); }
     if (text) sayEl.append(text);
-    if (text && ms >= 2500) sayEl.appendChild(closeBtn('關閉對話框', () => { clearTimeout(sayTimer); sayEl.classList.remove('show'); }));   // 講比較久的才放關閉鈕
+    if (text && ms >= 2500) sayEl.appendChild(closeBtn('關閉對話框', () => { clearTimeout(sayTimer); sayEl.classList.remove('show'); talking.until = 0; setTimeout(nextTalk, 300); }));   // 講比較久的才放關閉鈕
     host.dataset.say = text || '';
     sayEl.classList.add('show');
     clearTimeout(sayTimer);
-    sayTimer = setTimeout(() => sayEl.classList.remove('show'), ms);
+    sayTimer = setTimeout(() => { sayEl.classList.remove('show'); setTimeout(nextTalk, 350); }, ms);
   }
   function placeSay() {
     css(sayEl, 'left', `${Math.round(me.x)}px`);
@@ -519,6 +556,7 @@
   let toastTimer = 0;
   // act：{ label, q }＝旁邊多一顆按鈕（例如「分享」，打開分享頁）
   function toast(html, act) {
+    TH.more(html);
     toastEl.querySelector('.t').innerHTML = html;
     if (act) {
       const b = document.createElement('button'); b.className = 'ta'; b.textContent = act.label;
@@ -1778,7 +1816,7 @@
     const r = el.getBoundingClientRect();
     if (r.width < Math.max(48, Math.min(bodyPx(), W() * 0.7)) || r.height < 18) return 'small';   // 放得下腳就好
     if (r.width > VW() * 0.92) return 'full-width';
-    if (r.top < Math.max(40, bodyPx() * 0.9) || r.top > floorY() - W() * 0.9) return 'edge-of-screen';
+    if (r.top < Math.max(40, bodyPx() * 0.9) || r.top > floorY() - bodyPx() * 0.55) return 'edge-of-screen';   // 離地面只要有半個身高就算一階（矮的台階也能跳上去）
     if (r.right < 0 || r.left > VW()) return 'offscreen';
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || +cs.opacity < 0.2 || cs.display === 'contents') return 'hidden';
@@ -2569,6 +2607,23 @@
   let lastT = performance.now();
   let nextZ = 0;
   let lastStTxt = 0;
+  // ---------- 釣魚上鉤：不管池塘在不在這一頁，牠都會喊你；魚一直沒收，隔一陣子再提醒；跑掉了也講一句 ----------
+  let biteChk = 0, biteSeen = null, biteNag = 0, lostSeen = null;
+  function watchBite(now) {
+    const a = st?.angle, b = a?.bite;
+    if (lostSeen == null && a) lostSeen = a.lost || 0;
+    if (b && biteSeen !== b.until) {
+      biteSeen = b.until; biteNag = now;
+      speak(b.big ? 'bigbite' : 'bite', { ttl: Math.max(3000, b.until - Date.now()) });
+      if (free() && me.anim !== 'sleeploop') once(has('startle') ? 'startle' : 'happy');
+    } else if (b && now - biteNag > 25000) {
+      biteNag = now; speak('biteNag', { ttl: Math.max(3000, b.until - Date.now()) });
+    } else if (!b && biteSeen) {
+      biteSeen = null; cancelTalk('bite');
+      if (a && (a.lost || 0) > lostSeen) speak('biteLost');
+    }
+    if (a) lostSeen = a.lost || 0;
+  }
   function loop(now) {
     if (!chrome.runtime?.id) { host.remove(); return; } // 擴充功能被移除或重新載入：這份舊的自己退場
     // 平常 30fps 就夠（像素動畫本身才 8～12fps）；被拎著、在空中時才跑滿，拖曳才跟手
@@ -2581,6 +2636,7 @@
     }
     css(host, 'display', '');
     stepAnim(dt);
+    if (now - biteChk > 1000) { biteChk = now; watchBite(now); }
     if (hand && now - hand.t > 30000) dropHand(); // 拿著東西太久沒動：收起來
     if (rub?.active && me.plan?.kind !== 'rub' && now - rub.t > 700) rub = null;
     if (race && (me.mode !== 'free' || (race.running && me.plan?.kind !== 'race'))) raceClear(); // 比賽中被拎起來、被打斷：取消
@@ -2849,9 +2905,12 @@
     }
     if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => globalThis.WEBPET_FISHING?.openTank('food'), tankclean: () => globalThis.WEBPET_FISHING?.openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
-    if (msg?.type === 'remind' && free()) {
-      if (msg.kind === 'water') { say('喝水時間！', 3000); drinkHere(false); }
-      else { say('起來動一動～', 3000); once('stretch'); }
+    if (msg?.type === 'remind') {
+      const seen = settings.enabled && me.mode !== 'hidden' && document.visibilityState === 'visible' && !(settings.blocked || []).includes(location.hostname);
+      const topic = { water: 'water', stand: 'stand', focusEnd: 'focusEnd', breakEnd: 'breakEnd' }[msg.kind] || 'stand';
+      const ok = seen && speak(topic);
+      if (ok && free()) { if (msg.kind === 'water') drinkHere(false); else if (msg.kind === 'stand') once('stretch'); else once('happy'); }
+      return void reply({ spoke: !!ok });
     }
   });
 

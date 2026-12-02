@@ -52,4 +52,8 @@ with sync_playwright() as p:
     top, big, flips, says, _ = trial('shiba, bowl on high bar', 'shiba', 'adult', [H - 100, H - 190], 1)
     if top < H - 170: errs.append('shiba jumped two levels at once')
     if not any('搆不到' in s for s in says): errs.append('shiba did not say it cannot reach')
+    # 4) 矮的台階（離地 50px，大約柴犬身高的四分之三）：也算一階，跳上去吃
+    top, big, flips, says, rec = trial('shiba, bowl on a low step', 'shiba', 'adult', [H - 50], 0)
+    eat = [r[2] for r in rec if r[0] == 'eat']
+    if not eat or abs(eat[-1] - (H - 50)) > 4: errs.append(f'shiba did not use the low step ({eat[-1:]})')
     print(errs)

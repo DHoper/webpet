@@ -5,14 +5,14 @@
   const SIZE = 1080;
   const TH = globalThis.WEBPET_THEME;
   const C = TH.C;
-  const PXF = '"webpet px", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+  const PXF = '"webpet px", "webpet px2", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
   const CAT = () => globalThis.WEBPET_CATALOG;
   const FISH = () => globalThis.WEBPET_FISH;
   const RARE = () => globalThis.WEBPET_RARE;
 
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function canvas() {
-    await TH.font();
+    await TH.font(); await TH.more('', true);   // 卡片上有名字：其他字也先載好
     try { await document.fonts.load(`44px ${PXF}`); } catch { /* 用一般字型 */ }
     const c = document.createElement('canvas');
     c.width = c.height = SIZE;

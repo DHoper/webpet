@@ -715,7 +715,7 @@ function renderSell() {
     const it = ITEMS[k], n = st.inv[k], p = WD.priceOf(st, k), up = p > it.sell;
     const li = document.createElement('li');
     const need = WD.orders(st).filter((o) => !o.done && o.item === k).reduce((a, o) => a + o.qty, 0);
-    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}${need ? `　<span class="rare">訂單要 ${need}</span>` : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `（平常 ${it.sell}，今天${up ? '漲' : '跌'}）` : ''}</small></div><div class="acts"></div>`;
+    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}${need ? `　<span class="rare">訂單要 ${need}</span>` : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `<span class="chg ${up ? 'up' : 'dn'}" title="平常 ${it.sell}">${up ? '漲' : '跌'} ${Math.abs(Math.round((p / it.sell - 1) * 100))}%</span>` : ''}</small></div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
     const add = (label, q) => {
       const b = document.createElement('button'); b.innerHTML = label;
@@ -762,11 +762,12 @@ function renderCraft() {
     const li = document.createElement('li');
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
     const needs = Object.entries(r.need).map(([k, n]) => {
-      const ok = (st.inv[k] || 0) >= n, go = !ok && !lockedLv && srcOf(k);
-      return go ? `<button type="button" class="lack" data-src="${go}" title="${SRC_NAME[go]}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</button>`
-        : `<span class="${ok ? '' : 'lack'}"><img src="${icon(k)}" alt="">${ITEMS[k]?.name} ${st.inv[k] || 0}/${n}</span>`;
+      // 要幾個寫在名字後面；不夠的才另外寫「有幾個」
+      const have = st.inv[k] || 0, ok = have >= n, go = !ok && !lockedLv && srcOf(k);
+      const txt = `<img src="${icon(k)}" alt="">${ITEMS[k]?.name} ×${n}${ok ? '' : `<small>有 ${have}</small>`}`;
+      return go ? `<button type="button" class="lack" data-src="${go}" title="${SRC_NAME[go]}">${txt}</button>` : `<span class="${ok ? '' : 'lack'}">${txt}</span>`;
     });
-    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ${have}/${r.fish}`;
+    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}${have >= r.fish ? '' : `<small>有 ${have}</small>`}`;
       needs.push(have >= r.fish ? `<span>${t}</span>` : lockedLv ? `<span class="lack">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="去釣">${t}</button>`); }
     li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}${it.dish ? '　可當便當' : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
@@ -1051,7 +1052,8 @@ function renderDex() {
   const dex = $('dex');
   dex.innerHTML = '';
   const ids = Object.keys(FISH);
-  $('dex-count').textContent = `${Object.keys(f.dex).length}/${ids.length} 種`;
+  $('dex-count').textContent = `${Object.keys(f.dex).length} / ${ids.length} 種`;
+  $('dex-bar').style.width = `${(Object.keys(f.dex).length / ids.length) * 100}%`;
   // 照水域分段（之後水域變多也清楚）
   let lastW = null;
   for (const sp of [...ids].sort((x, y) => Object.keys(WATERS).indexOf(FISH[x].where) - Object.keys(WATERS).indexOf(FISH[y].where))) {

@@ -75,7 +75,7 @@
     return (iconCache[name] = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }
 
-  const PX = '"webpet px", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
+  const PX = '"webpet px", "webpet px2", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
   const SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
 
   // 共用 CSS。scope 是放變數的選擇器：小視窗用 :root，Shadow DOM 用 :host
@@ -124,5 +124,24 @@ ${scope} {
     return fontP;
   }
 
-  globalThis.WEBPET_THEME = { C, frame, icon, css, font, PX, SANS, ICONS };
+  // 小字型裡沒有的字（自己取的名字等）：用到才載入同一套字型的其他字（webpet px2），不換字型
+  let moreP = null, have = null;
+  function more(text, force) {
+    if (moreP) return moreP;
+    if (!force) {
+      have ||= new Set(globalThis.WEBPET_FONT_CHARS || '');
+      if (!have.size || ![...String(text || '')].some((c) => c.codePointAt(0) >= 0x2E80 && !have.has(c))) return Promise.resolve(false);
+    }
+    moreP = (async () => {
+      try {
+        if ([...document.fonts].some((x) => x.family.replace(/"/g, '') === 'webpet px2')) return true;
+        const u = (globalThis.chrome?.runtime?.getURL) ? chrome.runtime.getURL('fonts/px-more.woff2') : 'fonts/px-more.woff2';
+        const ff = new FontFace('webpet px2', await (await fetch(u)).arrayBuffer());
+        await ff.load(); document.fonts.add(ff); return true;
+      } catch { return false; }
+    })();
+    return moreP;
+  }
+
+  globalThis.WEBPET_THEME = { C, frame, icon, css, font, more, PX, SANS, ICONS };
 })();
