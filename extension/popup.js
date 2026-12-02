@@ -111,6 +111,39 @@ function sheet(html, { ok = false, onClose } = {}) {
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   document.body.appendChild(el); paintIcons(el);
   (el.querySelector('.sheet-ok') || el.querySelector('.sheet-x')).focus();
+  el.close = close;
+  return el;
+}
+// ---------- 動物、技能、好朋友、魚的說明卡 ----------
+const LIKE = { animal: '其他動物', night: '晚上', music: '音樂', water: '水', food: '吃東西', grass: '草地', cold: '冷天', tall: '高的地方' };
+const FEAR = { cursor: '游標靠太近', loud: '大聲', cold: '冷' };
+function animalSheet(id, { adopt = false } = {}) {
+  const c = CATALOG[id], sk = globalThis.WEBPET_SKILLS?.[id], price = ST.adoptPrice(st);
+  const days = Math.ceil((c.grow || 840) / (EARN.growDay || 250));
+  const facts = [
+    sk && `<p class="iv-fact"><b>${sk.name}</b>　${sk.desc}</p>`,
+    `<p class="iv-fact">最愛 ${ITEMS[c.fav]?.name || '—'}・${FT[WEBPET_FOODTYPE(c.food)]?.[0] || ''}</p>`,
+    (c.loves || []).length && `<p class="iv-fact">喜歡 ${c.loves.map((x) => LIKE[x] || x).join('、')}</p>`,
+    (c.fears || []).length && `<p class="iv-fact">怕 ${c.fears.map((x) => FEAR[x] || x).join('、')}</p>`,
+    (c.traits || []).length && `<p class="iv-fact">會 ${c.traits.join('、')}</p>`,
+    `<p class="iv-fact">寶寶大約 ${days} 天長大</p>`,
+  ].filter(Boolean).join('');
+  const el = sheet(`<div class="iv-head"><img src="${petThumb(id)}" alt=""><div><b>${c.name}</b></div></div>${facts}
+    ${adopt ? `<button class="btn px primary sheet-act">領養 <span class="price">${COIN}${price}</span></button>` : ''}`);
+  const b = el.querySelector('.sheet-act');
+  if (b) {
+    lock(b, st.coins < price, `還差 ${price - st.coins} 小魚乾`);
+    b.addEventListener('click', () => {
+      if (!ST.adopt(st, id, hooks)) return;
+      el.close(); save(); render(); toast(`領養了${c.name}寶寶！`);
+    });
+  }
+}
+function fishSheet(sp) {
+  const f = FISH[sp], d = st.fish?.dex?.[sp], W = WATERS[f.where];
+  const el = sheet(`<div class="iv-head"><img src="${fishIcon(sp)}" alt=""${d ? '' : ' class="unk"'}><div><b>${d ? f.name : '還沒釣到'}</b><small class="r${f.rare}">${RARE[f.rare]?.name || ''}・${W?.name || ''}${f.night ? '・晚上' : ''}</small></div></div>
+    ${d ? `<p class="iv-desc">${f.desc}</p><p class="iv-fact">${f.cm[0]}～${f.cm[1]} 公分，你最大 ${d.best} 公分・釣到 ${d.n} 次</p><button class="btn px sheet-act">做成分享圖</button>` : `<p class="iv-fact">${f.night ? '晚上才會出現' : `在${W?.name || ''}釣得到`}</p>`}`);
+  el.querySelector('.sheet-act')?.addEventListener('click', () => { el.close(); share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${f.name}`, `在網頁上釣到${f.name}，${d.best} 公分！`); });
 }
 function bumpCoins() {
   const c = document.querySelector('.coins');
@@ -296,6 +329,7 @@ function renderCard() {
     $('skill').classList.toggle('later', baby);
     $('skill-name').textContent = sk.name;
     $('skill').title = (baby ? '長大後：' : '') + sk.desc;
+    $('skill').onclick = () => sheet(`<div class="iv-head"><i class="ic m" data-ic="star"></i><div><b>${sk.name}</b><small>${baby ? '長大後才會' : '技能'}</small></div></div><p class="iv-desc">${sk.desc}</p>`);
   }
   $('feed-icon').src = icon(st.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : spec.food);
   const away = st.explore?.trip?.pet === id;
@@ -552,6 +586,7 @@ function renderBff(id) {
   if (!f) return;
   el.innerHTML = `<img src="sprites/thumbs/${f.id}.png" alt="">${f.name}`;
   el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；在家生產快 ${f.lv * 5}%`;
+  el.onclick = () => sheet(`<div class="iv-head"><img src="sprites/thumbs/${f.id}.png" alt=""><div><b>和${nameOf(f.id)}是${f.name}</b><small>${f.next ? `${f.pts} / ${f.next}` : '最好的朋友'}</small></div></div><p class="iv-fact">一起待在家、一起玩會越來越要好</p><p class="iv-fact">在家做東西快 ${f.lv * 5}%</p>`);
 }
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
@@ -646,7 +681,6 @@ function renderPets() {
   const at = $('adopt-title');
   at.hidden = !left.length;
   at.innerHTML = `<button type="button" class="adopt-tg" aria-expanded="${open}">領養<small class="price">${COIN}${ST.adoptPrice(st)}</small>${poorAll ? `<small class="short">還差 ${ST.adoptPrice(st) - st.coins}</small>` : ''}${ic(open ? 'minus' : 'plus', 's')}</button>`;
-  at.title = '每多養一隻，下一隻多 150';
   at.querySelector('button').addEventListener('click', () => { adoptOpen = !open; render(); });
   ad.hidden = !open || !left.length;
   for (const id of left) {
@@ -656,11 +690,7 @@ function renderPets() {
     b.setAttribute('aria-label', `領養${CATALOG[id].name}，${price} 小魚乾`);
     if (globalThis.WEBPET_SKILLS?.[id]) b.title = `技能：${WEBPET_SKILLS[id].name}，${WEBPET_SKILLS[id].desc}`;
     if (poor) { b.classList.add('poor'); b.title = `還差 ${price - st.coins} 小魚乾。${b.title}`; }
-    b.addEventListener('click', () => {
-      if (!ST.adopt(st, id, hooks)) return toast(`小魚乾不夠，還差 ${price - st.coins}`);
-      save(); render();
-      toast(`領養了${CATALOG[id].name}寶寶！`);
-    });
+    b.addEventListener('click', () => animalSheet(id, { adopt: true }));   // 先看清楚這隻是什麼樣子，再按領養
     ad.appendChild(b);
   }
 }
@@ -765,6 +795,7 @@ function renderSell() {
   for (const k of keys) {
     const it = ITEMS[k], n = st.inv[k], p = WD.priceOf(st, k), up = p > it.sell;
     const li = document.createElement('li');
+    li.addEventListener('click', (e) => { if (!e.target.closest('button')) showItem(k); });
     const need = WD.orders(st).filter((o) => !o.done && o.item === k).reduce((a, o) => a + o.qty, 0);
     li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}${need ? `　<span class="rare">訂單要 ${need}</span>` : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `<span class="chg ${up ? 'up' : 'dn'}" title="平常 ${it.sell}">${up ? '漲' : '跌'} ${Math.abs(Math.round((p / it.sell - 1) * 100))}%</span>` : ''}</small></div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
@@ -811,6 +842,7 @@ function renderCraft() {
     const it = ITEMS[r.id], c = WD.canMake(st, r);
     const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
     const li = document.createElement('li');
+    li.addEventListener('click', (ev) => { if (!ev.target.closest('button')) showItem(r.id); });
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
     const needs = Object.entries(r.need).map(([k, n]) => {
       // 要幾個寫在名字後面；不夠的才另外寫「有幾個」
@@ -885,7 +917,7 @@ function renderBag() {
         save(); render();
         toast(`${it.name}放好了，牠會自己去玩`);
       }, already);
-      if (already) acts.firstChild.title = '同一種一次放一個';
+      if (already) lock(acts.firstChild, true, '網頁上已經有一個了，同一種一次放一個');
     } else if (r.k === 'tank') {
       add('打開魚缸', () => openTank());
     } else if (it.kind === 'bait') {
@@ -893,8 +925,8 @@ function renderBag() {
     } else if (it.kind === 'loot') {
       if (r.k === 'egg' && st.owned.hen) {
         const young = !ST.henAdult(st), full = ST.chicksOf(st) >= ST.MAX_CHICKS, busy = st.eggs.length > 0;
-        add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); }, young || full || busy);
-        if (young) acts.lastChild.title = '母雞長大才會孵蛋'; else if (full) acts.lastChild.title = '母雞身邊的小雞已經滿了'; else if (busy) acts.lastChild.title = '一次孵一顆';
+        add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); });
+        if (young || full || busy) lock(acts.lastChild, true, young ? '母雞長大才會孵蛋' : full ? '母雞身邊的小雞已經滿了' : '一次孵一顆，等這顆孵出來');
       }
       add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
     }
@@ -1120,12 +1152,10 @@ function renderDex() {
     }
     const div = document.createElement('div');
     if (!d) div.className = 'unk';
-    div.title = d ? `${spec.name}：${spec.desc}。釣到 ${d.n} 次` : spec.night ? '晚上才會出現' : '';
-    if (d) {
-      div.classList.add('got'); div.tabIndex = 0; div.setAttribute('role', 'button');
-      div.addEventListener('click', () => share(() => globalThis.WEBPET_SHARE.fish(st, sp), `釣到-${spec.name}`, `在網頁上釣到${spec.name}，${st.fish?.dex?.[sp]?.best ?? ''} 公分！`));
-      div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
-    }
+    if (d) div.classList.add('got');
+    div.tabIndex = 0; div.setAttribute('role', 'button');
+    div.addEventListener('click', () => fishSheet(sp));   // 點了看這種魚（釣到的可以做分享圖）
+    div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } });
     div.innerHTML = `${d?.shiny ? '<i class="shiny" title="養出過色變">✦</i>' : ''}<img src="${fishIcon(sp)}" alt=""><b class="r${spec.rare}">${d ? spec.name : '？'}</b><small>${d ? `最大 ${d.best} 公分` : RARE[spec.rare].name}</small>`;
     dex.appendChild(div);
   }

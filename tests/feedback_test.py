@@ -29,4 +29,13 @@ with sync_playwright() as p:
     pg.evaluate("goTab('tank')"); pg.wait_for_timeout(400)
     t5 = toast_after(lambda: pg.click('#tank-feed', force=True)); print('feed an empty tank:', t5)
     if '魚' not in t5: errs.append(f'empty tank feed said nothing ({t5!r})')
+    # 領養：點動物先看說明卡，不會直接買；按卡片上的「領養」才買
+    pg.evaluate("st.coins=1000;save();render()"); pg.evaluate("goTab('pets')"); pg.wait_for_timeout(400)
+    if not pg.locator('#adopt button').first.is_visible(): pg.click('.adopt-tg'); pg.wait_for_timeout(200)
+    n0 = pg.evaluate("Object.keys(st.owned).length"); pg.locator('#adopt button').first.click(); pg.wait_for_timeout(300)
+    if pg.evaluate("Object.keys(st.owned).length") != n0: errs.append('tapping an animal adopted it right away')
+    if not pg.locator('.sheet .sheet-act').count(): errs.append('no animal card with an adopt button')
+    else:
+        pg.click('.sheet .sheet-act'); pg.wait_for_timeout(300)
+        if pg.evaluate("Object.keys(st.owned).length") != n0 + 1: errs.append('adopt button in the card did not adopt')
     print(errs)

@@ -648,7 +648,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .sheet-x:hover, .sheet-x:focus-visible { color: var(--wp-ink); background: var(--wp-well); }
 .sheet-ok { justify-self: center; min-width: 96px; margin-top: 4px; }
 .iv-head { display: flex; align-items: center; gap: 12px; padding-right: 20px; }
-.iv-head img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
+.iv-head > img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
 .iv-head b { display: block; font: 16px/1.3 var(--wp-px); }
 .iv-head small { color: var(--wp-sub); font-size: 12px; }
 .iv-desc { margin: 0; font-size: 13px; line-height: 1.5; }
@@ -662,3 +662,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .rw-items em { font: 13px/1 var(--wp-px); font-style: normal; color: var(--wp-ink); }
 .rw-items .new { margin-left: 6px; padding: 1px 4px 0; font: 10px/1.3 var(--wp-px); font-style: normal; color: #fff; background: var(--wp-pinkDeep, #C85A7A); }
 #bag li:not(.sect), #shop li { cursor: pointer; }
+.iv-head > img.unk { filter: brightness(0) opacity(.25); }
+.iv-head .ic { width: 32px; height: 32px; }
+.iv-fact b { color: var(--wp-ink); }
+.sheet-act { justify-self: center; min-width: 120px; margin-top: 4px; }
+#skill, #bff, #sell li, #recipes li, .dex > div { cursor: pointer; }
