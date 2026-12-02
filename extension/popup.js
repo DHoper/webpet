@@ -237,9 +237,7 @@ function renderCard() {
   if (baby) {
     const g = spec.grow || 840;
     $('grow-bar').style.width = `${Math.min(100, (p.growth / g) * 100)}%`;
-    const full = p.gday?.d === ST.today() && p.gday.n >= (EARN.growDay || 250);   // 今天長到上限了
-    $('grow-next').textContent = full ? '今天長夠了' : `${Math.min(100, Math.floor((p.growth / g) * 100))}%`;
-    $('grow-row').title = full ? `一天最多長 ${EARN.growDay}，明天再繼續` : '成長：吃東西、陪伴、番茄鐘都會長大';
+    $('grow-next').textContent = `${Math.min(100, Math.floor((p.growth / g) * 100))}%`;
   }
   for (const k of ['hunger', 'clean', 'mood', 'energy']) {
     const v = Math.round(p.needs[k]), bar = $(`m-${k}`);
@@ -791,7 +789,7 @@ function renderBag() {
   for (const [k, n] of Object.entries(st.inv)) if (n > 0 && ITEMS[k]) rows.push({ k, n });
   for (const pl of st.placed) rows.push({ k: pl.item, placed: pl });
   // 分組：放在網頁上的、食物、玩具和小窩、收集品（可以賣）
-  const KG = { food: 1, bait: 3, seed: 3, crop: 4, material: 4, loot: 5, gem: 5, fossil: 5, souvenir: 7 };
+  const KG = { food: 1, boost: 1, bait: 3, seed: 3, crop: 4, material: 4, loot: 5, gem: 5, fossil: 5, souvenir: 7 };
   const group = (r) => (r.placed ? 0 : ITEMS[r.k].dish ? 2 : KG[ITEMS[r.k].kind] ?? 6);
   const NAMES = ['放在網頁上', '食物', '料理', '種子', '作物、材料', '收集品', '玩具、小窩、工具', '紀念品'];
   rows.sort((a, b) => group(a) - group(b));
@@ -823,6 +821,8 @@ function renderBag() {
       if (WEBPET_EATS(st.active, r.k)) add('餵牠', () => care('feed', r.k));
       else { const [n, tip] = FT[WEBPET_FOODTYPE(r.k)]; acts.insertAdjacentHTML('beforeend', `<span class="ftag ft-${WEBPET_FOODTYPE(r.k)}" title="${tip}">${n}</span>`); }   // 這隻不吃：寫是什麼類型的食物
       if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
+    } else if (it.kind === 'boost') {
+      if (st.owned[st.active]?.stage === 'baby') add('給牠喝', () => { if (ST.boost(st, r.k, hooks)) { save(); render(); toast(`${nameOf(st.active)}長大了一點`); } });
     } else if (it.kind === 'seed') {
       add('去種', () => goTab('farm'));
     } else if (it.kind === 'crop' || it.kind === 'material') {

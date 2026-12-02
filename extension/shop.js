@@ -17,6 +17,8 @@ globalThis.WEBPET_ITEMS = {
   leaf: { name: '金合歡葉', kind: 'food', price: 18, hunger: 45, mood: 10, growth: 7, desc: '長頸鹿專用' },
   bamboo: { name: '嫩竹子', kind: 'food', price: 15, hunger: 40, mood: 10, growth: 6, desc: '小熊貓的最愛' },
   seeds: { name: '綜合瓜子', kind: 'food', price: 8, hunger: 25, mood: 10, growth: 5, desc: '倉鼠會先塞進嘴裡' },
+  // 成長奶瓶：一開始送的，讓第一隻寶寶長快一點（不受一天成長上限限制）
+  growmilk: { name: '成長奶瓶', kind: 'boost', growth: 100, desc: '寶寶喝了長快一點' },
   // 釣魚：自己釣的魚做成烤魚（同上面的 fish）
   fishfood: { name: '魚飼料', kind: 'tool', price: 0, desc: '餵魚缸裡的魚，吃不完' },
   // 玩具

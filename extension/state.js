@@ -147,15 +147,17 @@
   }
 
   // 成長：寶寶累積到 spec.grow 就長大
-  function grow(s, n, hooks, id = s.active) {
+  function grow(s, n, hooks, id = s.active, free = false) {
     const p = s.owned[id];
     if (!p || p.stage !== 'baby') return false;
-    // 一天最多長 EARN.growDay：整天開著瀏覽器也不會更快，大約 3～5 天長大
-    const d = today();
-    if (p.gday?.d !== d) p.gday = { d, n: 0 };
-    n = Math.min(n, Math.max(0, (EARN.growDay || 250) - p.gday.n));
-    if (n <= 0) return false;
-    p.gday.n += n;
+    // 一天最多長 EARN.growDay：整天開著瀏覽器也不會更快，大約 3～5 天長大（成長奶瓶不算在內）
+    if (!free) {
+      const d = today();
+      if (p.gday?.d !== d) p.gday = { d, n: 0 };
+      n = Math.min(n, Math.max(0, (EARN.growDay || 250) - p.gday.n));
+      if (n <= 0) return false;
+      p.gday.n += n;
+    }
     p.growth += n;
     if (p.growth >= (CAT[id]?.grow || 840)) {
       p.stage = 'adult';
@@ -276,6 +278,15 @@
     return true;
   }
 
+  // 成長奶瓶：寶寶喝了直接長一截
+  function boost(s, item = 'growmilk', hooks, id = s.active) {
+    const it = ITEMS[item], p = s.owned[id];
+    if (!it || it.kind !== 'boost' || !(s.inv[item] > 0) || p?.stage !== 'baby') return false;
+    s.inv[item] -= 1;
+    p.love = (p.love || 0) + 2;
+    grow(s, it.growth, hooks, id, true);
+    return true;
+  }
   // 第一次：挑一隻免費寶寶
   function choose(s, id) {
     if (Object.keys(s.owned).length || !globalThis.WEBPET_STARTERS.includes(id)) return false;
@@ -285,6 +296,7 @@
     const spec = CAT[id], IT = globalThis.WEBPET_ITEMS || {};
     const startInv = spec?.food === 'kibble' ? { can: 1, treat: 2 } : { fruit: 2, carrot: 1 };
     if (spec?.fav && IT[spec.fav]?.kind === 'food') startInv[spec.fav] = (startInv[spec.fav] || 0) + 1;
+    startInv.growmilk = 3;   // 第一隻：送 3 瓶成長奶瓶，大約 2 天長大
     for (const k of ['can', 'treat']) delete s.inv[k];
     for (const [k, n] of Object.entries(startInv)) if (IT[k]) s.inv[k] = (s.inv[k] || 0) + n;
     return true;
@@ -667,5 +679,5 @@
   }
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today };
+  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();
