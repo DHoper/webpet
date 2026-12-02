@@ -150,6 +150,12 @@
   function grow(s, n, hooks, id = s.active) {
     const p = s.owned[id];
     if (!p || p.stage !== 'baby') return false;
+    // 一天最多長 EARN.growDay：整天開著瀏覽器也不會更快，大約 3～5 天長大
+    const d = today();
+    if (p.gday?.d !== d) p.gday = { d, n: 0 };
+    n = Math.min(n, Math.max(0, (EARN.growDay || 250) - p.gday.n));
+    if (n <= 0) return false;
+    p.gday.n += n;
     p.growth += n;
     if (p.growth >= (CAT[id]?.grow || 840)) {
       p.stage = 'adult';

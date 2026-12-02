@@ -1,5 +1,5 @@
 # 模擬一般玩家的進度：多久能養第 N 隻、寶寶多久長大、每天收入多少
-# 假設（一般玩家）：每天瀏覽器在前面 3 小時、餵 5 次、清便便 2 次、簽到、番茄鐘 1 輪、待辦 3 項、
+# 假設：瀏覽器每天在前面 4／8／10 小時（一般上班族 8 小時）、餵 5 次、清便便 2 次、簽到、番茄鐘 1 輪、待辦 3 項、
 # 每週目標拿 2 個、釣魚每天 3 條、種田每天收 2 次、在家的動物每隻每天產出約 30（賣掉）
 import json, re, sys, math
 src = open('extension/shop.js').read()
@@ -32,14 +32,14 @@ def play(minutes=180, hours_note=''):
             if a < day <= b: inc += TIER[t] * len(per[t]) / (b - a)
         coins += inc
         # 成長：每分鐘 +1、餵 5 次約 +25、摸摸 +20
-        baby_growth += m + 25 + 20
+        baby_growth += min(EARN['growDay'], min(m, EARN['minuteCap']) + max(0, m - EARN['minuteCap']) * 0.5 + 25 + 20)
         if baby_growth >= baby_need: grow_days.append(day - born); born = day; baby_growth = 0
         while owned < 22 and coins >= adopt(owned - 1) + 40:   # 留一點買食物
             coins -= adopt(owned - 1); owned += 1; log.append((owned, day))
         if day in (1, 3, 7, 14, 30, 60, 90, 120, 180): print(f'  第 {day:3d} 天：{owned:2d} 隻，這天收入約 {inc:5.0f}，手上 {coins:5.0f}')
     return log, grow_days
 HOME = float(sys.argv[1]) if len(sys.argv) > 1 else 28
-for m, who in ((180, '一般（每天 3 小時）'), (60, '輕度（每天 1 小時）'), (420, '重度（每天 7 小時）')):
+for m, who in ((240, '輕度（每天 4 小時）'), (480, '一般上班族（每天 8 小時）'), (600, '重度（每天 10 小時）')):
     print(who)
     log, g = play(m)
     marks = {n: d for n, d in log}

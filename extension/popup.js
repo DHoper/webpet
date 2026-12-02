@@ -237,7 +237,9 @@ function renderCard() {
   if (baby) {
     const g = spec.grow || 840;
     $('grow-bar').style.width = `${Math.min(100, (p.growth / g) * 100)}%`;
-    $('grow-next').textContent = `${Math.min(100, Math.floor((p.growth / g) * 100))}%`;
+    const full = p.gday?.d === ST.today() && p.gday.n >= (EARN.growDay || 250);   // 今天長到上限了
+    $('grow-next').textContent = full ? '今天長夠了' : `${Math.min(100, Math.floor((p.growth / g) * 100))}%`;
+    $('grow-row').title = full ? `一天最多長 ${EARN.growDay}，明天再繼續` : '成長：吃東西、陪伴、番茄鐘都會長大';
   }
   for (const k of ['hunger', 'clean', 'mood', 'energy']) {
     const v = Math.round(p.needs[k]), bar = $(`m-${k}`);

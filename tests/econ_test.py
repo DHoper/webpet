@@ -13,8 +13,10 @@ with sync_playwright() as p:
       s2.stats.minutes=1500;const c1=s2.coins;S.bump(s2,'minutes',0);const day=s2.coins-c1;
       // 家裡：1 隻母雞 vs 9 隻會做事的動物（含母雞）
       const mk=(n)=>{const t=S.fresh();const makers=ids.filter(i=>H.makeOf(i)).slice(0,n);if(!makers.includes('hen'))makers[0]='hen';for(const i of makers){t.owned[i]=S.newPet(i,'adult');t.owned[i].home={t:Date.now(),n:0};}t.active='shiba';t.owned.shiba=t.owned.shiba||S.newPet('shiba','adult');return t;};
-      const one=mk(1),nine=mk(9);return {prices,first,day,hen1:H.nextIn(one,'hen')/3.6e6,hen9:H.nextIn(nine,'hen')/3.6e6,grow:WEBPET_CATALOG.shiba.grow}})()""")
+      const one=mk(1),nine=mk(9);const b=S.fresh();b.owned.shiba=S.newPet('shiba','baby');b.active='shiba';for(let i=0;i<40;i++)S.grow(b,10);const capped=b.owned.shiba.growth;
+      return {capped,prices,first,day,hen1:H.nextIn(one,'hen')/3.6e6,hen9:H.nextIn(nine,'hen')/3.6e6,grow:WEBPET_CATALOG.shiba.grow}})()""")
     print(r)
+    if r['capped'] != 250: errs.append(f"daily growth cap: grew {r['capped']} in one day (want 250)")
     if r['prices'] != [300, 520, 780, 1080, 1420]: errs.append(f"adopt prices {r['prices']}")
     if r['first'] != 60: errs.append(f"first_pet prize {r['first']} (want 60)")
     if r['day'] != 260: errs.append(f"hour_1 + hour_24 prizes {r['day']} (want 60 + 200)")
