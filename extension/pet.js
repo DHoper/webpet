@@ -524,7 +524,7 @@
   function save(now) { st._w = WRITER; ST.save(st, now); }
   const hooks = {
     coins: (n) => coinPop(n),
-    achievement: (a) => toast(`<img class="ti" src="${url(globalThis.WEBPET_ACH_SRC?.(a.id, st?.active) || 'sprites/items/coin.png')}" alt="">解鎖成就：<b>${a.name}</b>　+${globalThis.WEBPET_ACH_PRIZE?.(a) ?? EARN.achievement} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
+    achievement: (a) => toast(`<img class="ti" src="${url(globalThis.WEBPET_ACH_SRC?.(a.id, st?.active) || 'sprites/items/coin.png')}" alt="">解鎖成就：<b>${a.name}</b>　+${globalThis.WEBPET_ACH_PRIZE?.(a) ?? EARN.achievement}${Object.entries(a.gift || {}).map(([k, n]) => `、${globalThis.WEBPET_ITEMS[k]?.name || k} ×${n}`).join('')} 小魚乾`, { label: '分享', q: `kind=ach&id=${a.id}` }),
     grew: () => later(growUp, 400),
     hatched: (n) => { toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`); if (st.active === 'hen') { setupFollowers(); hearts(3); } },
   };

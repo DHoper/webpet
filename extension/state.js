@@ -141,6 +141,7 @@
         s.ach[a.id] = Date.now();
         const prize = globalThis.WEBPET_ACH_PRIZE?.(a) ?? EARN.achievement;   // 照難度給
         s.coins += prize; s.stats.earned += prize;
+        for (const [k, n] of Object.entries(a.gift || {})) s.inv[k] = (s.inv[k] || 0) + n;   // 有的成就再送東西
         hooks?.achievement?.(a);
       }
     }
@@ -297,6 +298,7 @@
     const startInv = spec?.food === 'kibble' ? { can: 1, treat: 2 } : { fruit: 2, carrot: 1 };
     if (spec?.fav && IT[spec.fav]?.kind === 'food') startInv[spec.fav] = (startInv[spec.fav] || 0) + 1;
     startInv.growmilk = 3;   // 第一隻：送 3 瓶成長奶瓶，大約 2 天長大
+    startInv.seed_carrot = 2; startInv.seed_hay = 2;   // 一點種子，可以先去牧場種種看
     for (const k of ['can', 'treat']) delete s.inv[k];
     for (const [k, n] of Object.entries(startInv)) if (IT[k]) s.inv[k] = (s.inv[k] || 0) + n;
     return true;

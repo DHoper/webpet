@@ -98,13 +98,13 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 0 8px; cursor: pointer;
        font-size: 11px; line-height: 1; white-space: nowrap; color: var(--wp-ink);
        border-image-source: var(--wp-f-ink); filter: drop-shadow(0 2px 0 var(--wp-line)); }
-.btn:hover:not([disabled]) { border-image-source: var(--wp-f-pick); }
-.btn:active:not([disabled]) { transform: translateY(2px); filter: none; }
-.btn[disabled] { cursor: default; color: var(--wp-sub); border-image-source: var(--wp-f-paper); filter: none; }
+.btn:hover:not([disabled]):not([aria-disabled="true"]) { border-image-source: var(--wp-f-pick); }
+.btn:active:not([disabled]):not([aria-disabled="true"]) { transform: translateY(2px); filter: none; }
+.btn[disabled], .btn[aria-disabled="true"] { cursor: default; color: var(--wp-sub); border-image-source: var(--wp-f-paper); filter: none; }
 .btn img { width: 22px; height: 22px; object-fit: contain; }
 .btn.sm { min-height: 26px; padding: 0 6px; }
 .btn.primary { color: var(--wp-paper); border-image-source: var(--wp-f-dark); filter: drop-shadow(0 2px 0 #1d1b38); }
-.btn.primary:hover:not([disabled]) { border-image-source: var(--wp-f-dark); filter: drop-shadow(0 2px 0 #1d1b38) brightness(1.2); }
+.btn.primary:hover:not([disabled]):not([aria-disabled="true"]) { border-image-source: var(--wp-f-dark); filter: drop-shadow(0 2px 0 #1d1b38) brightness(1.2); }
 
 .care { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 0; }
 .care .btn { flex-direction: column; gap: 2px; height: 56px; padding: 0; }
@@ -198,14 +198,14 @@ h3 small { font: 11.5px/1.3 var(--wp-sans); color: var(--wp-sub); }
 .list .acts { display: flex; gap: 4px; }
 .list .acts button { font: 11px/1 var(--wp-px); display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px; cursor: pointer;
                      border: 0; background: var(--wp-paper); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-line); white-space: nowrap; }
-.list .acts button:hover:not([disabled]) { box-shadow: inset 0 0 0 2px var(--wp-ink); }
-.list .acts button:active:not([disabled]) { transform: translateY(1px); }
-.list .acts button[disabled] { opacity: .45; cursor: default; }
+.list .acts button:hover:not([disabled]):not([aria-disabled="true"]) { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.list .acts button:active:not([disabled]):not([aria-disabled="true"]) { transform: translateY(1px); }
+.list .acts button[disabled], .list .acts button[aria-disabled="true"] { opacity: .45; cursor: default; }
 .list .acts button.x { padding: 0 4px; color: var(--wp-sub); }
 .list .acts button.x .ic { width: 12px; height: 12px; }
 .list .acts button.main { background: var(--wp-ink); color: var(--wp-paper); box-shadow: none; }
-.list .acts button.main:hover:not([disabled]) { background: var(--wp-ink); filter: brightness(1.2); box-shadow: none; }
-.list .acts button[disabled], .list .acts button.main[disabled] { opacity: 1; background: var(--wp-well); color: var(--wp-sub); box-shadow: none; }
+.list .acts button.main:hover:not([disabled]):not([aria-disabled="true"]) { background: var(--wp-ink); filter: brightness(1.2); box-shadow: none; }
+.list .acts button[disabled], .list .acts button[aria-disabled="true"], .list .acts button.main[disabled], .list .acts button.main[aria-disabled="true"] { opacity: 1; background: var(--wp-well); color: var(--wp-sub); box-shadow: none; }
 .list .sect { display: block; padding: 6px 2px 0; background: none; box-shadow: none; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
 .empty { display: grid; justify-items: center; gap: 6px; padding: 18px 0 14px; color: var(--wp-sub); }
 .empty p { margin: 0; }
@@ -486,7 +486,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .cast-where button[aria-checked="true"] img { opacity: 1; }
 .cast-where button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
 #cast-go { height: 36px; font-size: 14px; }
-.cast-where button:disabled { cursor: default; opacity: .7; }
+.cast-where button:disabled, .cast-where button[aria-disabled="true"] { cursor: default; opacity: .7; }
 .cast-where button small .ic { width: 10px; height: 10px; margin-right: 2px; vertical-align: -1px; }
 
 /* 魚缸裝飾 */
@@ -499,7 +499,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dc i { position: absolute; top: 3px; right: 4px; font: 10px/1 var(--wp-px); font-style: normal; color: var(--wp-sub); }
 .dc.on { box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-goldSoft); }
 .dc.buy > img { opacity: .6; }
-.dc:disabled { cursor: default; opacity: .5; }
+.dc:disabled, .dc[aria-disabled="true"] { cursor: default; opacity: .5; }
 .dc:not(:disabled):hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }
 
 /* 本週目標 */
@@ -567,7 +567,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .cast-bait button img { width: 18px; height: 18px; image-rendering: pixelated; }
 .cast-bait button small { font-size: 11px; }
 .cast-bait button[aria-checked="true"] { background: var(--wp-panel); color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-ink); }
-.cast-bait button:disabled { cursor: default; opacity: .55; }
+.cast-bait button:disabled, .cast-bait button[aria-disabled="true"] { cursor: default; opacity: .55; }
 .cast-bait button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
 .dig-energy .regen { margin-left: 6px; font-size: 11px; color: var(--wp-sub); }
 .dig-floor { font: 12px/1 var(--wp-px); color: var(--wp-ink); margin-right: 6px; white-space: nowrap; }
@@ -638,3 +638,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .chg.up { color: #3E7F36; background: #E3F2DC; } .chg.dn { color: #B04A40; background: #F8E1DD; }
 .need small { margin-left: 4px; font-size: 10px; opacity: .8; }
 .ach-prize { margin-left: 6px; font-weight: normal; color: var(--wp-sub); font-size: 11px; vertical-align: 1px; }
+.ach-gift { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; font-weight: normal; color: var(--wp-sub); font-size: 11px; vertical-align: -2px; }
+.ach-gift img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; }
+[aria-disabled="true"] { cursor: default; }

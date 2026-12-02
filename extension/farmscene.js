@@ -128,9 +128,11 @@
       if (b.dataset.go === 'harvest') {
         const got = {};
         for (let i = 0; i < n; i++) if (WD.plotInfo(s, i).ready) { const r = doHarvest(i, true); if (r) got[r.item] = (got[r.item] || 0) + r.n; }
-        o.toast?.(`收成 ${Object.entries(got).map(([k, v]) => `${ITEMS[k].name} ×${v}`).join('、')}`);
+        o.toast?.(Object.keys(got).length ? `收成 ${Object.entries(got).map(([k, v]) => `${ITEMS[k].name} ×${v}`).join('、')}` : '還沒有長好的');
       } else {
-        for (let i = 0; i < n; i++) { const f = WD.plotInfo(s, i); if (!f.empty && !f.wet) splash(i); }
+        let k = 0, planted = 0;
+        for (let i = 0; i < n; i++) { const f = WD.plotInfo(s, i); if (!f.empty) planted++; if (!f.empty && !f.wet) { splash(i); k++; } }
+        if (!k) { o.toast?.(planted ? '都澆過了' : '還沒種東西'); return; }
         WD.water(s, 0);
       }
       commit();
@@ -181,7 +183,7 @@
         if (!f.empty) return false;
         if (!seed || !(s.inv[seed] > 0)) {
           seed = seedsHave()[0] || null;
-          if (!seed) { if (!dragging) { renderSeeds(); $('.fs-seeds').hidden = false; } return false; }
+          if (!seed) { if (!dragging) { renderSeeds(); $('.fs-seeds').hidden = false; o.toast?.(o.goShop ? '沒有種子，商店有賣' : '沒有種子，打開小視窗去商店買'); } return false; }
         }
         if (!WD.plant(s, i, seed)) return false;
         squash[i] = performance.now(); dust(i);

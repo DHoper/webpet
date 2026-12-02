@@ -51,7 +51,7 @@ function saveSettings() { chrome.storage.sync.set({ webpet_settings: settings })
 
 const hooks = {
   coins: () => bumpCoins(),
-  achievement: (a) => toast(`解鎖成就「${a.name}」 +${WEBPET_ACH_PRIZE(a)}`),
+  achievement: (a) => toast(`解鎖成就「${a.name}」 +${WEBPET_ACH_PRIZE(a)}${Object.entries(a.gift || {}).map(([k, n]) => `、${ITEMS[k]?.name} ×${n}`).join('')}`),
   grew: (id) => toast(`${nameOf(id)}長大了！ +${EARN.grow}`),
   hatched: (n) => toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`),
 };
@@ -257,7 +257,7 @@ function renderCard() {
   const away = st.explore?.trip?.pet === id;
   $('out-label').textContent = out ? (settings.enabled ? '躲起來' : '叫回來') : away ? '旅行中' : '放出來';
   $('out-glyph').style.setProperty('--ic', TH.icon(out && settings.enabled ? 'hide' : 'paw'));
-  $('out-btn').disabled = away;
+  lock($('out-btn'), away, '牠出門旅行了');
   for (const b of document.querySelectorAll('[data-hm]')) {
     const w = globalThis.WEBPET_HOME.needs(p);
     b.classList.toggle('want', (b.dataset.hm === 'feed' && w.hungry) || (b.dataset.hm === 'bath' && w.dirty) || (b.dataset.hm === 'play' && w.sad));
@@ -467,6 +467,19 @@ $('teach-form').addEventListener('submit', (e) => {
   toast(`${nameOf(V())}學會了「${w}」`);
 });
 // 取名：點筆，原地改；Enter 存、Esc 取消、清空就用回種類名
+// 不能按的按鈕：看起來是灰的，但按了會說為什麼（不會按了完全沒反應）
+function lock(b, on, why) {
+  if (!b) return;
+  b.disabled = false;
+  if (on) { b.setAttribute('aria-disabled', 'true'); b.dataset.why = why || ''; if (why) b.title = why; }
+  else { b.removeAttribute('aria-disabled'); delete b.dataset.why; }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[aria-disabled="true"]');
+  if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (b.dataset.why) toast(b.dataset.why);
+}, true);
 function nameOf(id) { return st.owned[id]?.nick || CATALOG[id].name; }
 function openRename(on) {
   $('name-form').hidden = !on; $('pet-name').hidden = on; $('rename').hidden = on;
@@ -532,9 +545,9 @@ function renderStrip() {
   box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   requestAnimationFrame(stripEdges);
   $('care-all').innerHTML = `${ic('heart', 's')}${needCare || ''}`;
-  $('care-all').disabled = !needCare;
+  lock($('care-all'), !needCare, '大家都好好的');
   $('collect-all').innerHTML = `${ic('bag', 's')}${ready || ''}`;
-  $('collect-all').disabled = !ready;
+  lock($('collect-all'), !ready, '還沒有做好的東西');
 }
 // 本週目標
 function renderWeekly() {
@@ -645,7 +658,7 @@ function renderShop() {
     const btn = li.querySelector('button');
     const owned = it.once && have > 0;
     const locked = it.lv && WD.level(st) < it.lv;
-    btn.disabled = owned || locked || st.coins < it.price;
+    lock(btn, owned || locked || st.coins < it.price, owned ? '已經有了' : locked ? `牧場等級 ${it.lv} 才能買` : `還差 ${it.price - st.coins} 小魚乾`);
     if (locked) btn.innerHTML = `${ic('lock', 's')}牧場等級 ${it.lv}`;
     else if (owned) btn.textContent = '已經有了';
     else if (st.coins < it.price) btn.title = `還差 ${it.price - st.coins} 小魚乾`;
@@ -678,7 +691,7 @@ function renderOrders() {
   li0.innerHTML = `<img src="${fishIcon(fb.sp)}" alt=""><div><b>魚販收 ${fsp.name}　${fb.min} 公分以上</b><small>${fb.got >= fb.want ? '這週收滿了' : `<span class="${ok.length ? 'have' : 'lack'}">水桶有 ${ok.length}</span>　三倍價・還收 ${fb.want - fb.got} 條`}</small></div><div class="acts"></div>`;
   if (fb.got < fb.want) {
     const b = document.createElement('button');
-    b.className = 'btn px sm' + (ok.length ? ' primary' : ''); b.disabled = !ok.length;
+    b.className = 'btn px sm' + (ok.length ? ' primary' : ''); lock(b, !ok.length, `要 ${fb.min} 公分以上的${fsp.name}`);
     b.textContent = ok.length ? `賣 ${ok[0].cm} 公分` : '賣';
     b.addEventListener('click', () => { const p = ST.sellToBuyer(st, ok[0].id, hooks); if (p) { save(); render(); toast(`魚販收走了，+${p} 小魚乾`); } });
     li0.querySelector('.acts').appendChild(b);
@@ -694,7 +707,7 @@ function renderOrders() {
     if (!o.done) {
       const b = document.createElement('button');
       b.className = 'btn px sm' + (ok ? ' primary' : '');
-      b.textContent = '交貨'; b.disabled = !ok;
+      b.textContent = '交貨'; lock(b, !ok, `還差 ${Math.max(0, o.qty - have)} 個`);
       b.addEventListener('click', () => {
         const r = WD.deliver(st, o.id, hooks); if (!r) return;
         save(); render(); toast(r.levelUp ? `交貨完成！牧場升到等級 ${r.levelUp}` : `交貨完成，+${r.reward} 小魚乾`);
@@ -719,7 +732,7 @@ function renderSell() {
     const acts = li.querySelector('.acts');
     const add = (label, q) => {
       const b = document.createElement('button'); b.innerHTML = label;
-      if (!q) { b.disabled = true; b.title = '今天的訂單要用'; }
+      if (!q) lock(b, true, '今天的訂單要用');
       b.addEventListener('click', () => { const got = WD.sell(st, k, q, hooks); if (got) { save(); render(); toast(`賣了 ${it.name} ×${q}，+${got} 小魚乾`); } });
       acts.appendChild(b);
     };
@@ -773,7 +786,7 @@ function renderCraft() {
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
     b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
-    b.disabled = !c.ok; if (!c.ok) b.title = c.why;
+    lock(b, !c.ok, c.why);
     b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
     li.querySelector('.acts').appendChild(b);
     for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => goTab(g.dataset.src));
@@ -830,7 +843,7 @@ function renderBag() {
     } else if (PLACEABLE[r.k]) {
       const already = st.placed.some((x) => x.item === r.k);
       add('放到網頁', () => {
-        if (!ST.place(st, r.k)) return;
+        if (!ST.place(st, r.k)) return toast(`網頁上已經有一個${it.name}了`);   // 同一種只擺一個
         save(); render();
         toast(`${it.name}放好了，牠會自己去玩`);
       }, already);
@@ -920,7 +933,7 @@ function fishRow(f, acts, note) {
     b.innerHTML = label;
     if (cls) b.className = cls;
     if (title) { b.title = title; b.setAttribute('aria-label', title); }
-    if (dis) b.disabled = true;
+    if (dis) lock(b, true, title);
     b.addEventListener('click', fn);
     box.appendChild(b);
   }
@@ -943,7 +956,7 @@ function renderFish() {
     b.setAttribute('aria-checked', String(k === castWhere));
     const tags = open === true ? `${FISH[ST.derby(st).sp].where === k ? '<i class="wt" title="本週大賽的魚在這裡">賽</i>' : ''}${FISH[ST.buyer(st).sp].where === k && ST.buyer(st).got < 3 ? '<i class="wt" title="魚販要的魚在這裡">收</i>' : ''}` : '';
     b.innerHTML = `<img src="${fishIcon(W.icon)}" alt=""><span>${W.name}<small>${open === true ? `${all.filter((x) => f.dex[x]).length}/${all.length}` : `${ic('lock')}${open}`}</small></span>${tags ? `<em class="wts">${tags}</em>` : ''}`;
-    if (open !== true) { b.disabled = true; b.title = `${open}開放`; }
+    if (open !== true) lock(b, true, `${open}開放`);
     b.addEventListener('click', () => { castWhere = k; renderFish(); });
     cw.appendChild(b);
   }
@@ -954,7 +967,7 @@ function renderFish() {
     const n = k ? st.inv[k] || 0 : 0, b = document.createElement('button');
     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String((st.bait ?? null) === k));
     b.innerHTML = k ? `<img src="${icon(k)}" alt="">${ITEMS[k].name}<small>${n}</small>` : '不掛餌';
-    if (k && !n) { b.disabled = true; b.title = '商店有賣'; } else if (k) b.title = ITEMS[k].desc;
+    if (k && !n) lock(b, true, `沒有${ITEMS[k].name}，商店有賣`); else if (k) b.title = ITEMS[k].desc;
     b.addEventListener('click', () => { st.bait = k; save(); renderFish(); });
     cb.appendChild(b);
   }
@@ -997,7 +1010,7 @@ function renderTank() {
   $('tank-state').textContent = !has ? '' : !f.tank.length ? '還沒有魚' : hungry ? '魚餓了' : dirty ? '玻璃髒了' : fry ? `${fry} 條魚苗正在長大` : '';
   if (has && !f.tank.length) { const b = document.createElement('button'); b.className = 'text-btn'; b.textContent = '去水桶挑'; b.addEventListener('click', () => goTab('fish')); $('tank-state').append(' ', b); }
   $('tank-state').className = `tank-state${hungry || dirty ? ' warn' : ''}`;
-  $('tank-feed').disabled = !f.tank.length;
+  lock($('tank-feed'), !f.tank.length, '魚缸裡還沒有魚');
   const tl = $('tank-list');
   tl.innerHTML = '';
   for (const x of f.tank) {
@@ -1028,8 +1041,8 @@ function renderTank() {
     b.className = `dc${on ? ' on' : ''}${have ? '' : ' buy'}`;
     b.innerHTML = `<img src="sprites/decor/${k}.png" alt=""><b>${d.name}</b><small>${have ? (on ? '在魚缸裡' : '收著') : `${COIN}${d.price}`}</small><i>+${d.pt}</i>`;
     b.title = have ? (on ? '拿出來' : '放進魚缸') : `買下來（觀賞 +${d.pt}）`;
-    if (!have && st.coins < d.price) b.disabled = true;
-    if (have && !on && placed.length >= dmax) { b.disabled = true; b.title = '魚缸放不下了'; }
+    if (!have && st.coins < d.price) lock(b, true, `還差 ${d.price - st.coins} 小魚乾`);
+    if (have && !on && placed.length >= dmax) lock(b, true, '魚缸放不下了');
     b.addEventListener('click', () => {
       if (!have) { if (ST.buyDecor(st, k)) toast((st.fish.decor || []).some((x) => x.k === k) ? `${d.name}放進魚缸了` : `買了${d.name}，魚缸滿了先收著`); }
       else ST.placeDecor(st, k, !on);
@@ -1695,7 +1708,7 @@ function renderAch() {
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
     const pr = got[a.id] ? null : achProg(a);
-    li.innerHTML = `<span class="medal"><img src="${WEBPET_ACH_SRC(a.id, st.active)}" alt="">${got[a.id] ? '' : ic('lock', 's')}</span><div><b>${a.name}${got[a.id] ? '' : `<span class="ach-prize price">${COIN}${WEBPET_ACH_PRIZE(a)}</span>`}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
+    li.innerHTML = `<span class="medal"><img src="${WEBPET_ACH_SRC(a.id, st.active)}" alt="">${got[a.id] ? '' : ic('lock', 's')}</span><div><b>${a.name}${got[a.id] ? '' : `<span class="ach-prize price">${COIN}${WEBPET_ACH_PRIZE(a)}</span>${Object.entries(a.gift || {}).map(([k, n]) => `<span class="ach-gift" title="${ITEMS[k]?.name} ×${n}"><img src="${icon(k)}" alt="${ITEMS[k]?.name}">${n > 1 ? `×${n}` : ''}</span>`).join('')}`}</b><small>${a.desc}</small>${pr ? `<span class="ach-p"><i style="width:${Math.min(100, (pr[0] / pr[1]) * 100)}%"></i></span><small class="ach-n">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ''}</div>`;
     if (got[a.id]) {
       li.tabIndex = 0; li.title = '做成分享圖'; li.setAttribute('role', 'button');
       const go = () => share(() => globalThis.WEBPET_SHARE.ach(st, atlas, a.id), `成就-${a.name}`, `和${nameOf(st.active)}一起解鎖了「${a.name}」`);
