@@ -144,6 +144,10 @@
     .ang-catch .x { all: unset; pointer-events: auto; cursor: pointer; position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 18px; height: 18px; color: var(--wp-sub); }
     .ang-catch .x .ic { width: 10px; height: 10px; } .ang-catch .x:hover, .ang-catch .x:focus-visible { color: var(--wp-ink); background: var(--wp-goldSoft); }
     .ang-rod { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: grab; touch-action: none; }
+    /* 拉竿、拖池塘、收線的時候蓋住整個畫面：按到哪裡都算釣魚，不會點到網頁、也不會反藍選到字或圖 */
+    .ang-cover { position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .ang-cover.on { pointer-events: auto; cursor: grabbing; }
+    .ang-cover.fight { cursor: pointer; }
     .ang-rod.drag { cursor: grabbing; }
     .ang-rip { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; }
   `;
@@ -195,9 +199,18 @@
       s.bait = order[(order.indexOf(s.bait ?? null) + 1) % order.length] ?? null; PG.save(); V.head = '';
     });
     V.msg = el('div', 'ang-hint'); V.msg.hidden = true;   // 提示、上鉤、收線拉力：浮在竿子或浮標旁邊，不放在牌子裡
-    V.els.push(V.pond, V.hit, V.svg, V.rod, V.bob, V.bang, V.tag, V.msg, ...V.sh.map((s) => s.d));
+    V.cover = el('div', 'ang-cover');
+    V.cover.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (V?.R) mouse.down = true; });   // 收線中：按畫面任何地方都算拉
+    V.els.push(V.pond, V.hit, V.svg, V.rod, V.bob, V.bang, V.tag, V.msg, V.cover, ...V.sh.map((s) => s.d));
     V.pond.animate([{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { duration: 300, easing: 'ease-out' });
   }
+  function cover(on, fight = false) {
+    if (!V?.cover) return;
+    V.cover.classList.toggle('on', on); V.cover.classList.toggle('fight', on && fight);
+    if (on) { try { getSelection()?.removeAllRanges(); } catch {} }
+  }
+  // 蓋著的時候：網頁不能開始選字、拖圖片
+  for (const t of ['selectstart', 'dragstart']) document.addEventListener(t, (e) => { if (V?.cover?.classList.contains('on')) e.preventDefault(); }, true);
   function teardown() { if (!V) return; for (const e of V.els) e.remove(); V = null; mouse.down = false; endDrag(); }
   function setMin(on) { const a = A(); if (!a) return; a.min = on; PG.save(); teardown(); build(); }
   function end() {
@@ -264,9 +277,9 @@
     if (a.bite || V.R) return startFight();   // 不論大小魚：按住收線的小遊戲
     // 沒魚的時候：拖池塘換位置（左右移，放開的地方自己落到地板或底部的框上）
     const R = rect(), off = e.clientX - (R.x + R.w / 2);
-    V.pond.style.cursor = 'grabbing';
+    V.pond.style.cursor = 'grabbing'; cover(true);
     const move = (ev) => { a.px = Math.max(0, Math.min(1, (ev.clientX - off) / VW())); V.tagKey = ''; };
-    const up = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); if (V?.pond) V.pond.style.cursor = ''; PG.save(); };
+    const up = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); if (V?.pond) V.pond.style.cursor = ''; cover(false); PG.save(); };
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true);
   }
   // ---------- 竿子：拉住往後甩＝甩竿；甩出去之後往上一拉＝收竿 ----------
@@ -276,7 +289,7 @@
     e.preventDefault(); e.stopPropagation();
     if (V.R || a.bite) return startFight();   // 有魚：按住竿子收線
     V.drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode: a.cast === false ? 'cast' : 'reel', a0: V.piv ? angTo(V.piv, e.clientX, e.clientY) : 0 };
-    V.rod.classList.add('drag');
+    V.rod.classList.add('drag'); cover(true);
     addEventListener('pointermove', onRodMove, true); addEventListener('pointerup', onRodUp, true); addEventListener('pointercancel', endDrag, true);
   }
   function onRodMove(e) {
@@ -297,7 +310,7 @@
   }
   function endDrag() {
     removeEventListener('pointermove', onRodMove, true); removeEventListener('pointerup', onRodUp, true); removeEventListener('pointercancel', endDrag, true);
-    if (V) { V.drag = null; V.rod?.classList.remove('drag'); }
+    if (V) { V.drag = null; V.rod?.classList.remove('drag'); if (!V.R) cover(false); }
   }
   // 竿子繞著竿尾轉：滑鼠往後拉多少，竿子就往後仰多少（最多仰到過頭頂一點）
   const BACK = 1.25;
@@ -321,6 +334,7 @@
     V.msg.hidden = false; V.msgUntil = Infinity; V.msg.classList.add('fight');
     V.msg.innerHTML = '<div class="bar ten"><span>拉力</span><b><em></em></b></div><div class="bar prog"><span>收線</span><b><em></em></b></div>';
     V.ten = V.msg.querySelector('.ten em'); V.prog = V.msg.querySelector('.prog em');
+    cover(true, true);
     addEventListener('pointerup', onUp, true); addEventListener('pointercancel', onUp, true);
     if (ANG().big(a.bite) && (PG.spec?.cat || PG.spec?.fav === 'fish')) PG.say('大魚！', 900);
   }
@@ -345,7 +359,7 @@
   function reelEnd(ok, why) {
     removeEventListener('pointerup', onUp, true); removeEventListener('pointercancel', onUp, true);
     const sp = A()?.bite?.sp;
-    V.R = null; mouse.down = false;
+    V.R = null; mouse.down = false; cover(false);
     const r = ANG().reel(PG.st, ok, PG.hooks);
     PG.save();
     V.msg.textContent = ''; V.msg.classList.remove('fight');
@@ -383,7 +397,7 @@
     const R = rect();
     V.pond.style.width = `${R.w}px`; V.pond.style.height = `${R.h}px`;
     V.pond.style.transform = `translate(${R.x}px,${R.y}px)`;
-    { const k = `${R.wx0 | 0},${R.wy0 | 0},${R.wx1 | 0},${R.wy1 | 0}`; if (V.hitKey !== k) { V.hitKey = k; Object.assign(V.hit.style, { width: `${R.wx1 - R.wx0}px`, height: `${R.wy1 - R.wy0}px`, transform: `translate(${R.wx0}px,${R.wy0}px)` }); } }
+    { const k = `${R.wx0 | 0},${R.wy0 | 0},${R.wx1 | 0},${R.wy1 | 0}`; if (V.hitKey !== k) { V.hitKey = k; Object.assign(V.hit.style, { width: `${R.wx1 - R.wx0 + 28}px`, height: `${R.wy1 - R.wy0 + 20}px`, transform: `translate(${R.wx0 - 14}px,${R.wy0 - 10}px)` }); } }
     V.pond.classList.toggle('biting', !!a.bite); V.hit.classList.toggle('biting', !!a.bite);
     // 浮標：平常輕輕晃，大魚咬的時候一直往下拉
     const [wx, wy] = waterAt(R, a.u ?? 0.38, 0.5), bs = Math.round(R.k * 9);
@@ -438,7 +452,7 @@
     V.bang.hidden = !bite || !!V.R;
     if (bite) V.bang.style.transform = `translate(${bx - 6}px,${by0 - bs * 2 - Math.abs(Math.sin(t * 6)) * 6}px)`;
     // 可以抓的範圍：沿著竿子的一條窄帶（跟著竿子轉），不擋旁邊網頁的按鈕
-    { const band = Math.max(26, R.k * 9), ang = V.drag ? th0 : V.th, k = `${piv[0] | 0},${piv[1] | 0},${L | 0},${Math.round(ang * 50)}`;
+    { const band = Math.max(36, R.k * 11), ang = V.drag ? th0 : V.th, k = `${piv[0] | 0},${piv[1] | 0},${L | 0},${Math.round(ang * 50)}`;
       if (V.rodKey !== k) { V.rodKey = k; Object.assign(V.rod.style, { width: `${L + band * 0.6}px`, height: `${band}px`, transformOrigin: `0 50%`, transform: `translate(${piv[0]}px,${piv[1] - band / 2}px) rotate(${-ang}rad)` }); } }
     // 畫竿子：握把（前 22%）＋捲線器＋竿身（二次曲線，彎曲量很小）
     const P = (u) => { const b = bend * L * 0.55 * u * u; return [piv[0] + dir[0] * L * u + nrm[0] * b, piv[1] + dir[1] * L * u + nrm[1] * b]; };

@@ -260,15 +260,19 @@
     }
     if (!fixedEl) return null;
     // 框本身有底色就用它；透明的外層就找裡面最寬、有底色或框線的那塊
+    // 只看「最外層」看得到的那塊：外框太高（例如輸入框打了好幾行）就不當成底部框，不會改去站框裡面的工具列
     let best = null;
-    const consider = (el) => {
-      const r = el.getBoundingClientRect();
-      if (r.width < 160 || r.height < 24 || r.top < H * 0.6 || r.top > H - 16 || r.bottom < H - 80) return;
-      if (best && r.width <= best.width) return;
-      if (painted(getComputedStyle(el))) best = r;
+    const ok = (r) => r.width >= 160 && r.height >= 24 && r.top >= H * 0.6 && r.top <= H - 16 && r.bottom >= H - 80;
+    if (painted(getComputedStyle(fixedEl))) { const r = fixedEl.getBoundingClientRect(); return ok(r) ? { top: r.top, bottom: r.bottom, l: r.left, r: r.right } : null; }
+    const walk = (el, depth) => {
+      for (const c of el.children) {
+        const r = c.getBoundingClientRect();
+        if (r.width < 160 || r.height < 24) { if (depth < 6) walk(c, depth + 1); continue; }
+        if (painted(getComputedStyle(c))) { if (ok(r) && (!best || r.width > best.width)) best = r; continue; }   // 有底色或框線的外框：裡面的不再看
+        if (depth < 6) walk(c, depth + 1);
+      }
     };
-    consider(fixedEl);
-    if (!best) { const all = fixedEl.getElementsByTagName('*'); for (let i = 0; i < Math.min(all.length, 400); i++) consider(all[i]); }
+    walk(fixedEl, 0);
     return best ? { top: best.top, bottom: best.bottom, l: best.left, r: best.right } : null;
   }
   function floorY(x = me.x) {
@@ -573,7 +577,7 @@
   function stopPlan() { me.plan = null; }
   let token = 0;
   function later(fn, ms) { const t = token; setTimeout(() => { if (t === token) fn(); }, ms); }
-  function interrupt() { token++; me.plan = null; for (const it of placedEls.values()) if (it.carried) { it.carried = false; it.lift = 0; it.el.style.pointerEvents = ''; it.placed.x = it.x / VW(); } for (const it of [...items]) if (it.kind !== 'poop' && !it.placed && it.kind !== 'gift' && it !== pendingFood?.it) removeItem(it); }
+  function interrupt() { token++; const wasHop = me.plan?.kind === 'hop' && !me.plan.landed; me.plan = null; if (wasHop && me.mode === 'free') dropDown(); for (const it of placedEls.values()) if (it.carried) { it.carried = false; it.lift = 0; it.el.style.pointerEvents = ''; it.placed.x = it.x / VW(); } for (const it of [...items]) if (it.kind !== 'poop' && !it.placed && it.kind !== 'gift' && it !== pendingFood?.it) removeItem(it); }
   function free() { return me.mode === 'free' && !me.plan; }
 
   function setPlan(p) { me.plan = p; }
@@ -1696,6 +1700,12 @@
   petEl.addEventListener('pointerup', endPress);
   petEl.addEventListener('pointercancel', endPress);
 
+  // 跳到一半被打斷（換分頁、被叫去做別的）：不停在半空中，自然掉下來
+  function dropDown() {
+    if (me.surface || me.foot >= floorY() - 2) { if (me.fps < 0.01) play('idle'); return; }
+    me.mode = 'air'; me.airT = 0; me.thrown = false; me.righted = false; me.vx = 0; me.vy = 0;
+    play(has('jumpdown') ? 'jumpdown' : 'idle', { loop: true });
+  }
   function stepAir(dt) {
     const prevFoot = me.foot;
     me.airT = (me.airT || 0) + dt;
@@ -1963,6 +1973,8 @@
     if (p.el && !p.el.isConnected) { stopPlan(); me.mode = 'air'; me.vx = 0; me.vy = 0; return; }
     p.t += dt;
     const fr = HOP_FR[p.anim], ty = p.top();
+    p.ty0 ??= ty;
+    if (p.el && !p.landed && (Math.abs(ty - p.ty0) > bodyPx() * 0.6 || ty < 60)) { me.plan = null; return dropDown(); }   // 目標被捲走了：不追著飛上去
     const at = (a, b, k) => Math.round(a + (b - a) * Math.max(0, Math.min(1, k)));
     if (p.t < p.crouch) { me.frame = at(fr[0], fr[1], p.t / p.crouch); return; }
     const k = Math.min(1, (p.t - p.crouch) / p.air);
@@ -2647,10 +2659,15 @@
       if (me.surface) {
         const r = me.surface.getBoundingClientRect();
         // 元素被捲出畫面或消失：掉下來
-        if (!me.surface.isConnected || r.top < 20 || r.top > innerHeight - 4 || me.x < r.left - 4 || me.x > r.right + 4) {
+        if (me.surfRef !== me.surface) { me.surfRef = me.surface; me.surfTop0 = r.top; }   // 剛站上去時，這個東西在哪個高度
+        if (me.surface.isConnected && r.top < Math.max(80, bodyPx() * 1.2) && r.top < me.surfTop0 - 20 && r.top >= 20 && me.plan?.kind !== 'hop' && me.surface !== barEl) {
+          // 站的東西被捲到畫面上方（聊天頁面自己往上捲）：跳下來，不要被帶到最上面
+          me.surface = null; stopPlan(); dropDown();
+        } else if (!me.surface.isConnected || r.top < 20 || r.top > innerHeight - 4 || me.x < r.left - 4 || me.x > r.right + 4) {
           me.surface = null; me.mode = 'air'; me.vx = 0; me.vy = 0; me.thrown = true; stopPlan(); play('tumble', { fps: 24 });
-        } else if (!(me.plan && (me.plan.kind === 'hop' || (me.plan.kind === 'busy' && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.anim === 'pounce'))))) me.foot = r.top;
-      } else if (!(me.plan && (me.anim === 'jumpup' || me.anim === 'jumpdown' || me.plan.kind === 'fly' || me.plan.kind === 'climb' || me.plan.kind === 'hop'))) {
+        } else if (!(me.plan && (me.plan.kind === 'hop' || (me.plan.kind === 'busy' && me.anim === 'pounce')))) me.foot = r.top;
+      } else if (!(me.plan && (me.plan.kind === 'fly' || me.plan.kind === 'climb' || me.plan.kind === 'hop'))) {
+        if (me.fps < 0.01) play('idle');   // 跳躍的圖格是停住的（交給跳躍控制）；不在跳了就換回一般動作
         const fy = floorY();
         if (fy < me.foot - 6 && bar && !barRoom()) enterBar();   // 衝刺、撲、從旁邊走進來時碰到底部的框：跳上去或停在旁邊，不直接升上去
         else me.foot = me.mode === 'free' ? easeFoot(me.foot, fy, dt) : fy;
@@ -2896,6 +2913,7 @@
     if (msg?.type === 'plats') { scanPlatforms(); return void reply(platforms.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })); }   // 測試用：現在哪些能站
     if (msg?.type === 'why') { host.style.visibility = 'hidden'; let e = document.elementFromPoint(msg.x, msg.y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(msg.x, msg.y); if (!i || i === e) break; e = i; } const out = []; for (; e && out.length < 6; e = e.parentElement || e.getRootNode()?.host) out.push((e.className || e.tagName) + ':' + (whyNot(e) || 'ok')); host.style.visibility = ''; return void reply(out); }
     if (msg?.type === 'visit') return void tryVisit(true);
+    if (msg?.type === 'bar') { barAt = 0; floorY(); return void reply(bar && { ...bar, room: barRoom() }); }   // 測試用：底部的框
     if (msg?.type === 'up') { if (me.mode === 'free' && !me.surface) { interrupt(); tryJumpUp(); } return; }   // 測試用：從地上往上
     if (msg?.type === 'hop') { if (me.mode === 'free' && me.surface) { interrupt(); hopUp(); } return; }   // 測試用：往上爬一層   // 測試用：好朋友馬上來
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式

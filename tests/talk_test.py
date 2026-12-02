@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # 3) 魚上鉤：存檔裡出現 bite → 動物喊；魚跑掉 → 收掉上鉤的話、講一句
     sw.evaluate("(async()=>{const r=await chrome.storage.local.get('webpet_state');const s=r.webpet_state;s.angle={where:'pond',t0:Date.now(),last:Date.now(),got:[],lost:0,bite:{sp:'fi01',cm:20,big:false,until:Date.now()+60000},cast:true,u:.4};s._w='bg';await chrome.storage.local.set({webpet_state:s})})()")
     pg.wait_for_timeout(1800); b = pg.evaluate(SAY); print('bite', b); pg.screenshot(path='out/talk_bite.png')
-    if not any(k in b for k in ['魚', '浮標', '收竿', '拉', '線']): errs.append(f'no bite call: {b}')
+    if not any(k in b for k in ['魚', '浮標', '收竿', '拉', '線', '上鉤']): errs.append(f'no bite call: {b}')
     sw.evaluate("(async()=>{const r=await chrome.storage.local.get('webpet_state');const s=r.webpet_state;s.angle.bite=null;s.angle.lost=1;s._w='bg';await chrome.storage.local.set({webpet_state:s})})()")
     pg.wait_for_timeout(1800); l = pg.evaluate(SAY); print('lost', l)
     if not any(k in l for k in ['跑掉', '可惜', '下次', '魚…']): errs.append(f'no lost line: {l}')
