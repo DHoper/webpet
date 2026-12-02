@@ -50,6 +50,13 @@ def recolour(img, kind):
                 px[x, y] = hls2rgb(0.97, 0.40 + (l - 0.22) * 0.75, 0.14, p[3])
             elif kind == 'cream' and s < 0.22 and 0.22 <= l <= 0.86:    # 英短奶油：暖的淺米色
                 px[x, y] = hls2rgb(0.085, 0.50 + (l - 0.22) * 0.62, 0.42, p[3])
+            elif kind in ('p_cream', 'p_blue', 'p_choco') and 0.0 < h < 0.17 and l > 0.38 and p[0] - p[1] < 30:   # 波斯：白色長毛（暖色、很亮；腮紅、耳朵的粉紅不換）
+                if kind == 'p_cream':
+                    px[x, y] = hls2rgb(0.09, 0.34 + (l - 0.38) * 0.98, 0.48, p[3])
+                elif kind == 'p_blue':
+                    px[x, y] = hls2rgb(0.62, 0.30 + (l - 0.38) * 0.80, 0.09, p[3])
+                else:
+                    px[x, y] = hls2rgb(0.06, 0.16 + (l - 0.38) * 0.80, 0.30, p[3])
             elif kind == 'white' and is_fur(h, l, s):
                 px[x, y] = hls2rgb(0.6, 0.60 + (l - 0.22) * 0.66, 0.10, p[3])
     return img
@@ -58,9 +65,12 @@ def recolour(img, kind):
 VARIANTS = {'cat_grey': ['grey', 'brown', 'orange', 'black', 'white']}
 VARIANTS['cat_grey_baby'] = VARIANTS['cat_grey']
 VARIANTS['british'] = VARIANTS['british_baby'] = ['blue', 'lilac', 'cream']
+VARIANTS['persian'] = VARIANTS['persian_baby'] = ['white', 'cream', 'blue', 'choco']
+# 同一個花色名在不同品種要用不同的換色方式
+RECOL = {'persian': {'cream': 'p_cream', 'blue': 'p_blue', 'choco': 'p_choco'}}
 
 # 打包進擴充的動物：第一版只放開放的三隻（含寶寶）。其他的圖留在 frames/，之後開放時加進來。
-SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe', 'cockatiel']
+SHIP = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe', 'cockatiel', 'persian']
 SHIP_UNITS = set(SHIP) | {u + '_baby' for u in SHIP} | {'chick'}
 
 
@@ -115,7 +125,7 @@ def build():
         if variants:
             info['colours'] = variants
             for v in variants:
-                out = atlas if v == variants[0] else recolour(atlas, v)
+                out = atlas if v == variants[0] else recolour(atlas, RECOL.get(unit.replace('_baby', ''), {}).get(v, v))
                 out.save(os.path.join(EXT, 'sprites', f'{unit}@{v}.png'), optimize=True)
         else:
             atlas.save(os.path.join(EXT, 'sprites', f'{unit}.png'), optimize=True)

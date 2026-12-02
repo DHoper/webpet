@@ -436,6 +436,30 @@
    "mouth": 21,
    "h": 48
   },
+  "cockatiel_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "startle": 21,
+    "trait1": 21
+   },
+   "ground": 58,
+   "mouth": 22,
+   "h": 29
+  },
   "cow": {
    "frames": {
     "walk": 21,
@@ -948,6 +972,75 @@
    "ground": 50,
    "mouth": 14,
    "h": 23
+  },
+  "persian": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "stretch": 21,
+    "groom": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "jumpup": 21,
+    "jumpdown": 21,
+    "pounce": 21,
+    "swipe": 21,
+    "startle": 21,
+    "knead": 21
+   },
+   "ground": 54,
+   "mouth": 33,
+   "h": 41,
+   "colours": [
+    "white",
+    "cream",
+    "blue",
+    "choco"
+   ]
+  },
+  "persian_baby": {
+   "frames": {
+    "walk": 21,
+    "run": 21,
+    "idle": 21,
+    "sit": 21,
+    "sitidle": 21,
+    "sleep": 21,
+    "sleeploop": 21,
+    "shake": 21,
+    "happy": 21,
+    "eat": 21,
+    "poop": 21,
+    "held": 21,
+    "tumble": 21,
+    "land": 21,
+    "look": 21,
+    "pet": 21,
+    "drink": 21,
+    "startle": 21
+   },
+   "ground": 53,
+   "mouth": 23,
+   "h": 26,
+   "colours": [
+    "white",
+    "cream",
+    "blue",
+    "choco"
+   ]
   },
   "rabbit": {
    "frames": {

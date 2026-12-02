@@ -41,6 +41,12 @@ globalThis.WEBPET_CATALOG = {
     hates: [], fears: [], loves: ['animal', 'music'], special: 'gift', traits: ['踩奶', '撲擊'], price: 500, grow: 840, chatty: true,
     lines: { pet: ['喵嗷～', '看我看我', '陪我玩'], hungry: ['喵嗷！！'], happy: ['最喜歡你'], sleepy: ['嗚'], bath: ['喵嗷？'] },
   },
+  persian: {
+    name: '波斯', group: 'cat', speed: 14, run: 54, lazy: 0.8, social: 0.45, food: 'kibble', fav: 'fish', cat: true,
+    hates: ['bath'], fears: ['loud'], loves: ['night'], special: 'gift', traits: ['踩奶', '撲擊'], price: 500, grow: 900,
+    colours: { white: '白', cream: '奶油', blue: '藍灰', choco: '巧克力' },
+    lines: { pet: ['喵…', '輕一點', '毛要順著摸'], hungry: ['今天吃魚嗎'], happy: ['喵～'], sleepy: ['呼…'], bath: ['毛會塌掉！'] },
+  },
   golden: {
     name: '黃金獵犬', group: 'dog', speed: 24, run: 86, lazy: 0.3, social: 0.95, food: 'kibble', fav: 'treat', dog: true,
     hates: [], fears: [], loves: ['water', 'animal', 'food'], special: 'fetch', traits: ['翻肚', '叼球'], price: 500, grow: 1010,
@@ -149,6 +155,7 @@ globalThis.WEBPET_SKILLS = {
   cat_grey: { id: 'gift', name: '送禮物', kind: 'make', desc: '在家每 8 小時做一份小禮物' },
   cat_calico: { id: 'luck', name: '招財貓', kind: 'help', desc: '在網頁上陪你時，陪伴賺的小魚乾兩倍' },
   british: { id: 'study', name: '陪讀', kind: 'help', desc: '在網頁上陪你時，每輪番茄鐘多 15' },
+  persian: { id: 'admire', name: '賞魚', kind: 'help', desc: '在網頁上陪你時，魚缸觀賞值多 30%' },
   siamese: { id: 'alert', name: '叫你收竿', kind: 'help', desc: '大魚上鉤時，等你的時間多一倍' },
   shiba: { id: 'twig', name: '撿樹枝', kind: 'make', desc: '在家每 6 小時撿一根樹枝' },
   golden: { id: 'retrieve', name: '叼回來', kind: 'help', desc: '大魚把線扯斷時，一半機會叼回來' },
@@ -199,6 +206,7 @@ globalThis.WEBPET_CHAT = {
   cat_grey: ['外面那隻鳥好吵', '這個位置是我的', '剛剛那是什麼聲音', '你今天比較晚喔'],
   cat_calico: ['才不是在等你', '哼，隨便你', '…你可以繼續摸', '我只是剛好經過'],
   british: ['能躺就不坐', '動一下好累', '我是圓的', '這樣就很好了'],
+  persian: ['毛又亂了', '梳一下好嗎', '那條魚好漂亮', '我不跑步的'],
   siamese: ['你在看什麼？我也要看', '跟我說話嘛', '喵嗷喵嗷喵嗷', '不要一直看螢幕'],
   golden: ['你回來了！！', '要不要出去玩！', '我把球找到了！', '今天也最喜歡你'],
   dachshund: ['這下面一定有東西', '腿短但我很努力', '聞到了…是骨頭', '讓我挖一下就好'],
@@ -222,12 +230,12 @@ globalThis.WEBPET_CHAT = {
 globalThis.WEBPET_CRY = { cat: '喵', dog: '汪', cow: '哞', sheep: '咩', hen: '咕咕', horse: '嘶', bird: '啾', hamster: '吱', rabbit: '', capy: '', tapir: '', redpanda: '', penguin: '', alpaca: '', giraffe: '' };
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
-globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe', 'cockatiel'];
+globalThis.WEBPET_READY = ['cat_grey', 'shiba', 'capy', 'golden', 'tapir', 'cat_calico', 'british', 'siamese', 'dachshund', 'chihuahua', 'husky', 'rabbit', 'hamster', 'redpanda', 'penguin', 'cow', 'sheep', 'hen', 'horse', 'alpaca', 'giraffe', 'cockatiel', 'persian'];
 globalThis.WEBPET_STARTERS = globalThis.WEBPET_READY;   // 第一隻免費：哪一隻都可以
 
 // 每種動物成年時站著的身高（以貓 36 為準的像素）。畫面上會照這個比例縮放，寶寶跟著成年的比例。
 globalThis.WEBPET_SIZE = {
-  cat_grey: 36, cat_calico: 36, british: 36, siamese: 37, shiba: 42, golden: 50, husky: 52, dachshund: 30, chihuahua: 26,
+  cat_grey: 36, cat_calico: 36, british: 36, siamese: 37, persian: 37, shiba: 42, golden: 50, husky: 52, dachshund: 30, chihuahua: 26,
   rabbit: 29, hamster: 19, redpanda: 34, penguin: 28, capy: 49, tapir: 55, cow: 56, sheep: 47, hen: 30, horse: 62, alpaca: 56, giraffe: 80, cockatiel: 24,
 };
 

@@ -648,6 +648,33 @@
    "startle": "64d0bb7b-417d-4f4e-9d4f-a8a24b1c5dd2",
    "trait1": "11f434cb-86f4-4bbf-8b46-d15b96a556c0",
    "trait2": "b4b9fb2d-51c3-4033-b2e1-6368f67d9dfc"
+  },
+  "persian": {
+   "walk": "bbf12982-de78-4c14-a046-aa00ee85cacf",
+   "run": "bbc0a419-106c-4f51-88db-7239137c0e9f",
+   "idle": "a489e5e7-d90e-468c-b3a3-e3fe1648b742",
+   "sit": "5e8a41da-7241-4144-b960-f6bba1cfa3f6",
+   "sleep": "1f781ba7-5db6-4324-a965-5d68a2e3a460",
+   "stretch": "f3c34ec6-072b-496e-9222-afc7d585ec15",
+   "groom": "3e1b6917-1505-4bde-b7d1-b414f2fd5a13",
+   "shake": "493bad37-7ddf-4313-b8e5-34c298a438a4",
+   "happy": "e9a4f390-05a7-479d-b1df-f8f26fe16f19",
+   "eat": "76cda077-a2c2-46ec-82f5-3c21818d1803",
+   "poop": "cdddfb6b-60f9-4fe6-ad0a-38f63855ee5b",
+   "held": "5e5deee1-7d94-4ad9-b1d4-0627a3f189e5",
+   "tumble": "47508372-764f-4c4c-a0b4-026c4344455e",
+   "land": "abebeeaf-971b-4a17-80ba-43720e782b30",
+   "look": "0ee1ca72-911d-4b0d-8f5f-1f4f9d076c5d",
+   "pet": "916fed0b-f993-4788-aa46-5ebedd2a6a7d",
+   "drink": "650fa040-6a9c-4e9b-a4f8-f23835241da2",
+   "jumpup": "b6366f03-cf7f-4805-9d5f-b65da16ce4dd",
+   "jumpdown": "a2fd6183-b652-458f-9434-8985aae01229",
+   "pounce": "b0960cb1-9f74-49f1-8dc6-916c56f917b5",
+   "swipe": "d63a7011-f50e-4eca-8eef-71161f3af168",
+   "startle": "6981823f-273e-4ef1-a709-f44c92a1ddee",
+   "knead": "d8635b99-9608-47f5-a97d-5a9248fd2b51",
+   "sitidle": "8f089519-3da8-4a28-a3fd-5efe719d1ade",
+   "sleeploop": "bf39a3c1-ac21-4f9f-a9d2-e3e7808cf3c3"
   }
  },
  "spec": {
@@ -874,7 +901,8 @@
   "sheep",
   "horse",
   "rabbit",
-  "hamster"
+  "hamster",
+  "persian"
  ],
  "items": {
   "bowl": "ef2ac30f-0237-4292-ac70-99224f11b2df",
@@ -999,6 +1027,10 @@
   "hamster": [
    "stuff cheeks",
    "wash face"
+  ],
+  "persian": [
+   "knead",
+   "pounce"
   ]
  },
  "baby_anims": [
@@ -1041,7 +1073,9 @@
   "horse": "d2552507-5503-4bfb-9801-5ca4eba16a71",
   "rabbit": "8652871f-2a15-4d3d-8137-9a83bf00f743",
   "hamster": "a0d41e56-b014-4997-b75e-fbc9a42f2526",
-  "hen": "1c2f9073-83d3-4c70-a6d3-75c710dfb40c"
+  "hen": "1c2f9073-83d3-4c70-a6d3-75c710dfb40c",
+  "persian": "f7d42d8b-567c-478d-a49b-fe7b17c364f2",
+  "cockatiel": "40df9352-e627-4b71-9499-eb57f67cfede"
  },
  "baby_anim": {
   "cat_grey": {
@@ -1432,6 +1466,45 @@
    "pet": "07f8795c-1835-4197-9f3d-b4d9c49bea5e",
    "poop": "9e89dadf-7597-4270-8b2f-16d01b850ae8",
    "sleeploop": "d5df4ff1-d7a4-43fb-9fd2-d31f1810e80d"
+  },
+  "persian": {
+   "walk": "e876283f-2ffe-4e4b-bcc1-593cc21a2431",
+   "run": "dbec3bf6-4db4-4f28-b71a-70a260dcfc27",
+   "idle": "b7161237-8649-47e0-a11e-7c3923006240",
+   "sit": "d3485aeb-285b-4d32-89e4-cd77cc20e47b",
+   "sleep": "e70f0e08-d337-4932-850c-7c81d43a309f",
+   "happy": "17f7bc8f-4634-4353-92db-d9a85fae8824",
+   "eat": "e3e32e23-d7c9-4b2d-8a42-0057e51ea4c2",
+   "drink": "8eb7dbe8-de14-4245-8330-238493b5d84b",
+   "held": "1b84cd34-c7d5-4e8b-b144-bd6f82ce37a1",
+   "tumble": "9349a648-e693-41e3-ba12-a88ad75171a9",
+   "land": "18b935f2-f91a-478a-9a1d-d967e1b4ff25",
+   "look": "26a7b232-84b2-4900-a7a6-67ecbbec6c4e",
+   "pet": "b58cf8c2-11fe-44e3-936f-9c1a5f477fda",
+   "startle": "44985997-458b-4fdd-bf8c-1bdbcc54a102",
+   "shake": "97e5967a-d84b-4923-9bb4-87da43fce8b1",
+   "poop": "577a2410-5ab0-4fc8-8305-554318a6d14e",
+   "sitidle": "3967b3d7-4b7d-4bd8-a2ed-2be7604f17a8",
+   "sleeploop": "2ca5c730-075d-43c2-a259-5e0b5bf6a592"
+  },
+  "cockatiel": {
+   "walk": "77d4d2b8-48b5-4748-bfa2-b7c50f90dcc9",
+   "run": "1c17a589-7058-40ee-9649-c58af655bf45",
+   "idle": "d68e4f29-a685-414d-ab23-3ae4f66c65d3",
+   "sit": "236f0a46-b4cf-4397-b8ee-3edb2764638f",
+   "sleep": "ef11fa86-1797-44c6-802f-d682efa57b8e",
+   "happy": "11bbe037-8d39-4222-a584-ec3bd9508700",
+   "eat": "deeadedd-9210-47f3-91a9-e92ce6a68200",
+   "held": "70f32ee1-d084-4214-944e-683ec82911a6",
+   "tumble": "88a87b80-e52b-4cdb-8846-665c4de2f4e4",
+   "land": "46c8b20e-3e03-4702-8669-0e81e6e5b734",
+   "look": "25484356-bd37-4022-bf5e-b06b6827e490",
+   "pet": "22ac97d2-2cab-4187-998a-0547db2deb20",
+   "startle": "a7537fe6-abac-4823-b6ab-aa018b5f241d",
+   "shake": "3f71346a-3544-4921-b05c-6a99e61c2457",
+   "trait1": "4cb47061-a3ee-4e8d-af52-8e4e1efe2071",
+   "sitidle": "ffccb713-e258-4a4f-bc9e-a11f39fba19f",
+   "sleeploop": "3f2030ff-a873-44a1-8256-ef946abfa094"
   }
  },
  "style_rules": "eyes: small round dark dot eyes always, never closed arcs/lines except sleeping; no human smile lines, no teeth; dogs may pant with small soft pink tongue; cats mouth closed; for happy/pet/look prompts describe body motion only and add: the head stays in side profile and the face keeps exactly the same look as the first frame throughout",
@@ -1501,5 +1574,6 @@
   "652d3e6c": "salad",
   "de4d4612": "carrotcake",
   "308a5ab2": "sushi"
- }
+ },
+ "persian_notes": "animate_image_pixminimax 20 格（68px）；sitidle、sleeploop 從 sit、sleep 的最後一格接；寶寶底圖先 edit_image 改成寶寶，縮小後再 edit_image 重畫乾淨"
 }

@@ -11,9 +11,9 @@ const READY = globalThis.WEBPET_READY;
 const FISH = globalThis.WEBPET_FISH;
 const RARE = globalThis.WEBPET_RARE;
 const ST = globalThis.WEBPET_STATE;
-const SWATCH = { grey: '#a89a94', brown: '#a07656', orange: '#e8954f', black: '#3a3440', white: '#e6ecf3', blue: '#8f95a6', lilac: '#c4aeb4', cream: '#e8cfa6' };
+const SWATCH = { grey: '#a89a94', brown: '#a07656', orange: '#e8954f', black: '#3a3440', white: '#e6ecf3', blue: '#8f95a6', lilac: '#c4aeb4', cream: '#e8cfa6', choco: '#8a6450' };
 const BLURB = {
-  cat_grey: '愛撒嬌，偶爾送你小禮物', cat_calico: '話很多，喜歡音樂', british: '穩重，喜歡有同伴', siamese: '夜貓子，怕吵',
+  cat_grey: '愛撒嬌，偶爾送你小禮物', cat_calico: '話很多，喜歡音樂', british: '穩重，喜歡有同伴', siamese: '夜貓子，怕吵', persian: '慢吞吞，愛看魚缸',
   shiba: '有點固執，洗澡會耍賴', golden: '愛玩水，會把球叼回來', dachshund: '愛挖洞，常挖到東西', chihuahua: '膽小愛叫，游標太近會發抖', husky: '愛嚎叫，喜歡冷天',
   capy: '超級放鬆，最愛泡湯', tapir: '愛水邊，晚上比較有精神', rabbit: '膽小，開心會扭身跳', hamster: '會把食物塞進臉頰', redpanda: '被嚇到會站起來裝大',
   penguin: '會用肚子滑行', cow: '會產牛奶', sheep: '毛長了可以剪', hen: '會下蛋，孵出小雞跟著走', horse: '會跨欄，跳過網頁上的東西', alpaca: '愛哼歌，惹毛牠會吐口水', giraffe: '脖子長，會吃高處的東西', cockatiel: '會飛，愛唱歌，會學網頁上的字',

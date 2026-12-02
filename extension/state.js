@@ -622,7 +622,7 @@
       const sp = FISH()[f.sp];
       n += RARE_PT[sp.rare] + (f.hue != null ? 4 : 0) + (f.cm >= sp.cm[1] ? 1 : 0);
     }
-    return n;
+    return skill(s) === 'admire' ? Math.round(n * 1.3) : n;   // 波斯：愛看魚缸，觀賞值多三成
   }
   const tankCared = (s) => s.fish.tank.length > 0 && !tankHungry(s) && (s.fish.dirt || 0) <= 60;
   // 繁殖：一天看一次。照顧得好、還有空位時，同種有兩條大魚就可能生魚苗；魚苗少數會色變
