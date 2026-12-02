@@ -37,7 +37,7 @@
 
 ## 安裝（上架前）
 
-1. 到 [Releases](https://github.com/DHoper/webpet/releases/latest) 下載 `webpet-extension.zip`，解壓縮到不會刪掉的資料夾
+1. 下載 [webpet-extension.zip](https://github.com/DHoper/webpet/raw/main/dist/webpet-extension.zip)，解壓縮到不會刪掉的資料夾
 2. 在網址列貼上 `chrome://extensions`
 3. 打開右上角的「開發人員模式」
 4. 按「載入未封裝項目」，選剛才解壓縮的資料夾
@@ -76,7 +76,7 @@ art/
 
 改了介面文字、台詞或物品名稱後，要重跑 `python3 scripts/subset-font.py <Cubic_11.ttf 路徑>` 把新用到的字放進字型（步驟寫在檔案開頭）。
 
-打包：`scripts/pack.sh`（輸出 `dist/webpet-extension.zip`，不進 git；每版上傳到 GitHub Releases）
+打包：`scripts/pack.sh`（輸出 `dist/webpet-extension.zip`，固定檔名，每版直接蓋掉）
 
 測試：`tests/run_all.sh`（回歸）、`tests/fuzz_popup.py`、`tests/fuzz_page.py`（亂點）、`tests/perf.py`（網頁上的 CPU）。
 
