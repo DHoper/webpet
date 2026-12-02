@@ -55,7 +55,8 @@ extension/
   state.js       存檔和遊戲規則（不碰畫面，之後做桌面版可以直接用）
   pet.js         網頁上的寵物：移動、動畫、照顧、拖曳、賽跑
   fish.js        網頁上的魚缸（玻璃魚缸、裝飾）
-  angle.js       垂釣：時間推進、上鉤、大魚收線；網頁右下角的池塘
+  angle.js       垂釣的規則：時間推進、上鉤、大魚收線（小視窗和網頁共用）
+  anglepond.js   網頁右下角的池塘畫面；和 fish.js、farmscene.js、farm.js 一樣是用到才由 pet.js 載進分頁
   theme.js       共用外觀：顏色、像素框、像素圖示、像素字型（小視窗、網頁上、分享圖都用）
   popup.*        小視窗：動物、背包、市集、農場、工坊、探索、釣魚、專注、成就、設定
   share.js       分享圖（1080×1080）
@@ -78,6 +79,6 @@ art/
 
 打包：`scripts/pack.sh`（輸出 `dist/webpet-extension.zip`，固定檔名，每版直接蓋掉）
 
-測試：`tests/run_all.sh`（回歸）、`tests/fuzz_popup.py`、`tests/fuzz_page.py`（亂點）、`tests/perf.py`（網頁上的 CPU）。
+測試：`tests/run_all.sh`（回歸，含 `node tests/world_test.js`、`node tests/merge_test.js`）、`tests/fuzz_popup.py`、`tests/fuzz_page.py`（亂點）、`tests/perf.py`（網頁上的 CPU）。
 
 [隱私權政策](PRIVACY.md)

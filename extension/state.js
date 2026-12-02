@@ -55,6 +55,7 @@
     for (const k of Object.keys(s.fish.dex)) if (OLD[k]) { const n = OLD[k], d = s.fish.dex[k], e = s.fish.dex[n]; s.fish.dex[n] = e ? { n: e.n + d.n, best: Math.max(e.best, d.best), first: Math.min(e.first, d.first) } : d; delete s.fish.dex[k]; }
     repair(s, base);
     if (!s.owned[s.active]) s.active = Object.keys(s.owned)[0] || null;
+    synced = JSON.stringify(r[KEY] || s);
     return s;
   }
   // 壞掉的存檔（匯入的、舊版的、寫到一半的）：數字不是數字就補回合理的值，不要讓整個擴充功能壞掉
@@ -80,17 +81,50 @@
     return s;
   }
 
-  let saveT = 0;
+  let saveT = 0, pending = false, synced = null;
   function save(s, now = false) {
     s.last = s.last || Date.now();
     globalThis.WEBPET_WORLD?.ensure(s); // 農場、市集、工具
     clearTimeout(saveT);
-    const go = () => chrome.storage.local.set({ [KEY]: s });
+    pending = true;
+    const go = () => { pending = false; synced = JSON.stringify(s); return chrome.storage.local.set({ [KEY]: s }); };
     if (now) return go();
     saveT = setTimeout(go, 250);
   }
-  // 別的地方（小視窗、其他分頁）剛寫了新的存檔：這邊還沒寫出去的舊版本就不要寫了，免得蓋掉
-  function cancelPending() { clearTimeout(saveT); }
+  // 別的地方（小視窗、其他分頁）剛寫了新的存檔：這邊還沒寫出去的那份不要直接寫，改用 incoming() 合併
+  function cancelPending() { clearTimeout(saveT); pending = false; }
+  const hasPending = () => pending;
+  // 最後一次和別人一致的存檔（自己寫出去的、或收到別人的）
+  function setSynced(s) { synced = JSON.stringify(s); }
+
+  // 三方合併：base＝上次一致的版本，mine＝這邊還沒寫出去的，theirs＝別人剛寫的。
+  // 只有這邊改過的欄位用這邊的；兩邊都改的數字用兩邊的增減相加（小魚乾、數量、統計），時間戳記取比較晚的；其他兩邊都改就用別人的。
+  function merge3(base, mine, theirs) {
+    const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+    const obj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    if (same(mine, base)) return theirs;
+    if (same(theirs, base)) return mine;
+    if (typeof mine === 'number' && typeof theirs === 'number' && typeof base === 'number') {
+      if (mine > 1e11 || theirs > 1e11) return Math.max(mine, theirs);   // 時間
+      return base + (mine - base) + (theirs - base);
+    }
+    if (obj(mine) && obj(theirs)) {
+      const b = obj(base) ? base : {}, out = {};
+      for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
+        const v = merge3(b[k], mine[k], theirs[k]);
+        if (v !== undefined) out[k] = v;
+      }
+      return out;
+    }
+    return theirs;
+  }
+  // 收到別人寫的存檔：這邊沒有待寫的就直接換；有的話合併，回傳 { s, dirty }（dirty＝合併後要再寫出去）
+  function incoming(mine, theirs) {
+    if (!pending || !synced || !mine) { cancelPending(); setSynced(theirs); return { s: theirs, dirty: false }; }
+    const merged = repair(merge3(JSON.parse(synced), mine, theirs));
+    cancelPending(); setSynced(theirs);
+    return { s: merged, dirty: true };
+  }
 
   function pet(s, id = s.active) { return s.owned[id]; }
 
@@ -272,6 +306,7 @@
     const t = s.todos.find((x) => x.id === id);
     if (!t || t.done) return false;
     t.done = Date.now();
+    pruneTodos(s);
     bump(s, 'todos', 1, hooks);
     const d = today();
     if (s.todosRewardDay !== d) { s.todosRewardDay = d; s.todosRewarded = 0; }
@@ -352,7 +387,13 @@
     if (!t) return null;
     const todo = { id: Date.now() + Math.random(), text: t, done: 0, at: Date.now() };
     s.todos.unshift(todo);
+    pruneTodos(s);
     return todo;
+  }
+  // 做完的待辦一直沒清：只留最近 30 項做完的，總數最多 100 項，免得存檔越來越大
+  function pruneTodos(s) {
+    let done = 0;
+    s.todos = s.todos.filter((t) => !t.done || ++done <= 30).slice(0, 100);
   }
   function removeTodo(s, id) { s.todos = s.todos.filter((t) => t.id !== id); }
   function clearDone(s) { s.todos = s.todos.filter((t) => !t.done); }
@@ -681,5 +722,5 @@
   }
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'goal'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

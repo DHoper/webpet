@@ -106,7 +106,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 // 魚缸、農場的程式平常不載入，網頁上要打開時才放進那個分頁（只接受這幾支）
-const LAZY_OK = new Set(['fish.js', 'farmscene.js', 'farm.js']);
+const LAZY_OK = new Set(['fish.js', 'farmscene.js', 'farm.js', 'anglepond.js']);
 chrome.runtime.onMessage.addListener((msg, from, reply) => {
   if (msg?.type !== 'need' || !from.tab?.id || !Array.isArray(msg.files) || !msg.files.every((f) => LAZY_OK.has(f))) return;
   chrome.scripting.executeScript({ target: { tabId: from.tab.id, frameIds: [from.frameId ?? 0] }, files: msg.files })

@@ -674,7 +674,7 @@
     }
     // 需求優先
     if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3) || (dayNap && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
-    if (st.poopDue && Date.now() > st.poopDue && !me.surface) return doPoop();
+    if (st.poopDue && Date.now() > st.poopDue && !me.surface) { if (st.poops.length >= 8) st.poopDue = 0; else return doPoop(); }   // 地上最多 8 坨
     if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
     // 鳥：會自己飛（不用等其他事情都沒發生才飛）
@@ -1493,7 +1493,7 @@
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
     { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => openFarm() },
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => openTank() }] : []),
-    { id: 'fish', label: () => (st.angle && !st.angle.min ? '收竿' : '釣魚'), icon: () => url('sprites/items/rod.png'), run: () => (st.angle && !st.angle.min ? globalThis.WEBPET_ANGLE?.end() : globalThis.WEBPET_ANGLE?.begin()) },
+    { id: 'fish', label: () => (st.angle && !st.angle.min ? '收竿' : '釣魚'), icon: () => url('sprites/items/rod.png'), run: () => pond((A) => (st.angle && !st.angle.min ? A.end() : A.begin())) },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
     { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
     { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => goAway() },
@@ -2657,7 +2657,7 @@
     }
     css(host, 'display', '');
     stepAnim(dt);
-    if (now - biteChk > 1000) { biteChk = now; watchBite(now); }
+    if (now - biteChk > 1000) { biteChk = now; watchBite(now); if (st.angle && !globalThis.WEBPET_ANGLE?.onPage) need('pond'); }   // 正在釣魚：把池塘畫面載進來
     if (hand && now - hand.t > 30000) dropHand(); // 拿著東西太久沒動：收起來
     if (rub?.active && me.plan?.kind !== 'rub' && now - rub.t > 700) rub = null;
     if (race && (me.mode !== 'free' || (race.running && me.plan?.kind !== 'race'))) raceClear(); // 比賽中被拎起來、被打斷：取消
@@ -2880,10 +2880,12 @@
 
   // 別的分頁或小視窗改了存檔：直接採用
   function adopt(n) {
-    ST.cancelPending();
     clearTimeout(adoptPoopT);
     const prevPoops = JSON.stringify(st?.poops), prevPomo = st?.pomo?.mode;
-    st = n;
+    const m = ST.incoming(st, n);   // 這邊有還沒寫出去的變更：和別人寫的合併，不要丟掉
+    st = m.s;
+    if (m.dirty) save();
+    if (st.angle && !globalThis.WEBPET_ANGLE?.onPage) need('pond');   // 別處開始釣魚了
     applyPet();
     if (!P()) return;
     if (JSON.stringify(st.poops) !== prevPoops) renderPoops();
@@ -2913,12 +2915,15 @@
       return;
     }
     if (!P()) return;
+    // <測試> 只給 tests/ 用的訊息；scripts/pack.sh 打包時整段拿掉
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
     if (msg?.type === 'toast') { toast(msg.html || '測試通知', msg.act); return; }   // 測試用：跳一則通知
+    // </測試>
     if (msg?.type === 'where') {   // 拍照用：寵物在畫面上的位置
       if (!settings.enabled || me.mode === 'hidden' || !unit || document.visibilityState !== 'visible') return void reply(null);
       return void reply({ x: me.x, foot: me.foot, w: W(), h: (unit.h || 40) * S, vw: innerWidth, vh: innerHeight, host: location.hostname });
     }
+    // <測試>
     if (msg?.type === 'plats') { scanPlatforms(); return void reply(platforms.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })); }   // 測試用：現在哪些能站
     if (msg?.type === 'why') { host.style.visibility = 'hidden'; let e = document.elementFromPoint(msg.x, msg.y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(msg.x, msg.y); if (!i || i === e) break; e = i; } const out = []; for (; e && out.length < 6; e = e.parentElement || e.getRootNode()?.host) out.push((e.className || e.tagName) + ':' + (whyNot(e) || 'ok')); host.style.visibility = ''; return void reply(out); }
     if (msg?.type === 'visit') return void tryVisit(true);
@@ -2930,9 +2935,10 @@
                   knock: () => tryMischief('knock'), press: () => tryMischief('press'), peck: () => tryMischief('peck'), stash: () => tryMischief('stash'), nap: () => { napped = false; say('這篇好長…', 1800); doSleep(60); }, snow: () => fx('snow'), confetti: () => fx('confetti'), hearts: () => fx('hearts') };
       interrupt(); T[msg.name]?.(); return;
     }
+    // </測試>
     if (msg?.type === 'tank') { openTank(msg.tool); return; }
     if (msg?.type === 'farm') { openFarm(); return; }
-    if (msg?.type === 'fish') { globalThis.WEBPET_FISHING?.closeTank(); globalThis.WEBPET_ANGLE?.begin?.(msg.where); return; }
+    if (msg?.type === 'fish') { globalThis.WEBPET_FISHING?.closeTank(); pond((A) => A.begin(msg.where)); return; }
     if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
     if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => openTank('food'), tankclean: () => openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
     if (msg?.type === 'remind') {
@@ -2950,6 +2956,12 @@
 
   // ---------- 鼓勵台詞：陪伴時偶爾講一句，依身分和時段 ----------
   let lastCheer = Date.now();
+  // 這個網站有沒有專屬台詞（關掉「網頁互動」就不看網址）
+  function siteOf() {
+    if (!settings.pageAware) return null;
+    const h = location.hostname.replace(/^www\./, '');
+    return (globalThis.WEBPET_SITES || []).find((x) => x.re.test(h)) || null;
+  }
   function cheerLine() {
     const C = globalThis.WEBPET_CHEER, d = new Date(), h = d.getHours(), wd = d.getDay();
     const slot = h >= 23 || h < 5 ? 'late' : h < 11 ? 'morning' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : 'evening';
@@ -2958,6 +2970,8 @@
     const chat = globalThis.WEBPET_CHAT?.[st.active];
     const own = chat && Math.random() < 0.35;
     let l = own ? pickFresh(chat) : pickFresh(pool);
+    const site = siteOf();
+    if (site?.lines && !own && Math.random() < 0.45) l = pickFresh(site.lines);
     const bf = globalThis.WEBPET_HOME?.bestFriend?.(st, st.active);
     if (bf && bf.lv >= 2 && Math.random() < 0.12) l = `想${st.owned[bf.id]?.nick || globalThis.WEBPET_CATALOG[bf.id]?.name}了`;
     const hol = globalThis.WEBPET_HOLIDAY?.today();
@@ -2994,7 +3008,7 @@
   function cheerTick() {
     // 15～25 分鐘一句；專心時、睡覺、躲起來、在忙都不講
     if (Date.now() - lastCheer < (15 + Math.random() * 10) * 60000) return;
-    if (focusing() || !free() || P().sleeping || me.mode !== 'free') return;
+    if (focusing() || !free() || P().sleeping || me.mode !== 'free' || siteOf()?.quiet) return;
     lastCheer = Date.now();
     say(cheerLine(), 2600);
     if (Math.random() < 0.5) once('happy');
@@ -3034,10 +3048,10 @@
   setInterval(() => { if (settings.pageAware && settings.enabled && unit && me.mode === 'free' && document.visibilityState === 'visible' && !(settings.blocked || []).includes(location.hostname)) scanPlatforms(); }, 3000);
 
   // ---------- 魚缸、農場：用到才載入（平常每個分頁只載寵物本體） ----------
-  const LAZY = { tank: ['fish.js'], farm: ['farmscene.js', 'farm.js'] };
+  const LAZY = { tank: ['fish.js'], farm: ['farmscene.js', 'farm.js'], pond: ['anglepond.js'] };
   const lazyP = {};
   function need(k) {
-    const ready = () => (k === 'tank' ? globalThis.WEBPET_FISHING : globalThis.WEBPET_FARM);
+    const ready = () => (k === 'tank' ? globalThis.WEBPET_FISHING : k === 'pond' ? globalThis.WEBPET_ANGLE?.onPage : globalThis.WEBPET_FARM);
     if (ready()) return Promise.resolve(true);
     return (lazyP[k] ||= chrome.runtime.sendMessage({ type: 'need', files: LAZY[k] })
       .then(() => !!ready())
@@ -3045,6 +3059,7 @@
       .then((ok) => { if (!ok) delete lazyP[k]; return ok; }));
   }
   function openTank(tool) { need('tank').then((ok) => ok && globalThis.WEBPET_FISHING.openTank(tool)); }
+  function pond(fn) { need('pond').then((ok) => ok && fn(globalThis.WEBPET_ANGLE)); }
   function openFarm() { need('farm').then((ok) => ok && globalThis.WEBPET_FARM.open()); }
 
   // 給 fish.js（魚缸）、farm.js（農場）、angle.js（垂釣）用的介面
@@ -3062,6 +3077,7 @@
       settings = { ...DEFAULTS, ...(s.webpet_settings || {}) };
       if (settings.stay && settings.stayAt != null) me.x = Math.max(W() * 0.5 || 40, Math.min(VW() - 40, settings.stayAt * VW()));   // 待著：每個分頁都待在同一個位置
       st = await ST.load();
+      if (st.angle) need('pond');   // 正在釣魚：池塘畫面先載進來
       const l = await chrome.storage.local.get('webpet_hidden');
       if (P()) ST.decay(st);
       (document.body || document.documentElement).appendChild(host);

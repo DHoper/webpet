@@ -227,6 +227,21 @@ globalThis.WEBPET_CHAT = {
   rabbit: ['耳朵在聽', '有紅蘿蔔嗎', '跳一下', '鼻子動動'],
   hamster: ['先塞進臉頰', '輪子在哪', '晚上再跑', '這些都是我的'],
 };
+// 依網站換鼓勵台詞（比對網址的主機名稱）。quiet：開會、簡報的網站不主動講話
+globalThis.WEBPET_SITES = [
+  { re: /(^|\.)meet\.google\.com$|(^|\.)zoom\.us$|teams\.(microsoft|live)\.com$|(^|\.)webex\.com$/, quiet: true },
+  { re: /(^|\.)spotify\.com$|^music\.youtube\.com$|(^|\.)kkbox\.com$/, lines: ['這首好聽', '♪～'] },
+  { re: /(^|\.)youtube\.com$|(^|\.)twitch\.tv$|(^|\.)bilibili\.com$/, lines: ['看什麼？', '我也要看', '再一部就好喔'] },
+  { re: /(^|\.)netflix\.com$|(^|\.)disneyplus\.com$|(^|\.)primevideo\.com$|(^|\.)kktv\.me$|(^|\.)friday\.tw$/, lines: ['好看嗎？', '一起看', '別熬夜追'] },
+  { re: /^mail\.google\.com$|^outlook\.(live|office|office365)\.com$|(^|\.)mail\.yahoo\.com$/, lines: ['信好多', '慢慢回', '先回重要的'] },
+  { re: /^calendar\.google\.com$/, lines: ['今天很忙嗎', '記得休息'] },
+  { re: /^docs\.google\.com$|(^|\.)notion\.so$|(^|\.)hackmd\.io$/, lines: ['寫好多字', '加油寫', '存檔了嗎'] },
+  { re: /(^|\.)github\.com$|(^|\.)gitlab\.com$|(^|\.)stackoverflow\.com$/, lines: ['程式加油', '卡住了嗎', '先喝口水'] },
+  { re: /(^|\.)chatgpt\.com$|(^|\.)claude\.ai$|^gemini\.google\.com$/, lines: ['在問 AI 喔', '問到了嗎'] },
+  { re: /(^|\.)facebook\.com$|(^|\.)instagram\.com$|(^|\.)threads\.(net|com)$|(^|\.)x\.com$|(^|\.)dcard\.tw$|(^|\.)ptt\.cc$/, lines: ['又在滑了', '滑一下就好', '看到什麼？'] },
+  { re: /(^|\.)shopee\.tw$|(^|\.)momoshop\.com\.tw$|(^|\.)pchome\.com\.tw$|(^|\.)amazon\.|(^|\.)taobao\.com$/, lines: ['又要買？', '購物車好滿', '真的需要嗎'] },
+  { re: /(^|\.)104\.com\.tw$|(^|\.)1111\.com\.tw$|(^|\.)linkedin\.com$|(^|\.)cake\.me$|(^|\.)yourator\.co$/, lines: ['找工作加油', '你很棒的', '會找到的'] },
+];
 globalThis.WEBPET_CRY = { cat: '喵', dog: '汪', cow: '哞', sheep: '咩', hen: '咕咕', horse: '嘶', bird: '啾', hamster: '吱', rabbit: '', capy: '', tapir: '', redpanda: '', penguin: '', alpaca: '', giraffe: '' };
 
 // 第一版開放的動物（寶寶到成年整條線都做好的）。第一次打開時從這裡挑一隻免費寶寶，其他的用小魚乾領養。
