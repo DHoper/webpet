@@ -3004,11 +3004,11 @@
     ST.tankDaily(st, hooks);
     if (P().sleeping && placedOf('bed')) N().energy = clamp(N().energy + 3);
     bump('minutes');
-    { // 陪伴：每分鐘 0.5（招財、唱歌的動物多一點）；一天超過 3 小時後減半。湊滿 1 才給
+    { // 陪伴：每分鐘 0.4（招財、唱歌的動物多一點），湊滿 1 才給；成長 +1（寶寶一天最多長 250，見 ST.grow）
       const D = daily(); D.min++;
-      D.acc = (D.acc || 0) + EARN.minute * (ST.skill(st) === 'luck' ? 2 : ST.skill(st) === 'song' ? 1.5 : 1) * (D.min > EARN.minuteCap ? 0.5 : 1);
+      D.acc = (D.acc || 0) + EARN.minute * (ST.skill(st) === 'luck' ? 2 : ST.skill(st) === 'song' ? 1.5 : 1);
       if (D.acc >= 1) { const n = Math.floor(D.acc); D.acc -= n; earn(n, 'minute'); } else save();
-      grow(D.min > EARN.minuteCap ? 0.5 : 1);   // 成長也一樣：一天超過 3 小時後慢一半
+      grow(1);
     }
     const h = new Date().getHours();
     if (h === 2 && !st.stats.nights) bump('nights');

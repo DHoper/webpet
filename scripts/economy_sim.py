@@ -21,7 +21,7 @@ def play(minutes=180, hours_note=''):
         day += 1; streak += 1
         m = minutes
         inc = 0
-        inc += min(m, EARN['minuteCap']) * EARN['minute'] + max(0, m - EARN['minuteCap']) * EARN['minute'] * 0.5
+        inc += m * EARN['minute']
         inc += EARN['checkin'] + min(30, (streak - 1) * EARN['checkinStreak'])
         inc += 5 * EARN['feed'] + 2 * EARN['clean'] + 0.3 * EARN['bath'] + EARN['pomodoro'] + 3 * EARN['todo']
         inc += 200 / 7                      # 每週目標
@@ -32,7 +32,7 @@ def play(minutes=180, hours_note=''):
             if a < day <= b: inc += TIER[t] * len(per[t]) / (b - a)
         coins += inc
         # 成長：每分鐘 +1、餵 5 次約 +25、摸摸 +20
-        baby_growth += min(EARN['growDay'], min(m, EARN['minuteCap']) + max(0, m - EARN['minuteCap']) * 0.5 + 25 + 20)
+        baby_growth += min(EARN['growDay'], m + 25 + 20)
         if baby_growth >= baby_need: grow_days.append(day - born); born = day; baby_growth = 0
         while owned < 22 and coins >= adopt(owned - 1) + 40:   # 留一點買食物
             coins -= adopt(owned - 1); owned += 1; log.append((owned, day))
