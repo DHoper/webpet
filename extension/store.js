@@ -1,4 +1,4 @@
-// 點點小舖：把加工品、料理、雞蛋牛奶這類東西擺上架，附近的小精靈會上門買，在櫃台等你結帳。
+// 點點小舖：把加工品、料理、雞蛋牛奶這類東西擺上架，點點族會上門買，在櫃台等你結帳。
 // 純邏輯（存檔在 st.store），小視窗和背景共用。
 //
 //   進貨／自己做（每樣東西有成本）→ 上架定價 → 客人上門挑（價格越划算越會買）→ 櫃台排隊 → 你點結帳收錢
@@ -155,16 +155,16 @@
     jewel: ['ring', 'necklace', 'goldcharm'],
   };
   const tagOf = (k) => Object.keys(TAG_OF).find((t) => TAG_OF[t].includes(k)) || (ITEMS[k]?.dish ? 'meal' : ITEMS[k]?.kind === 'jewel' ? 'jewel' : 'craft');
-  // 客人：小舖附近的小精靈（不是牧場那些動物），每種喜歡兩類
+  // 客人：點點族（圓點小精靈，art/folk.py 畫的），每位喜歡兩類
   const FOLK = {
-    sprout: { name: '豆芽精', likes: ['fresh', 'meal'] },
-    puff: { name: '糖霜精', likes: ['sweet', 'jewel'] },
-    moss: { name: '苔球精', likes: ['craft', 'fresh'] },
-    lantern: { name: '火苗精', likes: ['meal', 'craft'] },
-    dew: { name: '露珠精', likes: ['sweet', 'fresh'] },
-    star: { name: '星屑精', likes: ['jewel', 'sweet'] },
-    shroom: { name: '菇菇精', likes: ['meal', 'craft'] },
-    cloud: { name: '雲朵精', likes: ['sweet', 'craft'] },
+    berry: { name: '莓莓', likes: ['sweet', 'jewel'] },
+    wheat: { name: '麥麥', likes: ['fresh', 'meal'] },
+    moss: { name: '苔苔', likes: ['craft', 'fresh'] },
+    peach: { name: '桃桃', likes: ['meal', 'craft'] },
+    dew: { name: '水水', likes: ['sweet', 'fresh'] },
+    star: { name: '星星', likes: ['jewel', 'sweet'] },
+    cocoa: { name: '可可', likes: ['craft', 'meal'] },
+    cotton: { name: '棉棉', likes: ['sweet', 'craft'] },
   };
   const FOLK_IDS = Object.keys(FOLK);
   const likes = (who) => FOLK[who]?.likes || ['sweet', 'meal'];

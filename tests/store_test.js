@@ -66,7 +66,7 @@ ok(x.store.rep < 50 && x.store.shelf[0].n === 10, `兩倍價沒人買、口碑�
 ok(SR.book(x).v <= 14, `一天的客人有上限（${SR.book(x).v}）`);
 // ---------- 喜好、流行、預訂、紀錄 ----------
 ok(SR.tagOf('cheese') === 'meal' && SR.tagOf('pudding') === 'sweet' && SR.tagOf('ring') === 'jewel', '每樣東西有類別');
-ok(SR.wantRef(x, 'pudding', 'puff') > SR.wantRef(x, 'pudding', 'sprout'), '糖霜精喜歡甜點，願意出比較高');
+ok(SR.wantRef(x, 'pudding', 'berry') > SR.wantRef(x, 'pudding', 'wheat'), '莓莓喜歡甜點，願意出比較高');
 ok(x.store.shelf[0].no > 0 && x.store.log.some((e) => e.e === 'dear'), `嫌貴有記在那一格（${x.store.shelf[0].no} 次）和紀錄裡`);
 ok(SR.TAG_NAME[SR.hotTag()] && SR.hotTag() === SR.hotTag(), '今天流行的類別固定');
 const po = S.fresh();  po.owned.cat_grey = S.newPet('cat_grey', 'adult');  po.coins = 0;  po.market = { rep: 0 }; WD.ensure(po); SR.ensure(po);
