@@ -1,4 +1,4 @@
-"""folk.py：畫小舖的客人「點點族」——同一族，身形（圓、麻糬、蛋、梨、水滴、小不點、方塊、大胖）、顏色、配件各不同。24px 畫，存 48px（2 倍）。"""
+"""folk.py：畫小舖的客人「點點族」——同一族，身形（草莓、麻糬、蛋、大圓、水滴、飯糰、方塊、雲）、顏色、配件各不同。24px 畫，存 48px（2 倍）。"""
 from PIL import Image
 import os, sys
 OUT = os.path.join(os.path.dirname(__file__), '..', 'extension', 'sprites', 'folk')
@@ -16,11 +16,19 @@ def shape(kind):
     if kind == 'drop':   cy, rx, ry = 13.6, 7.6, 7.2      # 水滴（頭尖）
     if kind == 'small':  cy, rx, ry = 14.6, 6.4, 6.2      # 小不點
     if kind == 'block':  cy, rx, ry = 13.2, 7.8, 7.6      # 圓角方塊
+    if kind == 'berry':  cy, rx, ry = 11.6, 8.6, 6.4      # 草莓（上寬下尖）
+    if kind == 'rice':   cy, rx, ry = 12.6, 9.0, 8.2      # 飯糰（圓角三角）
+    if kind == 'cloud':  cy, rx, ry = 14.6, 8.6, 5.2      # 雲（上面三團）
     if kind == 'big':    cy, rx, ry = 12.6, 9.4, 8.6      # 大胖
     def inside(x, y, grow=0):
         dx, dy = (x - cx) / (rx + grow), (y - cy) / (ry + grow)
         if kind == 'pear': dx = (x - cx) / (rx + grow) * (1.42 - 0.55 * max(-1, min(1, dy + 0.25)))
         if kind == 'block': return abs(dx) ** 4 + abs(dy) ** 4 <= 1
+        if kind == 'berry' and dy > 0: return dy <= 1.55 and abs(dx) <= (1 - dy / 1.55) ** 0.6
+        if kind == 'rice': return -1 <= dy <= 1 and abs(dx) <= min(1, 0.22 + (dy + 1) * 0.62) and abs(dx) ** 3 + abs(dy) ** 3 <= 1.15
+        if kind == 'cloud':
+            g = grow
+            return dx * dx + dy * dy <= 1 or any(((x - bx) / (r + g)) ** 2 + ((y - by) / (r + g)) ** 2 <= 1 for bx, by, r in ((cx - 5.6, cy - 3.2, 3.3), (cx + 0.2, cy - 6.4, 4.2), (cx + 5.8, cy - 3.0, 3.1)))
         if kind == 'drop' and dy < 0: return dy >= -1.5 and abs(dx) <= (1 + dy / 1.5) ** 0.75
         return dx * dx + dy * dy <= 1
     return inside, cx, cy
@@ -43,7 +51,7 @@ def body(px, base, kind):
     for fx in (int(cx) - 4, int(cx) + 2):
         for x in range(fx, fx + 3): px[x, bot + 2] = INK; px[x, bot + 1] = dark
         px[fx - 1, bot + 1] = INK; px[fx + 3, bot + 1] = INK
-    ey = round(cy) + (1 if kind in ('drop', 'small') else 0)
+    ey = round(cy) + {'drop': 1, 'small': 1, 'rice': 2, 'berry': 0, 'cloud': -1}.get(kind, 0)
     for ex in (int(cx) - 2, int(cx) + 3):
         px[ex, ey] = INK; px[ex, ey + 1] = INK
     for x in (int(cx) - 4, int(cx) - 3, int(cx) + 4, int(cx) + 5):
@@ -114,14 +122,14 @@ def scarf(px):    # 紅格紋圍巾（在脖子）
     put(px, [(x, 17) for x in range(5, 19)] + [(4, 18), (19, 18), (5, 19), (18, 19), (14, 20), (17, 20), (14, 21), (17, 21), (15, 22), (16, 22)], INK)
 
 FOLK = {
-    'berry':  ('#f5b3c4', 'bow', 'round'),
+    'berry':  ('#f5b3c4', 'bow', 'berry'),
     'wheat':  ('#f3dfa2', 'strawhat', 'mochi'),
     'moss':   ('#b5e3a6', 'sprout', 'egg'),
-    'peach':  ('#f8c08d', 'chef', 'pear'),
+    'peach':  ('#f8c08d', 'chef', 'big'),
     'dew':    ('#a9d8f5', 'drop', 'drop'),
-    'star':   ('#c9b8f0', 'starclip', 'small'),
+    'star':   ('#c9b8f0', 'starclip', 'rice'),
     'cocoa':  ('#c99f7d', 'beanie', 'block'),
-    'cotton': ('#f6f2ea', 'scarf', 'big'),
+    'cotton': ('#f6f2ea', 'scarf', 'cloud'),
 }
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
