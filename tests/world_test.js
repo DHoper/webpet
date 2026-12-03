@@ -31,10 +31,13 @@ const h = W.harvest(s, 0); ok(h && h.item === 'carrot' && s.inv.carrot >= 2, `�
 s.inv.tomato = 1;
 const salad = W.RECIPES.find((r) => r.id === 'salad');
 ok(W.make(s, salad) === 'salad' && s.inv.salad === 1 && s.market.rep === 5, '做沙拉，第一次做名聲 +5');
-// 鍛造整條：鐵錠 → 鋤頭 → 第 7 塊田
+// 鐵錠 → 商店買鋤頭（第一階）→ 第 7 塊田；鐵鋤頭（鍛造第二階）要先有鋤頭
 s.inv.ore = 2; s.inv.twig = 3;
 ok(W.make(s, W.FORGE.find((r) => r.id === 'ingot')) === 'ingot', '樹枝＋礦石 → 鐵錠');
-ok(W.make(s, W.FORGE.find((r) => r.id === 'hoe')) === 'hoe' && s.gear.hoe, '鐵錠＋樹枝 → 鋤頭（一直有效）');
+s.inv.ingot = 3; s.inv.twig = 2; s.market.rep = 999;
+ok(!W.canMake(s, W.FORGE.find((r) => r.id === 'hoe2')).ok, '沒有鋤頭不能鍛造鐵鋤頭');
+s.coins = 2500; ok(ST.buy(s, 'hoe') && s.gear.hoe && !ST.buy(s, 'hoe'), '商店買鋤頭，只能買一把');
+ok(W.make(s, W.FORGE.find((r) => r.id === 'hoe2')) === 'hoe2' && W.tier(s, 'hoe') === 2, '有鋤頭後鍛造鐵鋤頭');
 s.coins = 2000; W.buyPlot(s); W.buyPlot(s);
 ok(W.buyPlot(s).ok && s.farm.plots.length === 7, '有鋤頭才能開墾第 7 塊田');
 // 訂單
@@ -66,5 +69,14 @@ ok(!EX.comeBack(s), '時間還沒到不能打開行李');
 s.explore.trip.end = Date.now() - 1;
 const back = EX.comeBack(s); ok(back && back.got.length >= 2 && s.market.rep > rep0, `回來帶了 ${back && back.got.length} 個紀念品（貴便當多一個），名聲增加`);
 function ITEMS_name(k) { return WEBPET_ITEMS[k]?.name; }
+// 裝備階級：第一階商店買，後面鍛造；跳階不行；效果照階級
+{ const g = ST.fresh(); W.ensure(g); g.market.rep = 999; g.coins = 9999; g.inv = { ingot: 20, bamboo: 5, nugget: 5, twig: 5, ore: 10 };
+  ok(!W.canMake(g, W.FORGE.find((r) => r.id === 'rod2')).ok, '沒有竹釣竿不能鍛造好釣竿');
+  ok(!ST.buy(g, 'float2'), '沒有紅白浮標不能買羽毛浮標');
+  ok(ST.buy(g, 'rod1') && W.make(g, W.FORGE.find((r) => r.id === 'rod2')) && W.make(g, W.FORGE.find((r) => r.id === 'rod3')) && W.tier(g, 'rod') === 3, '釣竿：買 → 鍛造 → 鍛造，到第 3 階');
+  ok(!ST.buy(g, 'rod1'), '有高階就不能再買第一階');
+  ST.buy(g, 'scraper'); W.make(g, W.FORGE.find((r) => r.id === 'drill')); ok(WEBPET_EXPLORE && W.tier(g, 'shovel') === 2, '鏟子第 2 階＝鑽頭');
+  g.gear = { reel: 1 }; ST.repair(g); ok(g.gear.reel2 && !g.gear.reel && W.tier(g, 'reel') === 2, '舊存檔的捲線器變成鐵捲線器');
+}
 console.log('PROBLEMS', problems);
 process.exit(problems ? 1 : 0);

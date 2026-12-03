@@ -51,9 +51,11 @@
     nugget: { name: '金塊', kind: 'loot', sell: 220, desc: '地底最深處才有' },
     charm: { name: '幸運福袋', kind: 'tool', price: 80, desc: '下次敲原石，好寶石的機會變高', lv: 2 },
     stamina: { name: '能量飲', kind: 'tool', price: 30, desc: '挖掘體力 +4' },
-    scraper: { name: '鐵鏟', kind: 'gear', price: 0, desc: '挖一下等於兩下' },
-    drill: { name: '鑽頭', kind: 'gear', price: 0, desc: '挖一下等於三下' },
-    lamp: { name: '礦燈', kind: 'gear', price: 0, desc: '照得到挖開那格旁邊藏著什麼' },
+    scraper: { name: '鐵鏟', kind: 'gear', price: 300, desc: '挖一下等於兩下' },
+    drill: { name: '鑽頭', kind: 'gear', desc: '挖一下等於三下' },
+    drill2: { name: '金鑽頭', kind: 'gear', desc: '挖一下等於四下' },
+    lamp: { name: '礦燈', kind: 'gear', price: 250, lv: 2, desc: '照得到挖開那格旁邊藏著什麼' },
+    lamp2: { name: '寶石礦燈', kind: 'gear', desc: '照得到兩格遠藏著什麼' },
     bomb: { name: '炸藥', kind: 'tool', price: 45, lv: 3, desc: '一次炸開九格（花 1 體力）' },
   });
   // ---------- 化石：越深越稀有，收集用 ----------
@@ -62,9 +64,9 @@
     ['amberbug', '琥珀蚊', 3, 140], ['dinotooth', '恐龍牙', 3, 160], ['tusk', '猛瑪象牙', 4, 260], ['dinoskull', '恐龍頭骨', 5, 420],
   ];
   for (const [k, name, f, sell] of FOSSILS) ITEMS[`fo_${k}`] = { name, kind: 'fossil', floor: f, sell, desc: `第 ${f} 層以下` };
-  globalThis.WEBPET_SHOP.push('stamina', 'charm', 'bomb');
-  WD.FORGE.splice(WD.FORGE.findIndex((r) => r.id === 'yarn'), 0, { id: 'scraper', need: { ingot: 2, twig: 1 } },
-    { id: 'lamp', need: { ingot: 1, twig: 2, ore: 2 }, lv: 2 }, { id: 'drill', need: { ingot: 4, ore: 3 }, lv: 3, gear: 'scraper' });
+  globalThis.WEBPET_SHOP.push('scraper', 'lamp', 'stamina', 'charm', 'bomb');
+  WD.FORGE.splice(WD.FORGE.findIndex((r) => r.id === 'yarn'), 0, { id: 'drill', need: { ingot: 4, ore: 3 }, lv: 3 }, { id: 'drill2', need: { ingot: 3, nugget: 2 }, lv: 4 },
+    { id: 'lamp2', need: { ingot: 2, '@gem:3': 1 }, lv: 4 });
 
   // ---------- 挖掘場：側面剖開的土層 ----------
   // 每天一座新礦坑，從第 1 層開始；最下面一排藏著往下的梯子，挖到就能下一層（越深越硬、東西越好）
@@ -138,7 +140,7 @@
     if (r === 0) return true;
     return [[0, -1], [-1, 0], [1, 0], [0, 1]].some(([dx, dy]) => { const x = c + dx, y = r + dy; return x >= 0 && x < COLS && y >= 0 && y < ROWS && g[y * COLS + x].open; });
   }
-  const power = (s) => (s.gear?.drill ? 3 : s.gear?.scraper ? 2 : 1);
+  const power = (s) => 1 + WD.tier(s, 'shovel');
   // 一格被挖開：拿東西、泉水補體力
   function openCell(s, i) {
     const e = ensure(s), t = e.grid[i];
@@ -210,6 +212,8 @@
     const R = Math.random;
     let t = +pick(R, CRACK[k].map(([a, w]) => [String(a), w]));
     const lucky = s.inv.charm > 0;
+    const hm = [0, 0.15, 0.3, 0.5][WD.tier(s, 'hammer')];   // 槌子：有機會再敲一次取好的
+    if (hm && R() < hm) t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w])));
     if (lucky) { t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w]))); s.inv.charm--; if (!s.inv.charm) delete s.inv.charm; }
     s.inv[k]--; if (!s.inv[k]) delete s.inv[k];
     const gem = gemOfTier(R, t);

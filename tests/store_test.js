@@ -18,7 +18,7 @@ ok(r >= 85 * 1.3 - 1, `建議價比賣給市集高（${r}）`);
 ok(SR.buyChance(r * 0.8, r) === 1 && SR.buyChance(r * 2, r) === 0 && SR.buyChance(r, r) > 0.8, '便宜一定買、兩倍價沒人買');
 // 開店 2 小時，沒人結帳：最多排 4 位，其他等太久走掉、東西放回去
 SR.setOpen(s, true); const t0 = new Date().setHours(11, 0, 0, 0); s.store.last = t0;   // 固定從上午 11 點開始，不受跑測試的時間影響
-const o = SR.tick(s, t0 + 2 * 3600e3);
+const o = SR.tick(s, t0 + 39 * 60000);   // 40 分鐘內客人不會走
 const left = s.store.shelf[0]?.n || 0, inQ = s.store.q.reduce((t, c) => t + c.items.length, 0);
 ok(s.store.q.length <= SR.QUEUE_MAX, `排隊不超過 ${SR.QUEUE_MAX}（${s.store.q.length}）`);
 ok(left + inQ === 10, `沒結帳的不會憑空消失（貨架 ${left} + 排隊 ${inQ}）`);

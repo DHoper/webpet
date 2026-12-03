@@ -32,7 +32,6 @@
     sweetpotato: { name: '地瓜', kind: 'food', crop: true, price: 0, sell: 15, hunger: 25, mood: 6, growth: 3, desc: '烤了更香' },
     watermelon: { name: '西瓜', kind: 'food', crop: true, price: 0, sell: 75, hunger: 25, mood: 25, growth: 5, desc: '夏天的味道' },
     tea: { name: '茶葉', kind: 'crop', sell: 22, desc: '做奶茶用' },
-    sprinkler: { name: '灑水器', kind: 'gear', desc: '前六塊田土乾了會自己澆水' },
     tomato: { name: '番茄', kind: 'food', crop: true, price: 0, sell: 18, hunger: 20, mood: 6, growth: 3, desc: '自己種的，可以吃也可以做料理' },
     strawberry: { name: '草莓', kind: 'food', crop: true, price: 0, sell: 30, hunger: 15, mood: 12, growth: 3, desc: '甜甜的，動物都喜歡' },
     rice: { name: '稻米', kind: 'crop', sell: 24, desc: '煮飯用' },
@@ -59,13 +58,29 @@
     necklace: { name: '寶石項鍊', kind: 'jewel', sell: 300, desc: '鐵錠加一顆三級以上的寶石' },
     goldcharm: { name: '金招財貓', kind: 'jewel', sell: 400, desc: '金塊打的，最高級的商品' },
     // 工具：做出來就一直有效
-    hoe: { name: '鋤頭', kind: 'gear', desc: '可以開墾更多田地（第 7 塊以上）' },
-    can2: { name: '大澆水壺', kind: 'gear', desc: '一次澆完所有田地' },
-    rod2: { name: '好釣竿', kind: 'gear', desc: '大魚比較不會跑掉' },
-    rod3: { name: '金釣竿', kind: 'gear', desc: '大魚更不會跑掉，稀有的魚多一點' },
-    reel: { name: '捲線器', kind: 'gear', desc: '上鉤的魚等你久一倍' },
-    pot: { name: '鐵鍋', kind: 'gear', desc: '可以做更多料理' },
-    shears2: { name: '好剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多一份' },
+    // 每一條的第一階在商店買，之後在工坊鍛造升級（GEAR 那張表）
+    rod1: { name: '竹釣竿', kind: 'gear', price: 150, desc: '大魚比較不會跑掉' },
+    rod2: { name: '好釣竿', kind: 'gear', desc: '大魚更不容易跑掉' },
+    rod3: { name: '金釣竿', kind: 'gear', desc: '大魚幾乎跑不掉，稀有的魚多一點' },
+    reel1: { name: '木捲線器', kind: 'gear', price: 120, desc: '上鉤的魚多等你一半時間' },
+    reel2: { name: '鐵捲線器', kind: 'gear', desc: '上鉤的魚等你久一倍' },
+    reel3: { name: '金捲線器', kind: 'gear', desc: '上鉤的魚等你三倍久' },
+    float1: { name: '紅白浮標', kind: 'gear', price: 60, desc: '魚咬得勤一點' },
+    float2: { name: '羽毛浮標', kind: 'gear', price: 280, lv: 2, desc: '魚咬得更勤' },
+    float3: { name: '夜光浮標', kind: 'gear', desc: '魚咬得最勤，晚上稀有的魚多一點' },
+    hammer1: { name: '鐵槌', kind: 'gear', price: 200, desc: '敲原石偶爾敲出好一級的寶石' },
+    hammer2: { name: '鋼槌', kind: 'gear', desc: '更常敲出好寶石' },
+    hammer3: { name: '金槌', kind: 'gear', desc: '一半機會敲出好寶石' },
+    can2: { name: '大澆水壺', kind: 'gear', price: 400, lv: 2, desc: '一次澆完所有田地' },
+    can3: { name: '金澆水壺', kind: 'gear', desc: '一次澆完，土濕得久一半' },
+    sprinkler: { name: '灑水器', kind: 'gear', price: 600, lv: 3, desc: '前六塊田土乾了會自己澆水' },
+    sprinkler2: { name: '大灑水器', kind: 'gear', desc: '所有田地土乾了都會自己澆水' },
+    hoe: { name: '鋤頭', kind: 'gear', price: 250, desc: '可以開墾第 7～9 塊田' },
+    hoe2: { name: '鐵鋤頭', kind: 'gear', desc: '可以開墾到第 12 塊田' },
+    shears2: { name: '好剪刀', kind: 'gear', price: 300, lv: 2, desc: '剪羊毛、羊駝毛一次多一份' },
+    shears3: { name: '金剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多兩份' },
+    pot: { name: '鐵鍋', kind: 'gear', price: 350, lv: 2, desc: '可以做更多料理' },
+    pot2: { name: '鑄鐵鍋', kind: 'gear', desc: '做料理四分之一機會多做一份' },
     // 料理：餵動物有大加成，也很好賣、可以交訂單
     omurice: { name: '蛋包飯', kind: 'food', dish: true, price: 0, sell: 90, hunger: 70, mood: 25, growth: 20, desc: '飽足和心情大加' },
     berrymilk: { name: '草莓牛奶', kind: 'food', dish: true, price: 0, sell: 128, hunger: 30, mood: 35, growth: 12, desc: '心情大加' },
@@ -108,7 +123,7 @@
   const PLOTS_START = 4, PLOTS_MAX = 12;
   // 第 n 塊田（從 0 數）的價錢、需要的條件
   const plotCost = (n) => (n < 6 ? 150 : n < 9 ? 300 : 500);
-  const plotNeeds = (n) => (n < 6 ? null : n < 9 ? { gear: 'hoe' } : { gear: 'hoe', lv: 3 });
+  const plotNeeds = (n) => (n < 6 ? null : n < 9 ? { gear: 'hoe' } : { gear: 'hoe2', lv: 3 });
 
   // ---------- 工坊 ----------
   // need：要的物品；fish：要幾條水桶裡的魚（minRare 稀有度以上）；gear：要先有的工具；lv：牧場等級
@@ -128,15 +143,19 @@
   ];
   const FORGE = [
     { id: 'ingot', need: { ore: 2, twig: 1 }, repeat: true },   // 樹枝當柴火
-    { id: 'hoe', need: { ingot: 1, twig: 2 } },
-    { id: 'can2', need: { ingot: 2 }, lv: 2 },
-    { id: 'pot', need: { ingot: 3 }, lv: 2 },
-    { id: 'shears2', need: { ingot: 1, wool: 1 }, lv: 2 },
-    { id: 'reel', need: { ingot: 1, twig: 2 }, lv: 2 },
-    { id: 'rod2', need: { ingot: 2, bamboo: 2 }, lv: 3 },
-    { id: 'rod3', need: { ingot: 2, nugget: 1, bamboo: 2 }, gear: 'rod2', lv: 4 },
-    { id: 'tank', need: { ingot: 2, '@gem:1': 1 } },   // 水晶當玻璃
-    { id: 'sprinkler', need: { ingot: 3, twig: 2 }, lv: 3 },
+    // 裝備升級：要先有上一階（GEAR 表），第一階在商店買
+    { id: 'rod2', need: { ingot: 2, bamboo: 2 }, lv: 2 },
+    { id: 'rod3', need: { ingot: 2, nugget: 1, bamboo: 2 }, lv: 4 },
+    { id: 'reel2', need: { ingot: 2, twig: 1 }, lv: 2 },
+    { id: 'reel3', need: { ingot: 1, nugget: 1 }, lv: 4 },
+    { id: 'float3', need: { '@gem:1': 2, ingot: 1 }, lv: 3 },
+    { id: 'hammer2', need: { ingot: 3 }, lv: 2 },
+    { id: 'hammer3', need: { ingot: 1, nugget: 2 }, lv: 4 },
+    { id: 'can3', need: { ingot: 2, nugget: 1 }, lv: 4 },
+    { id: 'sprinkler2', need: { ingot: 4, twig: 2 }, lv: 4 },
+    { id: 'hoe2', need: { ingot: 3, twig: 2 }, lv: 3 },
+    { id: 'shears3', need: { ingot: 1, nugget: 1 }, lv: 4 },
+    { id: 'pot2', need: { ingot: 4 }, lv: 3 },
     { id: 'yarn', need: { wool: 1 }, repeat: true },             // 羊毛 → 毛線球（玩具）
   ];
   // 加工：做給點點小舖賣的東西（都可以一直做）
@@ -158,6 +177,30 @@
     { id: 'goldcharm', need: { nugget: 1, ingot: 1 }, lv: 4 },
   ];
   for (const r of WORKS) r.repeat = true;
+
+  // ---------- 裝備：每條一串階級，第 0 階＝什麼都沒有 ----------
+  const GEAR = {
+    rod: { name: '釣竿', tiers: ['rod1', 'rod2', 'rod3'] },
+    reel: { name: '捲線器', tiers: ['reel1', 'reel2', 'reel3'] },
+    float: { name: '浮標', tiers: ['float1', 'float2', 'float3'] },
+    shovel: { name: '鏟子', tiers: ['scraper', 'drill', 'drill2'] },
+    lamp: { name: '礦燈', tiers: ['lamp', 'lamp2'] },
+    hammer: { name: '槌子', tiers: ['hammer1', 'hammer2', 'hammer3'] },
+    can: { name: '澆水壺', tiers: ['can2', 'can3'] },
+    sprinkler: { name: '灑水器', tiers: ['sprinkler', 'sprinkler2'] },
+    hoe: { name: '鋤頭', tiers: ['hoe', 'hoe2'] },
+    shears: { name: '剪刀', tiers: ['shears2', 'shears3'] },
+    pot: { name: '鍋子', tiers: ['pot', 'pot2'] },
+  };
+  // 商店賣每一條的第一階（羽毛浮標沒有適合的鍛造材料，也放商店）
+  globalThis.WEBPET_SHOP.push('rod1', 'reel1', 'float1', 'float2', 'hammer1', 'hoe', 'can2', 'shears2', 'pot', 'sprinkler');
+  const CHAIN_OF = {}; for (const [c, g] of Object.entries(GEAR)) g.tiers.forEach((id, i) => { CHAIN_OF[id] = [c, i + 1]; });
+  // 這一條現在是第幾階（有更高階就算更高階，舊存檔只有高階沒有低階也沒關係）
+  const tier = (s, c) => { const t = GEAR[c]?.tiers || []; for (let i = t.length - 1; i >= 0; i--) if (s.gear?.[t[i]]) return i + 1; return 0; };
+  // 有沒有這件（或同一條更高階的）
+  const hasGear = (s, id) => { const ci = CHAIN_OF[id]; return ci ? tier(s, ci[0]) >= ci[1] : !!s.gear?.[id]; };
+  // 下一階：在商店買的（第一階）或鍛造的
+  const nextGear = (s, c) => GEAR[c]?.tiers[tier(s, c)] || null;
 
   // ---------- 市集 ----------
   // 名聲 → 牧場等級；每級解鎖的東西寫在物品／食譜的 lv
@@ -224,7 +267,7 @@
   const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'wool' ? ST()?.skillBoost?.(s, 1.15) ?? 1.15 : 1);
   // 灑水器：前六塊田，土一乾就自己澆
   const SPRINKLE = 6;
-  const sprinkled = (s, i) => !!s.gear?.sprinkler && i < SPRINKLE;
+  const sprinkled = (s, i) => (tier(s, 'sprinkler') >= 2) || (tier(s, 'sprinkler') >= 1 && i < SPRINKLE);
   function tick(s, now = Date.now()) {
     ensure(s);
     s.farm.plots.forEach((p, i) => {
@@ -269,9 +312,9 @@
   // 澆水：有大澆水壺一次澆全部，不然澆一塊
   function water(s, i) {
     tick(s);
-    const idx = s.gear.can2 ? s.farm.plots.map((_, j) => j) : [i];
+    const ct = tier(s, 'can'), idx = ct ? s.farm.plots.map((_, j) => j) : [i], wet = WET_H * (ct >= 2 ? 1.5 : 1);
     let n = 0;
-    for (const j of idx) { const p = s.farm.plots[j]; if (p?.crop && p.stage < CROPS[p.crop].stages) { p.wetUntil = Date.now() + WET_H * H; p.last = Date.now(); n++; } }
+    for (const j of idx) { const p = s.farm.plots[j]; if (p?.crop && p.stage < CROPS[p.crop].stages) { p.wetUntil = Date.now() + wet * H; p.last = Date.now(); n++; } }
     return n;
   }
   function fertilize(s, i) {
@@ -301,7 +344,7 @@
     const n = s.farm.plots.length;
     if (n >= PLOTS_MAX) return { ok: false, why: '田地已經最多了' };
     const need = plotNeeds(n);
-    if (need?.gear && !s.gear[need.gear]) return { ok: false, why: `要先在工坊做${ITEMS[need.gear].name}` };
+    if (need?.gear && !hasGear(s, need.gear)) return { ok: false, why: `要先有${ITEMS[need.gear].name}` };
     if (need?.lv && level(s) < need.lv) return { ok: false, why: `牧場等級 ${need.lv} 才能開墾` };
     if (!ST().spend(s, plotCost(n))) return { ok: false, why: '小魚乾不夠' };
     s.farm.plots.push(emptyPlot());
@@ -312,8 +355,10 @@
   function fishFor(s, r) { return (s.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)); }
   function canMake(s, r) {
     if (r.lv && level(s) < r.lv) return { ok: false, why: `牧場等級 ${r.lv} 解鎖` };
-    if (r.gear && !s.gear[r.gear]) return { ok: false, why: `要先做${ITEMS[r.gear].name}` };
-    if (!r.repeat && ITEMS[r.id]?.kind === 'gear' && s.gear[r.id]) return { ok: false, why: '已經有了', done: true };
+    if (r.gear && !hasGear(s, r.gear)) return { ok: false, why: `要先有${ITEMS[r.gear].name}` };
+    if (!r.repeat && ITEMS[r.id]?.kind === 'gear' && hasGear(s, r.id)) return { ok: false, why: '已經有了', done: true };
+    const ci = CHAIN_OF[r.id];
+    if (ci && ci[1] > 1 && tier(s, ci[0]) < ci[1] - 1) return { ok: false, why: `要先有${ITEMS[GEAR[ci[0]].tiers[ci[1] - 2]].name}` };
     if (ITEMS[r.id]?.once && s.inv[r.id] > 0) return { ok: false, why: '已經有了', done: true };
     const miss = Object.entries(r.need).filter(([k, n]) => !has(s, k, n)).map(([k, n]) => `${ANY_NAME[k]?.[0] || ITEMS[k]?.name || k} ×${anyOf(s, k) ? n : n - (s.inv[k] || 0)}`);
     if (r.fish && fishFor(s, r).length < r.fish) miss.push(r.minRare ? '稀有一點的魚（水桶裡）' : '水桶裡的魚');
@@ -325,6 +370,7 @@
     for (const [k, n] of Object.entries(r.need)) take(s, k, n);
     if (r.fish) for (const f of fishFor(s, r).sort((a, b) => a.cm - b.cm).slice(0, r.fish)) s.fish.bucket = s.fish.bucket.filter((x) => x !== f);
     if (ITEMS[r.id]?.kind === 'gear') s.gear[r.id] = Date.now();
+    else if (RECIPES.includes(r) && tier(s, 'pot') >= 2 && Math.random() < 0.25) { give(s, r.id); give(s, r.id); if (inCost != null) globalThis.WEBPET_STORE.addCost(s, r.id, 2, inCost / 2); }   // 鑄鐵鍋：多做一份
     else { give(s, r.id); if (inCost != null) globalThis.WEBPET_STORE.addCost(s, r.id, 1, inCost); }
     const isForge = FORGE.includes(r), isWork = WORKS.includes(r);
     ST()?.bump?.(s, isWork ? 'crafted' : isForge ? 'forged' : 'cooked', 1, hooks);
@@ -415,7 +461,7 @@
   globalThis.WEBPET_WORLD = {
     CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
     ensure, tick, plotInfo, plant, water, fertilize, harvest, buyPlot,
-    canMake, make, has, take, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
+    canMake, make, has, take, GEAR, CHAIN_OF, tier, hasGear, nextGear, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
     poopToFertilizer, digLoot, randomSeed, catOf,
   };
 })();

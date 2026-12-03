@@ -35,5 +35,12 @@ const lv1 = ALL.filter(([, r]) => !r.lv || r.lv <= 1).map(([, r]) => r.id).conca
 for (const [id, f] of Object.entries(SR.FOLK)) { const ok = lv1.filter((k) => f.likes.includes(SR.tagOf(k))); if (!ok.length) warn(`${f.name} 在 1 級沒有喜歡的東西`); }
 // 6. 工具（gear）都有用到
 const src = fs.readdirSync(EXT).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(EXT, f), 'utf8')).join('\n');
-for (const [k, it] of Object.entries(I)) if (it.kind === 'gear') { const n = (src.match(new RegExp(`gear(\\?\\.|\\.)${k}\\b|gear: '${k}'|gear\\?\\.\\[?'${k}'`, 'g')) || []).length; if (!n) fail(`工具 ${it.name}(${k}) 沒有任何效果`); }
+for (const [k, it] of Object.entries(I)) if (it.kind === 'gear') { const ch = WD.CHAIN_OF[k]?.[0]; if (ch && new RegExp(`tier\\?*\\.?\\(?[^)]*'${ch}'`).test(src)) continue; const n = (src.match(new RegExp(`gear(\\?\\.|\\.)${k}\\b|gear: '${k}'|gear\\?\\.\\[?'${k}'`, 'g')) || []).length; if (!n) fail(`工具 ${it.name}(${k}) 沒有任何效果`); }
+// 7. 裝備：每一條第一階在商店買得到，之後每一階都有鍛造（或也在商店）
+for (const [c, g] of Object.entries(WD.GEAR)) g.tiers.forEach((id, i) => {
+  if (!I[id]) return fail(`裝備 ${c} 第 ${i + 1} 階 ${id} 不存在`);
+  const inShop = WEBPET_SHOP.includes(id) && I[id].price > 0, forged = WD.FORGE.some((r) => r.id === id);
+  if (i === 0 && !inShop) fail(`${g.name}第一階 ${I[id].name} 商店沒賣`);
+  if (i > 0 && !forged && !inShop) fail(`${g.name}第 ${i + 1} 階 ${I[id].name} 拿不到`);
+});
 console.log('PROBLEMS', bad);

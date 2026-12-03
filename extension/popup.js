@@ -34,7 +34,8 @@ function fmtAgo(ms) { const m = Math.floor(ms / 60000); return m < 1 ? '剛剛' 
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
 const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };   // 食物類型的標籤
-const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['bait', '魚餌']];
+const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['gear', '工具'], ['tool', '道具']];
+const FILTER_KINDS = { tool: ['tool', 'bait'] };
 const WD = globalThis.WEBPET_WORLD;
 let craftMode = 'cook';
 let shopFilter = 'all';
@@ -933,7 +934,7 @@ function renderShop() {
   const box = $('shop');
   box.innerHTML = '';
   // 食物標類型就好（肉類／蔬果／都能吃），不看現在帶的是哪一隻
-  const list = SHOP.filter((k) => shopFilter === 'all' || ITEMS[k].kind === shopFilter);
+  const list = SHOP.filter((k) => shopFilter === 'all' || (FILTER_KINDS[shopFilter] || [shopFilter]).includes(ITEMS[k].kind));
   for (const k of list) {
     const it = ITEMS[k];
     const have = (st.inv[k] || 0) + (st.placed.some((x) => x.item === k) ? 1 : 0);
@@ -944,11 +945,13 @@ function renderShop() {
     li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${info}${have ? `${info ? '　' : ''}<span class="have">有 ${have}</span>` : ''}</small>
       ${it.kind === 'food' ? (([n, tip]) => `<span class="tag ft-${WEBPET_FOODTYPE(k)}" title="${tip}">${n}</span>`)(FT[WEBPET_FOODTYPE(k)]) : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
     const btn = li.querySelector('button');
-    const owned = it.once && have > 0;
-    const locked = it.lv && WD.level(st) < it.lv;
-    lock(btn, owned || locked || st.coins < it.price, owned ? '已經有了' : locked ? `牧場等級 ${it.lv} 才能買` : `還差 ${it.price - st.coins} 小魚乾`);
-    if (locked) btn.innerHTML = `${ic('lock', 's')}牧場等級 ${it.lv}`;
-    else if (owned) btn.textContent = '已經有了';
+    const gear = it.kind === 'gear', owned = gear ? WD.hasGear(st, k) : it.once && have > 0;
+    const ci = gear && WD.CHAIN_OF[k], prev = ci && ci[1] > 1 && WD.tier(st, ci[0]) < ci[1] - 1 ? WD.GEAR[ci[0]].tiers[ci[1] - 2] : null;
+    const locked = (it.lv && WD.level(st) < it.lv) || !!prev;
+    lock(btn, owned || locked || st.coins < it.price, owned ? '已經有了' : prev ? `要先有${ITEMS[prev].name}` : locked ? `牧場等級 ${it.lv} 才能買` : `還差 ${it.price - st.coins} 小魚乾`);
+    if (prev && !owned) btn.innerHTML = `${ic('lock', 's')}先買${ITEMS[prev].name}`;
+    else if (locked && !owned) btn.innerHTML = `${ic('lock', 's')}牧場等級 ${it.lv}`;
+    if (owned) btn.textContent = '已經有了';
     else if (st.coins < it.price) btn.title = `還差 ${it.price - st.coins} 小魚乾`;
     btn.setAttribute('aria-label', owned ? `${it.name}已經有了` : `用 ${it.price} 小魚乾買${it.name}`);
     btn.addEventListener('click', () => {
@@ -1044,13 +1047,32 @@ function renderFarm() {
 }
 
 // ---------- 工坊：烹飪、鍛造 ----------
+// 一條裝備的所有階級：效果、怎麼拿到（商店幾元／鍛造要什麼）
+function gearSheet(c) {
+  const g = WD.GEAR[c], t = WD.tier(st, c);
+  const rows = g.tiers.map((id, i) => {
+    const it = ITEMS[id], r = WD.FORGE.find((x) => x.id === id), shop = SHOP.includes(id) && it.price;
+    const how = shop ? `商店 <span class="price">${COIN}${it.price}</span>` : r ? Object.entries(r.need).map(([k, n]) => { const any = WD.ANY_NAME[k]; return `<img src="${icon(any ? any[1] : k)}" alt="">${any ? any[0] : ITEMS[k].name}×${n}`; }).join(' ') : '';
+    const lv = it.lv || r?.lv;
+    return `<li class="${i < t ? 'got' : i === t ? 'next' : ''}"><img src="${icon(id)}" alt=""><span><b>${it.name}${i < t ? '<em>有了</em>' : ''}</b><small>${it.desc}</small><small class="how">${shop ? '' : '鍛造 '}${how}${lv ? `・牧場 ${lv} 級` : ''}</small></span></li>`;
+  }).join('');
+  const nx = g.tiers[t], forgeNext = nx && WD.FORGE.some((x) => x.id === nx);
+  const el = sheet(`<div class="iv-head"><div><b>${g.name}</b><small>第 ${t}/${g.tiers.length} 階</small></div></div><ul class="gr-tiers">${rows}</ul>${nx ? `<button class="btn px primary" data-go>${forgeNext ? '去鍛造' : '去商店'}</button>` : ''}`);
+  el.querySelector('[data-go]')?.addEventListener('click', () => { el.close(); if (forgeNext) { craftMode = 'forge'; renderCraft(); } else { shopFilter = 'gear'; goTab('shop'); } });
+}
 function renderCraft() {
   for (const b of $('craft-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === craftMode));
   const ul = $('recipes');
   ul.innerHTML = '';
   const list = craftMode === 'cook' ? WD.RECIPES : craftMode === 'work' ? WD.WORKS : WD.FORGE;
+  // 鍛造：最上面一排是我的裝備（每一條現在第幾階）
+  const gs = $('gear-strip'); gs.hidden = craftMode !== 'forge';
+  if (craftMode === 'forge') {
+    gs.innerHTML = Object.entries(WD.GEAR).map(([c, g]) => { const t = WD.tier(st, c), id = g.tiers[Math.max(0, t - 1)]; return `<button type="button" data-chain="${c}" class="${t ? '' : 'none'}${t === g.tiers.length ? ' max' : ''}" title="${g.name}"><img src="${icon(id)}" alt=""><span>${g.name}</span><small>${t}/${g.tiers.length}</small></button>`; }).join('');
+    for (const b of gs.querySelectorAll('[data-chain]')) b.addEventListener('click', () => gearSheet(b.dataset.chain));
+  }
   // 能做的排前面，再來是還缺材料的，鎖住的、已經有的放最後
-  const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]) ? 2 : 1; };
+  const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : (r.lv && WD.level(st) < r.lv) || (r.gear && !WD.hasGear(st, r.gear)) || /要先有/.test(c.why || '') ? 2 : 1; };
   const order = list.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   // 缺的材料點一下去拿
   const SRC = { ore: 'dig', twig: 'dig', clover: 'dig', salt: 'supply', sugar: 'supply', chain: 'supply' };
@@ -1273,7 +1295,7 @@ function renderFish() {
     const price = wants ? ST.buyerPrice(x) : ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * ST.skillBoost(st, 1.2)) : ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
       ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x, st),
-        !hasTank ? '先到工坊做魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
+        !hasTank ? '先買魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
       [`<span class="price">${COIN}${price}</span>`, () => { if (wants) { ST.sellToBuyer(st, x.id, hooks); toast(`魚販收走了，+${price} 小魚乾`); } else ST.sellFish(st, x.id, hooks); save(); render(); }, false, wants ? `賣給魚販，${price} 小魚乾` : `賣掉，${price} 小魚乾`, wants ? 'buyer' : ''],
       [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${WATERS[FISH[x.sp].where].release || WATERS[FISH[x.sp].where].name}了`); }, false, '放生', 'x'],
@@ -1546,7 +1568,7 @@ const noise = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.
 function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return { x: DG.x0 + c * DG.tw, y: DG.top + r * DG.th, w: DG.tw, h: DG.th, r }; }
 function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
-  const left = EX.regenLeft(st), gear = st.gear?.drill ? 'drill' : st.gear?.scraper ? 'scraper' : '';
+  const left = EX.regenLeft(st), gear = WD.GEAR.shovel.tiers[WD.tier(st, 'shovel') - 1] || '';
   $('dig-floor').textContent = `第 ${e.floor || 1} 層`;
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力每小時回 1">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
@@ -1731,6 +1753,9 @@ function drawDig(now) {
     }
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
+  const lampT = WD.tier(st, 'lamp');
+  // 寶石礦燈：離挖開的地方兩格內都照得到
+  const near2 = (i) => { const x = i % C, y = Math.floor(i / C); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (Math.abs(dx) + Math.abs(dy) > 2) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < C && yy >= 0 && yy < R && e.grid[yy * C + xx]?.open) return true; } return false; };
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
     const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
@@ -1746,7 +1771,7 @@ function drawDig(now) {
       px(cx - 7, cy - 5, 14, 10, '#8E8A96'); px(cx - 6, cy - 5, 8, 3, '#B4AEC0'); px(cx + 2, cy + 2, 4, 2, '#6E6A78');
     }
     // 礦燈：挖得到的格子直接看到裡面是什麼
-    if (dig && t.item && st.gear?.lamp) {
+    if (t.item && lampT && (dig || (lampT >= 2 && near2(i)))) {
       const im = digImg(t.item);
       if (im) { const sc = 11 / Math.max(im.naturalWidth, im.naturalHeight); g.globalAlpha = 0.75; g.drawImage(im, Math.round(q.x + q.w / 2 - im.naturalWidth * sc / 2), Math.round(q.y + q.h / 2 - im.naturalHeight * sc / 2), Math.round(im.naturalWidth * sc), Math.round(im.naturalHeight * sc)); g.globalAlpha = 1; }
       continue;

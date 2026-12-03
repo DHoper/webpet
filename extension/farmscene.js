@@ -271,7 +271,7 @@
       for (let i = 0; i < n; i++) { const f = WD.plotInfo(s, i); if (f.ready) { ready++; first = first || f.item; } else if (!f.empty && !f.wet) dry++; }
       const hb = $('[data-go="harvest"]'), wb = $('[data-go="water"]');
       hb.hidden = ready < 2; hb.innerHTML = `<img alt="" src="${o.url(`sprites/items/${first || 'carrot'}.png`)}">收成 ${ready}`;
-      wb.hidden = !(s.gear?.can2 && dry); wb.innerHTML = `<img alt="" src="${o.url('sprites/items/can2.png')}">澆水 ${dry}`;
+      wb.hidden = !(o.world.tier(s, 'can') && dry); wb.innerHTML = `<img alt="" src="${o.url('sprites/items/can2.png')}">澆水 ${dry}`;
       hits.forEach((b, i) => { b.hidden = i > n; b.setAttribute('aria-label', `第 ${i + 1} 塊田：${plotLabel(i)}`); });
       if (!$('.fs-seeds').hidden) renderSeeds();
       status(); dirty = true;

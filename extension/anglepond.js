@@ -261,7 +261,7 @@
     if (!a?.bite || V.anim) return;
     let p = 1;
     if (ANG().big(a.bite)) {
-      p = 0.75 + (PG.st?.gear?.rod3 ? 0.2 : PG.st?.gear?.rod2 ? 0.1 : 0);
+      p = [0.7, 0.76, 0.84, 0.93][globalThis.WEBPET_WORLD?.tier?.(PG.st, 'rod') || 0];
       if (ST().skill(PG.st) === 'pull') p += 0.15 * ST().skillK(PG.st);
       if (PG.spec?.cat || PG.spec?.fav === 'fish') PG.say('大魚！', 900);
     }

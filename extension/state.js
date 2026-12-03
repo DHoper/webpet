@@ -63,6 +63,7 @@
     const num = (v, d) => (Number.isFinite(v) ? v : d);
     s.coins = Math.max(0, Math.round(num(s.coins, 0)));
     for (const k of ['placed', 'poops', 'eggs']) if (!Array.isArray(s[k])) s[k] = [];
+    if (s.gear?.reel) { s.gear.reel2 = s.gear.reel2 || s.gear.reel; delete s.gear.reel; }   // 1.0.43 的捲線器＝現在的鐵捲線器
     if (!s.fish || typeof s.fish !== 'object') s.fish = { ...base.fish };
     for (const k of ['bucket', 'tank']) if (!Array.isArray(s.fish[k])) s.fish[k] = [];
     if (!s.fish.dex || typeof s.fish.dex !== 'object') s.fish.dex = {};
@@ -231,6 +232,14 @@
     const it = ITEMS[item];
     if (!it || !it.price) return false;
     if (it.once && s.inv[item] > 0) return false; // 魚缸這類只要一個
+    if (it.kind === 'gear') {   // 裝備的第一階：買了就一直有
+      const W = globalThis.WEBPET_WORLD;
+      if (W?.hasGear(s, item) || (it.lv && W.level(s) < it.lv)) return false;
+      const ci = W?.CHAIN_OF[item]; if (ci && ci[1] > 1 && W.tier(s, ci[0]) < ci[1] - 1) return false;
+      if (!spend(s, it.price)) return false;
+      s.gear = s.gear || {}; s.gear[item] = Date.now();
+      return true;
+    }
     if (!spend(s, it.price * qty)) return false;
     s.inv[item] = (s.inv[item] || 0) + qty;
     return true;

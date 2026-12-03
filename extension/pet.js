@@ -1218,7 +1218,8 @@
         say(fleece ? '呣～輕鬆多了' : '涼快多了', 1600);
         const k = fleece ? 'fleece' : 'wool', nm = ITEMS[k].name;
         dropLoot(k, `剪下來的${nm}（點一下收下）`, `收下${nm}，放進背包了`, 'shears');
-        if (st.gear?.shears2) later(() => dropLoot(k, `剪下來的${nm}（點一下收下）`, `好剪刀多剪了一份${nm}`), 700); // 好剪刀多一份
+        const extra = st.gear?.shears3 ? 2 : st.gear?.shears2 ? 1 : 0;   // 好剪刀多一份、金剪刀多兩份
+        for (let j = 0; j < extra; j++) later(() => dropLoot(k, `剪下來的${nm}（點一下收下）`, `剪刀多剪了一份${nm}`), 700 * (j + 1));
         gainExp(2);
       });
     }
