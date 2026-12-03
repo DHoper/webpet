@@ -777,10 +777,11 @@ function renderStore() {
     const tired = now - c.at > SR.PATIENCE * 60000 * 0.7;
     const reg = SR.isRegular(st, c.who);
     return `<div class="st-c${tired ? ' tired' : ''}${reg ? ' reg' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${folkLine(c.who)}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c) + SR.tipOf(st, c)}</span></button></div>`;
-  }).join('') : `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了' : '等客人上門…'}</p>`;
+  }).join('') : `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
   ct.innerHTML = `<div class="st-scene"><div class="st-line">${line}</div>${desk}</div>`
     + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c) + SR.tipOf(st, c), 0)}</span></button>` : '');
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
+  ct.querySelector('.st-rest')?.addEventListener('click', () => { SR.setOpen(st, false); save(); render(); });
   for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => { const n = SR.checkout(st, bt.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
   ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });

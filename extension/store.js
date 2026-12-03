@@ -65,8 +65,8 @@
   }
 
   // ---------- 營業成本：店租（店越大越貴）＋店員薪水（親密度越高越貴），營業中每小時扣 ----------
-  function rentPerDay(s) { const S = ensure(s); return 40 + 10 * (S.shelf.length - 4) + 15 * S.case.length + 20 * S.up.sign; }
-  function wagePerDay(s) { const f = staffOf(s); return f ? 30 + 6 * f.lv : 0; }
+  function rentPerDay(s) { const S = ensure(s); return 80 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign; }
+  function wagePerDay(s) { const f = staffOf(s); return f ? 50 + 10 * f.lv : 0; }
 
   // ---------- 帳本：每天一頁 ----------
   function book(s, now = Date.now()) {
