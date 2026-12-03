@@ -1,4 +1,4 @@
-"""folk.py：畫小舖的客人「點點族」——同一個圓點身體，換顏色和頭上的配件。24px 畫，存 48px（2 倍）。"""
+"""folk.py：畫小舖的客人「點點族」——同一族，身形（圓、麻糬、蛋、梨、水滴、小不點、方塊、大胖）、顏色、配件各不同。24px 畫，存 48px（2 倍）。"""
 from PIL import Image
 import os, sys
 OUT = os.path.join(os.path.dirname(__file__), '..', 'extension', 'sprites', 'folk')
@@ -6,30 +6,50 @@ INK = (43, 35, 64, 255)
 def hx(h, a=255): h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4)) + (a,)
 def mix(c, d, t): return tuple(round(c[i] + (d[i] - c[i]) * t) for i in range(3)) + (255,)
 
-def body(px, base):
-    cx, cy, r = 11.5, 12.8, 8.0
+# 身形：同一族，形狀各自不同。回傳「這格在不在身體裡」
+def shape(kind):
+    cx = 11.5
+    if kind == 'round':  cy, rx, ry = 12.8, 8.0, 8.0
+    if kind == 'mochi':  cy, rx, ry = 14.0, 9.8, 6.8      # 扁扁的麻糬
+    if kind == 'egg':    cy, rx, ry = 12.2, 6.8, 8.8      # 高高的蛋
+    if kind == 'pear':   cy, rx, ry = 12.6, 8.2, 8.2      # 上窄下寬
+    if kind == 'drop':   cy, rx, ry = 13.6, 7.6, 7.2      # 水滴（頭尖）
+    if kind == 'small':  cy, rx, ry = 14.6, 6.4, 6.2      # 小不點
+    if kind == 'block':  cy, rx, ry = 13.2, 7.8, 7.6      # 圓角方塊
+    if kind == 'big':    cy, rx, ry = 12.6, 9.4, 8.6      # 大胖
+    def inside(x, y, grow=0):
+        dx, dy = (x - cx) / (rx + grow), (y - cy) / (ry + grow)
+        if kind == 'pear': dx = (x - cx) / (rx + grow) * (1.42 - 0.55 * max(-1, min(1, dy + 0.25)))
+        if kind == 'block': return abs(dx) ** 4 + abs(dy) ** 4 <= 1
+        if kind == 'drop' and dy < 0: return dy >= -1.5 and abs(dx) <= (1 + dy / 1.5) ** 0.75
+        return dx * dx + dy * dy <= 1
+    return inside, cx, cy
+
+def body(px, base, kind):
+    inside, cx, cy = shape(kind)
     dark, light = mix(base, tuple(int(v * .62) for v in base[:3]), .55), mix(base, (255, 255, 255), .45)
-    inside = lambda x, y, rr=r: (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr
+    cells = {(x, y) for y in range(24) for x in range(24) if inside(x, y)}
+    top, bot = min(y for _, y in cells), max(y for _, y in cells)
+    left, right = min(x for x, _ in cells), max(x for x, _ in cells)
+    for x, y in cells:
+        c = base
+        if (x + 2, y + 1) not in cells or (x + 1, y + 2) not in cells: c = dark   # 右下陰影
+        if (x - (left + (cx - left) * .55)) ** 2 + (y - (top + (cy - top) * .5)) ** 2 < 2.6: c = light   # 左上反光
+        px[x, y] = c
     for y in range(24):
         for x in range(24):
-            if inside(x, y):
-                c = base
-                if (x - cx + 1.6) ** 2 + (y - cy + 1.8) ** 2 > 8.4 ** 2: c = dark      # 右下陰影
-                if (x - cx + 3) ** 2 + (y - cy + 3.5) ** 2 < 3.2: c = light          # 左上反光
-                px[x, y] = c
-    for y in range(24):   # 外框
-        for x in range(24):
-            if not inside(x, y) and any(inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = INK
+            if (x, y) not in cells and any((x + dx, y + dy) in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = INK
     # 腳
-    for fx in (8, 13):
-        for x in range(fx, fx + 3): px[x, 22] = INK
-        px[fx - 1, 21] = INK; px[fx + 3, 21] = INK
-        for x in range(fx, fx + 3): px[x, 21] = dark
-    # 眼睛、腮紅
-    for ex in (9, 14):
-        px[ex, 13] = INK; px[ex, 14] = INK
-    for x, y in ((7, 16), (8, 16), (15, 16), (16, 16)): px[x, y] = hx('#f29aa8')
-    px[11, 16] = INK; px[12, 16] = INK   # 嘴
+    for fx in (int(cx) - 4, int(cx) + 2):
+        for x in range(fx, fx + 3): px[x, bot + 2] = INK; px[x, bot + 1] = dark
+        px[fx - 1, bot + 1] = INK; px[fx + 3, bot + 1] = INK
+    ey = round(cy) + (1 if kind in ('drop', 'small') else 0)
+    for ex in (int(cx) - 2, int(cx) + 3):
+        px[ex, ey] = INK; px[ex, ey + 1] = INK
+    for x in (int(cx) - 4, int(cx) - 3, int(cx) + 4, int(cx) + 5):
+        if (x, ey + 3) in cells: px[x, ey + 3] = hx('#f29aa8')
+    px[int(cx), ey + 3] = INK; px[int(cx) + 1, ey + 3] = INK
+    return top, bot
 
 def put(px, pts, c):
     for x, y in pts:
@@ -94,22 +114,26 @@ def scarf(px):    # 紅格紋圍巾（在脖子）
     put(px, [(x, 17) for x in range(5, 19)] + [(4, 18), (19, 18), (5, 19), (18, 19), (14, 20), (17, 20), (14, 21), (17, 21), (15, 22), (16, 22)], INK)
 
 FOLK = {
-    'berry':  ('#f5b3c4', 'bow'),
-    'wheat':  ('#f3dfa2', 'strawhat'),
-    'moss':   ('#b5e3a6', 'sprout'),
-    'peach':  ('#f8c08d', 'chef'),
-    'dew':    ('#a9d8f5', 'drop'),
-    'star':   ('#c9b8f0', 'starclip'),
-    'cocoa':  ('#c99f7d', 'beanie'),
-    'cotton': ('#f6f2ea', 'scarf'),
+    'berry':  ('#f5b3c4', 'bow', 'round'),
+    'wheat':  ('#f3dfa2', 'strawhat', 'mochi'),
+    'moss':   ('#b5e3a6', 'sprout', 'egg'),
+    'peach':  ('#f8c08d', 'chef', 'pear'),
+    'dew':    ('#a9d8f5', 'drop', 'drop'),
+    'star':   ('#c9b8f0', 'starclip', 'small'),
+    'cocoa':  ('#c99f7d', 'beanie', 'block'),
+    'cotton': ('#f6f2ea', 'scarf', 'big'),
 }
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT): os.remove(os.path.join(OUT, f))
     sheet = Image.new('RGBA', (8 * 52, 52), (232, 230, 242, 255))
-    for i, (k, (col, a)) in enumerate(FOLK.items()):
+    for i, (k, (col, a, kind)) in enumerate(FOLK.items()):
         im = Image.new('RGBA', (24, 24)); px = im.load()
-        body(px, hx(col)); ACC[a](px)
+        top, bot = body(px, hx(col), kind)
+        lay = Image.new('RGBA', (24, 24)); ACC[a](lay.load())
+        dy = (bot - 20) if a == 'scarf' else (top - 5)
+        if a == 'drop': dy = top - 1   # 水滴頭尖，捲毛接在尖端
+        im.alpha_composite(lay, (0, dy) if dy >= 0 else (0, 0), (0, 0) if dy >= 0 else (0, -dy))
         big = im.resize((48, 48), Image.NEAREST); big.save(os.path.join(OUT, k + '.png'))
         sheet.alpha_composite(big, (i * 52 + 2, 2))
     sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).save('/home/claude/folk_sheet.png')
