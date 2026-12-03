@@ -17,7 +17,6 @@
   const LOOPS = new Set(['walk', 'run', 'idle', 'sitidle', 'sleeploop', 'eat', 'drink', 'held', 'tumble', 'knead']);
   const FPS = { walk: 20, run: 26, idle: 10, sitidle: 8, sleeploop: 8, knead: 10, drink: 14, pounce: 18, startle: 18, jumpup: 20, jumpdown: 20 };
   const G = 2600; // 重力（CSS px / 秒²）
-  const G_TOSS = 1900; // 被拋、被丟出去時的重力（輕一點，弧線才拉得開）
   const url = (p) => chrome.runtime.getURL(p);
   const VW = () => document.documentElement.clientWidth || window.innerWidth; // 不含捲軸
 
@@ -1703,21 +1702,17 @@
       if (p.menu || p.rub) return;
       return poke();
     }
-    // 放手的速度：只看最後 60 毫秒（剛起手那段慢的不算進來），才跟手
-    const b = p.samples[p.samples.length - 1], recent = p.samples.filter((q) => b[2] - q[2] <= 60), a = recent.length > 1 ? recent[0] : p.samples[0];
+    const a = p.samples[0], b = p.samples[p.samples.length - 1];
     const dt = Math.max(16, b[2] - a[2]) / 1000;
-    const stale = performance.now() - b[2] > 90; // 停住一下才放手＝放下，不是丟
+    const stale = performance.now() - b[2] > 60; // 停住一下才放手＝放下，不是丟
     const travel = Math.hypot(b[0] - a[0], b[1] - a[1]);
     me.vx = Math.max(-4000, Math.min(4000, (b[0] - a[0]) / dt));
     me.vy = Math.max(-3500, Math.min(3000, (b[1] - a[1]) / dt));
-    const speed = Math.hypot(me.vx, me.vy);
     scanPlatforms();   // 放手的時候重新看一次能站的地方（網頁可能捲動或變了）
     me.mode = 'air'; me.airT = 0; me.righted = false;
-    // 三種放手：甩很快＝拋（翻滾、甩出邊界會躲起來）；有在動＝丟（照手的速度飛出去）；停住＝放下（直接往下掉）
-    me.thrown = !stale && travel > 30 * Math.max(1, S / 2) && speed > 1500;
-    me.tossed = !me.thrown && !stale && speed > 300;
+    me.thrown = !stale && travel > 70 * Math.max(1, S / 2) && Math.hypot(me.vx, me.vy) > 1500;
     if (me.thrown) { play('tumble', { fps: 24 }); bump('throws'); }
-    else if (!me.tossed) { me.vx = 0; me.vy = 0; }
+    else { me.vx *= stale ? 0 : 0.2; me.vy = Math.min(0, me.vy * 0.2); } // 輕輕放手：直接往下掉
   }
   petEl.addEventListener('pointerup', endPress);
   petEl.addEventListener('pointercancel', endPress);
@@ -1725,7 +1720,7 @@
   // 跳到一半被打斷（換分頁、被叫去做別的）：不停在半空中，自然掉下來
   function dropDown() {
     if (me.surface || me.foot >= floorY() - 2) { if (me.fps < 0.01) play('idle'); return; }
-    me.mode = 'air'; me.airT = 0; me.thrown = false; me.tossed = false; me.righted = false; me.vx = 0; me.vy = 0;
+    me.mode = 'air'; me.airT = 0; me.thrown = false; me.righted = false; me.vx = 0; me.vy = 0;
     play(has('jumpdown') ? 'jumpdown' : 'idle', { loop: true });
   }
   function stepAir(dt) {
@@ -1743,7 +1738,7 @@
     }
     // 貓：在空中扭回來，腳先著地
     if (spec.cat && me.thrown && !me.righted && me.vy > 0 && me.airT > 0.25 && has('jumpdown')) { me.righted = true; play('jumpdown', { loop: true }); }
-    me.vy += (me.thrown || me.tossed ? G_TOSS : G) * dt;   // 拋、丟出去的弧度：重力輕一點，飛得出去
+    me.vy += G * dt;
     me.x += me.vx * dt;
     me.foot += me.vy * dt;
     // 甩出左右邊界＝躲起來
@@ -1766,7 +1761,7 @@
   function land(y, el) {
     const hard = me.vy > 900 || me.thrown, cool = spec.cat && (me.righted || !me.thrown);
     me.foot = y; me.surface = el; me.vx = 0; me.vy = 0; me.mode = 'free';
-    me.tossed = false; me.thrown = false; me.righted = false; me.airT = 0;
+    me.thrown = false; me.righted = false; me.airT = 0;
     if (el) bump('platforms');
     if (hard && cool) once('land', () => (Math.random() < 0.6 && has('groom') ? once('groom') : null), { fps: 14 });   // 貓穩穩落地，還舔一下毛裝沒事
     else if (hard) once('land', () => (Math.random() < 0.5 ? once('shake') : null), { fps: 18 });
@@ -2099,7 +2094,7 @@
   }
   function fallOff() {
     const speed = speedOf(me.plan?.run) * S;
-    me.surface = null; me.mode = 'air'; me.airT = 0; me.thrown = false; me.tossed = false; me.righted = false;
+    me.surface = null; me.mode = 'air'; me.airT = 0; me.thrown = false; me.righted = false;
     me.vx = me.dir * speed * 0.9; me.vy = -60;
     stopPlan();
     play(has('jumpdown') ? 'jumpdown' : 'idle', { loop: true });
