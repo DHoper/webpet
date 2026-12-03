@@ -135,7 +135,12 @@
       <div class="decor" id="decor"></div>
     </section>
     <section id="tab-store" class="panel" hidden>
-      <div class="st-head"><span id="st-today"></span><span id="st-staff"></span></div>
+      <div class="st-head">
+        <label class="toggle st-open"><input type="checkbox" id="st-open"><i></i><span></span></label>
+        <button id="st-book"></button>
+        <span class="st-rep" id="st-rep" title="口碑"><i></i></span>
+      </div>
+      <div class="st-bar"><button class="btn px sm" id="st-supply">進貨</button><button id="st-staff"></button></div>
       <div class="st-counter px" id="st-counter"></div>
       <h3 class="st-h">貨架</h3>
       <ul class="st-slots" id="st-shelf"></ul>

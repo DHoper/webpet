@@ -40,6 +40,9 @@
     ingot: { name: '鐵錠', kind: 'material', sell: 45, desc: '鍛造工具的材料' },
     fertilizer: { name: '肥料', kind: 'material', sell: 2, desc: '掃便便得到的，撒在田裡長得快一半' },
     // 加工品：牧場、動物、挖掘的東西加工後，擺到點點小舖賣（比原料值錢）
+    salt: { name: '鹽', kind: 'supply', price: 4, desc: '小舖進貨' },
+    sugar: { name: '砂糖', kind: 'supply', price: 6, desc: '小舖進貨' },
+    chain: { name: '銀鍊', kind: 'supply', price: 40, desc: '小舖進貨' },
     cheese: { name: '起司', kind: 'goods', sell: 85, desc: '用牛奶做的' },
     yogurt: { name: '草莓優格', kind: 'goods', sell: 75, desc: '牛奶加草莓' },
     teaegg: { name: '茶葉蛋', kind: 'goods', sell: 70, desc: '自家的蛋和茶葉滷的' },
@@ -133,19 +136,19 @@
   ];
   // 加工：做給點點小舖賣的東西（都可以一直做）
   const WORKS = [
-    { id: 'cheese', need: { milk: 2 } },
-    { id: 'teaegg', need: { egg: 2, tea: 1 } },
+    { id: 'cheese', need: { milk: 2, salt: 1 } },
+    { id: 'teaegg', need: { egg: 2, tea: 1, salt: 1 } },
     { id: 'scarf', need: { wool: 2 } },
     { id: 'woodcarve', need: { twig: 4 } },
-    { id: 'ketchup', need: { tomato: 3 }, lv: 2 },
+    { id: 'ketchup', need: { tomato: 3, sugar: 1 }, lv: 2 },
     { id: 'driedpotato', need: { sweetpotato: 3 }, lv: 2 },
     { id: 'basket', need: { bamboo: 3 }, lv: 2 },
     { id: 'ring', need: { '@gem:1': 1, ingot: 1 }, lv: 2 },
     { id: 'windchime', need: { ingot: 1, twig: 1 }, lv: 2 },
-    { id: 'yogurt', need: { milk: 1, strawberry: 1 }, lv: 3 },
-    { id: 'jam', need: { strawberry: 3 }, lv: 3 },
+    { id: 'yogurt', need: { milk: 1, strawberry: 1, sugar: 1 }, lv: 3 },
+    { id: 'jam', need: { strawberry: 3, sugar: 1 }, lv: 3 },
     { id: 'feltdoll', need: { fleece: 1, wool: 1 }, lv: 3 },
-    { id: 'necklace', need: { '@gem:3': 1, ingot: 1 }, lv: 4 },
+    { id: 'necklace', need: { '@gem:3': 1, chain: 1 }, lv: 4 },
     { id: 'teabag', need: { tea: 3 }, lv: 4 },
     { id: 'goldcharm', need: { nugget: 1, ingot: 1 }, lv: 4 },
   ];
@@ -312,10 +315,11 @@
   }
   function make(s, r, hooks) {
     if (!canMake(s, r).ok) return null;
+    const inCost = globalThis.WEBPET_STORE?.inputCost?.(s, r);   // 小舖算成本用：原料花了多少
     for (const [k, n] of Object.entries(r.need)) take(s, k, n);
     if (r.fish) for (const f of fishFor(s, r).sort((a, b) => a.cm - b.cm).slice(0, r.fish)) s.fish.bucket = s.fish.bucket.filter((x) => x !== f);
     if (ITEMS[r.id]?.kind === 'gear') s.gear[r.id] = Date.now();
-    else give(s, r.id);
+    else { give(s, r.id); if (inCost != null) globalThis.WEBPET_STORE.addCost(s, r.id, 1, inCost); }
     const isForge = FORGE.includes(r), isWork = WORKS.includes(r);
     ST()?.bump?.(s, isWork ? 'crafted' : isForge ? 'forged' : 'cooked', 1, hooks);
     // 第一次做出某樣東西：名聲 +5

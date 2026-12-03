@@ -759,13 +759,20 @@ function storeTick() {
 }
 function renderStore() {
   storeTick();
-  const S = SR.ensure(st), sf = SR.staffOf(st);
-  $('st-today').innerHTML = `今天 <span class="price">${COIN}${S.day === ST.today() ? S.today : 0}</span>`;
+  const S = SR.ensure(st), sf = SR.staffOf(st), b = SR.book(st), pf = Math.round(SR.profit(b));
+  $('st-open').checked = S.open;
+  $('st-open').parentNode.querySelector('span').textContent = S.open ? '營業中' : '休息';
+  $('st-open').onchange = () => { SR.setOpen(st, $('st-open').checked); if (S.open) S.last = Date.now(); save(); render(); };
+  $('st-book').innerHTML = `今天 <b class="${pf < 0 ? 'neg' : ''}">${pf < 0 ? '−' : '+'}<span class="price">${COIN}${Math.abs(pf)}</span></b>`;
+  $('st-book').onclick = bookSheet;
+  $('st-rep').querySelector('i').style.width = `${S.rep}%`;
+  $('st-rep').title = `口碑 ${Math.round(S.rep)}（越好客人越多，一天最多 ${SR.dayCap(st)} 位）`;
+  $('st-supply').onclick = supplySheet;
   $('st-staff').innerHTML = sf ? `店員 <img src="${petThumb(sf.id)}" alt="">${esc(nameOf(sf.id))}` : '請一位店員';
   $('st-staff').onclick = staffSheet;
   // 櫃台：排隊的客人
   const ct = $('st-counter');
-  if (!S.q.length) ct.innerHTML = `<p class="st-empty">${S.shelf.some(Boolean) || S.case.some(Boolean) ? '等客人上門…' : '先把東西擺上架'}</p>`;
+  if (!S.q.length) ct.innerHTML = `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了' : '等客人上門…'}</p>`;
   else {
     ct.innerHTML = S.q.map((c) => `<div class="st-c"><img class="st-who" src="${petThumb(c.who)}" alt="${CATALOG[c.who]?.name || ''}"><span class="st-items">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">`).join('')}</span><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c)}</span></button></div>`).join('')
       + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c), 0)}</span></button>` : '');
@@ -792,9 +799,10 @@ function drawSlots(where) {
       li.innerHTML = `<button class="st-add" aria-label="上架">＋</button>`;
       li.firstChild.addEventListener('click', () => stockSheet(where, i));
     } else {
-      const r = SR.ref(st, sl.k), x = sl.price / r, tag = x <= 0.85 ? 'cheap' : x >= 1.3 ? 'dear' : '';
+      const r = SR.ref(st, sl.k), x = sl.price / r, tag = x <= 0.85 ? 'cheap' : x >= 1.3 ? 'dear' : '', cost = sl.cost ?? SR.costOf(st, sl.k);
       li.innerHTML = `<img src="${icon(sl.k)}" alt=""><b>${ITEMS[sl.k].name}<small>×${sl.n}</small></b>
-        <span class="st-price ${tag}"><button data-d="-1" aria-label="便宜一點">−</button><span><span class="price">${COIN}${sl.price}</span></span><button data-d="1" aria-label="貴一點">＋</button></span>`;
+        <span class="st-price ${tag}"><button data-d="-1" aria-label="便宜一點">−</button><span><span class="price">${COIN}${sl.price}</span></span><button data-d="1" aria-label="貴一點">＋</button></span>
+        <small class="st-m ${sl.price - cost < 0 ? 'neg' : ''}">成本 ${cost}・賺 ${sl.price - cost}${sl.exp ? `・${fmtLeft(Math.max(0, sl.exp - Date.now()))}後壞` : ''}</small>`;
       li.querySelector('img').addEventListener('click', () => slotSheet(where, i));
       li.querySelector('b').addEventListener('click', () => slotSheet(where, i));
       for (const b of li.querySelectorAll('[data-d]')) b.addEventListener('click', () => { SR.setPrice(st, where, i, sl.price + Math.max(1, Math.round(r * 0.1)) * +b.dataset.d); save(); drawSlots(where); });
@@ -802,10 +810,34 @@ function drawSlots(where) {
     ul.appendChild(li);
   });
 }
+// 帳本：今天、昨天
+function bookSheet() {
+  const S = SR.ensure(st), row = (b, title) => {
+    if (!b) return '';
+    const r = Math.round, p = r(SR.profit(b));
+    return `<div class="bk"><b>${title}</b><dl><dt>營收（${b.n} 位）</dt><dd>${r(b.rev)}</dd><dt>賣出的成本</dt><dd>−${r(b.cogs)}</dd><dt>店租</dt><dd>−${r(b.rent)}</dd><dt>店員薪水</dt><dd>−${r(b.wage)}</dd>${b.spoil ? `<dt>壞掉的料理</dt><dd>−${r(b.spoil)}</dd>` : ''}<dt class="tot">利潤</dt><dd class="tot ${p < 0 ? 'neg' : ''}">${p}</dd></dl>${b.buy ? `<small>今天進貨 ${r(b.buy)}（賣出去才算成本）</small>` : ''}</div>`;
+  };
+  sheet(`<div class="iv-head"><div><b>帳本</b><small>店租 ${SR.rentPerDay(st)}／天・薪水 ${SR.wagePerDay(st)}／天（營業中才算）</small></div></div>${row(SR.book(st), '今天')}${row(S.prev, '昨天')}`);
+}
+// 進貨：批發商的原料，買回來在工坊加工
+function supplySheet() {
+  const lv = WD.level(st);
+  const draw = (el) => {
+    const list = el.querySelector('.gv');
+    list.innerHTML = SR.SUPPLY.map((x) => { const p = SR.supplyPrice(x.k), off = x.lv && lv < x.lv; return `<li><div class="sp-row${off ? ' off' : ''}"><img src="${icon(x.k)}" alt=""><span><b>${ITEMS[x.k].name}<small>有 ${st.inv[x.k] || 0}</small></b><small>${off ? `牧場等級 ${x.lv}` : `<span class="price">${COIN}${p}</span>`}</small></span>${off ? '' : [1, 10].map((n) => `<button class="btn px sm" data-k="${x.k}" data-n="${n}">×${n}</button>`).join('')}</div></li>`; }).join('');
+    for (const b of list.querySelectorAll('[data-k]')) {
+      const n = +b.dataset.n, cost = SR.supplyPrice(b.dataset.k) * n;
+      lock(b, st.coins < cost, `還差 ${cost - st.coins} 小魚乾`);
+      b.addEventListener('click', () => { if (SR.buySupply(st, b.dataset.k, n, hooks)) { save(); render(); bumpCoins(); draw(el); } });
+    }
+  };
+  const el = sheet(`<div class="iv-head"><div><b>進貨</b><small>鹽、糖、銀鍊只能在這買</small></div></div><ul class="gv sp"></ul>`);
+  draw(el);
+}
 // 上架：挑背包裡能擺的東西
 function stockSheet(where, i) {
   const ks = SR.stockable(st, where);
-  const el = sheet(`<div class="iv-head"><div><b>${where === 'case' ? '擺到展示櫃' : '上架'}</b></div></div>${ks.length ? `<ul class="gv">${ks.map((k) => `<li><button data-k="${k}"><img src="${icon(k)}" alt=""><span><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>建議 <span class="price">${COIN}${SR.ref(st, k)}</span></small></span></button></li>`).join('')}</ul>`
+  const el = sheet(`<div class="iv-head"><div><b>${where === 'case' ? '擺到展示櫃' : '上架'}</b></div></div>${ks.length ? `<ul class="gv">${ks.map((k) => `<li><button data-k="${k}"><img src="${icon(k)}" alt=""><span><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>成本 ${SR.costOf(st, k)}・建議 <span class="price">${COIN}${SR.ref(st, k)}</span></small></span></button></li>`).join('')}</ul>`
     : `<p class="iv-desc">${where === 'case' ? '在工坊「加工」做戒指、項鍊' : '在工坊做料理、加工品，或收雞蛋牛奶'}</p><button class="btn px sheet-act">去工坊</button>`}`);
   el.querySelector('.sheet-act')?.addEventListener('click', () => { el.close(); craftMode = 'work'; goTab('craft'); });
   for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { if (SR.stock(st, where, i, b.dataset.k, SR.SLOT_MAX)) { el.close(); save(); render(); } });
@@ -964,11 +996,11 @@ function renderCraft() {
   const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]) ? 2 : 1; };
   const order = list.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   // 缺的材料點一下去拿
-  const SRC = { ore: 'dig', twig: 'dig', clover: 'dig' };
+  const SRC = { ore: 'dig', twig: 'dig', clover: 'dig', salt: 'supply', sugar: 'supply', chain: 'supply' };
   const MAKER = { egg: 'hen', milk: 'cow', wool: 'sheep', fleece: 'alpaca' };   // 動物產的：還沒養就去領養
   const srcOf = (k) => MAKER[k] ? (st.owned[MAKER[k]] ? '' : 'pets')
     : SRC[k] || (ITEMS[k]?.price && SHOP.includes(k) ? 'shop' : Object.values(WD.CROPS).some((c) => c.item === k) ? 'farm' : '');
-  const SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養', gem: '去敲原石' };
+  const SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養', gem: '去敲原石', supply: '去小舖進貨' };
   for (const r of order) {
     const it = ITEMS[r.id], c = WD.canMake(st, r);
     const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
@@ -992,7 +1024,7 @@ function renderCraft() {
     lock(b, !c.ok, c.why);
     b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
     li.querySelector('.acts').appendChild(b);
-    for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => goTab(g.dataset.src));
+    for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => { if (g.dataset.src === 'supply') { goTab('store'); supplySheet(); } else goTab(g.dataset.src); });
     ul.appendChild(li);
   }
 }
