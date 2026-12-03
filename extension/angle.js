@@ -66,7 +66,7 @@
   // 甩竿：u＝浮標落在水面的哪裡（0～1）
   function cast(s, u) { const a = s.angle; if (!a) return; a.cast = true; a.u = u; a.last = a.castAt = Date.now(); a.bait = s.bait && s.inv[s.bait] > 0 ? s.bait : null; }
   // 餌：蚯蚓＝咬得勤，假餌＝容易來大魚。魚咬下去就吃掉一個
-  const BAIT = { worm: { bite: 1.8 }, lure: { bite: 1.2, lure: true } };
+  const BAIT = { worm: { bite: 1.8 }, mealworm: { bite: 2.3 }, lure: { bite: 1.2, lure: true }, shrimp: { bite: 1.6, lure: true } };
   // 沒魚的時候把線收回來
   function pullIn(s) { const a = s.angle; if (!a || a.bite) return; a.cast = false; }
   // 收竿：收到了或跑了（大魚線斷時，黃金獵犬一半機會跳下水叼回來）

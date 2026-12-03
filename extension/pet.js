@@ -662,7 +662,7 @@
     const nightOwl = spec.nocturnal && (hr >= 20 || hr < 5);
     const lazy = dayNap ? Math.min(0.95, spec.lazy + 0.35) : nightOwl ? spec.lazy * 0.4 : spec.lazy;
     const night = hr < 6 && !spec.nocturnal;
-    const bed = placedOf('bed');
+    const bed = placedUse('bed');
     if (pendingFood) return goEat();
     // 釣魚時陪在池塘邊
     const spot = globalThis.WEBPET_FISHING ? globalThis.WEBPET_FISHING.spot() : (globalThis.WEBPET_ANGLE?.spot?.() || null);
@@ -719,11 +719,11 @@
     }
     // 黃金獵犬：自己把球叼過來，要你丟
     if (spec.special === 'fetch' && !isBaby() && !me.surface && r < 0.06) {
-      const ball = [...placedEls.values()].find((it) => it.placed.item === 'ball' && !it.surface);
+      const ball = [...placedEls.values()].find((it) => ITEMS[it.placed.item]?.fetch && !it.surface);
       if (ball && mouse.x >= 0) { fetchJob = { it: ball, from: Math.max(W(), Math.min(VW() - W(), mouse.x)) }; stepFetch(); if (!fetchJob) return; }
     }
     // 放在網頁上的玩具、小窩
-    const onsen = placedOf('onsen');
+    const onsen = placedUse('bath');
     if (!me.surface && onsen && (spec.special === 'onsen' || spec.special === 'swim') && r < 0.1) return goUse(onsen);
     if (!me.surface && st.placed.length && r < 0.12) {
       const pl = st.placed[Math.floor(Math.random() * st.placed.length)];
@@ -790,7 +790,10 @@
   }
 
   // ---------- 放在網頁上的玩具和小窩 ----------
-  const PLACED_SIZE = { ball: 22, yarn: 24, bed: 46, cushion: 34, onsen: 50, tank: 66 };
+  const PLACED_SIZE = { ball: 22, yarn: 24, frisbee: 26, mousetoy: 22, duck: 22, pompom: 18, bed: 46, cushion: 34, box: 40, hammock: 52, mat: 46, onsen: 50, pool: 54, tank: 66 };
+  // 東西怎麼用：roll＝玩具（推、追、甩出去會滾）、bed＝睡覺、seat＝坐、bath＝泡澡（ITEMS 的 use）
+  const useOf = (item) => ITEMS[item]?.use || item;
+  const placedUse = (u) => st.placed.find((p) => useOf(p.item) === u);
   const placedEls = new Map(); // id -> item
   function placedOf(item) { return st.placed.find((p) => p.item === item); }
   function renderPlaced() {
@@ -801,7 +804,7 @@
       it.el.classList.add('placed');
       it.el.title = `${ITEMS[p.item].name}（拖曳可以移動）`;
       it.placed = p;
-      if (p.item === 'ball' || p.item === 'yarn') it.el.style.transformOrigin = '50% 55%';
+      if (useOf(p.item) === 'roll') it.el.style.transformOrigin = '50% 55%';
       it.el.addEventListener('pointerdown', (e) => dragPlaced(e, it));
       placedEls.set(p.id, it);
     }
@@ -830,7 +833,7 @@
       it.el.classList.remove('dragging');
       const a = samples[0], b = samples[samples.length - 1];
       const v = (b[0] - a[0]) / Math.max(0.016, (b[1] - a[1]) / 1000);
-      const toy = it.placed.item === 'ball' || it.placed.item === 'yarn';
+      const toy = useOf(it.placed.item) === 'roll';
       if (toy && Math.abs(v) > 250 && performance.now() - b[1] < 80) {
         // 丟出去：滾一段，寵物會追
         it.vx = Math.max(-1600, Math.min(1600, v * 0.8));
@@ -940,7 +943,7 @@
   function goUse(pl) {
     const it = placedEls.get(pl.id);
     if (!it || it.dragging || it.lift > 1) return doIdle(1);
-    const kind = pl.item;
+    const kind = useOf(pl.item) === 'seat' ? 'cushion' : useOf(pl.item) === 'bath' ? 'onsen' : useOf(pl.item);
     // 東西放在平台上：先跳上去（人在別的平台上就先下來）
     if ((me.surface || null) !== (it.surface || null)) {
       if (me.surface) return stepOff(it.x);
@@ -956,7 +959,7 @@
     walkTo(standX, () => {
       if (!placedEls.has(pl.id) || (me.surface || null) !== (it.surface || null) || Math.abs(me.x - standX) > W() * 0.5) return doIdle(1); // 走到一半東西被搬走了
       me.dir = it.x >= me.x ? 1 : -1;
-      if (kind === 'bed') { say('', 1400, url('sprites/items/bed.png')); return doSleep(60 + Math.random() * 60); }
+      if (kind === 'bed') { say('', 1400, url(`sprites/items/${pl.item}.png`)); return doSleep(60 + Math.random() * 60); }
       if (kind === 'cushion') { N().mood = clamp(N().mood + 3); save(); return doSit(15 + Math.random() * 25); }
       if (kind === 'onsen') {
         // 水豚泡湯最開心；其他動物坐一下
@@ -975,7 +978,7 @@
       once(spec.cat ? 'pounce' : 'swipe', () => {
         it.vx = kick;
         N().mood = clamp(N().mood + 5); love(1); save();
-        if (kind === 'ball' && spec.dog) bump('fetches');
+        if (ITEMS[pl.item]?.fetch && spec.dog) bump('fetches');
         if (Math.random() < 0.6) later(() => { if (free()) walkTo(Math.max(40, Math.min(VW() - 40, it.x)), () => once('happy'), true); }, 500);
       });
     }, Math.random() < 0.3);
@@ -3030,7 +3033,7 @@
     ST.decay(st);
     ST.tickEggs(st, hooks);
     ST.tankDaily(st, hooks);
-    if (P().sleeping && placedOf('bed')) N().energy = clamp(N().energy + 3);
+    if (P().sleeping && placedUse('bed')) N().energy = clamp(N().energy + 3);
     bump('minutes');
     { // 陪伴：每分鐘 0.4（招財、唱歌的動物多一點），湊滿 1 才給；成長 +1（寶寶一天最多長 250，見 ST.grow）
       const D = daily(); D.min++;

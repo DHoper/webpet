@@ -7,6 +7,8 @@ globalThis.WEBPET_ITEMS = {
   can: { name: '高級罐罐', kind: 'food', price: 25, hunger: 50, mood: 12, growth: 8, desc: '貓咪最愛' },
   worm: { name: '蚯蚓', kind: 'bait', price: 4, desc: '掛在鉤上，魚咬得勤快很多' },
   lure: { name: '亮片假餌', kind: 'bait', price: 10, desc: '稀有的大魚上鉤機會多一倍以上' },
+  mealworm: { name: '麵包蟲', kind: 'bait', price: 7, lv: 2, desc: '魚咬得比蚯蚓還勤' },
+  shrimp: { name: '活蝦', kind: 'bait', price: 18, lv: 3, desc: '咬得勤，稀有的大魚也多' },
   fish: { name: '烤魚', kind: 'food', price: 20, hunger: 45, mood: 10, growth: 7, desc: '貓和企鵝都愛' },
   bone: { name: '潔牙骨', kind: 'food', price: 20, hunger: 30, mood: 12, growth: 6, desc: '狗狗可以啃很久' },
   treat: { name: '肉乾零食', kind: 'food', price: 12, hunger: 15, mood: 10, growth: 4, desc: '訓練時的獎勵' },
@@ -22,13 +24,21 @@ globalThis.WEBPET_ITEMS = {
   // 釣魚：自己釣的魚做成烤魚（同上面的 fish）
   fishfood: { name: '魚飼料', kind: 'tool', price: 0, desc: '餵魚缸裡的魚，吃不完' },
   // 玩具
-  ball: { name: '小皮球', kind: 'toy', price: 60, desc: '拖曳丟出去，狗狗會撿回來' },
-  yarn: { name: '毛線球', kind: 'toy', price: 60, desc: '貓咪會撲著玩' },
+  ball: { name: '小皮球', kind: 'toy', use: 'roll', fetch: true, price: 60, desc: '拖曳丟出去，狗狗會撿回來' },
+  yarn: { name: '毛線球', kind: 'toy', use: 'roll', price: 60, desc: '貓咪會撲著玩' },
+  frisbee: { name: '飛盤', kind: 'toy', use: 'roll', fetch: true, price: 90, desc: '丟遠一點，狗狗追得更開心' },
+  mousetoy: { name: '布老鼠', kind: 'toy', use: 'roll', price: 50, desc: '貓咪最愛撲' },
+  duck: { name: '橡皮小鴨', kind: 'toy', use: 'roll', price: 70, desc: '捏一下會叫' },
+  pompom: { name: '彩色毛球', kind: 'toy', use: 'roll', price: 40, desc: '輕輕一碰就滾很遠' },
   // 小窩
-  bed: { name: '軟軟小床', kind: 'home', price: 200, desc: '想睡時會走去床上睡，精神恢復更快' },
-  cushion: { name: '坐墊', kind: 'home', price: 120, desc: '喜歡坐在上面發呆' },
+  bed: { name: '軟軟小床', kind: 'home', use: 'bed', price: 200, desc: '想睡時會走去床上睡，精神恢復更快' },
+  cushion: { name: '坐墊', kind: 'home', use: 'seat', price: 120, desc: '喜歡坐在上面發呆' },
+  box: { name: '紙箱', kind: 'home', use: 'bed', price: 60, desc: '鑽進去睡最安心' },
+  hammock: { name: '小吊床', kind: 'home', use: 'bed', price: 280, desc: '搖啊搖，睡得更香' },
+  mat: { name: '野餐墊', kind: 'home', use: 'seat', price: 100, desc: '坐在上面曬太陽' },
   tank: { name: '魚缸', kind: 'tool', price: 200, once: true, desc: '養釣到的魚，在牧場打開' },
-  onsen: { name: '溫泉桶', kind: 'home', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
+  onsen: { name: '溫泉桶', kind: 'home', use: 'bath', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
+  pool: { name: '小泳池', kind: 'home', use: 'bath', price: 260, desc: '企鵝、水豚最愛，大家都能泡' },
   // 收集品（賣掉換小魚乾）
   egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，可以賣，也可以孵出小雞' },
   milk: { name: '牛奶', kind: 'loot', sell: 25, feed: { hunger: 20, mood: 15, growth: 6 }, desc: '乳牛每天產一瓶，可以賣，也可以給動物喝' },
@@ -150,9 +160,9 @@ globalThis.WEBPET_ACH_SRC = (id, active) => {
 };
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
-globalThis.WEBPET_SHOP = ['worm', 'lure', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];
+globalThis.WEBPET_SHOP = ['worm', 'lure', 'mealworm', 'shrimp', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'frisbee', 'mousetoy', 'duck', 'pompom', 'bed', 'cushion', 'box', 'hammock', 'mat', 'onsen', 'pool', 'tank'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
-globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', cushion: 'home', onsen: 'home' };
+globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', frisbee: 'toy', mousetoy: 'toy', duck: 'toy', pompom: 'toy', bed: 'home', cushion: 'home', box: 'home', hammock: 'home', mat: 'home', onsen: 'home', pool: 'home' };
 
 // 釣得到的魚（圖是電子雞的 FI 系列）。where：pond 池塘、sea 海邊；rare 越大越難遇到；cm 大小範圍；pull 拉力；night 只在晚上（19～5 點）
 globalThis.WEBPET_FISH = {
