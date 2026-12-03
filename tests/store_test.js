@@ -78,4 +78,11 @@ ok(got === ord.price &&  po.coins >= got && !po.store.order &&  po.store.sold[or
 SR.makeOrder(po, Date.now());  po.store.open = false;  po.store.last = Date.now(); SR.tick(po, Date.now() + 9 * 3600e3);
 ok(!po.store.order &&  po.store.log[0].e === 'lapsed', '預訂過時就取消');
 ok(Object.values(s.store.sold).reduce((t, v) => t + v.n, 0) > 0, '結帳的東西有記銷售');
+// ---------- 熟客 ----------
+const rg = S.fresh(); rg.owned.cat_grey = S.newPet('cat_grey', 'adult'); rg.coins = 0; SR.ensure(rg);
+const mk = () => ({ id: Math.random().toString(36), who: 'berry', items: [{ k: 'pudding', price: 100, w: 'shelf', cost: 40, fav: true }], at: Date.now() });
+for (let i = 0; i < SR.REGULAR; i++) { const c = mk(); rg.store.q.push(c); SR.checkout(rg, c.id); }
+ok(SR.isRegular(rg, 'berry') && rg.store.folk.berry.fav === SR.REGULAR, '買滿喜歡的東西變熟客');
+const c2 = mk(); rg.store.q.push(c2); const before = rg.coins; const got2 = SR.checkout(rg, c2.id);
+ok(got2 === 110, `熟客給一成小費（${got2}）`);
 console.log('PROBLEMS', problems);

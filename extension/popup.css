@@ -714,6 +714,21 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-desk img { position: relative; width: 68px; height: 68px; image-rendering: pixelated; margin-bottom: -20px; }
 .st-desk i { font: 20px/52px var(--wp-px); color: var(--wp-sub); font-style: normal; margin-bottom: -18px; }
 .st-desk span { position: relative; z-index: 2; font: 11px/1 var(--wp-px); color: #fff3df; max-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 6px; }
+.st-right { display: flex; gap: 4px; align-items: center; }
+.st-c.reg .st-who { filter: drop-shadow(0 0 0 #e8b64a) drop-shadow(0 -1px 0 #e8b64a); }
+.fk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.fk li { display: grid; grid-template-columns: 44px 1fr; min-width: 0; grid-template-rows: auto auto auto; column-gap: 6px; align-items: center; padding: 4px; background: var(--wp-well); }
+.fk li > img { grid-row: 1 / 4; width: 44px; height: 44px; margin-left: -2px; image-rendering: pixelated; }
+.fk li.unseen > img { filter: brightness(0) opacity(.25); }
+.fk li.reg { box-shadow: inset 0 0 0 2px var(--wp-gold, #e8b64a); }
+.fk b { font: 12px/1.2 var(--wp-px); font-weight: 400; }
+.fk small { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--wp-sub); white-space: nowrap; }
+.fk small em { font-style: normal; color: #b07d1c; }
+.fk-bar { flex: 1; height: 4px; background: var(--wp-paper); }
+.fk-bar i { display: block; height: 100%; background: var(--wp-gold, #e8b64a); }
+.fk-tags { display: flex; gap: 2px; }
+.tg { font: 10px/1 var(--wp-px); padding: 2px 3px; white-space: nowrap; background: var(--wp-paper); color: var(--wp-ink); }
+.tg.q { color: var(--wp-sub); }
 .st-hot { font: 12px/1 var(--wp-px); color: var(--wp-sub); padding: 3px 6px; background: var(--wp-well); }
 .st-order { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 6px; margin-top: 6px; padding: 4px; background: var(--wp-well); box-shadow: inset 3px 0 0 var(--wp-gold, #e8b64a); }
 .st-order .st-who { width: 40px; height: 40px; margin: 0; }

@@ -775,15 +775,17 @@ function renderStore() {
   const desk = `<button class="st-desk" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? esc(nameOf(sf.id)) : '沒有店員'}</span></button>`;
   const line = S.q.length ? S.q.map((c) => {
     const tired = now - c.at > SR.PATIENCE * 60000 * 0.7;
-    return `<div class="st-c${tired ? ' tired' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${cname(c.who)}・喜歡${SR.likes(c.who).map((t) => SR.TAG_NAME[t]).join('、')}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c)}</span></button></div>`;
+    const reg = SR.isRegular(st, c.who);
+    return `<div class="st-c${tired ? ' tired' : ''}${reg ? ' reg' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${folkLine(c.who)}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c) + SR.tipOf(st, c)}</span></button></div>`;
   }).join('') : `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了' : '等客人上門…'}</p>`;
   ct.innerHTML = `<div class="st-scene"><div class="st-line">${line}</div>${desk}</div>`
-    + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c), 0)}</span></button>` : '');
+    + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c) + SR.tipOf(st, c), 0)}</span></button>` : '');
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
   for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => { const n = SR.checkout(st, bt.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
   ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
   $('st-hot').textContent = `今天流行${SR.TAG_NAME[hot]}`;
+  $('st-folk').onclick = folkSheet;
   // 預訂
   const o = S.order, od = $('st-order');
   od.hidden = !o;
@@ -807,6 +809,20 @@ function renderStore() {
     lock(b, st.coins < c, `還差 ${c - st.coins} 小魚乾`);
     b.addEventListener('click', () => { if (SR.upgrade(st, b.dataset.up)) { save(); render(); toast('小舖升級了'); } });
   }
+}
+// 點點族：喜歡什麼要買到一次喜歡的才知道
+function folkLine(id) {
+  const f = SR.ensure(st).folk[id], n = SR.FOLK[id]?.name || '';
+  return f?.fav ? `${n}・喜歡${SR.likes(id).map((t) => SR.TAG_NAME[t]).join('、')}${SR.isRegular(st, id) ? '・熟客' : ''}` : `${n}・還不知道喜歡什麼`;
+}
+function folkSheet() {
+  const F = SR.ensure(st).folk;
+  const li = Object.keys(SR.FOLK).map((id) => {
+    const f = F[id] || { v: 0, fav: 0 }, seen = f.v > 0, reg = SR.isRegular(st, id);
+    const likes = f.fav ? SR.likes(id).map((t) => `<span class="tg">${SR.TAG_NAME[t]}</span>`).join('') : '<span class="tg q">？</span><span class="tg q">？</span>';
+    return `<li class="${seen ? '' : 'unseen'}${reg ? ' reg' : ''}"><img src="sprites/folk/${id}.png" alt=""><b>${seen ? SR.FOLK[id].name : '？？'}</b><span class="fk-tags">${likes}</span><small>${seen ? `來過 ${f.v} 次` : '還沒來過'}${reg ? '<em>熟客</em>' : seen ? `<i class="fk-bar" title="熟客 ${Math.min(f.fav, SR.REGULAR)}/${SR.REGULAR}"><i style="width:${Math.min(f.fav, SR.REGULAR) / SR.REGULAR * 100}%"></i></i>` : ''}</small></li>`;
+  }).join('');
+  sheet(`<div class="iv-head"><div><b>點點族</b><small>熟客多給一成小費</small></div></div><ul class="fk">${li}</ul>`);
 }
 function drawSlots(where) {
   const S = SR.ensure(st), list = where === 'case' ? S.case : S.shelf, ul = $(where === 'case' ? 'st-case' : 'st-shelf');

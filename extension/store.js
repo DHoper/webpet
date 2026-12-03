@@ -78,7 +78,7 @@
 
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
-      open: true, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null };
+      open: true, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {} };
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
@@ -168,6 +168,10 @@
   };
   const FOLK_IDS = Object.keys(FOLK);
   const likes = (who) => FOLK[who]?.likes || ['sweet', 'meal'];
+  // 熟客：每位記來過幾次、買過幾次喜歡的；買到喜歡的才知道牠喜歡什麼，買滿 REGULAR 次變熟客，結帳多給一成小費
+  const REGULAR = 8;
+  const folkOf = (s, who) => { const F = ensure(s).folk; return F[who] || (F[who] = { v: 0, fav: 0 }); };
+  const isRegular = (s, who) => (ensure(s).folk[who]?.fav || 0) >= REGULAR;
   const pickFolk = () => FOLK_IDS[Math.floor(Math.random() * FOLK_IDS.length)];
   // 今天流行哪一類（同一天大家都一樣）
   function hotTag(now = Date.now()) {
@@ -215,6 +219,7 @@
 
   function visitor(s, now) {
     const S = ensure(s), who = pickFolk();
+    folkOf(s, who).v += 1;
     const offer = [...S.shelf.map((x, i) => x && ['shelf', i]), ...S.case.map((x, i) => x && ['case', i])].filter(Boolean);
     // 先看喜歡的、流行的
     const score = ([w, i]) => { const k = slots(s, w)[i].k; return (likes(who).includes(tagOf(k)) ? 2 : 0) + (tagOf(k) === hotTag(now) ? 1 : 0) + Math.random() * 1.5; };
@@ -238,8 +243,10 @@
   }
   const total = (c) => c.items.reduce((t, x) => t + x.price, 0);
 
+  const tipOf = (s, c) => (isRegular(s, c.who) ? Math.round(total(c) * 0.1) : 0);
   function pay(s, c, hooks) {
-    const S = ensure(s), sum = total(c);
+    const S = ensure(s), sum = total(c) + tipOf(s, c);
+    const f = folkOf(s, c.who); f.fav += c.items.filter((x) => x.fav).length;
     S.q = S.q.filter((x) => x !== c);
     ST().earn(s, sum, 'store', hooks);
     S.served += 1; S.earned += sum;
@@ -326,7 +333,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, helps, rate, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, helps, rate, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();
