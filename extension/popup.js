@@ -102,6 +102,8 @@ function reward(title, { coins = 0, items = {}, fish = 0, sub = '', fresh = [] }
 }
 function nextReward() { rewardQ.shift(); if (rewardQ.length) sheet(rewardQ[0], { ok: true, onClose: nextReward }); }
 // 共用的小卡片（蓋在小視窗上，點外面、按 × 或「好」關掉）
+// Esc 關掉最上面那張卡（掛在 document：卡片內容重畫、焦點掉到 body 也關得掉）
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.sheet')?.close?.(); });
 function sheet(html, { ok = false, onClose } = {}) {
   document.querySelector('.sheet')?.remove();
   const el = document.createElement('div');
@@ -109,7 +111,6 @@ function sheet(html, { ok = false, onClose } = {}) {
   el.innerHTML = `<div class="sheet-card px">${html}${ok ? '<button class="btn px primary sheet-ok">好</button>' : ''}<button class="sheet-x" title="關閉" aria-label="關閉"><i class="ic s" data-ic="x"></i></button></div>`;
   const close = () => { el.remove(); onClose?.(); };
   el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.sheet-x, .sheet-ok')) close(); });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   document.body.appendChild(el); paintIcons(el);
   (el.querySelector('.sheet-ok') || el.querySelector('.sheet-x')).focus();
   el.close = close;
@@ -756,7 +757,8 @@ const SR = globalThis.WEBPET_STORE;
 function storeTick() {
   const o = SR.tick(st, Date.now(), hooks);
   if (o.staffPaid) toast(`${nameOf(SR.staffOf(st).id)}幫你結了 ${o.staffPaid} 位客人 <span class="price">${COIN}${o.staffSum}</span>`);
-  if (o.came || o.left || o.staffPaid) save();
+  if (o.soldOut && !o.came) toast('架上賣完了，小舖先休息');
+  if (o.changed) save();
 }
 function renderStore() {
   storeTick();
@@ -772,12 +774,12 @@ function renderStore() {
   // 櫃台：店員站在櫃台後面，客人排在前面，頭上是要買的東西
   const ct = $('st-counter'), now = Date.now(), hot = SR.hotTag(now);
   const cname = (id) => SR.FOLK[id]?.name || '';
-  const desk = `<button class="st-desk" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? esc(nameOf(sf.id)) : '沒有店員'}</span></button>`;
+  const desk = `<button class="st-desk" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? `${esc(nameOf(sf.id))} Lv${sf.lv}` : '沒有店員'}</span></button>`;
   const line = S.q.length ? S.q.map((c) => {
-    const tired = now - c.at > SR.PATIENCE * 60000 * 0.7;
+    const tired = now - c.at > SR.patience(st) * 0.7;
     const reg = SR.isRegular(st, c.who);
     return `<div class="st-c${tired ? ' tired' : ''}${reg ? ' reg' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${folkLine(c.who)}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c) + SR.tipOf(st, c)}</span></button></div>`;
-  }).join('') : `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
+  }).join('') : `<p class="st-empty">${!S.open ? (S.shelf.some(Boolean) || S.case.some(Boolean) ? '休息中，開店才有客人' : '先把東西擺上架再開店') : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
   ct.innerHTML = `<div class="st-scene"><div class="st-line">${line}</div>${desk}</div>`
     + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c) + SR.tipOf(st, c), 0)}</span></button>` : '');
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
@@ -798,7 +800,7 @@ function renderStore() {
     bt.addEventListener('click', () => { if (SR.fillOrder(st, hooks)) { save(); render(); bumpCoins(); toast('交貨了'); } });
   }
   // 最近發生的事
-  const say = { dear: (e) => `${cname(e.who)}嫌${ITEMS[e.k]?.name}太貴`, left: (e) => `${cname(e.who)}等太久走了`, order: (e) => `${cname(e.who)}想訂${ITEMS[e.k]?.name}`, filled: (e) => `${cname(e.who)}拿到${ITEMS[e.k]?.name}`, lapsed: (e) => `${cname(e.who)}的預訂取消了` };
+  const say = { dear: (e) => `${cname(e.who)}嫌${ITEMS[e.k]?.name}太貴`, left: (e) => `${cname(e.who)}等太久走了`, order: (e) => `${cname(e.who)}想訂${ITEMS[e.k]?.name}`, filled: (e) => `${cname(e.who)}拿到${ITEMS[e.k]?.name}`, lapsed: (e) => `${cname(e.who)}的預訂取消了`, soldout: () => '賣完了，先休息' };
   $('st-log').innerHTML = S.log.slice(0, 3).map((e) => `<li class="${e.e}"><span>${say[e.e]?.(e) || ''}</span><small>${fmtAgo(now - e.t)}</small></li>`).join('');
   drawSlots('shelf'); drawSlots('case');
   $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
@@ -892,9 +894,17 @@ function slotSheet(where, i) {
   el.querySelector('[data-a="back"]').addEventListener('click', () => { SR.unstock(st, where, i); el.close(); save(); render(); });
 }
 // 店員：長大的動物，帶出門那隻以外
+// 店員：結一位客人 +1 經驗，等級越高能力越多、薪水越高
+const STAFF_PERK = ['客人多 5%', '客人多等一半時間', '幫你結快走掉的客人', '一天多 2 位客人', '客人多 25%'];
 function staffSheet() {
-  const cur = SR.staffOf(st)?.id, ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active);
-  const el = sheet(`<div class="iv-head"><div><b>店員</b><small>親密度 3 級以上會幫你結帳</small></div></div>${ids.length ? `<ul class="gv">${ids.map((id) => `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>親密度 ${ST.level(st.owned[id])}</small></span></button></li>`).join('')}</ul>` : '<p class="iv-desc">要一隻長大、沒帶出門的動物</p>'}${cur ? '<button class="btn px" data-off>下班</button>' : ''}`);
+  const cur = SR.staffOf(st)?.id, trip = st.explore?.trip?.pet;
+  const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active && id !== trip);
+  const row = (id) => {
+    const lv = SR.staffLv(st, id), x = SR.ensure(st).xp[id] || 0, nx = SR.STAFF_XP[lv];
+    return `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>店員 Lv${lv}${nx ? `・${x}/${nx}` : ''}</small></span></button></li>`;
+  };
+  const perks = STAFF_PERK.map((t, i) => `<li class="${cur && SR.staffLv(st, cur) > i ? 'on' : ''}"><b>Lv${i + 1}</b>${t}</li>`).join('');
+  const el = sheet(`<div class="iv-head"><div><b>店員</b><small>結一位客人 +1 經驗・薪水 ${cur ? SR.wagePerDay(st) : 40 + 15}／天起</small></div></div>${ids.length ? `<ul class="gv">${ids.map(row).join('')}</ul>` : '<p class="iv-desc">要一隻長大、沒帶出門的動物</p>'}<ul class="sf-perk">${perks}</ul>${cur ? '<button class="btn px" data-off>下班</button>' : ''}`);
   for (const b of el.querySelectorAll('[data-id]')) b.addEventListener('click', () => { SR.setStaff(st, b.dataset.id); el.close(); save(); render(); });
   el.querySelector('[data-off]')?.addEventListener('click', () => { SR.setStaff(st, null); el.close(); save(); render(); });
 }
@@ -934,7 +944,7 @@ function renderShop() {
     btn.addEventListener('click', () => {
       if (!ST.buy(st, k)) return toast('小魚乾不夠');
       save(); render();
-      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : k === 'tank' ? '買了魚缸（在牧場）' : `買了${it.name}`);
+      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : `買了${it.name}`);
     });
     box.appendChild(li);
   }
@@ -1253,7 +1263,7 @@ function renderFish() {
     const price = wants ? ST.buyerPrice(x) : ST.skill(st) === 'cart' ? Math.round(ST.fishPrice(x) * ST.skillBoost(st, 1.2)) : ST.fishPrice(x);
     ul.appendChild(fishRow(x, [
       ['魚缸', () => { if (ST.toTank(st, x.id, hooks)) { save(); render(); toast(`${FISH[x.sp].name}放進魚缸了`); } }, !hasTank || full || !ST.fitsTank(x, st),
-        !hasTank ? '先買魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
+        !hasTank ? '先到工坊做魚缸' : !ST.fitsTank(x, st) ? `太大了，魚缸只放得下 ${ST.tankCm(st)} 公分以下的魚` : full ? '魚缸滿了' : '放進魚缸'],
       ['烤魚', () => { ST.cookFish(st, x.id); save(); render(); toast('做成烤魚了，在背包裡'); }, false, '做成烤魚（可以餵寵物）'],
       [`<span class="price">${COIN}${price}</span>`, () => { if (wants) { ST.sellToBuyer(st, x.id, hooks); toast(`魚販收走了，+${price} 小魚乾`); } else ST.sellFish(st, x.id, hooks); save(); render(); }, false, wants ? `賣給魚販，${price} 小魚乾` : `賣掉，${price} 小魚乾`, wants ? 'buyer' : ''],
       [ic('x'), () => { ST.releaseFish(st, x.id); save(); render(); toast(`放回${WATERS[FISH[x.sp].where].release || WATERS[FISH[x.sp].where].name}了`); }, false, '放生', 'x'],
@@ -1278,7 +1288,12 @@ function renderTank() {
   $('tank-score').innerHTML = `觀賞 <b>${sc}</b><small>${COIN}${sc * (globalThis.WEBPET_EARN.tankDay || 2)}/天</small>`;
   const up = $('tank-up');
   up.hidden = ups >= ST.TANK_UP.length;
-  if (!up.hidden) { const p = ST.TANK_UP[ups]; up.innerHTML = `加大 <span class="price">${COIN}${p}</span>`; up.title = `加大到 ${max + 4} 條、${ST.tankCm(st) + 30} 公分以下`; up.disabled = st.coins < p; }
+  if (!up.hidden) {
+    const r = ST.TANK_UP[ups], c = WD.canMake(st, { id: 'tankup', ...r, repeat: true });
+    up.innerHTML = `加大 ${Object.entries(r.need).map(([k, n]) => { const any = WD.ANY_NAME[k]; return `<img src="${icon(any ? any[1] : k)}" alt="${any ? any[0] : ITEMS[k].name}">×${n}`; }).join(' ')}`;
+    up.title = c.ok ? `加大到 ${max + 4} 條、${ST.tankCm(st) + 30} 公分以下` : c.why;
+    up.disabled = !c.ok;
+  }
   const hungry = ST.tankHungry(st), dirty = f.dirt > 60, fry = f.tank.filter((x) => x.fry).length;
   $('tank-state').textContent = !has ? '' : !f.tank.length ? '還沒有魚' : hungry ? '魚餓了' : dirty ? '玻璃髒了' : fry ? `${fry} 條魚苗正在長大` : '';
   if (has && !f.tank.length) { const b = document.createElement('button'); b.className = 'text-btn'; b.textContent = '去水桶挑'; b.addEventListener('click', () => goTab('fish')); $('tank-state').append(' ', b); }
@@ -1861,22 +1876,20 @@ function gemAnim(kind, res, done) {
   // 槌子：抬起 → 敲下去，連三下；每一下石頭震一下、噴火花、裂痕變長
   ham.animate(Array.from({ length: hits }, () => [{ rotate: '30deg' }, { rotate: '42deg' }, { rotate: '-12deg' }, { rotate: '30deg' }]).flat().map((k, i, a) => ({ ...k, offset: i / (a.length - 1) })),
     { duration: gap * hits, easing: 'linear' });
-  const crackSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  crackSvg.setAttribute('class', 'gem-crack'); crackSvg.setAttribute('viewBox', '0 0 40 40');
-  crackSvg.innerHTML = '<path d="M20 6 L17 14 L23 19 L18 26 L22 34" /><path d="M23 19 L30 22" /><path d="M17 14 L10 16" />';
-  rockBtn.appendChild(crackSvg);
-  const paths = [...crackSvg.querySelectorAll('path')];
-  for (const p of paths) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; }
+  // 裂縫：照石頭圖片原本的像素畫（不是向量線），只畫在石頭上；暗色的縫＋右下一排亮邊，一下比一下長、多分岔
+  const crack = pixelCrack(rock, hits);
+  if (crack) rockBtn.appendChild(crack.cv);
   for (let h = 0; h < hits; h++) {
     setTimeout(() => {
       rock.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-3px,2px) scale(1.06,.92)' }, { transform: 'translate(3px,0) scale(.98,1.03)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 220 });
-      paths.forEach((p, i) => { if (i <= h) p.style.strokeDashoffset = String(p.getTotalLength() * Math.max(0, 1 - (h + 1 - i) / (hits - i || 1))); });
+      crack?.cv.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-3px,2px) scale(1.06,.92)' }, { transform: 'translate(3px,0) scale(.98,1.03)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 220 });
+      crack?.draw(h);
       gemSparks(stage, 8);
     }, gap * h + gap * 0.62);
   }
   // 最後一下：石頭裂成兩半往兩邊掉，寶石跳出來
   setTimeout(() => {
-    crackSvg.remove();
+    crack?.cv.remove();
     const R = rockBtn.getBoundingClientRect(), S = stage.getBoundingClientRect();
     for (const side of [-1, 1]) {
       const half = document.createElement('img'); half.src = rock.src; half.className = 'gem-half'; half.alt = '';
@@ -1907,6 +1920,55 @@ function gemAnim(kind, res, done) {
       rock.hidden = !gemKind; if (gemKind) { rock.src = icon(gemKind); rock.animate([{ transform: 'translateY(-18px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
     }, reduce ? 900 : 2200);
   }, gap * hits);
+}
+// 像素裂縫：canvas 跟石頭圖片同解析度、疊在同位置；draw(h) 畫到第 h 下為止的裂縫
+function pixelCrack(img, hits) {
+  const W0 = img.naturalWidth, H0 = img.naturalHeight;
+  if (!W0 || !H0) return null;
+  const m = document.createElement('canvas'); m.width = W0; m.height = H0;
+  const mg = m.getContext('2d'); mg.drawImage(img, 0, 0);
+  let A; try { A = mg.getImageData(0, 0, W0, H0).data; } catch { return null; }
+  // 圖片原本的解析度可能比畫面上細很多：裂縫畫在「畫面上約 3px 一格」的粗格子上，才會跟石頭的像素一樣粗
+  const R = img.getBoundingClientRect(), P = img.parentElement.getBoundingClientRect();
+  const c = Math.max(1, Math.round(W0 / R.width * 3)), w = Math.ceil(W0 / c), h = Math.ceil(H0 / c);
+  const solid = (x, y) => { const px = Math.min(W0 - 1, x * c + (c >> 1)), py = Math.min(H0 - 1, y * c + (c >> 1)); return x >= 0 && y >= 0 && x < w && y < h && A[(py * W0 + px) * 4 + 3] > 200; };
+  let x0 = Math.round(w * 0.56), y0 = 0; while (y0 < h && !solid(x0, y0)) y0++;
+  y0 += 1;
+  const walk = (x, y, dir, len) => {
+    const pts = []; let dx = dir;
+    for (let i = 0; i < len; i++) {
+      // 鋸齒：大多斜著走，常換方向
+      if (Math.random() < 0.45 || dx === 0) dx = Math.random() < 0.5 ? -1 : 1;
+      if (Math.random() < 0.75) x += dx; y += 1;
+      if (!solid(x, y) || !solid(x + 1, y + 1)) break;
+      pts.push([x, y]);
+    }
+    return pts;
+  };
+  const bodyH = (() => { let y = h - 1; while (y > 0 && !solid(x0, y)) y--; return y - y0; })();
+  const main = walk(x0, y0, 0, Math.max(4, bodyH - 1));
+  const segs = [];
+  for (let k = 0; k < hits; k++) {
+    const part = main.slice(Math.floor(main.length * k / hits), Math.floor(main.length * (k + 1) / hits));
+    const extra = [];
+    if (part.length) { const [bx, by] = part[Math.floor(part.length / 2)]; extra.push(...walk(bx, by, k % 2 ? -1 : 1, Math.max(2, Math.round(bodyH * (0.2 + 0.12 * k))))); }
+    segs.push([...part, ...extra]);
+  }
+  const cv = document.createElement('canvas'); cv.width = W0; cv.height = H0; cv.className = 'gem-crackpx';
+  Object.assign(cv.style, { left: `${R.left - P.left}px`, top: `${R.top - P.top}px`, width: `${R.width}px`, height: `${R.height}px` });
+  const g = cv.getContext('2d');
+  // 縫的顏色用石頭自己最暗的顏色，看起來才像同一張圖
+  let dk = [43, 33, 51], dl = 1e9;
+  for (let i = 0; i < A.length; i += 16) if (A[i + 3] > 200) { const L = A[i] + A[i + 1] + A[i + 2]; if (L < dl) { dl = L; dk = [A[i], A[i + 1], A[i + 2]]; } }
+  const DARK = `rgb(${dk.join(',')})`;
+  const dot = (x, y, col) => { g.fillStyle = col; g.fillRect(x * c, y * c, c, c); };
+  const draw = (k) => {
+    const pts = segs[k] || [], on = new Set(segs.slice(0, k + 1).flat().map(([x, y]) => x + ',' + y));
+    for (const [x, y] of pts) if (solid(x + 1, y) && !on.has(x + 1 + ',' + y)) dot(x + 1, y, 'rgba(255,255,255,.22)');   // 右邊一格亮邊
+    for (const [x, y] of pts) dot(x, y, DARK);
+    if (k === hits - 1) for (const sg of segs) for (const [x, y] of sg) if (solid(x - 1, y) && Math.random() < 0.35) dot(x - 1, y, DARK);   // 最後一下裂得更開
+  };
+  return { cv, draw };
 }
 function gemSparks(stage, n, color = '#FFF3B0') {
   const R = $('gem-rock').getBoundingClientRect(), S = stage.getBoundingClientRect();

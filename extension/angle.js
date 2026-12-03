@@ -1,5 +1,5 @@
 // 垂釣：自己拉竿子往後甩出去，浮標落水後就一直等。魚上鉤時浮標會一直往下沉，要你自己收竿：
-// 甩竿後至少 15 分鐘才有魚咬。普通的魚把竿子往上一拉就收上來（等你 10 分鐘），稀有的大魚 30 秒內要按住竿子收線。收上來之後再自己甩下一竿。
+// 甩竿後至少 25 分鐘才有魚咬，平均 35 分鐘一條。上鉤後點竿子收：普通的魚等你 20 分鐘，稀有的大魚等 2 分鐘。收上來之後再自己甩下一竿。
 // 核心（狀態、時間推進）小視窗和網頁共用；網頁上的池塘在 anglepond.js（要用到才載入）。
 (() => {
   if (globalThis.WEBPET_ANGLE) return;
@@ -7,10 +7,10 @@
   const FISH = () => globalThis.WEBPET_FISH;
   const CAP = Infinity;      // 不限條數（舊版的魚簍上限拿掉了）
   const KEEP = 30;           // 只記最近釣到的 30 條給畫面用；總數另外算
-  const BITE = 0.25;         // 每分鐘上鉤機率（平均 4 分鐘一條）
-  const LIVE = 30e3;         // 大魚等你的時間
-  const HOOK = 10 * 60e3;    // 普通的魚掛在鉤上等你的時間
-  const WAIT = 15 * 60e3;    // 甩竿之後至少等 15 分鐘才會有魚咬
+  const BITE = 0.1;          // 每分鐘上鉤機率（等待期過後平均 10 分鐘一條）
+  const LIVE = 2 * 60e3;     // 大魚等你的時間
+  const HOOK = 20 * 60e3;    // 普通的魚掛在鉤上等你的時間
+  const WAIT = 25 * 60e3;    // 甩竿之後至少等 25 分鐘才會有魚咬（平均 35 分鐘一條，不要一直打斷人）
   const isNight = (t) => { const h = new Date(t).getHours(); return h >= 19 || h < 5; };
 
   function start(s, where = 'pond', lucky = false) {
@@ -44,15 +44,21 @@
       if (tm < (a.castAt ?? 0) + WAIT) continue;
       const bt = BAIT[a.bait] || {};
       if (Math.random() > BITE * (sk === 'alert' ? ST().skillBoost(s, 1.15) : 1) * (bt.bite || 1)) continue;
-      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: sk === 'lookout' ? ST().skillBoost(s, 1.6) : a.lucky, lure: bt.lure });   // 長頸鹿看得遠
+      const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: luck(s, sk, a), lure: bt.lure });   // 長頸鹿看得遠
       if (a.bait) { s.inv[a.bait] = (s.inv[a.bait] || 0) - 1; if (s.inv[a.bait] <= 0) delete s.inv[a.bait]; a.bait = null; }   // 餌被吃掉了
       const isBig = FISH()[f.sp].rare >= 3;
-      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? ST().skillBoost(s, 2) : 1) : HOOK) };   // 暹羅會叫你：大魚等久一倍
+      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? ST().skillBoost(s, 2) : 1) : HOOK) * (s.gear?.reel ? 2 : 1) };   // 捲線器：等你久一倍   // 暹羅會叫你：大魚等久一倍
       changed++;
     }
     if (mins > 0) a.last += mins * 60000;
     if (a.bite && now > a.bite.until) { a.bite = null; a.lost++; changed++; }
     return changed;
+  }
+  // 稀有魚加成：長頸鹿技能、幸運池、金釣竿（再 ×1.25，沒有其他加成時 1.3 倍）
+  function luck(s, sk, a) {
+    let L = sk === 'lookout' ? ST().skillBoost(s, 1.6) : a.lucky === true ? 1.6 : typeof a.lucky === 'number' ? a.lucky : 0;
+    if (s.gear?.rod3) L = L ? L * 1.25 : 1.3;
+    return L || false;
   }
   // 甩竿：u＝浮標落在水面的哪裡（0～1）
   function cast(s, u) { const a = s.angle; if (!a) return; a.cast = true; a.u = u; a.last = a.castAt = Date.now(); a.bait = s.bait && s.inv[s.bait] > 0 ? s.bait : null; }

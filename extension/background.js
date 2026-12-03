@@ -84,7 +84,7 @@ async function badge() {
   try {
     const s = await S.load(), now = Date.now();
     // 點點小舖：關著小視窗時客人照樣上門，有新客人在櫃台就存回去，圖示上的件數也會算
-    if (s.store) { const o = globalThis.WEBPET_STORE.tick(s, now); if (o.came || o.left || o.staffPaid) { s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s }); } }
+    if (s.store) { const o = globalThis.WEBPET_STORE.tick(s, now); if (o.changed) { s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s }); } }
     const al = S.alerts(s, now), bite = al.bite, n = S.badgeCount(al);
     await chrome.action.setBadgeBackgroundColor({ color: bite ? '#E0533F' : '#F2A93B' });
     await chrome.action.setBadgeText({ text: bite ? '!' : n ? String(n) : '' });

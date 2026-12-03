@@ -20,7 +20,7 @@
   const SIGN_COST = [800, 2500, 6000];   // 招牌每一級客人多 15%
   const QUEUE_MAX = 4, PATIENCE = 40 * MIN, EVERY = 15 * MIN;   // 營業中平均 15 分鐘一位客人
   // 一天最多幾位客人：口碑和招牌決定（5～14 位）。不然進貨加工可以無限賺，整個經濟會壞掉
-  const dayCap = (s) => { const S = ensure(s); return 5 + Math.floor(S.rep / 20) + 2 * S.up.sign; };
+  const dayCap = (s) => { const S = ensure(s); return 5 + Math.floor(S.rep / 20) + 2 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 2 : 0); };
   const SPOIL = 24 * 60 * MIN;   // 料理擺在架上一天會壞
 
   // ---------- 成本 ----------
@@ -66,7 +66,7 @@
 
   // ---------- 營業成本：店租（店越大越貴）＋店員薪水（親密度越高越貴），營業中每小時扣 ----------
   function rentPerDay(s) { const S = ensure(s); return 80 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign; }
-  function wagePerDay(s) { const f = staffOf(s); return f ? 50 + 10 * f.lv : 0; }
+  function wagePerDay(s) { const f = staffOf(s); return f ? 40 + 15 * f.lv : 0; }
 
   // ---------- 帳本：每天一頁 ----------
   function book(s, now = Date.now()) {
@@ -78,7 +78,7 @@
 
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
-      open: true, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {} };
+      open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {} };
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
@@ -101,17 +101,21 @@
     return x <= 0.8 ? 1 : x <= 1 ? 1 - (x - 0.8) * 0.75 : Math.max(0, 0.85 - (x - 1) * 0.85);
   }
 
-  // 店員：帶出門以外、長大的動物都可以；親密度 3 級以上會幫忙結帳快走掉的客人，客人也多一點
+  // 店員：長大、沒帶出門、沒去旅行的動物。店員經驗：每結一位客人 +1，升級看下面的門檻
+  //   Lv1 客人多 5%・Lv2 客人多等一半時間・Lv3 會幫你結快走掉的客人・Lv4 一天多 2 位客人・Lv5 客人多 25%
+  const STAFF_XP = [0, 15, 45, 110, 240];
+  const staffLv = (s, id) => { const x = ensure(s).xp[id] || 0; let lv = 1; while (lv < STAFF_XP.length && x >= STAFF_XP[lv]) lv++; return lv; };
   function staffOf(s) {
     const id = s.store?.staff, p = id && s.owned[id];
-    if (!p || p.stage === 'baby') return null;
-    return { id, lv: ST().level(p) };
+    if (!p || p.stage === 'baby' || id === s.active || s.explore?.trip?.pet === id) return null;
+    return { id, lv: staffLv(s, id), xp: ensure(s).xp[id] || 0 };
   }
   const helps = (s) => (staffOf(s)?.lv || 0) >= 3;
+  const patience = (s) => PATIENCE * ((staffOf(s)?.lv || 0) >= 2 ? 1.5 : 1);
   // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）
   function rate(s) {
-    const S = ensure(s), st = staffOf(s);
-    return (1 + 0.15 * S.up.sign) * (st ? 1 + Math.min(0.3, 0.03 * st.lv) : 1) * (0.6 + S.rep / 125);
+    const S = ensure(s), lv = staffOf(s)?.lv || 0;
+    return (1 + 0.15 * S.up.sign) * (lv ? (lv >= 5 ? 1.25 : 1.05) : 1) * (0.6 + S.rep / 125);
   }
   const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
 
@@ -125,7 +129,7 @@
     s.inv[k] -= m; if (!s.inv[k]) delete s.inv[k];
     const c = costOf(s, k), exp = ITEMS[k].dish ? Date.now() + SPOIL : 0;
     list[i] = sl ? { ...sl, n: sl.n + m, cost: Math.round((sl.cost * sl.n + c * m) / (sl.n + m)), exp: sl.exp && exp ? Math.min(sl.exp, exp) : sl.exp || exp }
-      : { k, n: m, price: ref(s, k), cost: c, exp };
+      : { k, n: m, price: S.price[k] && S.price[k] >= priceRange(s, k)[0] && S.price[k] <= priceRange(s, k)[1] ? S.price[k] : ref(s, k), cost: c, exp };
     return m;
   }
   function unstock(s, where, i) {
@@ -141,11 +145,11 @@
     const [lo, hi] = priceRange(s, sl.k);
     sl.price = Math.max(lo, Math.min(hi, Math.round(price)));
     sl.no = 0;
+    ensure(s).price[sl.k] = sl.price;   // 下次上架同一樣沿用這個價
     return sl.price;
   }
 
-  // 一位客人上門：挑 1～3 樣，照價格決定買不買；什麼都沒買就直接走
-  // ---------- 客人的喜好：每樣東西一個類別，每種動物喜歡兩類；每天有一類流行 ----------
+  // ---------- 客人的喜好：每樣東西一個類別，每位點點族喜歡兩類；每天有一類流行 ----------
   const TAG_NAME = { sweet: '甜點', meal: '鹹食', fresh: '生鮮', craft: '手作', jewel: '飾品' };
   const TAG_OF = {
     sweet: ['pudding', 'berrymilk', 'carrotcake', 'melonjuice', 'milktea', 'jam', 'yogurt', 'driedpotato'],
@@ -247,6 +251,7 @@
   function pay(s, c, hooks) {
     const S = ensure(s), sum = total(c) + tipOf(s, c);
     const f = folkOf(s, c.who); f.fav += c.items.filter((x) => x.fav).length;
+    const sf = staffOf(s); if (sf) S.xp[sf.id] = (S.xp[sf.id] || 0) + 1;
     S.q = S.q.filter((x) => x !== c);
     ST().earn(s, sum, 'store', hooks);
     S.served += 1; S.earned += sum;
@@ -258,11 +263,11 @@
     return sum;
   }
   // 走掉：東西放回貨架（原來那格空著或同一樣就放回去，不然放回背包）
-  function leave(s, c) {
+  function leave(s, c, now = Date.now()) {
     const S = ensure(s);
     S.q = S.q.filter((x) => x !== c);
     repAdd(s, -2);   // 等太久走掉，口碑變差
-    logAdd(s, { t: Date.now(), who: c.who, k: c.items[0]?.k, e: 'left' });
+    logAdd(s, { t: now, who: c.who, k: c.items[0]?.k, e: 'left' });
     for (const it of c.items) {
       const list = slots(s, it.w);
       let i = list.findIndex((x) => x && x.k === it.k && x.n < SLOT_MAX);
@@ -284,6 +289,7 @@
   // 時間推進：一分鐘一步（離開很久最多算一天）；回傳這段時間發生的事
   function tick(s, now = Date.now(), hooks) {
     const S = ensure(s), out = { came: 0, left: 0, staffPaid: 0, staffSum: 0, spoiled: 0, closed: false };
+    const coins0 = s.coins, order0 = S.order;
     let t = Math.max(S.last || now, now - 24 * 60 * MIN);
     while (t + MIN <= now) {
       t += MIN;
@@ -291,6 +297,8 @@
       for (const list of [S.shelf, S.case]) list.forEach((sl, i) => { if (sl?.exp && t > sl.exp) { book(s, t).spoil += (sl.cost || 0) * sl.n; out.spoiled += sl.n; list[i] = null; } });
       if (S.order && t > S.order.until) { logAdd(s, { t, who: S.order.who, k: S.order.k, e: 'lapsed' }); S.order = null; repAdd(s, -1); }
       if (!S.open) { S.acc = 0; continue; }
+      // 架上空了、也沒人在排隊：自動休息，不白付店租
+      if (!S.q.length && !S.shelf.some(Boolean) && !S.case.some(Boolean)) { S.open = false; S.acc = 0; out.soldOut = true; if (S.served) logAdd(s, { t, e: 'soldout' }); continue; }
       // 營業中：店租、薪水按分鐘累積，滿 1 塊就扣；錢不夠就打烊
       S.owe += (rentPerDay(s) + wagePerDay(s)) / (24 * 60);
       if (S.owe >= 1) {
@@ -301,8 +309,8 @@
         b.rent += n * rent / all; b.wage += n * (all - rent) / all;
       }
       for (const c of [...S.q]) {
-        if (t - c.at < PATIENCE) continue;
-        if (helps(s)) { out.staffSum += pay(s, c, hooks); out.staffPaid++; } else { leave(s, c); out.left++; }
+        if (t - c.at < patience(s)) continue;
+        if (helps(s)) { out.staffSum += pay(s, c, hooks); out.staffPaid++; } else { leave(s, c, t); out.left++; }
       }
       const any = S.shelf.some(Boolean) || S.case.some(Boolean);
       if (!any || S.q.length >= QUEUE_MAX || book(s, t).v >= dayCap(s)) { S.acc = 0; continue; }
@@ -310,6 +318,7 @@
       if (S.acc >= 1) { S.acc -= 1; book(s, t).v++; if (visitor(s, t)) out.came++; }
     }
     S.last = t;
+    out.changed = out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || S.order !== order0;
     return out;
   }
 
@@ -333,7 +342,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, helps, rate, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, patience, helps, rate, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

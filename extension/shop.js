@@ -27,7 +27,7 @@ globalThis.WEBPET_ITEMS = {
   // 小窩
   bed: { name: '軟軟小床', kind: 'home', price: 200, desc: '想睡時會走去床上睡，精神恢復更快' },
   cushion: { name: '坐墊', kind: 'home', price: 120, desc: '喜歡坐在上面發呆' },
-  tank: { name: '魚缸', kind: 'tool', price: 200, once: true, desc: '養釣到的魚，在牧場打開' },
+  tank: { name: '魚缸', kind: 'tool', once: true, desc: '養釣到的魚，在牧場打開（工坊鍛造）' },
   onsen: { name: '溫泉桶', kind: 'home', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
   // 收集品（賣掉換小魚乾）
   egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，可以賣，也可以孵出小雞' },
@@ -150,7 +150,7 @@ globalThis.WEBPET_ACH_SRC = (id, active) => {
 };
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
-globalThis.WEBPET_SHOP = ['worm', 'lure', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen', 'tank'];
+globalThis.WEBPET_SHOP = ['worm', 'lure', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'bed', 'cushion', 'onsen'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
 globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', bed: 'home', cushion: 'home', onsen: 'home' };
 

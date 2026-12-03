@@ -7,7 +7,7 @@ with sync_playwright() as p:
         args=["--headless=new", "--no-sandbox", f"--disable-extensions-except={ext}", f"--load-extension={ext}"], viewport={"width": 404, "height": 900})
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     eid = sw.url.split('/')[2]
-    sw.evaluate("""(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.checkin.last=S.today();s.coins=3000;s.inv.tank=1;
+    sw.evaluate("""(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.checkin.last=S.today();s.coins=3000;s.inv.tank=1;s.inv.ingot=3;s.inv.gem_quartz=2;s.market={rep:100};
       const n=Date.now();s.fish.tank=[{id:1,sp:'fi02',cm:30,at:n,inTank:n-3*864e5},{id:2,sp:'fi02',cm:42,at:n,inTank:n-3*864e5},{id:3,sp:'fi02',cm:35,at:n,inTank:n},{id:4,sp:'fi10',cm:40,at:n,inTank:n,hue:200,nick:'小紅'},{id:5,sp:'fi01',cm:8,at:n,inTank:n,fry:true}];
       s.fish.dex={fi02:{n:3,best:42},fi10:{n:1,best:40},fi01:{n:1,best:8}};s.fish.fedAt=n-3600e3;s.fish.dirt=0;s.fish.breedDay='x';s._w='t';
       Math.random=()=>0.01;return chrome.storage.local.set({webpet_state:s})})()""")

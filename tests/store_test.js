@@ -17,7 +17,7 @@ const r = SR.ref(s, 'cheese');
 ok(r >= 85 * 1.3 - 1, `建議價比賣給市集高（${r}）`);
 ok(SR.buyChance(r * 0.8, r) === 1 && SR.buyChance(r * 2, r) === 0 && SR.buyChance(r, r) > 0.8, '便宜一定買、兩倍價沒人買');
 // 開店 2 小時，沒人結帳：最多排 4 位，其他等太久走掉、東西放回去
-const t0 = Date.now(); s.store.last = t0;
+SR.setOpen(s, true); const t0 = Date.now(); s.store.last = t0;
 const o = SR.tick(s, t0 + 2 * 3600e3);
 const left = s.store.shelf[0]?.n || 0, inQ = s.store.q.reduce((t, c) => t + c.items.length, 0);
 ok(s.store.q.length <= SR.QUEUE_MAX, `排隊不超過 ${SR.QUEUE_MAX}（${s.store.q.length}）`);
@@ -27,9 +27,9 @@ const coins = s.coins, sum = SR.checkoutAll(s);
 ok(sum > 0 && s.coins > coins, '結帳收到錢');
 ok(s.store.q.length === 0 && s.store.served > 0, '結完櫃台空了');
 // 店員親密度 3 級以上：快走掉的客人幫忙結
-s.owned.shiba.love = 60; SR.setStaff(s, 'shiba');
+s.store.xp.shiba = SR.STAFF_XP[2]; SR.setStaff(s, 'shiba'); SR.setOpen(s, true);
 SR.stock(s, 'shelf', 1, 'cheese', 2); s.store.last = Date.now();
-s.store.rep = 80; s.store.book.v = 0; const c0 = s.coins; const o2 = SR.tick(s, Date.now() + 3 * 3600e3);
+s.store.rep = 80; SR.book(s).v = 0; const c0 = s.coins; const o2 = SR.tick(s, Date.now() + 3 * 3600e3);
 ok(SR.helps(s) && o2.left === 0 && s.coins > c0, `店員幫忙結帳（${o2.staffPaid} 位）`);
 // 升級
 s.coins = 10000;
@@ -56,11 +56,11 @@ z.inv.omurice = 2; SR.ensure(z); SR.stock(z, 'shelf', 0, 'omurice', 2); z.store.
 SR.tick(z, Date.now() + 25 * 3600e3);
 ok(!z.store.shelf[0] && SR.book(z).spoil > 0, '蛋包飯放一天壞掉，記在帳上');
 // 沒錢付店租就打烊
-const y = S.fresh(); y.owned.cat_grey = S.newPet('cat_grey', 'adult'); y.active = 'cat_grey'; y.coins = 3; y.inv = { cheese: 5 }; SR.ensure(y); SR.stock(y, 'shelf', 0, 'cheese', 5); y.store.last = Date.now();
+const y = S.fresh(); y.owned.cat_grey = S.newPet('cat_grey', 'adult'); y.active = 'cat_grey'; y.coins = 3; y.inv = { cheese: 5 }; SR.ensure(y); SR.stock(y, 'shelf', 0, 'cheese', 5); SR.setOpen(y, true); y.store.last = Date.now();
 const oc = SR.tick(y, Date.now() + 5 * 3600e3);
 ok(oc.closed && !y.store.open && y.coins >= 0, '付不出店租就打烊，錢不會變負的');
 // 口碑：定太貴客人嫌貴走掉，口碑下降
-const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active = 'cat_grey'; x.coins = 5000; x.inv = { cheese: 10 }; SR.ensure(x); SR.stock(x, 'shelf', 0, 'cheese', 10);
+const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active = 'cat_grey'; x.coins = 5000; x.inv = { cheese: 10 }; SR.ensure(x); SR.stock(x, 'shelf', 0, 'cheese', 10); SR.setOpen(x, true);
 SR.setPrice(x, 'shelf', 0, 9999); x.store.last = Date.now(); SR.tick(x, Date.now() + 8 * 3600e3);
 ok(x.store.rep < 50 && x.store.shelf[0].n === 10, `兩倍價沒人買、口碑掉到 ${Math.round(x.store.rep)}`);
 ok(SR.book(x).v <= 14, `一天的客人有上限（${SR.book(x).v}）`);
@@ -85,4 +85,15 @@ for (let i = 0; i < SR.REGULAR; i++) { const c = mk(); rg.store.q.push(c); SR.ch
 ok(SR.isRegular(rg, 'berry') && rg.store.folk.berry.fav === SR.REGULAR, '買滿喜歡的東西變熟客');
 const c2 = mk(); rg.store.q.push(c2); const before = rg.coins; const got2 = SR.checkout(rg, c2.id);
 ok(got2 === 110, `熟客給一成小費（${got2}）`);
+// ---------- 稽核補的 ----------
+const n0 = S.fresh(); n0.owned.cat_grey = S.newPet('cat_grey', 'adult'); n0.coins = 500; SR.ensure(n0); n0.store.last = Date.now() - 20 * 3600e3;
+SR.tick(n0); ok(!n0.store.open && n0.coins === 500, '新開的小舖預設休息，不會偷扣店租');
+n0.inv = { cheese: 1 }; SR.stock(n0, 'shelf', 0, 'cheese', 1); SR.setOpen(n0, true); n0.store.last = Date.now();
+n0.store.shelf[0] = null; const so = SR.tick(n0, Date.now() + 5 * 60000); ok(so.soldOut && !n0.store.open && so.changed, '架上空了自動休息');
+n0.inv = { cheese: 2 }; SR.stock(n0, 'shelf', 0, 'cheese', 1); SR.setPrice(n0, 'shelf', 0, 120); SR.unstock(n0, 'shelf', 0); SR.stock(n0, 'shelf', 1, 'cheese', 1);
+ok(n0.store.shelf[1].price === 120, '同一樣東西再上架沿用上次定的價');
+n0.owned.shiba = S.newPet('shiba', 'adult'); SR.setStaff(n0, 'shiba'); n0.active = 'shiba'; ok(!SR.staffOf(n0), '帶出門的不能同時當店員');
+n0.active = 'cat_grey'; ok(SR.staffLv(n0, 'shiba') === 1 && SR.staffOf(n0), '新店員 Lv1');
+n0.store.xp.shiba = SR.STAFF_XP[3]; ok(SR.staffLv(n0, 'shiba') === 4 && SR.dayCap(n0) === 5 + Math.floor(n0.store.rep / 20) + 2, 'Lv4 店員一天多 2 位客人');
+ok(SR.patience(n0) === SR.PATIENCE * 1.5, 'Lv2 以上客人多等一半時間');
 console.log('PROBLEMS', problems);

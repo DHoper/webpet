@@ -62,6 +62,8 @@
     hoe: { name: '鋤頭', kind: 'gear', desc: '可以開墾更多田地（第 7 塊以上）' },
     can2: { name: '大澆水壺', kind: 'gear', desc: '一次澆完所有田地' },
     rod2: { name: '好釣竿', kind: 'gear', desc: '大魚比較不會跑掉' },
+    rod3: { name: '金釣竿', kind: 'gear', desc: '大魚更不會跑掉，稀有的魚多一點' },
+    reel: { name: '捲線器', kind: 'gear', desc: '上鉤的魚等你久一倍' },
     pot: { name: '鐵鍋', kind: 'gear', desc: '可以做更多料理' },
     shears2: { name: '好剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多一份' },
     // 料理：餵動物有大加成，也很好賣、可以交訂單
@@ -130,7 +132,10 @@
     { id: 'can2', need: { ingot: 2 }, lv: 2 },
     { id: 'pot', need: { ingot: 3 }, lv: 2 },
     { id: 'shears2', need: { ingot: 1, wool: 1 }, lv: 2 },
+    { id: 'reel', need: { ingot: 1, twig: 2 }, lv: 2 },
     { id: 'rod2', need: { ingot: 2, bamboo: 2 }, lv: 3 },
+    { id: 'rod3', need: { ingot: 2, nugget: 1, bamboo: 2 }, gear: 'rod2', lv: 4 },
+    { id: 'tank', need: { ingot: 2, '@gem:1': 1 } },   // 水晶當玻璃
     { id: 'sprinkler', need: { ingot: 3, twig: 2 }, lv: 3 },
     { id: 'yarn', need: { wool: 1 }, repeat: true },             // 羊毛 → 毛線球（玩具）
   ];
@@ -309,6 +314,7 @@
     if (r.lv && level(s) < r.lv) return { ok: false, why: `牧場等級 ${r.lv} 解鎖` };
     if (r.gear && !s.gear[r.gear]) return { ok: false, why: `要先做${ITEMS[r.gear].name}` };
     if (!r.repeat && ITEMS[r.id]?.kind === 'gear' && s.gear[r.id]) return { ok: false, why: '已經有了', done: true };
+    if (ITEMS[r.id]?.once && s.inv[r.id] > 0) return { ok: false, why: '已經有了', done: true };
     const miss = Object.entries(r.need).filter(([k, n]) => !has(s, k, n)).map(([k, n]) => `${ANY_NAME[k]?.[0] || ITEMS[k]?.name || k} ×${anyOf(s, k) ? n : n - (s.inv[k] || 0)}`);
     if (r.fish && fishFor(s, r).length < r.fish) miss.push(r.minRare ? '稀有一點的魚（水桶裡）' : '水桶裡的魚');
     return miss.length ? { ok: false, why: `還缺 ${miss.join('、')}`, miss } : { ok: true };
@@ -409,7 +415,7 @@
   globalThis.WEBPET_WORLD = {
     CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
     ensure, tick, plotInfo, plant, water, fertilize, harvest, buyPlot,
-    canMake, make, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
+    canMake, make, has, take, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
     poopToFertilizer, digLoot, randomSeed, catOf,
   };
 })();

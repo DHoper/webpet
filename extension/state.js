@@ -635,7 +635,8 @@
   const hasTank = (s) => s.inv.tank > 0;
   const TANK_CM = 60; // 魚缸放得下的最大尺寸（加大一次 +30）
   // 加大魚缸：最多兩次，6 → 10 → 14 條
-  const TANK_UP = [600, 1500];
+  // 加大要用鍛造材料（不用買的）
+  const TANK_UP = [{ need: { ingot: 3, '@gem:1': 2 }, lv: 2 }, { need: { ingot: 5, '@gem:3': 1 }, lv: 4 }];
   const tankUps = (s) => Math.min(TANK_UP.length, s.inv.tankup || 0);
   const tankMax = (s) => TANK_MAX + 4 * tankUps(s);
   const tankCm = (s) => TANK_CM + 30 * tankUps(s);
@@ -663,7 +664,9 @@
   function moveDecor(s, k, x) { const d = (s.fish.decor || []).find((o) => o.k === k); if (d) d.x = Math.max(0.06, Math.min(0.94, x)); }
   function upgradeTank(s) {
     const n = tankUps(s);
-    if (!hasTank(s) || n >= TANK_UP.length || !spend(s, TANK_UP[n])) return false;
+    const W = globalThis.WEBPET_WORLD, r = TANK_UP[n];
+    if (!hasTank(s) || !r || !W.canMake(s, { id: 'tankup', ...r, repeat: true }).ok) return false;
+    for (const [k, q] of Object.entries(r.need)) W.take(s, k, q);
     s.inv.tankup = n + 1;
     return true;
   }
