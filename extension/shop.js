@@ -259,12 +259,12 @@ globalThis.WEBPET_DECOR = {
   castle: { name: '小城堡', price: 400, pt: 3 },
   ship: { name: '沉船', price: 500, pt: 3 },
   weed: { name: '水草', price: 80, pt: 1 },
-  airstone: { name: '氣泡石', price: 150, pt: 1, bub: true },
+  airstone: { name: '玻璃罐', price: 150, pt: 1, bub: true },
   clam: { name: '大貝殼', price: 220, pt: 2, bub: true },
   anchor: { name: '船錨', price: 260, pt: 2 },
-  turtle: { name: '海龜擺飾', price: 320, pt: 2 },
-  torii: { name: '小鳥居', price: 380, pt: 2 },
-  lighthouse: { name: '燈塔', price: 450, pt: 3 },
+  turtle: { name: '海龜石像', price: 320, pt: 2 },
+  torii: { name: '海葵', price: 380, pt: 2 },   // key 沿用（1.0.49 叫小鳥居）
+  lighthouse: { name: '小潛水艇', price: 450, pt: 3, bub: true },   // key 沿用（1.0.49 叫燈塔）
   crystal: { name: '水晶洞', price: 550, pt: 3, bub: true },
 };
 globalThis.WEBPET_RARE = { 1: { w: 50, name: '常見' }, 2: { w: 18, name: '少見' }, 3: { w: 5, name: '稀有' }, 4: { w: 0.8, name: '傳說' } };
