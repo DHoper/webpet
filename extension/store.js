@@ -1,11 +1,11 @@
-// 點點小舖：把加工品、料理、雞蛋牛奶這類東西擺上架，沒養的動物會上門買，在櫃台等你結帳。
+// 點點小舖：把加工品、料理、雞蛋牛奶這類東西擺上架，附近的小精靈會上門買，在櫃台等你結帳。
 // 純邏輯（存檔在 st.store），小視窗和背景共用。
 //
 //   進貨／自己做（每樣東西有成本）→ 上架定價 → 客人上門挑（價格越划算越會買）→ 櫃台排隊 → 你點結帳收錢
 //   營業中要付店租、店員薪水（按小時扣）；料理擺在架上 1 天會壞掉；
 //   口碑：賣得划算會變好、太貴或讓客人等太久會變差，口碑影響客人多寡。帳本記每天的營收、成本、利潤。
 (() => {
-  const ITEMS = globalThis.WEBPET_ITEMS, CAT = globalThis.WEBPET_CATALOG;
+  const ITEMS = globalThis.WEBPET_ITEMS;
   const ST = () => globalThis.WEBPET_STATE, WD = () => globalThis.WEBPET_WORLD;
   const MIN = 60000;
 
@@ -78,7 +78,7 @@
 
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
-      open: true, rep: 50, cost: {}, book: null, prev: null, owe: 0 };
+      open: true, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null };
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
@@ -140,27 +140,98 @@
     if (!sl) return false;
     const [lo, hi] = priceRange(s, sl.k);
     sl.price = Math.max(lo, Math.min(hi, Math.round(price)));
+    sl.no = 0;
     return sl.price;
   }
 
   // 一位客人上門：挑 1～3 樣，照價格決定買不買；什麼都沒買就直接走
+  // ---------- 客人的喜好：每樣東西一個類別，每種動物喜歡兩類；每天有一類流行 ----------
+  const TAG_NAME = { sweet: '甜點', meal: '鹹食', fresh: '生鮮', craft: '手作', jewel: '飾品' };
+  const TAG_OF = {
+    sweet: ['pudding', 'berrymilk', 'carrotcake', 'melonjuice', 'milktea', 'jam', 'yogurt', 'driedpotato'],
+    meal: ['omurice', 'cornsoup', 'fishsoup', 'salad', 'sushi', 'cabbageegg', 'roastpotato', 'ketchup', 'teaegg', 'cheese'],
+    fresh: ['egg', 'milk', 'onsenegg'],
+    craft: ['scarf', 'feltdoll', 'basket', 'woodcarve', 'windchime', 'wool', 'fleece', 'teabag'],
+    jewel: ['ring', 'necklace', 'goldcharm'],
+  };
+  const tagOf = (k) => Object.keys(TAG_OF).find((t) => TAG_OF[t].includes(k)) || (ITEMS[k]?.dish ? 'meal' : ITEMS[k]?.kind === 'jewel' ? 'jewel' : 'craft');
+  // 客人：小舖附近的小精靈（不是牧場那些動物），每種喜歡兩類
+  const FOLK = {
+    sprout: { name: '豆芽精', likes: ['fresh', 'meal'] },
+    puff: { name: '糖霜精', likes: ['sweet', 'jewel'] },
+    moss: { name: '苔球精', likes: ['craft', 'fresh'] },
+    lantern: { name: '火苗精', likes: ['meal', 'craft'] },
+    dew: { name: '露珠精', likes: ['sweet', 'fresh'] },
+    star: { name: '星屑精', likes: ['jewel', 'sweet'] },
+    shroom: { name: '菇菇精', likes: ['meal', 'craft'] },
+    cloud: { name: '雲朵精', likes: ['sweet', 'craft'] },
+  };
+  const FOLK_IDS = Object.keys(FOLK);
+  const likes = (who) => FOLK[who]?.likes || ['sweet', 'meal'];
+  const pickFolk = () => FOLK_IDS[Math.floor(Math.random() * FOLK_IDS.length)];
+  // 今天流行哪一類（同一天大家都一樣）
+  function hotTag(now = Date.now()) {
+    const d = ST().today(now); let h = 0; for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const t = Object.keys(TAG_NAME); return t[h % t.length];
+  }
+  // 這位客人心裡的價位：喜歡的、流行的願意多付
+  const wantRef = (s, k, who, now) => ref(s, k) * (likes(who).includes(tagOf(k)) ? 1.25 : 1) * (tagOf(k) === hotTag(now) ? 1.2 : 1);
+  function logAdd(s, e) { const S = ensure(s); S.log.unshift(e); if (S.log.length > 12) S.log.length = 12; }
+
+  // 預訂：偶爾有客人要架上沒有的東西，幾小時內交貨，付 1.5 倍
+  const ORDER_H = 8;
+  function orderPool(s) {
+    const W = WD(), lv = W?.level?.(s) || 1;
+    const made = [...(W?.RECIPES || []), ...(W?.WORKS || [])].filter((r) => (!r.lv || r.lv <= lv) && (!r.gear || s.gear?.[r.gear])).map((r) => r.id);
+    return [...made, ...BASIC].filter((k) => ITEMS[k] && kindOf(k));
+  }
+  function makeOrder(s, now) {
+    const S = ensure(s), pool = orderPool(s); if (!pool.length) return null;
+    const who = pickFolk();
+    const fav = pool.filter((k) => likes(who).includes(tagOf(k))), k = (fav.length ? fav : pool)[Math.floor(Math.random() * (fav.length || pool.length))];
+    const n = ITEMS[k].kind === 'jewel' ? 1 : 1 + Math.floor(Math.random() * 3);
+    S.order = { who, k, n, price: Math.round(ref(s, k) * 1.5) * n, until: now + ORDER_H * 60 * MIN };
+    logAdd(s, { t: now, who, k, e: 'order' });
+    return S.order;
+  }
+  function fillOrder(s, hooks) {
+    const S = ensure(s), o = S.order;
+    if (!o || (s.inv[o.k] || 0) < o.n) return 0;
+    s.inv[o.k] -= o.n; if (!s.inv[o.k]) delete s.inv[o.k];
+    const cost = costOf(s, o.k) * o.n;
+    ST().earn(s, o.price, 'store', hooks);
+    const b = book(s); b.rev += o.price; b.cogs += cost; b.n += 1;
+    soldAdd(s, o.k, o.n, o.price, cost);
+    S.served += 1; S.earned += o.price; repAdd(s, 3);
+    logAdd(s, { t: Date.now(), who: o.who, k: o.k, e: 'filled' });
+    S.order = null;
+    ST().bump(s, 'storeServed', 1, hooks);
+    return o.price;
+  }
+  function soldAdd(s, k, n, rev, cost) {
+    const S = ensure(s), x = S.sold[k] || (S.sold[k] = { n: 0, rev: 0, pf: 0 });
+    x.n += n; x.rev += rev; x.pf += rev - cost;
+  }
+
   function visitor(s, now) {
-    const S = ensure(s), ids = Object.keys(CAT);
-    const who = ids[Math.floor(Math.random() * ids.length)];
-    const offer = [...S.shelf.map((x, i) => x && ['shelf', i]), ...S.case.map((x, i) => x && ['case', i])].filter(Boolean)
-      .filter(([w, i]) => { const k = slots(s, w)[i].k, it = ITEMS[k]; return it.kind !== 'food' || globalThis.WEBPET_EATS(who, k); });
+    const S = ensure(s), who = pickFolk();
+    const offer = [...S.shelf.map((x, i) => x && ['shelf', i]), ...S.case.map((x, i) => x && ['case', i])].filter(Boolean);
+    // 先看喜歡的、流行的
+    const score = ([w, i]) => { const k = slots(s, w)[i].k; return (likes(who).includes(tagOf(k)) ? 2 : 0) + (tagOf(k) === hotTag(now) ? 1 : 0) + Math.random() * 1.5; };
+    offer.sort((a, b) => score(b) - score(a));
     const want = 1 + Math.floor(Math.random() * Math.min(2, offer.length));
     const got = [];
-    let dear = 0;
-    for (const [w, i] of offer.sort(() => Math.random() - 0.5).slice(0, want)) {
-      const sl = slots(s, w)[i], r = ref(s, sl.k);
-      if (Math.random() > buyChance(sl.price, r)) { if (sl.price > r) dear++; continue; }
-      got.push({ k: sl.k, price: sl.price, w, cost: sl.cost ?? costOf(s, sl.k), exp: sl.exp || 0 });
+    let dear = null;
+    for (const [w, i] of offer.slice(0, want)) {
+      const sl = slots(s, w)[i], r = wantRef(s, sl.k, who, now);
+      if (Math.random() > buyChance(sl.price, r)) { if (sl.price > r) { dear = sl.k; sl.no = (sl.no || 0) + 1; } continue; }
+      got.push({ k: sl.k, price: sl.price, w, cost: sl.cost ?? costOf(s, sl.k), exp: sl.exp || 0, fav: likes(who).includes(tagOf(sl.k)) });
       repAdd(s, Math.max(-0.5, Math.min(1, (1 - sl.price / r) * 3)));   // 划算：口碑變好；偏貴：小扣
       sl.n -= 1;
       if (sl.n <= 0) slots(s, w)[i] = null;
     }
-    if (!got.length) { S.browsed = (S.browsed || 0) + 1; if (dear) repAdd(s, -1.5); return null; }   // 嫌貴走掉
+    if (!S.order && Math.random() < 0.08) makeOrder(s, now);
+    if (!got.length) { S.browsed = (S.browsed || 0) + 1; if (dear) { repAdd(s, -1.5); logAdd(s, { t: now, who, k: dear, e: 'dear' }); } return null; }   // 嫌貴走掉
     const c = { id: now.toString(36) + Math.random().toString(36).slice(2, 5), who, items: got, at: now };
     S.q.push(c);
     return c;
@@ -173,6 +244,7 @@
     ST().earn(s, sum, 'store', hooks);
     S.served += 1; S.earned += sum;
     const b = book(s); b.rev += sum; b.cogs += c.items.reduce((t, x) => t + (x.cost || 0), 0); b.n += 1;
+    for (const x of c.items) soldAdd(s, x.k, 1, x.price, x.cost || 0);
     const d = ST().today(); if (S.day !== d) { S.day = d; S.today = 0; }
     S.today += sum;
     ST().bump(s, 'storeServed', 1, hooks);
@@ -183,6 +255,7 @@
     const S = ensure(s);
     S.q = S.q.filter((x) => x !== c);
     repAdd(s, -2);   // 等太久走掉，口碑變差
+    logAdd(s, { t: Date.now(), who: c.who, k: c.items[0]?.k, e: 'left' });
     for (const it of c.items) {
       const list = slots(s, it.w);
       let i = list.findIndex((x) => x && x.k === it.k && x.n < SLOT_MAX);
@@ -209,6 +282,7 @@
       t += MIN;
       // 料理放太久壞掉
       for (const list of [S.shelf, S.case]) list.forEach((sl, i) => { if (sl?.exp && t > sl.exp) { book(s, t).spoil += (sl.cost || 0) * sl.n; out.spoiled += sl.n; list[i] = null; } });
+      if (S.order && t > S.order.until) { logAdd(s, { t, who: S.order.who, k: S.order.k, e: 'lapsed' }); S.order = null; repAdd(s, -1); }
       if (!S.open) { S.acc = 0; continue; }
       // 營業中：店租、薪水按分鐘累積，滿 1 塊就扣；錢不夠就打烊
       S.owe += (rentPerDay(s) + wagePerDay(s)) / (24 * 60);
@@ -252,7 +326,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, helps, rate, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, helps, rate, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

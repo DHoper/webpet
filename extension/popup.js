@@ -30,6 +30,7 @@ const DPR = Math.max(1, Math.round(window.devicePixelRatio || 1));
 function sizeCanvas(cv, w, h) { cv.width = w * DPR; cv.height = h * DPR; cv.style.width = `${w}px`; cv.style.height = `${h}px`; return cv; }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const icon = (item) => `sprites/items/${item === 'kibble' ? 'bowl' : item}.png`;
+function fmtAgo(ms) { const m = Math.floor(ms / 60000); return m < 1 ? '剛剛' : m < 60 ? `${m} 分前` : `${Math.floor(m / 60)} 小時前`; }
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
 const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };   // 食物類型的標籤
@@ -768,17 +769,34 @@ function renderStore() {
   $('st-rep').querySelector('i').style.width = `${S.rep}%`;
   $('st-rep').title = `口碑 ${Math.round(S.rep)}（越好客人越多，一天最多 ${SR.dayCap(st)} 位）`;
   $('st-supply').onclick = supplySheet;
-  $('st-staff').innerHTML = sf ? `店員 <img src="${petThumb(sf.id)}" alt="">${esc(nameOf(sf.id))}` : '請一位店員';
-  $('st-staff').onclick = staffSheet;
-  // 櫃台：排隊的客人
-  const ct = $('st-counter');
-  if (!S.q.length) ct.innerHTML = `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了' : '等客人上門…'}</p>`;
-  else {
-    ct.innerHTML = S.q.map((c) => `<div class="st-c"><img class="st-who" src="${petThumb(c.who)}" alt="${CATALOG[c.who]?.name || ''}"><span class="st-items">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">`).join('')}</span><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c)}</span></button></div>`).join('')
-      + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c), 0)}</span></button>` : '');
-    for (const b of ct.querySelectorAll('[data-pay]')) b.addEventListener('click', () => { const n = SR.checkout(st, b.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
-    ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
+  // 櫃台：店員站在櫃台後面，客人排在前面，頭上是要買的東西
+  const ct = $('st-counter'), now = Date.now(), hot = SR.hotTag(now);
+  const cname = (id) => SR.FOLK[id]?.name || '';
+  const desk = `<button class="st-desk" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? esc(nameOf(sf.id)) : '沒有店員'}</span></button>`;
+  const line = S.q.length ? S.q.map((c) => {
+    const tired = now - c.at > SR.PATIENCE * 60000 * 0.7;
+    return `<div class="st-c${tired ? ' tired' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${cname(c.who)}・喜歡${SR.likes(c.who).map((t) => SR.TAG_NAME[t]).join('、')}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c)}</span></button></div>`;
+  }).join('') : `<p class="st-empty">${!S.open ? '休息中' : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了' : '等客人上門…'}</p>`;
+  ct.innerHTML = `<div class="st-scene"><div class="st-line">${line}</div>${desk}</div>`
+    + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c), 0)}</span></button>` : '');
+  ct.querySelector('.st-desk').addEventListener('click', staffSheet);
+  for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => { const n = SR.checkout(st, bt.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
+  for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
+  ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
+  $('st-hot').textContent = `今天流行${SR.TAG_NAME[hot]}`;
+  // 預訂
+  const o = S.order, od = $('st-order');
+  od.hidden = !o;
+  if (o) {
+    const have = st.inv[o.k] || 0;
+    od.innerHTML = `<img class="st-who" src="sprites/folk/${o.who}.png" alt=""><span><b>預訂 <img src="${icon(o.k)}" alt="">${ITEMS[o.k].name} ×${o.n}</b><small>${cname(o.who)}・還有 ${fmtLeft(Math.max(0, o.until - now))}・有 ${have}</small></span><button class="btn px sm primary">交貨 <span class="price">${COIN}${o.price}</span></button>`;
+    const bt = od.querySelector('button');
+    lock(bt, have < o.n, `還差 ${o.n - have} 個`);
+    bt.addEventListener('click', () => { if (SR.fillOrder(st, hooks)) { save(); render(); bumpCoins(); toast('交貨了'); } });
   }
+  // 最近發生的事
+  const say = { dear: (e) => `${cname(e.who)}嫌${ITEMS[e.k]?.name}太貴`, left: (e) => `${cname(e.who)}等太久走了`, order: (e) => `${cname(e.who)}想訂${ITEMS[e.k]?.name}`, filled: (e) => `${cname(e.who)}拿到${ITEMS[e.k]?.name}`, lapsed: (e) => `${cname(e.who)}的預訂取消了` };
+  $('st-log').innerHTML = S.log.slice(0, 3).map((e) => `<li class="${e.e}"><span>${say[e.e]?.(e) || ''}</span><small>${fmtAgo(now - e.t)}</small></li>`).join('');
   drawSlots('shelf'); drawSlots('case');
   $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
   // 升級
@@ -802,7 +820,7 @@ function drawSlots(where) {
       const r = SR.ref(st, sl.k), x = sl.price / r, tag = x <= 0.85 ? 'cheap' : x >= 1.3 ? 'dear' : '', cost = sl.cost ?? SR.costOf(st, sl.k);
       li.innerHTML = `<img src="${icon(sl.k)}" alt=""><b>${ITEMS[sl.k].name}<small>×${sl.n}</small></b>
         <span class="st-price ${tag}"><button data-d="-1" aria-label="便宜一點">−</button><span><span class="price">${COIN}${sl.price}</span></span><button data-d="1" aria-label="貴一點">＋</button></span>
-        <small class="st-m ${sl.price - cost < 0 ? 'neg' : ''}">成本 ${cost}・賺 ${sl.price - cost}${sl.exp ? `・${fmtLeft(Math.max(0, sl.exp - Date.now()))}後壞` : ''}</small>`;
+        <small class="st-m ${sl.price - cost < 0 ? 'neg' : ''}">${sl.no ? `<em>嫌貴 ${sl.no}</em>・` : ''}成本 ${cost}・賺 ${sl.price - cost}${sl.exp ? `・${fmtLeft(Math.max(0, sl.exp - Date.now()))}後壞` : ''}</small>`;
       li.querySelector('img').addEventListener('click', () => slotSheet(where, i));
       li.querySelector('b').addEventListener('click', () => slotSheet(where, i));
       for (const b of li.querySelectorAll('[data-d]')) b.addEventListener('click', () => { SR.setPrice(st, where, i, sl.price + Math.max(1, Math.round(r * 0.1)) * +b.dataset.d); save(); drawSlots(where); });
@@ -817,7 +835,9 @@ function bookSheet() {
     const r = Math.round, p = r(SR.profit(b));
     return `<div class="bk"><b>${title}</b><dl><dt>營收（${b.n} 位）</dt><dd>${r(b.rev)}</dd><dt>賣出的成本</dt><dd>−${r(b.cogs)}</dd><dt>店租</dt><dd>−${r(b.rent)}</dd><dt>店員薪水</dt><dd>−${r(b.wage)}</dd>${b.spoil ? `<dt>壞掉的料理</dt><dd>−${r(b.spoil)}</dd>` : ''}<dt class="tot">利潤</dt><dd class="tot ${p < 0 ? 'neg' : ''}">${p}</dd></dl>${b.buy ? `<small>今天進貨 ${r(b.buy)}（賣出去才算成本）</small>` : ''}</div>`;
   };
-  sheet(`<div class="iv-head"><div><b>帳本</b><small>店租 ${SR.rentPerDay(st)}／天・薪水 ${SR.wagePerDay(st)}／天（營業中才算）</small></div></div>${row(SR.book(st), '今天')}${row(S.prev, '昨天')}`);
+  const top = Object.entries(S.sold).sort((a, b) => b[1].pf - a[1].pf).slice(0, 5);
+  const best = top.length ? `<div class="bk"><b>賺最多</b><ul class="bk-top">${top.map(([k, v]) => `<li><img src="${icon(k)}" alt="">${ITEMS[k]?.name}<small>賣 ${v.n}</small><span class="${v.pf < 0 ? 'neg' : ''}">${Math.round(v.pf)}</span></li>`).join('')}</ul></div>` : '';
+  sheet(`<div class="iv-head"><div><b>帳本</b><small>店租 ${SR.rentPerDay(st)}／天・薪水 ${SR.wagePerDay(st)}／天（營業中才算）</small></div></div>${row(SR.book(st), '今天')}${row(S.prev, '昨天')}${best}`);
 }
 // 進貨：批發商的原料，買回來在工坊加工
 function supplySheet() {

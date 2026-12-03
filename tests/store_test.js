@@ -64,4 +64,18 @@ const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active 
 SR.setPrice(x, 'shelf', 0, 9999); x.store.last = Date.now(); SR.tick(x, Date.now() + 8 * 3600e3);
 ok(x.store.rep < 50 && x.store.shelf[0].n === 10, `兩倍價沒人買、口碑掉到 ${Math.round(x.store.rep)}`);
 ok(SR.book(x).v <= 14, `一天的客人有上限（${SR.book(x).v}）`);
+// ---------- 喜好、流行、預訂、紀錄 ----------
+ok(SR.tagOf('cheese') === 'meal' && SR.tagOf('pudding') === 'sweet' && SR.tagOf('ring') === 'jewel', '每樣東西有類別');
+ok(SR.wantRef(x, 'pudding', 'puff') > SR.wantRef(x, 'pudding', 'sprout'), '糖霜精喜歡甜點，願意出比較高');
+ok(x.store.shelf[0].no > 0 && x.store.log.some((e) => e.e === 'dear'), `嫌貴有記在那一格（${x.store.shelf[0].no} 次）和紀錄裡`);
+ok(SR.TAG_NAME[SR.hotTag()] && SR.hotTag() === SR.hotTag(), '今天流行的類別固定');
+const po = S.fresh();  po.owned.cat_grey = S.newPet('cat_grey', 'adult');  po.coins = 0;  po.market = { rep: 0 }; WD.ensure(po); SR.ensure(po);
+const ord = SR.makeOrder(po, Date.now());
+ok(ord && SR.orderPool(po).includes(ord.k) && ord.price > SR.ref(po, ord.k) * ord.n, `預訂 ${ord.k}×${ord.n} 付 ${ord.price}`);
+ok(!SR.fillOrder(po), '東西不夠不能交');
+po.inv[ord.k] = ord.n; const got = SR.fillOrder(po);
+ok(got === ord.price &&  po.coins >= got && !po.store.order &&  po.store.sold[ord.k].n === ord.n, '交貨收錢、記在銷售裡');
+SR.makeOrder(po, Date.now());  po.store.open = false;  po.store.last = Date.now(); SR.tick(po, Date.now() + 9 * 3600e3);
+ok(!po.store.order &&  po.store.log[0].e === 'lapsed', '預訂過時就取消');
+ok(Object.values(s.store.sold).reduce((t, v) => t + v.n, 0) > 0, '結帳的東西有記銷售');
 console.log('PROBLEMS', problems);
