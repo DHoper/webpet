@@ -723,6 +723,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-steps button::before { content: counter(st); display: grid; place-items: center; width: 16px; height: 16px; background: var(--wp-ink); color: var(--wp-paper); font-size: 10px; }
 .st-steps li.ok button { color: var(--wp-sub); text-decoration: line-through; }
 .st-steps li.ok button::before { content: '✓'; background: #5aa469; }
+.st-peak { font-weight: 400; color: #c0495e; margin-right: 6px; }
 .st-right { display: flex; gap: 4px; align-items: center; }
 .st-c.reg .st-who { filter: drop-shadow(0 0 0 #e8b64a) drop-shadow(0 -1px 0 #e8b64a); }
 .fk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }

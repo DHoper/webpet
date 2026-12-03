@@ -796,7 +796,8 @@ function renderStore() {
   for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => { const n = SR.checkout(st, bt.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
   ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
-  $('st-hot').textContent = `今天流行${SR.TAG_NAME[hot]}`;
+  const pk = SR.peakNow(now);
+  $('st-hot').innerHTML = `${pk ? `<b class="st-peak">${pk}人多</b>` : ''}今天流行${SR.TAG_NAME[hot]}`;
   $('st-folk').onclick = folkSheet;
   // 預訂
   const o = S.order, od = $('st-order');
@@ -1093,9 +1094,9 @@ function renderBag() {
   for (const [k, n] of Object.entries(st.inv)) if (n > 0 && ITEMS[k]) rows.push({ k, n });
   for (const pl of st.placed) rows.push({ k: pl.item, placed: pl });
   // 分組：放在網頁上的、食物、玩具和小窩、收集品（可以賣）
-  const KG = { food: 1, boost: 1, bait: 3, seed: 3, crop: 4, material: 4, loot: 5, gem: 5, fossil: 5, souvenir: 7 };
-  const group = (r) => (r.placed ? 0 : ITEMS[r.k].dish ? 2 : KG[ITEMS[r.k].kind] ?? 6);
-  const NAMES = ['放在網頁上', '食物', '料理', '種子', '作物、材料', '收集品', '玩具、小窩、工具', '紀念品'];
+  const KG = { food: 1, boost: 1, goods: 3, jewel: 3, bait: 4, seed: 4, crop: 5, material: 5, supply: 5, loot: 6, gem: 6, fossil: 6, souvenir: 8 };
+  const group = (r) => (r.placed ? 0 : ITEMS[r.k].dish ? 2 : KG[ITEMS[r.k].kind] ?? 7);
+  const NAMES = ['放在網頁上', '食物', '料理', '加工品', '種子', '作物、材料', '收集品', '玩具、小窩、工具', '紀念品'];
   rows.sort((a, b) => group(a) - group(b));
   let lastGroup = -1;
   for (const r of rows) {

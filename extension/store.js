@@ -112,10 +112,19 @@
   }
   const helps = (s) => (staffOf(s)?.lv || 0) >= 3;
   const patience = (s) => PATIENCE * ((staffOf(s)?.lv || 0) >= 2 ? 1.5 : 1);
-  // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）
-  function rate(s) {
+  // 時段：早上、中午、傍晚人多，半夜幾乎沒人（客人一天有上限，所以挑尖峰開店最省店租）
+  const PEAKS = [[7, 9, 1.5, '早上'], [11.5, 13.5, 1.8, '中午'], [17.5, 20, 1.6, '傍晚']];
+  function hourRate(t = Date.now()) {
+    const d = new Date(t), h = d.getHours() + d.getMinutes() / 60;
+    if (h < 6) return 0.25;
+    const p = PEAKS.find(([a, b]) => h >= a && h < b);
+    return p ? p[2] : h >= 22 ? 0.5 : 1;
+  }
+  const peakNow = (t = Date.now()) => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60; return PEAKS.find(([a, b]) => h >= a && h < b)?.[3] || null; };
+  // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）、時段
+  function rate(s, t = Date.now()) {
     const S = ensure(s), lv = staffOf(s)?.lv || 0;
-    return (1 + 0.15 * S.up.sign) * (lv ? (lv >= 5 ? 1.25 : 1.05) : 1) * (0.6 + S.rep / 125);
+    return (1 + 0.15 * S.up.sign) * (lv ? (lv >= 5 ? 1.25 : 1.05) : 1) * (0.6 + S.rep / 125) * hourRate(t);
   }
   const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
 
@@ -314,7 +323,7 @@
       }
       const any = S.shelf.some(Boolean) || S.case.some(Boolean);
       if (!any || S.q.length >= QUEUE_MAX || book(s, t).v >= dayCap(s)) { S.acc = 0; continue; }
-      S.acc += (rate(s) / EVERY) * MIN * (0.5 + Math.random());
+      S.acc += (rate(s, t) / EVERY) * MIN * (0.5 + Math.random());
       if (S.acc >= 1) { S.acc -= 1; book(s, t).v++; if (visitor(s, t)) out.came++; }
     }
     S.last = t;
@@ -342,7 +351,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, patience, helps, rate, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();
