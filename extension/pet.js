@@ -1089,7 +1089,7 @@
   // 餵食：用滑鼠把食物拿起來、點地面放下，牠會走過去吃（見下面的「手上的東西」）
   let pendingFood = null;
   function canServe(food) {
-    if (ITEMS[food]?.price > 0 && !(st.inv[food] > 0)) { say('背包裡沒有了', 1600); return false; }
+    if (food !== 'kibble' && food !== 'greens' && !(st.inv[food] > 0)) { say('背包裡沒有了', 1600); return false; }
     return true;
   }
   // 點在圖片、卡片這類能站上去的東西上緣附近，碗就放在上面，寵物會跳上去吃；其他地方放在地面
@@ -1489,7 +1489,7 @@
   // 餵食：基本的飼料／牧草，加上背包裡牠會吃的食物（最愛的排前面）
   const foodsOnHand = () => [baseFood(), ...Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'food' && k !== baseFood() && WEBPET_EATS(st.active, k)).sort((x, y) => (y === spec.fav) - (x === spec.fav))].slice(0, 8);
   const FEED_MENU = () => [
-    ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f]?.name || '飼料', count: ITEMS[f]?.price ? st.inv[f] : 0, icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
+    ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f]?.name || '飼料', count: f === 'kibble' || f === 'greens' ? 0 : st.inv[f], icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'back', label: '返回', sep: true, glyph: () => 'back', run: () => openMenu() },
   ];
   const MENU = () => [

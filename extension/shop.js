@@ -31,7 +31,7 @@ globalThis.WEBPET_ITEMS = {
   onsen: { name: '溫泉桶', kind: 'home', price: 300, desc: '水豚泡湯專用，其他動物也會去泡' },
   // 收集品（賣掉換小魚乾）
   egg: { name: '雞蛋', kind: 'loot', sell: 15, desc: '母雞下的蛋，可以賣，也可以孵出小雞' },
-  milk: { name: '牛奶', kind: 'loot', sell: 25, desc: '乳牛每天產一瓶' },
+  milk: { name: '牛奶', kind: 'loot', sell: 25, feed: { hunger: 20, mood: 15, growth: 6 }, desc: '乳牛每天產一瓶，可以賣，也可以給動物喝' },
   wool: { name: '羊毛', kind: 'loot', sell: 30, desc: '綿羊剪下來的毛' },
   gift: { name: '小禮物', kind: 'loot', sell: 10, desc: '貓咪送你的（小樹葉、毛球…）' },
   treasure: { name: '挖到的寶物', kind: 'loot', sell: 40, desc: '臘腸挖出來的' },

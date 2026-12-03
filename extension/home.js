@@ -153,6 +153,35 @@
     ST().grow(s, 3, hooks, id);
     return { ok: true };
   }
+  // ---------- 背包的東西拿給任何一隻用（不用先帶出門） ----------
+  // 能用的：食物、料理、有 feed 的東西（牛奶）、成長奶瓶
+  const usable = (k) => { const it = ITEMS[k]; return !!it && (it.kind === 'food' || it.kind === 'boost' || !!it.feed); };
+  // 不能給這隻的原因（可以就回 null）
+  function whyNot(s, id, k) {
+    const p = s.owned[id], it = ITEMS[k];
+    if (!p || !usable(k)) return '不能用';
+    if (it.kind === 'boost') return p.stage === 'baby' ? null : '已經長大了';
+    if (!globalThis.WEBPET_EATS(id, k)) return '不吃這個';
+    if (p.needs.hunger >= 95) return '吃不下了';
+    return null;
+  }
+  function useOn(s, id, k, hooks) {
+    if (!(s.inv[k] > 0)) return null;
+    const why = whyNot(s, id, k);
+    if (why) return { why };
+    const it = ITEMS[k], p = s.owned[id];
+    if (it.kind === 'boost') return ST().boost(s, k, hooks, id) ? { grew: true } : null;
+    const f = it.feed || it, fav = CAT[id]?.fav === k;
+    s.inv[k]--; if (!s.inv[k]) delete s.inv[k];
+    p.needs.hunger = clamp(p.needs.hunger + (f.hunger || 0));
+    p.needs.mood = clamp(p.needs.mood + (f.mood || 0) * (fav ? 2 : 1));
+    p.love = (p.love || 0) + (fav ? 3 : 1);
+    ST().bump(s, 'feeds', 1, hooks);
+    if (fav) ST().bump(s, 'favs', 1, hooks);
+    ST().grow(s, (f.growth || 0) * (fav ? 1.5 : 1), hooks, id);
+    if (k === 'corn' && makeOf(id)?.item === 'egg' && p.home) p.home.t -= H;   // 母雞吃玉米：下一顆蛋早一小時
+    return { fav };
+  }
   // 哪些需要照顧（給「全部照顧」和紅點用）
   const needs = (p) => ({ hungry: p.needs.hunger < 50, dirty: p.needs.clean < 50, sad: p.needs.mood < 40 });
   function careAll(s, hooks) {
@@ -166,5 +195,5 @@
     return n;
   }
 
-  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, careAll, needs };
+  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, careAll, needs, usable, whyNot, useOn };
 })();

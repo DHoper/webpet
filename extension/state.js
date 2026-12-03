@@ -205,12 +205,13 @@
     return false;
   }
 
+  const FREE_FOOD = new Set(['kibble', 'greens']);
   function feed(s, food, hooks) {
     const p = pet(s);
     const spec = CAT[s.active];
     const it = ITEMS[food];
     if (!it || it.kind !== 'food') return null;
-    if (it.price > 0) {
+    if (!FREE_FOOD.has(food)) {   // 飼料、牧草吃不完；其他（含自己做的料理）吃一個少一個
       if (!s.inv[food]) return null;
       s.inv[food] -= 1;
     }

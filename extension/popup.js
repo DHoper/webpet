@@ -268,6 +268,33 @@ function animate(cv, id, p, size) {
   loops.set(cv, requestAnimationFrame(tick));
 }
 
+// 背包的東西給哪一隻：列出所有動物，不能給的寫原因；給完清單會更新，用完自動關
+function giveSheet(k) {
+  const it = ITEMS[k];
+  const el = sheet(`<div class="iv-head"><img src="${icon(k)}" alt=""><div><b>${it.name}</b><small class="gv-n"></small></div></div><ul class="gv"></ul>`);
+  const list = el.querySelector('.gv');
+  const draw = () => {
+    if (!(st.inv[k] > 0)) return el.close();
+    el.querySelector('.gv-n').textContent = `還有 ${st.inv[k]}`;
+    list.innerHTML = '';
+    for (const id of Object.keys(st.owned)) {
+      const p = st.owned[id], why = HM.whyNot(st, id, k), fav = CATALOG[id].fav === k;
+      const bar = it.kind === 'boost' ? '' : `<span class="gv-bar"><i style="width:${Math.round(p.needs.hunger)}%"></i></span>`;
+      const li = document.createElement('li');
+      li.innerHTML = `<button${why ? ' disabled' : ''}><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${fav ? '<em class="gv-fav">最愛</em>' : ''}</b>${why ? `<small>${why}</small>` : bar}</span></button>`;
+      li.firstChild.addEventListener('click', () => {
+        const r = HM.useOn(st, id, k, hooks);
+        if (!r || r.why) return;
+        save(); render();
+        toast(r.grew ? `${nameOf(id)}長大了一點` : `${nameOf(id)}${it.kind === 'boost' || it.feed ? '喝' : '吃'}了${it.name}${r.fav ? '，最愛的！' : ''}`);
+        draw();
+      });
+      list.appendChild(li);
+    }
+  };
+  draw();
+}
+
 // 技能說明＋升級（1～5 級，每級加成多 10%）
 function skillSheet(id) {
   const sk = globalThis.WEBPET_SKILLS[id], p = st.owned[id], baby = p?.stage === 'baby';
@@ -924,12 +951,13 @@ function renderBag() {
     };
     if (r.placed) {
       add('收回', () => { ST.pickup(st, r.placed.id); save(); render(); });
-    } else if (it.kind === 'food') {
-      if (WEBPET_EATS(st.active, r.k)) add('餵牠', () => care('feed', r.k));
-      else { const [n, tip] = FT[WEBPET_FOODTYPE(r.k)]; acts.insertAdjacentHTML('beforeend', `<span class="ftag ft-${WEBPET_FOODTYPE(r.k)}" title="${tip}">${n}</span>`); }   // 這隻不吃：寫是什麼類型的食物
+    } else if (HM.usable(r.k) && r.k !== 'kibble' && r.k !== 'greens') {
+      // 食物、料理、牛奶、成長奶瓶：挑一隻給牠（不用先帶出門）
+      const any = Object.keys(st.owned).some((id) => !HM.whyNot(st, id, r.k));
+      add(it.kind === 'boost' || it.feed ? '給牠喝' : '給牠吃', () => giveSheet(r.k));
+      if (!any) lock(acts.lastChild, true, it.kind === 'boost' ? '沒有寶寶' : '現在沒有誰能吃');
+      if (it.kind === 'food' && WEBPET_FOODTYPE(r.k) !== 'any') { const [n, tip] = FT[WEBPET_FOODTYPE(r.k)]; acts.insertAdjacentHTML('afterbegin', `<span class="ftag ft-${WEBPET_FOODTYPE(r.k)}" title="${tip}">${n}</span>`); }
       if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
-    } else if (it.kind === 'boost') {
-      if (st.owned[st.active]?.stage === 'baby') add('給牠喝', () => { if (ST.boost(st, r.k, hooks)) { save(); render(); toast(`${nameOf(st.active)}長大了一點`); } });
     } else if (it.kind === 'seed') {
       add('去種', () => goTab('farm'));
     } else if (it.kind === 'crop' || it.kind === 'material') {
