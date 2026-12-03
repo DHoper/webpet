@@ -34,7 +34,7 @@ function fmtAgo(ms) { const m = Math.floor(ms / 60000); return m < 1 ? '剛剛' 
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
 const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };   // 食物類型的標籤
-const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '道具']];
+const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['bait', '魚餌']];
 const WD = globalThis.WEBPET_WORLD;
 let craftMode = 'cook';
 let shopFilter = 'all';
@@ -780,9 +780,18 @@ function renderStore() {
     const reg = SR.isRegular(st, c.who);
     return `<div class="st-c${tired ? ' tired' : ''}${reg ? ' reg' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${folkLine(c.who)}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c) + SR.tipOf(st, c)}</span></button></div>`;
   }).join('') : `<p class="st-empty">${!S.open ? (S.shelf.some(Boolean) || S.case.some(Boolean) ? '休息中，開店才有客人' : '先把東西擺上架再開店') : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
-  ct.innerHTML = `<div class="st-scene"><div class="st-line">${line}</div>${desk}</div>`
+  // 還沒做過生意：三步驟（做東西 → 上架 → 開店），做到的打勾，點了直接去
+  const stocked = S.shelf.some(Boolean) || S.case.some(Boolean), haveGoods = stocked || SR.stockable(st, 'shelf').length || SR.stockable(st, 'case').length;
+  const steps = !S.served && !S.q.length ? `<ol class="st-steps">${[[haveGoods, '工坊做東西', 'craft'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
+  ct.innerHTML = `<div class="st-scene"><div class="st-line">${steps ? '' : line}</div>${desk}${steps}</div>`
     + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c) + SR.tipOf(st, c), 0)}</span></button>` : '');
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
+  for (const b of ct.querySelectorAll('[data-step]')) b.addEventListener('click', () => {
+    const g = b.dataset.step;
+    if (g === 'craft') { craftMode = 'work'; goTab('craft'); }
+    else if (g === 'stock') { const i = S.shelf.findIndex((x) => !x); if (i >= 0) stockSheet('shelf', i); }
+    else { SR.setOpen(st, true); S.last = Date.now(); save(); render(); }
+  });
   ct.querySelector('.st-rest')?.addEventListener('click', () => { SR.setOpen(st, false); save(); render(); });
   for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => { const n = SR.checkout(st, bt.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));

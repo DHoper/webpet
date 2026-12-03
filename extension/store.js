@@ -30,7 +30,7 @@
     const it = ITEMS[k]; if (!it || depth > 4) return 0;
     const W = WD();
     const r = [...(W?.RECIPES || []), ...(W?.WORKS || [])].find((x) => x.id === k);
-    if (r) return Object.entries(r.need).reduce((t, [n, q]) => t + q * (n.startsWith('@gem:') ? (n === '@gem:3' ? 130 : 20) : costOf(null, n, depth + 1)), 0) + (r.fish || 0) * 15;
+    if (r) return Object.entries(r.need).reduce((t, [n, q]) => t + q * (n.startsWith('@gem:') ? (n === '@gem:3' ? 130 : 20) : costOf(null, n, depth + 1)), 0) + (r.fish || 0) * (r.minRare >= 2 ? 45 : 15);   // 要稀有一點的魚，成本也高一點
     return it.sell || it.price || 0;
   }
   // 這樣東西現在的成本（有進貨、做過的紀錄就用平均，沒有就估）
@@ -42,7 +42,7 @@
   }
   // 做東西前：原料成本加總（寶石用最便宜的那顆）
   function inputCost(s, r) {
-    let t = (r.fish || 0) * 15;
+    let t = (r.fish || 0) * (r.minRare >= 2 ? 45 : 15);
     for (const [k, n] of Object.entries(r.need)) {
       if (k.startsWith('@gem:')) { const g = WD().anyOf(s, k)?.[0]; t += n * (g ? costOf(s, g) : 0); } else t += n * costOf(s, k);
     }
