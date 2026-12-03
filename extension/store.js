@@ -30,7 +30,7 @@
     const it = ITEMS[k]; if (!it || depth > 4) return 0;
     const W = WD();
     const r = [...(W?.RECIPES || []), ...(W?.WORKS || [])].find((x) => x.id === k);
-    if (r) return Object.entries(r.need).reduce((t, [n, q]) => t + q * (n.startsWith('@gem:') ? (n === '@gem:3' ? 130 : 20) : costOf(null, n, depth + 1)), 0) + (r.fish || 0) * (r.minRare >= 2 ? 45 : 15);   // 要稀有一點的魚，成本也高一點
+    if (r) return Object.entries(r.need).reduce((t, [n, q]) => t + q * (n.startsWith('@gem:') ? ({ '@gem:1': 20, '@gem:2': 60, '@gem:3': 130 }[n] || 20) : costOf(null, n, depth + 1)), 0) + (r.fish || 0) * (r.minRare >= 2 ? 45 : 15);   // 要稀有一點的魚，成本也高一點
     return it.sell || it.price || 0;
   }
   // 這樣東西現在的成本（有進貨、做過的紀錄就用平均，沒有就估）
@@ -161,11 +161,11 @@
   // ---------- 客人的喜好：每樣東西一個類別，每位點點族喜歡兩類；每天有一類流行 ----------
   const TAG_NAME = { sweet: '甜點', meal: '鹹食', fresh: '生鮮', craft: '手作', jewel: '飾品' };
   const TAG_OF = {
-    sweet: ['pudding', 'berrymilk', 'carrotcake', 'melonjuice', 'milktea', 'jam', 'yogurt', 'driedpotato'],
-    meal: ['omurice', 'cornsoup', 'fishsoup', 'salad', 'sushi', 'cabbageegg', 'roastpotato', 'ketchup', 'teaegg', 'cheese'],
+    sweet: ['pudding', 'berrymilk', 'carrotcake', 'melonjuice', 'milktea', 'jam', 'yogurt', 'driedpotato', 'pancake', 'bluepie', 'bluejam', 'soymilk', 'peanutsoup', 'pineapplecake', 'grapejuice', 'fruitsalad', 'lavendertea', 'strawberrycake', 'pumpkinpie', 'grapejelly', 'peanutbutter', 'raisin', 'douhua', 'driedpineapple'],
+    meal: ['omurice', 'cornsoup', 'fishsoup', 'salad', 'sushi', 'cabbageegg', 'roastpotato', 'ketchup', 'teaegg', 'cheese', 'bakedpotato', 'potatosalad', 'pepperegg', 'onionsoup', 'bread', 'pumpkinsoup', 'pizza', 'curry', 'chips', 'tofu', 'scallionpancake', 'garlicpotato', 'friedrice', 'tomatoegg', 'grilledcorn', 'cheesepotato', 'chawanmushi', 'ramen', 'stuffedpepper', 'onionrings', 'garlicchips'],
     fresh: ['egg', 'milk', 'onsenegg'],
-    craft: ['scarf', 'feltdoll', 'basket', 'woodcarve', 'windchime', 'wool', 'fleece', 'teabag'],
-    jewel: ['ring', 'necklace', 'goldcharm'],
+    craft: ['scarf', 'feltdoll', 'basket', 'woodcarve', 'windchime', 'wool', 'fleece', 'teabag', 'lantern', 'strawhat', 'beanie', 'fan', 'sachet', 'bouquet', 'scarecrow'],
+    jewel: ['ring', 'necklace', 'goldcharm', 'brooch', 'goldbangle'],
   };
   const tagOf = (k) => Object.keys(TAG_OF).find((t) => TAG_OF[t].includes(k)) || (ITEMS[k]?.dish ? 'meal' : ITEMS[k]?.kind === 'jewel' ? 'jewel' : 'craft');
   // 客人：點點族（圓點小精靈，art/folk.py 畫的），每位喜歡兩類
