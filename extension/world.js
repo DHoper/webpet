@@ -472,6 +472,7 @@
     if (skill(s) === 'eggs' && Math.random() < 0.3 * (ST()?.skillK?.(s) ?? 1)) n += 1; // 母雞吃蟲：多收一個
     const cared = info.cared; if (cared) n += 1;            // 每階段都按時澆水：多收一個
     give(s, c.item, n);
+    s.farm.kinds = s.farm.kinds || {}; s.farm.kinds[info.crop] = (s.farm.kinds[info.crop] || 0) + 1;   // 收成過哪些作物（成就用）
     const p = s.farm.plots[i];
     const again = c.regrow && (p.picks || 0) < c.regrow;
     if (again) Object.assign(p, { stage: c.stages - 1, grown: 0, wetUntil: 0, last: Date.now(), dryMs: 0, picks: (p.picks || 0) + 1 });   // 會再長：回到最後一階段

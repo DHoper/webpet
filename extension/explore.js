@@ -62,6 +62,7 @@
   const FOSSILS = [
     ['trilobite', '三葉蟲', 1, 40], ['fern', '蕨類化石', 1, 35], ['ammonite', '菊石', 2, 70], ['fishfossil', '魚化石', 2, 80],
     ['amberbug', '琥珀蚊', 3, 140], ['dinotooth', '恐龍牙', 3, 160], ['tusk', '猛瑪象牙', 4, 260], ['dinoskull', '恐龍頭骨', 5, 420],
+    ['nautilus', '鸚鵡螺', 2, 75], ['footprint', '足跡化石', 3, 130], ['saber', '劍齒虎牙', 4, 240], ['archaeo', '始祖鳥', 5, 400],
   ];
   for (const [k, name, f, sell] of FOSSILS) ITEMS[`fo_${k}`] = { name, kind: 'fossil', floor: f, sell, desc: `第 ${f} 層以下` };
   globalThis.WEBPET_SHOP.push('scraper', 'lamp', 'stamina', 'charm', 'bomb');
