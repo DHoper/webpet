@@ -1,4 +1,4 @@
-// 垂釣：網頁右下角的池塘（拉竿、甩竿、收線的畫面）。平常不載入，正在釣魚或打開釣魚時才由 pet.js 放進分頁。
+// 垂釣：網頁右下角的池塘（點竿子甩竿、點一下收竿）。平常不載入，正在釣魚或打開釣魚時才由 pet.js 放進分頁。
 // 規則和狀態在 angle.js（WEBPET_ANGLE）。
 (() => {
   if (!globalThis.WEBPET_ANGLE || globalThis.WEBPET_ANGLE.onPage) return;
@@ -200,12 +200,12 @@
     if (F.rare >= 3 || r.isNew) setTimeout(() => PG.hearts?.(2), 700);
   }
 
-  // ---------- 大魚：點浮標，按住收線 ----------
+  // ---------- 有魚：點池塘或竿子就收 ----------
   function onPondDown(e) {
     const a = A();
     if (!a || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
-    if (a.bite || V.R) return startFight();   // 不論大小魚：按住收線的小遊戲
+    if (a.bite) return startFight();   // 上鉤了：點一下就收
     // 沒魚的時候：拖池塘換位置（左右移，放開的地方自己落到地板或底部的框上）
     const R = rect(), off = e.clientX - (R.x + R.w / 2);
     V.pond.style.cursor = 'grabbing'; cover(true);
@@ -213,12 +213,12 @@
     const up = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); if (V?.pond) V.pond.style.cursor = ''; cover(false); PG.save(); };
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true);
   }
-  // ---------- 竿子：拉住往後甩＝甩竿；甩出去之後往上一拉＝收竿 ----------
+  // ---------- 竿子：點一下甩竿；甩出去之後再點一下收竿（有魚就收上來） ----------
   function onRodDown(e) {
     const a = A();
     if (!a || e.button !== 0 || V.anim) return;
     e.preventDefault(); e.stopPropagation();
-    if (V.R || a.bite) return startFight();   // 有魚：按住竿子收線
+    if (a.bite) return startFight();   // 有魚：點竿子就收
     V.drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode: a.cast === false ? 'cast' : 'reel', a0: V.piv ? angTo(V.piv, e.clientX, e.clientY) : 0 };
     V.rod.classList.add('drag'); cover(true);
     addEventListener('pointermove', onRodMove, true); addEventListener('pointerup', onRodUp, true); addEventListener('pointercancel', endDrag, true);
@@ -232,9 +232,9 @@
     const d = V?.drag; if (!d) return endDrag();
     endDrag();
     const moved = Math.hypot(d.x - d.x0, d.y - d.y0);
-    if (d.mode === 'reel') { if (moved < 10) reelUp(); return; }   // 點一下竿子也算收
-    const power = dragPower(d);
-    if (power < 0.2) { say('往後拉多一點再放開', 1800); return; }
+    if (d.mode === 'reel') { reelUp(); return; }   // 點一下竿子＝收
+    // 點一下就甩；有往後拉的話照拉的力道，沒拉就隨機甩到中間到遠的地方
+    const power = moved > 10 ? Math.max(0.4, dragPower(d)) : 0.55 + Math.random() * 0.4;
     ANG().cast(PG.st, 0.15 + power * 0.75); PG.save();
     V.anim = { kind: 'cast', t0: performance.now(), power, rel: 0 };
     if (Math.random() < 0.3) PG.say(power > 0.85 ? '好遠！' : '甩～', 900);
@@ -255,40 +255,19 @@
     ANG().pullIn(PG.st); PG.save();
     V.anim = { kind: 'reel', t0: performance.now(), dur: 500 };
   }
+  // 收魚：點一下就收。普通的魚一定收得到；大魚有機會跑掉（好釣竿、哈士奇的力氣會提高）
   function startFight() {
     const a = A();
-    mouse.down = true;
-    if (V.R) return;
-    const f = globalThis.WEBPET_FISH[a.bite.sp];
-    const cmT = (a.bite.cm - f.cm[0]) / Math.max(1, f.cm[1] - f.cm[0]);
-    V.R = { prog: 0.2, ten: 0.35, surge: 0, next: performance.now() + 600, low: 0, pull: f.pull * (0.85 + 0.3 * cmT) };
-    V.msg.hidden = false; V.msgUntil = Infinity; V.msg.classList.add('fight');
-    V.msg.innerHTML = '<div class="bar ten"><span>拉力</span><b><em></em></b></div><div class="bar prog"><span>收線</span><b><em></em></b></div>';
-    V.ten = V.msg.querySelector('.ten em'); V.prog = V.msg.querySelector('.prog em');
-    cover(true, true);
-    addEventListener('pointerup', onUp, true); addEventListener('pointercancel', onUp, true);
-    if (ANG().big(a.bite) && (PG.spec?.cat || PG.spec?.fav === 'fish')) PG.say('大魚！', 900);
-  }
-  function onUp() { mouse.down = false; }
-  function stepReel(dt, now) {
-    const R = V.R, sk = PG.st ? ST().skill(PG.st) : '', gear = PG.st?.gear || {};
-    if (now > R.next) { R.surge = (0.16 + Math.random() * 0.12) * R.pull; R.next = now + (500 + Math.random() * 800) / R.pull; }
-    const surge = R.surge * Math.min(1, dt * 6); R.surge -= surge;
-    const strong = sk === 'pull' ? 1 - 0.25 * ST().skillK(PG.st) : 1;               // 哈士奇：拉力漲得慢
-    // 比舊版好收：上班時隨手拉一下也能成功，但一直按著不放還是會斷
-    if (mouse.down) { R.prog += dt * 0.42 / Math.sqrt(R.pull); R.ten += (dt * (0.2 + 0.14 * R.pull) + surge * 0.5) * strong; }
-    else { R.ten -= dt * 1.0; R.prog -= dt * 0.03 * R.pull; R.ten += surge * 0.25; }
-    R.ten = Math.max(0, R.ten);
-    R.low = R.ten < 0.06 && !mouse.down ? R.low + dt : 0;
-    V.ten.style.width = `${Math.min(100, R.ten * 100)}%`;
-    V.ten.className = R.ten > 0.78 ? 'high' : R.ten > 0.5 ? 'mid' : '';
-    V.prog.style.width = `${Math.max(0, Math.min(100, R.prog * 100))}%`;
-    if (R.ten >= 1) return reelEnd(false, '線斷了…');
-    if (R.prog <= 0 || R.low > (gear.rod2 ? 3 : 2.2)) return reelEnd(false, '魚跑掉了');
-    if (R.prog >= 1) reelEnd(true);
+    if (!a?.bite || V.anim) return;
+    let p = 1;
+    if (ANG().big(a.bite)) {
+      p = 0.75 + (PG.st?.gear?.rod2 ? 0.1 : 0);
+      if (ST().skill(PG.st) === 'pull') p += 0.15 * ST().skillK(PG.st);
+      if (PG.spec?.cat || PG.spec?.fav === 'fish') PG.say('大魚！', 900);
+    }
+    reelEnd(Math.random() < p, '魚跑掉了');
   }
   function reelEnd(ok, why) {
-    removeEventListener('pointerup', onUp, true); removeEventListener('pointercancel', onUp, true);
     const sp = A()?.bite?.sp;
     V.R = null; mouse.down = false; cover(false);
     const r = ANG().reel(PG.st, ok, PG.hooks);
@@ -443,12 +422,11 @@
       if (nearby && Math.random() < 0.5) { const fishy = PG.spec?.cat || PG.spec?.fav === 'fish'; PG.say(fishy ? '魚！' : rec ? '好大！' : '釣到了', 900); if (fishy && PG.has('happy')) PG.once('happy'); }
     }
     V.lastGot = ANG().count(a);
-    if (V.R) stepReel(dt, now);
-    else if (bite) {
+    if (bite) {
       const isBig = ANG().big(a.bite), lt = isBig ? `${left}` : left > 60 ? `${Math.ceil(left / 60)} 分` : `${left} 秒`;
-      V.msg.hidden = false; V.msg.classList.add('hot'); V.msg.textContent = `${isBig ? '大魚！' : '上鉤了！'}按住竿子收線　${lt}`; V.msgUntil = performance.now() + 500;
+      V.msg.hidden = false; V.msg.classList.add('hot'); V.msg.textContent = `${isBig ? '大魚！' : '上鉤了！'}點一下收竿　${lt}`; V.msgUntil = performance.now() + 500;
     }
-    else if (a.cast === false && !V.anim && !V.drag && performance.now() > V.msgUntil) { V.msg.hidden = false; V.msg.classList.remove('hot'); V.msg.textContent = '拉住竿子往後甩'; }
+    else if (a.cast === false && !V.anim && !V.drag && performance.now() > V.msgUntil) { V.msg.hidden = false; V.msg.classList.remove('hot'); V.msg.textContent = '點竿子甩出去'; }
     else if (performance.now() > V.msgUntil) V.msg.hidden = true;
     // 提示框的位置：有魚、收線時在浮標上方；平常在竿尖旁邊
     if (!V.msg.hidden) {

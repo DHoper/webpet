@@ -190,7 +190,7 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'tank') stopTank();
-  ({ pets: renderPets, shop: renderShop, market: renderMarket, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
+  ({ store: renderStore, pets: renderPets, shop: renderShop, market: renderMarket, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -749,6 +749,86 @@ function renderPets() {
 // ---------- 商店 ----------
 // 市集：訂單、賣東西；商店：買東西（分開，才不用一直往下捲）
 function renderMarket() { renderOrders(); renderSell(); }
+
+// ---------- 點點小舖 ----------
+const SR = globalThis.WEBPET_STORE;
+function storeTick() {
+  const o = SR.tick(st, Date.now(), hooks);
+  if (o.staffPaid) toast(`${nameOf(SR.staffOf(st).id)}幫你結了 ${o.staffPaid} 位客人 <span class="price">${COIN}${o.staffSum}</span>`);
+  if (o.came || o.left || o.staffPaid) save();
+}
+function renderStore() {
+  storeTick();
+  const S = SR.ensure(st), sf = SR.staffOf(st);
+  $('st-today').innerHTML = `今天 <span class="price">${COIN}${S.day === ST.today() ? S.today : 0}</span>`;
+  $('st-staff').innerHTML = sf ? `店員 <img src="${petThumb(sf.id)}" alt="">${esc(nameOf(sf.id))}` : '請一位店員';
+  $('st-staff').onclick = staffSheet;
+  // 櫃台：排隊的客人
+  const ct = $('st-counter');
+  if (!S.q.length) ct.innerHTML = `<p class="st-empty">${S.shelf.some(Boolean) || S.case.some(Boolean) ? '等客人上門…' : '先把東西擺上架'}</p>`;
+  else {
+    ct.innerHTML = S.q.map((c) => `<div class="st-c"><img class="st-who" src="${petThumb(c.who)}" alt="${CATALOG[c.who]?.name || ''}"><span class="st-items">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">`).join('')}</span><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c)}</span></button></div>`).join('')
+      + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c), 0)}</span></button>` : '');
+    for (const b of ct.querySelectorAll('[data-pay]')) b.addEventListener('click', () => { const n = SR.checkout(st, b.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
+    ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
+  }
+  drawSlots('shelf'); drawSlots('case');
+  $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
+  // 升級
+  const ups = [['shelf', `貨架 +2 格`], ['case', S.case.length ? '展示櫃 +2 格' : '展示櫃（放珠寶）'], ['sign', `招牌 Lv${S.up.sign + 1}（客人多）`]];
+  $('st-ups').innerHTML = ups.map(([k, label]) => { const c = SR.nextCost(st, k); return c == null ? '' : `<button class="btn px sm" data-up="${k}">${label} <span class="price">${COIN}${c}</span></button>`; }).join('');
+  for (const b of $('st-ups').querySelectorAll('[data-up]')) {
+    const c = SR.nextCost(st, b.dataset.up);
+    lock(b, st.coins < c, `還差 ${c - st.coins} 小魚乾`);
+    b.addEventListener('click', () => { if (SR.upgrade(st, b.dataset.up)) { save(); render(); toast('小舖升級了'); } });
+  }
+}
+function drawSlots(where) {
+  const S = SR.ensure(st), list = where === 'case' ? S.case : S.shelf, ul = $(where === 'case' ? 'st-case' : 'st-shelf');
+  ul.innerHTML = '';
+  list.forEach((sl, i) => {
+    const li = document.createElement('li');
+    if (!sl) {
+      li.innerHTML = `<button class="st-add" aria-label="上架">＋</button>`;
+      li.firstChild.addEventListener('click', () => stockSheet(where, i));
+    } else {
+      const r = SR.ref(st, sl.k), x = sl.price / r, tag = x <= 0.85 ? 'cheap' : x >= 1.3 ? 'dear' : '';
+      li.innerHTML = `<img src="${icon(sl.k)}" alt=""><b>${ITEMS[sl.k].name}<small>×${sl.n}</small></b>
+        <span class="st-price ${tag}"><button data-d="-1" aria-label="便宜一點">−</button><span><span class="price">${COIN}${sl.price}</span></span><button data-d="1" aria-label="貴一點">＋</button></span>`;
+      li.querySelector('img').addEventListener('click', () => slotSheet(where, i));
+      li.querySelector('b').addEventListener('click', () => slotSheet(where, i));
+      for (const b of li.querySelectorAll('[data-d]')) b.addEventListener('click', () => { SR.setPrice(st, where, i, sl.price + Math.max(1, Math.round(r * 0.1)) * +b.dataset.d); save(); drawSlots(where); });
+    }
+    ul.appendChild(li);
+  });
+}
+// 上架：挑背包裡能擺的東西
+function stockSheet(where, i) {
+  const ks = SR.stockable(st, where);
+  const el = sheet(`<div class="iv-head"><div><b>${where === 'case' ? '擺到展示櫃' : '上架'}</b></div></div>${ks.length ? `<ul class="gv">${ks.map((k) => `<li><button data-k="${k}"><img src="${icon(k)}" alt=""><span><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>建議 <span class="price">${COIN}${SR.ref(st, k)}</span></small></span></button></li>`).join('')}</ul>`
+    : `<p class="iv-desc">${where === 'case' ? '在工坊「加工」做戒指、項鍊' : '在工坊做料理、加工品，或收雞蛋牛奶'}</p><button class="btn px sheet-act">去工坊</button>`}`);
+  el.querySelector('.sheet-act')?.addEventListener('click', () => { el.close(); craftMode = 'work'; goTab('craft'); });
+  for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { if (SR.stock(st, where, i, b.dataset.k, SR.SLOT_MAX)) { el.close(); save(); render(); } });
+}
+// 點已上架的：補貨、收回
+function slotSheet(where, i) {
+  const sl = SR.ensure(st)[where === 'case' ? 'case' : 'shelf'][i];
+  if (!sl) return;
+  const have = st.inv[sl.k] || 0;
+  const el = sheet(`<div class="iv-head"><img src="${icon(sl.k)}" alt=""><div><b>${ITEMS[sl.k].name} ×${sl.n}</b><small>建議 <span class="price">${COIN}${SR.ref(st, sl.k)}</span>・背包還有 ${have}</small></div></div>
+    <button class="btn px primary sheet-act" data-a="more">補貨</button><button class="btn px" data-a="back">收回背包</button>`);
+  const more = el.querySelector('[data-a="more"]');
+  lock(more, !have || sl.n >= SR.SLOT_MAX, sl.n >= SR.SLOT_MAX ? '這格滿了' : '背包裡沒有了');
+  more.addEventListener('click', () => { SR.stock(st, where, i, sl.k, SR.SLOT_MAX); el.close(); save(); render(); });
+  el.querySelector('[data-a="back"]').addEventListener('click', () => { SR.unstock(st, where, i); el.close(); save(); render(); });
+}
+// 店員：長大的動物，帶出門那隻以外
+function staffSheet() {
+  const cur = SR.staffOf(st)?.id, ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active);
+  const el = sheet(`<div class="iv-head"><div><b>店員</b><small>親密度 3 級以上會幫你結帳</small></div></div>${ids.length ? `<ul class="gv">${ids.map((id) => `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>親密度 ${ST.level(st.owned[id])}</small></span></button></li>`).join('')}</ul>` : '<p class="iv-desc">要一隻長大、沒帶出門的動物</p>'}${cur ? '<button class="btn px" data-off>下班</button>' : ''}`);
+  for (const b of el.querySelectorAll('[data-id]')) b.addEventListener('click', () => { SR.setStaff(st, b.dataset.id); el.close(); save(); render(); });
+  el.querySelector('[data-off]')?.addEventListener('click', () => { SR.setStaff(st, null); el.close(); save(); render(); });
+}
 function renderShop() {
   const fb = $('shop-filters');
   if (!fb.childElementCount) {
@@ -879,7 +959,7 @@ function renderCraft() {
   for (const b of $('craft-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === craftMode));
   const ul = $('recipes');
   ul.innerHTML = '';
-  const list = craftMode === 'cook' ? WD.RECIPES : WD.FORGE;
+  const list = craftMode === 'cook' ? WD.RECIPES : craftMode === 'work' ? WD.WORKS : WD.FORGE;
   // 能做的排前面，再來是還缺材料的，鎖住的、已經有的放最後
   const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]) ? 2 : 1; };
   const order = list.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
@@ -888,7 +968,7 @@ function renderCraft() {
   const MAKER = { egg: 'hen', milk: 'cow', wool: 'sheep', fleece: 'alpaca' };   // 動物產的：還沒養就去領養
   const srcOf = (k) => MAKER[k] ? (st.owned[MAKER[k]] ? '' : 'pets')
     : SRC[k] || (ITEMS[k]?.price && SHOP.includes(k) ? 'shop' : Object.values(WD.CROPS).some((c) => c.item === k) ? 'farm' : '');
-  const SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養' };
+  const SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養', gem: '去敲原石' };
   for (const r of order) {
     const it = ITEMS[r.id], c = WD.canMake(st, r);
     const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
@@ -897,8 +977,9 @@ function renderCraft() {
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
     const needs = Object.entries(r.need).map(([k, n]) => {
       // 要幾個寫在名字後面；不夠的才另外寫「有幾個」
-      const have = st.inv[k] || 0, ok = have >= n, go = !ok && !lockedLv && srcOf(k);
-      const txt = `<img src="${icon(k)}" alt="">${ITEMS[k]?.name} ×${n}${ok ? '' : `<small>有 ${have}</small>`}`;
+      const any = WD.ANY_NAME[k], pool = WD.anyOf(st, k);
+      const have = pool ? pool.reduce((t, x) => t + st.inv[x], 0) : st.inv[k] || 0, ok = have >= n, go = !ok && !lockedLv && (any ? 'gem' : srcOf(k));
+      const txt = `<img src="${icon(any ? any[1] : k)}" alt="">${any ? any[0] : ITEMS[k]?.name} ×${n}${ok ? '' : `<small>有 ${have}</small>`}`;
       return go ? `<button type="button" class="lack" data-src="${go}" title="${SRC_NAME[go]}">${txt}</button>` : `<span class="${ok ? '' : 'lack'}">${txt}</span>`;
     });
     if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}${have >= r.fish ? '' : `<small>有 ${have}</small>`}`;
@@ -907,6 +988,7 @@ function renderCraft() {
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
     b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
+    if (craftMode === 'work' && WEBPET_STORE.kindOf(r.id)) li.querySelector('small').textContent = `店裡約 ${WEBPET_STORE.ref(st, r.id)}`;
     lock(b, !c.ok, c.why);
     b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
     li.querySelector('.acts').appendChild(b);
@@ -1041,7 +1123,7 @@ function renderAngle() {
   box.innerHTML = a.got.slice(-10).map((f) => `<span class="slot"><img src="${fishIcon(f.sp)}" alt="${FISH[f.sp].name}" title="${FISH[f.sp].name} ${f.cm} 公分"></span>`).join('') + (n ? `<span class="ang-n">${n} 條</span>` : '');
   $('ang-state').className = `ang-state${a.bite ? ' hot' : ''}`;
   const big = ANG.big(a.bite);
-  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上按住竿子收線' : '上鉤了！到網頁上按住竿子收線') : a.cast === false ? '到網頁上拉住竿子往後甩' : '';
+  $('ang-state').textContent = a.bite ? (big ? '大魚上鉤了！到網頁上點一下收竿' : '上鉤了！到網頁上點一下收竿') : a.cast === false ? '到網頁上點竿子甩出去' : '';
   $('ang-state').hidden = !a.bite && a.cast !== false;
 }
 function fishRow(f, acts, note) {

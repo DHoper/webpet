@@ -39,10 +39,26 @@
     ore: { name: '礦石', kind: 'material', sell: 12, desc: '臘腸挖到的，可以煉成鐵錠' },
     ingot: { name: '鐵錠', kind: 'material', sell: 45, desc: '鍛造工具的材料' },
     fertilizer: { name: '肥料', kind: 'material', sell: 2, desc: '掃便便得到的，撒在田裡長得快一半' },
+    // 加工品：牧場、動物、挖掘的東西加工後，擺到點點小舖賣（比原料值錢）
+    cheese: { name: '起司', kind: 'goods', sell: 85, desc: '用牛奶做的' },
+    yogurt: { name: '草莓優格', kind: 'goods', sell: 75, desc: '牛奶加草莓' },
+    teaegg: { name: '茶葉蛋', kind: 'goods', sell: 70, desc: '自家的蛋和茶葉滷的' },
+    jam: { name: '草莓果醬', kind: 'goods', sell: 130, desc: '滿滿一罐草莓' },
+    ketchup: { name: '番茄醬', kind: 'goods', sell: 75, desc: '自己熬的' },
+    driedpotato: { name: '地瓜乾', kind: 'goods', sell: 65, desc: 'Q 彈的零嘴' },
+    teabag: { name: '茶包', kind: 'goods', sell: 95, desc: '自己種的茶葉' },
+    scarf: { name: '羊毛圍巾', kind: 'goods', sell: 90, desc: '暖呼呼' },
+    feltdoll: { name: '羊駝毛氈', kind: 'goods', sell: 120, desc: '羊駝毛戳出來的小娃娃' },
+    basket: { name: '竹籃', kind: 'goods', sell: 50, desc: '竹子編的' },
+    woodcarve: { name: '小木雕', kind: 'goods', sell: 50, desc: '用樹枝刻的小鳥' },
+    windchime: { name: '風鈴', kind: 'goods', sell: 80, desc: '叮鈴叮鈴' },
+    ring: { name: '寶石戒指', kind: 'jewel', sell: 120, desc: '鐵錠加一顆寶石（用你最便宜的那顆）' },
+    necklace: { name: '寶石項鍊', kind: 'jewel', sell: 300, desc: '鐵錠加一顆三級以上的寶石' },
+    goldcharm: { name: '金招財貓', kind: 'jewel', sell: 400, desc: '金塊打的，最高級的商品' },
     // 工具：做出來就一直有效
     hoe: { name: '鋤頭', kind: 'gear', desc: '可以開墾更多田地（第 7 塊以上）' },
     can2: { name: '大澆水壺', kind: 'gear', desc: '一次澆完所有田地' },
-    rod2: { name: '好釣竿', kind: 'gear', desc: '收竿時間長 30%，魚比較不會跑掉' },
+    rod2: { name: '好釣竿', kind: 'gear', desc: '大魚比較不會跑掉' },
     pot: { name: '鐵鍋', kind: 'gear', desc: '可以做更多料理' },
     shears2: { name: '好剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多一份' },
     // 料理：餵動物有大加成，也很好賣、可以交訂單
@@ -115,12 +131,32 @@
     { id: 'sprinkler', need: { ingot: 3, twig: 2 }, lv: 3 },
     { id: 'yarn', need: { wool: 1 }, repeat: true },             // 羊毛 → 毛線球（玩具）
   ];
+  // 加工：做給點點小舖賣的東西（都可以一直做）
+  const WORKS = [
+    { id: 'cheese', need: { milk: 2 } },
+    { id: 'teaegg', need: { egg: 2, tea: 1 } },
+    { id: 'scarf', need: { wool: 2 } },
+    { id: 'woodcarve', need: { twig: 4 } },
+    { id: 'ketchup', need: { tomato: 3 }, lv: 2 },
+    { id: 'driedpotato', need: { sweetpotato: 3 }, lv: 2 },
+    { id: 'basket', need: { bamboo: 3 }, lv: 2 },
+    { id: 'ring', need: { '@gem:1': 1, ingot: 1 }, lv: 2 },
+    { id: 'windchime', need: { ingot: 1, twig: 1 }, lv: 2 },
+    { id: 'yogurt', need: { milk: 1, strawberry: 1 }, lv: 3 },
+    { id: 'jam', need: { strawberry: 3 }, lv: 3 },
+    { id: 'feltdoll', need: { fleece: 1, wool: 1 }, lv: 3 },
+    { id: 'necklace', need: { '@gem:3': 1, ingot: 1 }, lv: 4 },
+    { id: 'teabag', need: { tea: 3 }, lv: 4 },
+    { id: 'goldcharm', need: { nugget: 1, ingot: 1 }, lv: 4 },
+  ];
+  for (const r of WORKS) r.repeat = true;
 
   // ---------- 市集 ----------
   // 名聲 → 牧場等級；每級解鎖的東西寫在物品／食譜的 lv
   const LEVELS = [0, 30, 90, 200, 400];
   const CATS = { crop: ['carrot', 'corn', 'hay', 'tomato', 'strawberry', 'rice', 'cabbage', 'sweetpotato', 'watermelon', 'tea'], animal: ['egg', 'milk', 'wool', 'fleece', 'onsenegg'],
-                 material: ['twig', 'ore', 'ingot', 'bamboo'], dish: Object.keys(ITEMS).filter((k) => ITEMS[k].dish), fish: ['fish'] };
+                 material: ['twig', 'ore', 'ingot', 'bamboo'], dish: Object.keys(ITEMS).filter((k) => ITEMS[k].dish), fish: ['fish'],
+                 goods: Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'goods' || ITEMS[k].kind === 'jewel') };
   const catOf = (k) => Object.keys(CATS).find((c) => CATS[c].includes(k)) || 'other';
   // 可以被訂單要的東西（要玩家做得到）
   const ORDER_POOL = [
@@ -130,6 +166,7 @@
     { item: 'ingot', q: [1, 2], lv: 2 }, { item: 'strawberry', q: [2, 4], lv: 3 }, { item: 'cornsoup', q: [1, 1], lv: 3 }, { item: 'fishsoup', q: [1, 1], lv: 3 },
     { item: 'cabbage', q: [2, 4] }, { item: 'cabbageegg', q: [1, 2], lv: 2 }, { item: 'sweetpotato', q: [3, 6], lv: 2 }, { item: 'roastpotato', q: [1, 2], lv: 3 },
     { item: 'watermelon', q: [1, 1], lv: 3 }, { item: 'melonjuice', q: [1, 1], lv: 4 }, { item: 'tea', q: [2, 4], lv: 4 }, { item: 'milktea', q: [1, 1], lv: 5 },
+    { item: 'cheese', q: [1, 2], lv: 2 }, { item: 'teaegg', q: [1, 2], lv: 2 }, { item: 'scarf', q: [1, 1], lv: 3 }, { item: 'jam', q: [1, 1], lv: 4 },
     { item: 'berrymilk', q: [1, 1], lv: 4 }, { item: 'omurice', q: [1, 1], lv: 5 }, { item: 'carrotcake', q: [1, 1], lv: 4 },
   ];
   const WHO = ['麵包店', '咖啡廳', '鄰居阿姨', '小學', '漁夫阿伯', '鐵匠', '甜點店', '便當店'];
@@ -157,8 +194,19 @@
 
   const ST = () => globalThis.WEBPET_STATE;
   const skill = (s) => ST()?.skill?.(s);
-  const has = (s, k, n = 1) => (s.inv[k] || 0) >= n;
-  const take = (s, k, n = 1) => { s.inv[k] = (s.inv[k] || 0) - n; if (s.inv[k] <= 0) delete s.inv[k]; };
+  // 「@gem:3」＝任何三級以上的寶石（用的時候從最便宜的拿）
+  const anyOf = (s, k) => {
+    const m = /^@gem:(\d)$/.exec(k);
+    if (!m) return null;
+    return Object.keys(s.inv).filter((x) => s.inv[x] > 0 && ITEMS[x]?.kind === 'gem' && ITEMS[x].tier >= +m[1]).sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
+  };
+  const ANY_NAME = { '@gem:1': ['寶石', 'gem_amethyst'], '@gem:3': ['三級以上的寶石', 'gem_aquamarine'] };
+  const has = (s, k, n = 1) => { const a = anyOf(s, k); return a ? a.reduce((t, x) => t + s.inv[x], 0) >= n : (s.inv[k] || 0) >= n; };
+  const take = (s, k, n = 1) => {
+    const a = anyOf(s, k);
+    if (a) { for (const x of a) { while (n > 0 && s.inv[x] > 0) { s.inv[x]--; n--; } if (!s.inv[x]) delete s.inv[x]; } return; }
+    s.inv[k] = (s.inv[k] || 0) - n; if (s.inv[k] <= 0) delete s.inv[k];
+  };
   const give = (s, k, n = 1) => { s.inv[k] = (s.inv[k] || 0) + n; };
   const level = (s) => { const r = s.market?.rep || 0; let l = 1; while (l < LEVELS.length && r >= LEVELS[l]) l++; return l; };
   const nextLevelAt = (s) => LEVELS[level(s)] ?? null;
@@ -258,7 +306,7 @@
     if (r.lv && level(s) < r.lv) return { ok: false, why: `牧場等級 ${r.lv} 解鎖` };
     if (r.gear && !s.gear[r.gear]) return { ok: false, why: `要先做${ITEMS[r.gear].name}` };
     if (!r.repeat && ITEMS[r.id]?.kind === 'gear' && s.gear[r.id]) return { ok: false, why: '已經有了', done: true };
-    const miss = Object.entries(r.need).filter(([k, n]) => !has(s, k, n)).map(([k, n]) => `${ITEMS[k]?.name || k} ×${n - (s.inv[k] || 0)}`);
+    const miss = Object.entries(r.need).filter(([k, n]) => !has(s, k, n)).map(([k, n]) => `${ANY_NAME[k]?.[0] || ITEMS[k]?.name || k} ×${anyOf(s, k) ? n : n - (s.inv[k] || 0)}`);
     if (r.fish && fishFor(s, r).length < r.fish) miss.push(r.minRare ? '稀有一點的魚（水桶裡）' : '水桶裡的魚');
     return miss.length ? { ok: false, why: `還缺 ${miss.join('、')}`, miss } : { ok: true };
   }
@@ -268,8 +316,8 @@
     if (r.fish) for (const f of fishFor(s, r).sort((a, b) => a.cm - b.cm).slice(0, r.fish)) s.fish.bucket = s.fish.bucket.filter((x) => x !== f);
     if (ITEMS[r.id]?.kind === 'gear') s.gear[r.id] = Date.now();
     else give(s, r.id);
-    const isForge = FORGE.includes(r);
-    ST()?.bump?.(s, isForge ? 'forged' : 'cooked', 1, hooks);
+    const isForge = FORGE.includes(r), isWork = WORKS.includes(r);
+    ST()?.bump?.(s, isWork ? 'crafted' : isForge ? 'forged' : 'cooked', 1, hooks);
     // 第一次做出某樣東西：名聲 +5
     s.market.made = s.market.made || {};
     if (!s.market.made[r.id]) { s.market.made[r.id] = Date.now(); s.market.rep += 5; }
@@ -355,7 +403,7 @@
   }
 
   globalThis.WEBPET_WORLD = {
-    CROPS, RECIPES, FORGE, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
+    CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
     ensure, tick, plotInfo, plant, water, fertilize, harvest, buyPlot,
     canMake, make, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
     poopToFertilizer, digLoot, randomSeed, catOf,

@@ -36,6 +36,7 @@
   const ICONS = {
     paw: ['............', '...aa..aa...', '...aa..aa...', '.aa......aa.', '.aa.aaaa.aa.', '...aaaaaa...', '..aaaaaaaa..', '..aaaaaaaa..', '..aaa..aaa..', '............', '............', '............'],
     shop: ['.aaaaaaaaaa.', 'aa.aa.aa.aaa', 'aa.aa.aa.aaa', 'aaaaaaaaaaaa', '.aa.aa.aa.a.', '............', '.a........a.', '.a.aaa....a.', '.a.a.a.aa.a.', '.a.a.a.aa.a.', '.aaaaaaaaaa.', '............'],
+    store: ['.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'a.aa.aa.aa.a', '.a..a..a..a.', '............', '.a........a.', '.a.aaa.aa.a.', '.a.a.a.aa.a.', '.a.a.a....a.', '.a.a.a....a.', 'aaaaaaaaaaaa', '............'],
     bag: ['....aaaa....', '...a....a...', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aa........aa', 'aa.aaaaaa.aa', 'aa.a....a.aa', 'aa.aaaaaa.aa', 'aa........aa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '............'],
     fish: ['............', '............', '....aaaa....', '..aaaaaaa..a', '.aa.aaaaaaaa', 'aaaaaaaaaaa.', '.aaaaaaaaaaa', '..aaaaaaa..a', '....aaaa....', '............', '............', '............'],
     clock: ['...aaaaaa...', '..aa....aa..', '.a...aa...a.', 'a....aa....a', 'a....aa....a', 'a....aaaa..a', 'a....aaaa..a', 'a..........a', '.a........a.', '..aa....aa..', '...aaaaaa...', '............'],

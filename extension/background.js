@@ -1,6 +1,6 @@
 // 背景：Alt+P 快捷鍵、番茄鐘計時、喝水／起身提醒。
 // 番茄鐘和提醒用 chrome.alarms，關掉小視窗也會照常計時；時間到會跳系統通知，網頁上的寵物也會有反應。
-importScripts('pets.js', 'shop.js', 'world.js', 'explore.js', 'home.js', 'angle.js', 'state.js');
+importScripts('pets.js', 'shop.js', 'world.js', 'explore.js', 'home.js', 'angle.js', 'store.js', 'state.js');
 const S = globalThis.WEBPET_STATE;
 
 async function activeTab() {
@@ -83,6 +83,8 @@ chrome.alarms.onAlarm.addListener(async (a) => {
 async function badge() {
   try {
     const s = await S.load(), now = Date.now();
+    // 點點小舖：關著小視窗時客人照樣上門，有新客人在櫃台就存回去，圖示上的件數也會算
+    if (s.store) { const o = globalThis.WEBPET_STORE.tick(s, now); if (o.came || o.left || o.staffPaid) { s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s }); } }
     const al = S.alerts(s, now), bite = al.bite, n = S.badgeCount(al);
     await chrome.action.setBadgeBackgroundColor({ color: bite ? '#E0533F' : '#F2A93B' });
     await chrome.action.setBadgeText({ text: bite ? '!' : n ? String(n) : '' });

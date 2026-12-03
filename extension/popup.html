@@ -30,6 +30,7 @@
         <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
         <button role="tab" aria-selected="false" data-tab="items"><i class="ic" data-ic="bag"></i>背包</button>
         <button role="tab" aria-selected="false" data-tab="ranch"><i class="ic" data-ic="sprout"></i>牧場</button>
+        <button role="tab" aria-selected="false" data-tab="store"><i class="ic" data-ic="store"></i>小舖</button>
         <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>探索</button>
         <button role="tab" aria-selected="false" data-tab="focus"><i class="ic" data-ic="clock"></i>專注</button>
         <button role="tab" aria-selected="false" data-tab="collect"><i class="ic" data-ic="star"></i>圖鑑</button>
@@ -133,11 +134,22 @@
       <h3 id="decor-h">裝飾<small id="decor-count"></small></h3>
       <div class="decor" id="decor"></div>
     </section>
+    <section id="tab-store" class="panel" hidden>
+      <div class="st-head"><span id="st-today"></span><span id="st-staff"></span></div>
+      <div class="st-counter px" id="st-counter"></div>
+      <h3 class="st-h">貨架</h3>
+      <ul class="st-slots" id="st-shelf"></ul>
+      <h3 class="st-h" id="st-case-h">展示櫃</h3>
+      <ul class="st-slots" id="st-case"></ul>
+      <div class="st-ups" id="st-ups"></div>
+    </section>
+
     <section id="tab-craft" class="panel" hidden>
       <div class="rank px" data-rank></div>
       <div class="seg wide" id="craft-seg" role="radiogroup" aria-label="工坊">
         <button role="radio" data-mode="cook">烹飪</button>
         <button role="radio" data-mode="forge">鍛造</button>
+        <button role="radio" data-mode="work">加工</button>
       </div>
       <ul class="recipes" id="recipes"></ul>
     </section>
@@ -308,6 +320,7 @@
   <script src="explore.js"></script>
   <script src="home.js"></script>
   <script src="angle.js"></script>
+  <script src="store.js"></script>
   <script src="farmscene.js"></script>
   <script src="state.js"></script>
   <script src="lib/qrcode.js"></script>

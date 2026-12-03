@@ -115,7 +115,7 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 
 /* ---------- 分頁 ---------- */
 .navbar { position: sticky; top: 0; z-index: 5; margin: 0 -12px 10px; background: var(--wp-paper); }
-.tabs { display: grid; grid-template-columns: repeat(6, 1fr); padding: 6px 8px 0; border-bottom: 2px solid var(--wp-line); }
+.tabs { display: grid; grid-template-columns: repeat(7, 1fr); padding: 6px 4px 0; border-bottom: 2px solid var(--wp-line); }
 .subtabs { display: flex; gap: 2px; padding: 6px 12px; border-bottom: 2px solid var(--wp-line); background: var(--wp-paper); }
 .subtabs button { all: unset; cursor: pointer; padding: 4px 10px; font: 12px/1.3 var(--wp-px); color: var(--wp-sub); }
 .subtabs button:hover { color: var(--wp-ink); }
@@ -332,7 +332,7 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 /* ---------- 農場 ---------- */
 
 /* ---------- 工坊 ---------- */
-.seg.wide { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-bottom: 6px; }
+.seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; margin-bottom: 6px; }
 .recipes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .recipes li { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; padding: 4px 6px 4px 4px; background: var(--wp-panel); box-shadow: 0 2px 0 var(--wp-line); }
 .recipes li > img { width: 40px; height: 40px; object-fit: contain; }
@@ -684,3 +684,30 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .gv-fav { font-style: normal; margin-left: 4px; font-size: 10px; color: var(--wp-ink); background: var(--wp-goldSoft); padding: 0 3px; }
 .gv-bar { display: block; height: 5px; margin-top: 3px; background: var(--wp-paper); }
 .gv-bar i { display: block; height: 100%; background: var(--wp-mintDeep, #6cc28a); }
+
+/* 點點小舖 */
+.st-head { display: flex; justify-content: space-between; align-items: center; font: 12px/1 var(--wp-px); color: var(--wp-sub); margin: 2px 2px 6px; }
+#st-staff { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: var(--wp-well); }
+#st-staff img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.st-counter { display: grid; gap: 4px; min-height: 52px; padding: 6px; }
+.st-empty { margin: 10px 0; text-align: center; font-size: 12px; color: var(--wp-sub); }
+.st-c { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 6px; background: var(--wp-well); padding: 2px 4px 2px 2px; }
+.st-who { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.st-items { display: flex; gap: 3px; flex-wrap: wrap; }
+.st-items img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.st-all { justify-self: stretch; }
+.st-h { margin: 10px 2px 4px; font: 12px/1 var(--wp-px); font-weight: 400; color: var(--wp-sub); }
+.st-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.st-slots li { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 4px; background: var(--wp-well); min-height: 52px; }
+.st-slots li > img { grid-row: 1 / 3; width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; cursor: pointer; }
+.st-slots li > b { font: 12px/1.2 var(--wp-px); font-weight: 400; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-slots li > b small { margin-left: 3px; color: var(--wp-sub); }
+.st-price { display: flex; align-items: center; gap: 2px; font: 11px/1 var(--wp-px); }
+.st-price > span { min-width: 44px; text-align: center; }
+.st-price.cheap > span { color: #3f8f5a; }
+.st-price.dear > span { color: #c4553f; }
+.st-price button { all: unset; cursor: pointer; width: 18px; height: 18px; display: grid; place-items: center; background: var(--wp-paper); }
+.st-price button:hover, .st-price button:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.st-add { all: unset; grid-column: 1 / 3; grid-row: 1 / 3; cursor: pointer; display: grid; place-items: center; height: 100%; min-height: 44px; font: 18px/1 var(--wp-px); color: var(--wp-sub); }
+.st-add:hover, .st-add:focus-visible { color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.st-ups { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }

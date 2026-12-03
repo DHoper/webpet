@@ -159,7 +159,7 @@ globalThis.WEBPET_SKILLS = {
   siamese: { id: 'alert', name: '叫你收竿', kind: 'help', desc: '大魚上鉤時，等你的時間多一倍' },
   shiba: { id: 'twig', name: '撿樹枝', kind: 'make', desc: '在家每 6 小時撿一根樹枝' },
   golden: { id: 'retrieve', name: '叼回來', kind: 'help', desc: '大魚把線扯斷時，一半機會叼回來' },
-  husky: { id: 'pull', name: '雪橇犬的力氣', kind: 'help', desc: '收線時拉力漲得慢' },
+  husky: { id: 'pull', name: '雪橇犬的力氣', kind: 'help', desc: '大魚比較不會跑掉' },
   dachshund: { id: 'dig', name: '挖寶', kind: 'make', desc: '在家每 8 小時挖出一樣東西；挖掘多 2 體力' },
   chihuahua: { id: 'coins', name: '撿零錢', kind: 'make', desc: '在家每 6 小時撿到零錢' },
   hen: { id: 'eggs', name: '下蛋', kind: 'make', desc: '在家每 12 小時下一顆蛋' },

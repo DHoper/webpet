@@ -28,21 +28,17 @@ with sync_playwright() as p:
     if sel.strip(): errs.append('dragging the rod selected page text')
     if clicks: errs.append('dragging the rod clicked the page')
     if drags: errs.append('dragging the rod dragged a page image')
-    # 2) 收線：上鉤後按水面開始，之後按在網頁的連結上也算拉、不會點到
+    # 2) 收竿：上鉤後點一下水面就收上來（不再有按住收線的小遊戲）
     sw.evaluate("chrome.storage.local.get('webpet_state').then(r=>{const s=r.webpet_state;s.angle.cast=true;s.angle.bite={sp:'fi01',cm:20,big:false,until:Date.now()+600e3};s.angle.last=Date.now();s._w='x';return chrome.storage.local.set({webpet_state:s})})")
     pg.wait_for_timeout(1200)
-    wr = P['water']; pg.mouse.move(x0 + w * (wr['x0'] + wr['x1']) / 2, y0 + h * (wr['y0'] + wr['y1']) / 2); pg.mouse.down(); pg.wait_for_timeout(200); pg.mouse.up()
-    link = pg.locator('a.lk').nth(2).bounding_box()
-    pg.mouse.move(link['x'] + 10, link['y'] + 8)
-    for i in range(45):
-        pg.mouse.down(); pg.wait_for_timeout(260); pg.mouse.up(); pg.wait_for_timeout(140)
-        if sw.evaluate(GETA)['got']: break
+    wr = P['water']; pg.mouse.click(x0 + w * (wr['x0'] + wr['x1']) / 2, y0 + h * (wr['y0'] + wr['y1']) / 2); pg.wait_for_timeout(600)
     a = sw.evaluate(GETA); clicks = pg.evaluate("window.clicks"); sel = pg.evaluate("String(getSelection())")
-    print('after fight: landed', len(a['got']), 'clicks', clicks, 'selected', repr(sel[:20]))
-    if not a['got']: errs.append('pressing elsewhere on the page did not reel in')
+    print('after click: landed', len(a['got']), 'clicks', clicks, 'selected', repr(sel[:20]))
+    if not a['got']: errs.append('one click on the water did not reel in')
     if clicks: errs.append('reeling clicked the page')
     if sel.strip(): errs.append('reeling selected page text')
-    # 3) 釣完：網頁恢復正常可以點
+    # 3) 釣完：網頁照常可以點
+    link = pg.locator('a.lk').nth(2).bounding_box()
     pg.wait_for_timeout(1500); pg.mouse.click(link['x'] + 10, link['y'] + 8); pg.wait_for_timeout(200)
-    if pg.evaluate("window.clicks") != 1: errs.append('page not clickable after the fight')
+    if pg.evaluate("window.clicks") != 1: errs.append('page not clickable after reeling in')
     print(errs)
