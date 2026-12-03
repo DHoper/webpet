@@ -65,6 +65,7 @@
     // 寵物走過來看
     if (PG.free() && !PG.me.surface) PG.walkTo(Math.max(PG.W(), Math.min(innerWidth - PG.W(), FM.x + 180)), () => PG.doSit(20));
   }
+  globalThis.WEBPET_LIFE?.onDie(() => close());   // 擴充功能更新：舊的牧場收掉
   function close() {
     if (!FM) return;
     removeEventListener('keydown', onKey, true);

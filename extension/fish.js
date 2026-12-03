@@ -132,6 +132,7 @@
     syncAq();
     requestAnimationFrame(stepAq);
   }
+  globalThis.WEBPET_LIFE?.onDie(() => closeTank());   // 擴充功能更新：舊的魚缸收掉
   function closeTank() {
     if (!A) return;
     removeEventListener('keydown', aqKey, true);

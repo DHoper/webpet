@@ -3,6 +3,10 @@
 (() => {
   if (!globalThis.WEBPET_ANGLE || globalThis.WEBPET_ANGLE.onPage) return;
   const ST = () => globalThis.WEBPET_STATE;
+  const LIFE = globalThis.WEBPET_LIFE;
+  const setInterval = (f, ms) => LIFE.every(f, ms);
+  const addEventListener = (t, f, o) => LIFE.on(globalThis, t, f, o);
+  const removeEventListener = (t, f, o) => LIFE.off(globalThis, t, f, o);
   const { BAIT, big, cast, count, full, mins, pullIn, reel, start, stop, tick } = globalThis.WEBPET_ANGLE;
 
   // ======================= 網頁上的池塘 =======================
@@ -141,7 +145,8 @@
     if (on) { try { getSelection()?.removeAllRanges(); } catch {} }
   }
   // 蓋著的時候：網頁不能開始選字、拖圖片
-  for (const t of ['selectstart', 'dragstart']) document.addEventListener(t, (e) => { if (V?.cover?.classList.contains('on')) e.preventDefault(); }, true);
+  for (const t of ['selectstart', 'dragstart']) LIFE.on(document, t, (e) => { if (V?.cover?.classList.contains('on')) e.preventDefault(); }, true);
+  LIFE.onDie(() => teardown());   // 擴充功能更新：舊的池塘收掉
   function teardown() { if (!V) return; for (const e of V.els) e.remove(); V = null; mouse.down = false; endDrag(); }
   function setMin(on) { const a = A(); if (!a) return; a.min = on; PG.save(); teardown(); build(); }
   function end() {
@@ -446,7 +451,7 @@
     // 平常只是浮標輕輕晃：20fps 就夠；大魚咬或收線時全速
     const calm = !A()?.bite && !V?.R && !V?.anim;
     if (!calm || now - lastDraw > 48) { lastDraw = now; try { frame(now); } catch (e) { console.warn('[webpet] angle', e); } }
-    if (A()) raf = requestAnimationFrame(loop);
+    if (A() && LIFE.alive()) raf = requestAnimationFrame(loop);
   }
   function wake() { if (!raf && A()) raf = requestAnimationFrame(loop); if (!A()) teardown(); }
   setInterval(wake, 1000);

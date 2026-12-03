@@ -7,6 +7,11 @@
 (() => {
   if (window.top !== window || window.__webpet2) return;
   window.__webpet2 = true;
+  // 計時器和 window／document 上的事件都經過 WEBPET_LIFE 登記：擴充功能更新後舊的這份會整個收掉（theme.js）
+  const LIFE = globalThis.WEBPET_LIFE;
+  const setInterval = (f, ms) => LIFE.every(f, ms);
+  const addEventListener = (t, f, o) => LIFE.on(globalThis, t, f, o);
+  const removeEventListener = (t, f, o) => LIFE.off(globalThis, t, f, o);
 
   const CATALOG = globalThis.WEBPET_CATALOG;
   const DEFAULTS = globalThis.WEBPET_DEFAULTS;
@@ -1530,7 +1535,7 @@
   }
   function closeMenu() { menuEl.hidden = true; }
   // 影子 DOM 是 closed：從 document 看不到裡面，點選單時路徑只有 host，所以裡外分開判斷
-  document.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(host)) closeMenu(); }, true);
+  LIFE.on(document, 'pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(host)) closeMenu(); }, true);
   root.addEventListener('pointerdown', (e) => { if (!menuEl.hidden && !e.composedPath().includes(menuEl)) closeMenu(); }, true);
   function saveSettings() { chrome.storage.sync.set({ webpet_settings: settings }); }
   function setStay(on) {
@@ -1546,7 +1551,7 @@
     bump('hides');
     settings = { ...settings, enabled: false }; saveSettings();
   }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  LIFE.on(document, 'keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
   // ---------- 小馬賽跑：小馬跑到終點之前，用游標依序點完 5 面旗子就贏 ----------
   let race = null;
@@ -1780,7 +1785,7 @@
   }
   // ---------- 換分頁：寵物從旁邊跑進來 ----------
   let hiddenSince = 0;
-  document.addEventListener('visibilitychange', () => {
+  LIFE.on(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenSince = performance.now(); return; }
     if (!hiddenSince || performance.now() - hiddenSince < 1500) return;
     hiddenSince = 0;
@@ -2573,10 +2578,10 @@
     }
     return false;
   }
-  document.addEventListener('play', () => setTimeout(() => { if (settings.pageAware) reactMedia(true); }, 700), true);
+  LIFE.on(document, 'play', () => setTimeout(() => { if (settings.pageAware) reactMedia(true); }, 700), true);
   // 看影片：坐下陪你看，看完伸懶腰
   let video = null, lastMedia = null;
-  document.addEventListener('play', (e) => {
+  LIFE.on(document, 'play', (e) => {
     if (e.target instanceof HTMLVideoElement) video = e.target;
     if (e.target instanceof HTMLMediaElement) lastMedia = e.target;
   }, true);
@@ -2593,7 +2598,7 @@
     if (m instanceof HTMLVideoElement) { const b = m.getBoundingClientRect(); if (b.width < 80 || b.bottom < 0 || b.top > innerHeight) return null; }
     return m;
   }
-  document.addEventListener('ended', (e) => { if (e.target === video && me.anim === 'sitidle') wakeIfSleeping(() => once('stretch')); }, true);
+  LIFE.on(document, 'ended', (e) => { if (e.target === video && me.anim === 'sitidle') wakeIfSleeping(() => once('stretch')); }, true);
   function watchVideo() {
     if (settings.stay) return false; // 待著：不自己跑去哪
     const r = video.getBoundingClientRect();
@@ -2603,7 +2608,7 @@
   }
 
   // 打字：坐到輸入框附近陪你
-  document.addEventListener('focusin', (e) => {
+  LIFE.on(document, 'focusin', (e) => {
     const t = e.target;
     if (!settings.pageAware || !(t instanceof HTMLElement) || !t.matches('input[type="text"],input[type="search"],input:not([type]),textarea,[contenteditable="true"]')) return;
     if (!free() && !(me.plan && me.plan.kind === 'wait')) return;
@@ -2614,7 +2619,7 @@
   }, true);
 
   // 按按鈕：附近的話嚇一跳
-  document.addEventListener('click', (e) => {
+  LIFE.on(document, 'click', (e) => {
     if (e.composedPath().includes(host)) return;
     const t = e.target instanceof Element ? e.target.closest('button,[role="button"],a') : null;
     if (!t || me.mode !== 'free' || me.anim === 'sleeploop') return;
@@ -2656,7 +2661,7 @@
     if (a) lostSeen = a.lost || 0;
   }
   function loop(now) {
-    if (!chrome.runtime?.id) { host.remove(); return; } // 擴充功能被移除或重新載入：這份舊的自己退場
+    if (!LIFE.alive()) { host.remove(); return; } // 擴充功能被移除或重新載入：這份舊的自己退場
     // 平常 30fps 就夠（像素動畫本身才 8～12fps）；被拎著、在空中時才跑滿，拖曳才跟手
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;

@@ -146,3 +146,31 @@ ${scope} {
 
   globalThis.WEBPET_THEME = { C, frame, icon, css, font, more, PX, SANS, ICONS };
 })();
+
+// 退場：擴充功能更新或重新載入後，舊版放在分頁裡的程式不會自己消失（計時器、事件還在跑）。
+// 每更新一次就多一份在背景空轉，網頁會越來越卡。這裡統一登記，失效時全部收掉；
+// 新版一載入就廣播 webpet:bye，舊的幾份馬上退場，不用等它們自己發現。
+(() => {
+  if (globalThis.WEBPET_LIFE) return;
+  const ivs = new Set(), ls = new Set(), cbs = [];
+  let dead = false;
+  function die() {
+    if (dead) return;
+    dead = true;
+    for (const i of ivs) clearInterval(i);
+    for (const e of ls) e[0].removeEventListener(e[1], e[2], e[3]);
+    ivs.clear(); ls.clear();
+    for (const f of cbs) { try { f(); } catch {} }
+  }
+  const alive = () => { if (dead) return false; if (globalThis.chrome?.runtime?.id) return true; die(); return false; };
+  const cap = (o) => !!(o === true || o?.capture);
+  const every = (f, ms) => { const id = setInterval(() => { if (alive()) f(); }, ms); ivs.add(id); return id; };
+  const on = (o, t, f, opt) => { o.addEventListener(t, f, opt); ls.add([o, t, f, opt]); };
+  const off = (o, t, f, opt) => { o.removeEventListener(t, f, opt); for (const e of ls) if (e[0] === o && e[1] === t && e[2] === f && cap(e[3]) === cap(opt)) ls.delete(e); };
+  if (globalThis.document && location.protocol !== 'chrome-extension:') {
+    document.dispatchEvent(new CustomEvent('webpet:bye'));
+    document.addEventListener('webpet:bye', die);
+    ivs.add(setInterval(alive, 3000));
+  }
+  globalThis.WEBPET_LIFE = { alive, die, every, on, off, onDie: (f) => cbs.push(f), get dead() { return dead; } };
+})();
