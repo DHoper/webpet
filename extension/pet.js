@@ -163,11 +163,10 @@
   const bodyK = () => Math.max(0.55, Math.min(1.5, (globalThis.WEBPET_SIZE?.[st?.active] || 36) / 36)) * (isBaby() ? 0.8 : 1);
   function computeScale() {
     const dpr = window.devicePixelRatio || 1;
-    // 大小：大 = 舊的中（2），中 1.5，小 1（以貓為準，單位是「一個美術像素佔幾個 CSS px」）
-    const want = { s: 1, m: 1.5, l: 2 }[settings.size] || 1.5;
-    // 先定貓（身高 36 的基準）的倍率，其他動物都從這個倍率換算，不各自四捨五入。
-    // 倍率在 2 以上取整數（像素方正）；2 以下用半格（1、1.5），不然 1 倍螢幕上小和中會一樣大
-    const base = qScale(want * dpr);
+    // 大小：小 1、中 1.5、大 2.5（以貓為準，單位是「一個美術像素佔幾個 CSS px」）。
+    // 大原本是 2，和中只差 1.33 倍看不太出來，改成 2.5（中→大 約 1.67 倍）
+    // 物品的倍率跟貓用同一套格子，碗、海綿才會跟貓一起變大
+    const base = sizeSteps(1, dpr)[settings.size] || sizeSteps(1, dpr).m;
     WS = base / dpr;
     const id = st?.active, units = atlas?.units || {};
     const h = units[id]?.h, real = globalThis.WEBPET_SIZE?.[id];
@@ -181,11 +180,11 @@
   }
 
   // 寶寶的整數倍率：在 1..max 裡挑寶寶身高最接近成年 75% 的，不超過成年（popup.js 同一條規則）
-  // 倍率格子：2 以上整數，2 以下 1、1.5
-  const qScale = (x) => (x >= 1.75 ? Math.round(x) : x >= 1.25 ? 1.5 : 1);
+
   // 動物的倍率：每隻的圖畫的大小不一樣（鸚鵡的圖有 48 高、真實只有貓的 2/3），
   // 所以從「真實身高 ÷ 圖高」算理想倍率，再挑最接近的格子：整數最好，其次半格、1/4 格，小於 1 最後才用。
   // 小、中、大一定一個比一個大（以前格子太粗，有幾隻中和大一樣大、鸚鵡三種都一樣）
+  const SIZE_K = { s: 1, m: 1.5, l: 2.5 };
   const CANDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8];
   const stepCost = (c, ideal) => Math.abs(Math.log(c / ideal)) + (c % 1 ? (c < 1.5 ? 0.09 : 0.05) : 0) + (c < 1 ? 0.12 : 0);
   function pickStep(ideal, above = 0) {
@@ -194,7 +193,7 @@
     return best;
   }
   function sizeSteps(ratio, dpr) {
-    const s = pickStep(dpr * ratio), m = pickStep(1.5 * dpr * ratio, s), l = pickStep(2 * dpr * ratio, m);
+    const s = pickStep(SIZE_K.s * dpr * ratio), m = pickStep(SIZE_K.m * dpr * ratio, s), l = pickStep(SIZE_K.l * dpr * ratio, m);
     return { s, m, l };
   }
   globalThis.WEBPET_SIZESTEPS = sizeSteps;
