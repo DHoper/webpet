@@ -167,7 +167,7 @@ globalThis.WEBPET_SKILLS = {
   persian: { id: 'admire', type: 'boost', where: '魚缸', name: '賞魚', desc: '陪你時，魚缸觀賞值多 30%' },
   giraffe: { id: 'lookout', type: 'boost', where: '旅行', name: '看得遠', desc: '帶牠去旅行，常多帶回一樣紀念品' },
   horse: { id: 'cart', type: 'boost', where: '市集', name: '載貨去市集', desc: '陪你時，賣東西和魚多 20%' },
-  rabbit: { id: 'burrow', type: 'util', where: '挖礦', name: '挖地洞', desc: '陪你時，礦坑第一層上面三排的土一下就挖開' },
+  rabbit: { id: 'burrow', type: 'util', where: '挖礦', name: '挖地洞', desc: '陪你時，挖礦每下多挖 1（硬石不算）' },
   hamster: { id: 'thrift', type: 'boost', where: '工坊', name: '囤材料', desc: '陪你時，工坊做東西會偷偷囤下一份材料（兩成機會）' },
   chihuahua: { id: 'guard', type: 'util', where: '小舖', name: '顧門口', desc: '當店員時，客人願意多等一倍才走' },
   cat_calico: { id: 'luck', type: 'boost', where: '小舖', name: '招財貓', desc: '當店員時，客人多兩成、小費兩倍' },

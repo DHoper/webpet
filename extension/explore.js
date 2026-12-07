@@ -168,7 +168,7 @@
     if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
     if (e.energy <= 0) return { ok: false, why: '沒體力了，等一下會慢慢回來（能量飲可以補）' };
     e.energy--;
-    t.hp -= power(s) + (skill(s) === 'burrow' && Math.floor(i / COLS) < 3 && t.t !== 'rock' && e.floor === 1 ? 9 : 0);   // 兔子挖地洞
+    t.hp -= power(s) + (skill(s) === 'burrow' && t.t !== 'rock' ? 1 : 0);   // 兔子挖地洞：挖土每下多 1（硬石不算）
     if (t.hp > 0) return { ok: true, hit: true };
     return { ok: true, broke: true, ...openCell(s, i) };
   }
