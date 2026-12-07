@@ -841,3 +841,31 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-ups small { display: block; font-size: 11px; color: var(--wp-sub); }
 .st-line:has(.st-empty) { align-self: stretch; align-items: center; justify-content: center; }
 .st-ups .acts button { min-width: 76px; justify-content: center; }
+
+.st-lv span:first-child { color: var(--wp-ink); }
+.st-lv .pbar span { background: var(--wp-mint) !important; }
+.st-top .st-lv { grid-column: 1; }
+.st-mk { all: unset; cursor: pointer; text-decoration: underline dotted; }
+.st-mk:hover:not([disabled]) { color: var(--wp-ink); }
+.st-mk[disabled] { text-decoration: none; cursor: default; }
+.st-lic { font-style: normal; font: 10px/1 var(--wp-px); margin-left: 6px; padding: 2px 4px 1px; color: var(--wp-paper); background: var(--wp-goldDeep); vertical-align: 1px; }
+/* 你不在的時候 */
+.st-away { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; padding: 10px 12px; margin-bottom: 8px; }
+.st-away-h { display: flex; align-items: baseline; gap: 8px; }
+.st-away-h b { font: 13px/1 var(--wp-px); font-weight: 400; }
+.st-away-h small { font-size: 11px; color: var(--wp-sub); }
+.st-away p { grid-column: 1; margin: 0; font-size: 12px; color: var(--wp-ink); }
+.st-away ul { grid-column: 1; list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.st-away li { display: flex; align-items: flex-end; gap: 1px; }
+.st-away li img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.st-away li small { font: 10px/1 var(--wp-px); color: var(--wp-sub); }
+.st-away-who { grid-column: 1; display: flex; gap: 2px; }
+.st-away-who img { width: 22px; height: 22px; image-rendering: pixelated; }
+.st-away > .btn { grid-column: 2; grid-row: 1 / 5; align-self: center; min-width: 48px; }
+
+.st-wall { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 94px); display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: #c9955f; box-shadow: inset 0 -3px 0 #a8784a; }
+.st-wall span { position: relative; width: 24px; height: 24px; background: #e8cfa8; display: grid; place-items: center; }
+.st-wall span.cs { background: #dfe6f2; box-shadow: inset 0 0 0 1px #b9c4d8; }
+.st-wall img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+.st-wall i { position: absolute; right: 0; bottom: 0; font: 10px/1 var(--wp-px); font-style: normal; color: #fff; text-shadow: 1px 1px 0 #6b4a2b; }
+.st-scene { min-height: 150px; }

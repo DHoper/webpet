@@ -33,8 +33,16 @@ s.store.rep = 80; SR.book(s, t1).v = 0; const c0 = s.coins; const o2 = SR.tick(s
 ok(SR.helps(s) && o2.left === 0 && s.coins > c0, `店員幫忙結帳（${o2.staffPaid} 位）`);
 // 升級
 s.coins = 10000;
+ok(!SR.upgrade(s, 'case'), '小舖等級不夠不能買展示櫃');
+s.store.lvxp = SR.LV_XP[6];
 ok(SR.upgrade(s, 'case') && s.store.case.length === 2 && SR.stock(s, 'case', 0, 'ring', 1), '買展示櫃後可以放戒指');
 ok(SR.upgrade(s, 'shelf') && s.store.shelf.length === 6, '貨架升級多 2 格');
+{ const z = S.fresh(); z.coins = 9999; SR.ensure(z); ok(!SR.buyLicense(z, 'auto'), '等級不夠不能買自動補貨'); z.store.lvxp = SR.LV_XP[2];
+  ok(SR.buyLicense(z, 'auto') && SR.hasLic(z, 'auto'), 'Lv3 可以買自動補貨');
+  z.inv.egg = 15; SR.stock(z, 'shelf', 0, 'egg', 1); ok(z.store.shelf[0].n === 1 && z.inv.egg === 14, '上架一個');
+  z.store.open = true; z.store.rep = 100; for (let i = 0; i < 30 && z.inv.egg === 14; i++) SR.visitor ? 0 : 0;
+  SR.snapshot(z); z.store.earned += 50; z.store.served += 2; z.store.sold.egg = { n: 3, rev: 50, pf: 20 };
+  const a = SR.away(z); ok(a.earned === 50 && a.served === 2 && a.sold[0][0] === 'egg', '不在的時候：賣了什麼、賺多少'); }
 // 加工：寶石戒指用最便宜的寶石
 const w = S.fresh(); w.owned.cat_grey = S.newPet('cat_grey', 'adult'); w.active = 'cat_grey'; w.market = { rep: 999 }; WD.ensure(w);
 w.inv = { gem_quartz: 1, gem_ruby: 1, ingot: 2, chain: 1 };
