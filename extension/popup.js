@@ -857,7 +857,7 @@ function renderStore() {
   $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
   $('st-shelf-n').textContent = `${S.shelf.filter(Boolean).length}/${S.shelf.length}`;
   // 擴充：一列一項，寫清楚多了什麼、店租多多少
-  const ups = [['shelf', '貨架 +2 格', '店租 +50／天'], ['case', S.case.length ? '展示櫃 +2 格' : '展示櫃', S.case.length ? '店租 +60／天' : '可以賣珠寶・店租 +60／天'], ['sign', `招牌 Lv${S.up.sign + 1}`, '客人多 15%・一天多 3 位・店租 +40／天']];
+  const ups = [['shelf', '貨架 +2 格', '店租 +50／天'], ['case', S.case.length ? '展示櫃 +2 格' : '展示櫃', S.case.length ? '店租 +60／天' : '可以賣珠寶・店租 +60／天'], ['sign', `招牌 Lv${S.up.sign + 1}`, '客人多 10%・一天多 2 位・店租 +40／天']];
   let locked = 0;
   const lic = Object.entries(SR.LICENSE).filter(([k, L]) => !SR.hasLic(st, k) && (lv >= L.lv || locked++ < 2)).map(([k, L]) => `<li><div><b>${L.name}<em class="st-lic">執照</em></b><small>${L.desc}</small></div><div class="acts">${lv < L.lv ? `<button data-lock="${L.lv}">${ic('lock', 's')}小舖 Lv${L.lv}</button>` : `<button class="main" data-lic="${k}"><span class="price">${COIN}${L.cost}</span></button>`}</div></li>`).join('');
   $('st-ups').innerHTML = lic + ups.map(([k, label, sub]) => { const c = SR.nextCost(st, k), need = SR.upLv(st, k); return c == null ? '' : `<li><div><b>${label}</b><small>${sub}</small></div><div class="acts">${lv < need ? `<button data-lock="${need}">${ic('lock', 's')}小舖 Lv${need}</button>` : `<button class="main" data-up="${k}"><span class="price">${COIN}${c}</span></button>`}</div></li>`; }).join('');
@@ -1012,7 +1012,7 @@ function slotSheet(where, i) {
 }
 // 店員：長大的動物，帶出門那隻以外
 // 店員：結一位客人 +1 經驗，等級越高能力越多、薪水越高
-const STAFF_PERK = ['你不在時幫忙結帳（沒小費）', '客人多 5%', '幫忙結帳也收小費', '一天多 3 位客人', '客人多 25%'];
+const STAFF_PERK = ['你不在時幫忙結帳（沒小費）', '客人多 5%', '幫忙結帳也收小費', '一天多 2 位客人', '客人多 25%'];
 function staffSheet() {
   const cur = SR.staffOf(st)?.id, trip = st.explore?.trip?.pet;
   const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active && id !== trip);

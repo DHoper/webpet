@@ -102,7 +102,7 @@ n0.inv = { cheese: 2 }; SR.stock(n0, 'shelf', 0, 'cheese', 1); SR.setPrice(n0, '
 ok(n0.store.shelf[1].price === 120, '同一樣東西再上架沿用上次定的價');
 n0.owned.shiba = S.newPet('shiba', 'adult'); SR.setStaff(n0, 'shiba'); n0.active = 'shiba'; ok(!SR.staffOf(n0), '帶出門的不能同時當店員');
 n0.active = 'cat_grey'; ok(SR.staffLv(n0, 'shiba') === 1 && SR.staffOf(n0), '新店員 Lv1');
-n0.store.xp.shiba = SR.STAFF_XP[3]; ok(SR.staffLv(n0, 'shiba') === 4 && SR.dayCap(n0) === 10 + Math.floor(n0.store.rep / 10) + 3, 'Lv4 店員一天多 3 位客人');
+n0.store.xp.shiba = SR.STAFF_XP[3]; ok(SR.staffLv(n0, 'shiba') === 4 && SR.dayCap(n0) === 10 + Math.floor(n0.store.rep / 12) + 2, 'Lv4 店員一天多 2 位客人');
 { const t0 = Date.now(), c = { id: 'x', who: 'berry', at: t0, items: [{ k: 'cheese', w: 'shelf', price: 100, cost: 0 }] };
   n0.store.q = [c]; n0.store.open = true; n0.store.last = t0; n0.store.shelf[0] = { k: 'cheese', n: 5, price: 100 }; const c0 = n0.coins;
   SR.tick(n0, t0 + SR.STAFF_WAIT + 60e3); ok(!n0.store.q.includes(c) && n0.coins > c0, '有店員：客人等一下就幫忙結帳，不會走掉'); }

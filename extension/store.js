@@ -14,25 +14,25 @@
   const CATS = { snack: '零食', drink: '飲料', stat: '文具', toy: '玩具', ice: '冰品' };
   const CAT_LIC = { stat: 'stat', toy: 'toy', ice: 'ice' };   // 這幾類要執照
   const GOODS = {
-    g_candy: { name: '水果糖', cat: 'snack', c: 6, p: 10, box: 20, d: 0 },
-    g_cookie: { name: '小餅乾', cat: 'snack', c: 10, p: 16, box: 12, d: 5 },
-    g_chips: { name: '洋芋片', cat: 'snack', c: 14, p: 22, box: 12, d: 7 },
+    g_candy: { name: '水果糖', cat: 'snack', c: 6, p: 12, box: 20, d: 0 },
+    g_cookie: { name: '小餅乾', cat: 'snack', c: 10, p: 20, box: 12, d: 5 },
+    g_chips: { name: '洋芋片', cat: 'snack', c: 14, p: 28, box: 12, d: 7 },
     g_choco: { name: '巧克力', cat: 'snack', c: 20, p: 32, box: 10, d: 0 },
-    g_water: { name: '礦泉水', cat: 'drink', c: 5, p: 9, box: 24, d: 0 },
-    g_blacktea: { name: '罐裝紅茶', cat: 'drink', c: 8, p: 14, box: 20, d: 0 },
-    g_soda: { name: '汽水', cat: 'drink', c: 9, p: 15, box: 20, d: 0 },
-    g_yakult: { name: '養樂多', cat: 'drink', c: 6, p: 11, box: 20, d: 3 },
-    g_sports: { name: '運動飲料', cat: 'drink', c: 12, p: 20, box: 12, d: 0 },
+    g_water: { name: '礦泉水', cat: 'drink', c: 5, p: 10, box: 24, d: 0 },
+    g_blacktea: { name: '罐裝紅茶', cat: 'drink', c: 8, p: 16, box: 20, d: 0 },
+    g_soda: { name: '汽水', cat: 'drink', c: 9, p: 18, box: 20, d: 0 },
+    g_yakult: { name: '養樂多', cat: 'drink', c: 6, p: 12, box: 20, d: 3 },
+    g_sports: { name: '運動飲料', cat: 'drink', c: 12, p: 24, box: 12, d: 0 },
     g_pencil: { name: '鉛筆', cat: 'stat', c: 4, p: 8, box: 30, d: 0 },
-    g_eraser: { name: '橡皮擦', cat: 'stat', c: 5, p: 9, box: 30, d: 0 },
-    g_notebook: { name: '筆記本', cat: 'stat', c: 15, p: 26, box: 10, d: 0 },
-    g_markers: { name: '彩色筆', cat: 'stat', c: 35, p: 60, box: 6, d: 0 },
-    g_marble: { name: '彈珠', cat: 'toy', c: 8, p: 14, box: 20, d: 0 },
-    g_yoyo: { name: '溜溜球', cat: 'toy', c: 25, p: 42, box: 8, d: 0 },
-    g_kite: { name: '風箏', cat: 'toy', c: 30, p: 52, box: 6, d: 0 },
-    g_gacha: { name: '扭蛋', cat: 'toy', c: 40, p: 70, box: 6, d: 0 },
-    g_popsicle: { name: '冰棒', cat: 'ice', c: 8, p: 15, box: 20, d: 2 },
-    g_cone: { name: '甜筒', cat: 'ice', c: 14, p: 25, box: 12, d: 2 },
+    g_eraser: { name: '橡皮擦', cat: 'stat', c: 5, p: 10, box: 30, d: 0 },
+    g_notebook: { name: '筆記本', cat: 'stat', c: 15, p: 30, box: 10, d: 0 },
+    g_markers: { name: '彩色筆', cat: 'stat', c: 35, p: 56, box: 6, d: 0 },
+    g_marble: { name: '彈珠', cat: 'toy', c: 8, p: 16, box: 20, d: 0 },
+    g_yoyo: { name: '溜溜球', cat: 'toy', c: 25, p: 40, box: 8, d: 0 },
+    g_kite: { name: '風箏', cat: 'toy', c: 30, p: 48, box: 6, d: 0 },
+    g_gacha: { name: '扭蛋', cat: 'toy', c: 40, p: 64, box: 6, d: 0 },
+    g_popsicle: { name: '冰棒', cat: 'ice', c: 8, p: 16, box: 20, d: 2 },
+    g_cone: { name: '甜筒', cat: 'ice', c: 14, p: 28, box: 12, d: 2 },
   };
   for (const [k, g] of Object.entries(GOODS)) if (!ITEMS[k]) ITEMS[k] = { name: g.name, kind: 'retail', cat: g.cat, desc: `${CATS[g.cat]}・跟批發商進貨` };
   const isGoods = (k) => !!GOODS[k];
@@ -51,7 +51,7 @@
   const QUEUE_MAX = 4, PATIENCE = 40 * MIN, EVERY = 10 * MIN;   // 營業中平均 10 分鐘一位客人
   // 一天最多幾位客人：口碑和招牌決定（5～14 位）。不然進貨加工可以無限賺，整個經濟會壞掉
   // 批發商品薄利多銷，所以客人比以前多（10～28 位）
-  const dayCap = (s) => { const S = ensure(s); return 10 + Math.floor(S.rep / 10) + 3 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 3 : 0); };
+  const dayCap = (s) => { const S = ensure(s); return 10 + Math.floor(S.rep / 12) + 2 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 2 : 0); };
   const SPOIL = 24 * 60 * MIN;   // 料理擺在架上一天會壞（有冷藏櫃 3 天）
 
   // ---------- 小舖等級：賣出東西給經驗，升級才能買執照、擴充 ----------
@@ -193,7 +193,7 @@
 
   // ---------- 營業成本：店租（店越大越貴）＋店員薪水（親密度越高越貴），營業中每小時扣 ----------
   function rentPerDay(s) { const S = ensure(s); return 80 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign; }
-  function wagePerDay(s) { const f = staffOf(s); return f ? 40 + 15 * f.lv : 0; }
+  function wagePerDay(s) { const f = staffOf(s); return f ? 30 + 10 * f.lv : 0; }
 
   // ---------- 帳本：每天一頁 ----------
   function book(s, now = Date.now()) {
@@ -255,7 +255,7 @@
   // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）、時段
   function rate(s, t = Date.now()) {
     const S = ensure(s), lv = staffOf(s)?.lv || 0;
-    return (1 + 0.15 * S.up.sign) * (lv >= 5 ? 1.25 : lv >= 2 ? 1.05 : 1) * (0.6 + S.rep / 125) * hourRate(t);
+    return (1 + 0.1 * S.up.sign) * (lv >= 5 ? 1.25 : lv >= 2 ? 1.05 : 1) * (0.6 + S.rep / 125) * hourRate(t);
   }
   const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
 
