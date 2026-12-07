@@ -1021,7 +1021,7 @@
     if (!sk || focusing() || P().sleeping) return;
     const hr = new Date().getHours(), today = ST.today(), r = Math.random();
     const hit = {
-      twig: r < 0.03, coins: r < 0.025, bamboo: r < 0.025, clover: r < 0.012,
+      twig: r < 0.03, coins: r < 0.025, onsen: r < 0.012, bamboo: r < 0.025, clover: r < 0.012,
       forage: (hr >= 19 || hr < 5) && r < 0.04,
       hoard: r < 0.05 && P().hoardDay !== today,
       catch: r < 0.05 && P().catchDay !== today,
@@ -1047,6 +1047,8 @@
       });
     if (sk === 'bamboo') // 小熊貓：採竹子
       return once('stretch', () => { dropLoot('bamboo', '採回來的嫩竹子（點一下收下）', '收下嫩竹子，在背包的食物裡'); say('嘰（給你）', 1600); });
+    if (sk === 'onsen') // 水豚：泡出溫泉蛋
+      return once('look', () => { dropLoot('onsenegg', '泡好的溫泉蛋（點一下收下）', '收下溫泉蛋，放進背包了'); say('呼～', 1400); });
     if (sk === 'clover') // 兔子：四葉幸運草
       return once('look', () => { dropLoot('clover', '四葉幸運草（點一下收下）', '收下四葉幸運草，放進背包了'); say('！', 1400); once('happy'); });
     if (sk === 'hoard') { // 倉鼠：每天一包瓜子

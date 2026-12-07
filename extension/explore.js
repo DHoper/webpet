@@ -197,6 +197,19 @@
   }
   // 下一層：要先挖到梯子
   const ladderOpen = (s) => ensure(s).grid.some((c) => c.t === 'ladder' && c.open);
+  // 視野：越深越暗，只看得到挖開的地方附近（礦燈每一階多看一格）。看不到的格子不知道是硬石、梯子還是泉水
+  //   第 1～2 層全部看得到；第 3～5 層看兩格；第 6 層以下看一格
+  function sight(s) {
+    const f = ensure(s).floor || 1, base = f <= 2 ? 99 : f <= 5 ? 2 : 1;
+    return base + WD.tier(s, 'lamp');
+  }
+  function visible(s, i, R = sight(s)) {
+    if (R >= 99) return true;
+    const g = ensure(s).grid, x = i % COLS, y = Math.floor(i / COLS);
+    if (y + 1 <= R) return true;   // 從洞口往下看
+    for (let k = 0; k < g.length; k++) if (g[k].open && Math.abs((k % COLS) - x) + Math.abs(Math.floor(k / COLS) - y) <= R) return true;
+    return false;
+  }
   // 換一座新礦坑：隨時可以，回到第 1 層
   function newMine(s) {
     const e = ensure(s);
@@ -315,7 +328,7 @@
 
   globalThis.WEBPET_EXPLORE = {
     GEMS, TIER, TRIPS, SOUV, COLS, ROWS, HP, FOSSILS, REGEN,
-    ensure, diggable, dig, newMine, stuck, tooHard, TOO_HARD, drink, eat, foods, foodEnergy, TRIP_PERK, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
+    ensure, diggable, dig, newMine, stuck, sight, visible, tooHard, TOO_HARD, drink, eat, foods, foodEnergy, TRIP_PERK, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
     bentos, travelers, canGo, go, tripInfo, comeBack, tripHours,
   };
 })();

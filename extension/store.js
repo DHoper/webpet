@@ -248,7 +248,7 @@
   const helps = (s) => !!staffOf(s);
   const STAFF_WAIT = 10 * MIN;
   const staffWait = (s) => STAFF_WAIT;
-  const patience = (s) => PATIENCE * (s && staffOf(s)?.id === 'chihuahua' ? 2 : 1);   // 吉娃娃顧門口
+  const patience = () => PATIENCE;
   // 時段：早上、中午、傍晚人多，半夜幾乎沒人（客人一天有上限，所以挑尖峰開店最省店租）
   const PEAKS = [[7, 9, 1.5, '早上'], [11.5, 13.5, 1.8, '中午'], [17.5, 20, 1.6, '傍晚']];
   function hourRate(t = Date.now()) {

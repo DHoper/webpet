@@ -13,6 +13,8 @@
   // 技能 id → 在家做什麼、多久一份
   const MAKE = {
     gift: { h: 4, item: 'gift' },
+    coins: { h: 3, coins: [8, 20] },
+    onsen: { h: 6, item: 'onsenegg' },
     twig: { h: 3, item: 'twig' },
     eggs: { h: 6, item: 'egg' },
     milk: { h: 24, item: 'milk' },

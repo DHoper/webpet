@@ -1981,9 +1981,16 @@ function drawDig(now) {
   const lampT = WD.tier(st, 'lamp');
   // 寶石礦燈：離挖開的地方兩格內都照得到
   const near2 = (i) => { const x = i % C, y = Math.floor(i / C); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (Math.abs(dx) + Math.abs(dy) > 2) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < C && yy >= 0 && yy < R && e.grid[yy * C + xx]?.open) return true; } return false; };
+  const sightR = EX.sight(st);
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
     const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
+    // 看不到的地方：一片黑，邊緣淡一點
+    if (!EX.visible(st, i, sightR)) {
+      g.fillStyle = '#15111C'; g.fillRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2);
+      if (noise(i, 31) > 0.7) px(q.x + Math.floor(noise(i, 32) * (q.w - 2)), q.y + Math.floor(noise(i, 33) * (q.h - 2)), 1, 1, '#2A2236');
+      continue;
+    }
     const dmg = Math.min(4, (t.h0 ?? EX.HP[r]) - t.hp);
     if (dmg > 0) {
       g.fillStyle = '#2E2638'; const cx = q.x + q.w / 2, cy = q.y + q.h / 2;

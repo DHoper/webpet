@@ -169,13 +169,13 @@ globalThis.WEBPET_SKILLS = {
   horse: { id: 'cart', type: 'boost', where: '市集', name: '載貨去市集', desc: '陪你時，賣東西和魚多 20%' },
   rabbit: { id: 'burrow', type: 'util', where: '挖礦', name: '挖地洞', desc: '陪你時，挖礦每下多挖 1（硬石不算）' },
   hamster: { id: 'thrift', type: 'boost', where: '工坊', name: '囤材料', desc: '陪你時，工坊做東西會偷偷囤下一份材料（兩成機會）' },
-  chihuahua: { id: 'guard', type: 'util', where: '小舖', name: '顧門口', desc: '當店員時，客人願意多等一倍才走' },
+  chihuahua: { id: 'coins', type: 'make', where: '在家', name: '撿零錢', desc: '在家每 6 小時撿到零錢' },
   cat_calico: { id: 'luck', type: 'boost', where: '小舖', name: '招財貓', desc: '當店員時，客人多兩成、小費兩倍' },
   siamese: { id: 'alert', type: 'util', where: '釣魚', name: '叫你收竿', desc: '大魚上鉤時，等你的時間多一倍' },
   golden: { id: 'retrieve', type: 'util', where: '釣魚', name: '叼回來', desc: '大魚把線扯斷時，一半機會叼回來' },
   dachshund: { id: 'dig', type: 'util', where: '挖礦', name: '聞寶', desc: '陪你時，挖礦聞得到哪格有東西，體力上限 +2' },
   husky: { id: 'sled', type: 'util', where: '旅行', name: '雪橇犬', desc: '帶牠去旅行，時間少四成' },
-  capy: { id: 'water', type: 'util', where: '農場', name: '愛泡水', desc: '陪你時，幫忙澆前 6 塊田' },
+  capy: { id: 'onsen', type: 'make', where: '在家', name: '泡溫泉蛋', desc: '在家每 12 小時泡出一顆溫泉蛋' },
   cockatiel: { id: 'song', type: 'fun', where: '網頁上', name: '唱歌', desc: '陪你時會在網頁上唱歌，教牠的話也會唱進去' },
 };
 

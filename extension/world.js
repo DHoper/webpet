@@ -410,7 +410,7 @@
   const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'garden' ? ST()?.skillBoost?.(s, 1.15) ?? 1.15 : 1);   // 兔子顧菜園
   // 灑水器：前六塊田，土一乾就自己澆
   const SPRINKLE = 6;
-  const sprinkled = (s, i) => (tier(s, 'sprinkler') >= 2) || (tier(s, 'sprinkler') >= 1 && i < SPRINKLE) || (skill(s) === 'water' && i < 6);   // 水豚愛泡水：幫忙澆前 6 塊
+  const sprinkled = (s, i) => (tier(s, 'sprinkler') >= 2) || (tier(s, 'sprinkler') >= 1 && i < SPRINKLE);
   function tick(s, now = Date.now()) {
     ensure(s);
     s.farm.plots.forEach((p, i) => {
