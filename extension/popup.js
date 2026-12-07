@@ -923,6 +923,9 @@ function staffSheet() {
   for (const b of el.querySelectorAll('[data-id]')) b.addEventListener('click', () => { SR.setStaff(st, b.dataset.id); el.close(); save(); render(); });
   el.querySelector('[data-off]')?.addEventListener('click', () => { SR.setStaff(st, null); el.close(); save(); render(); });
 }
+// 點到列裡的按鈕就不開說明。用事件當下的路徑判斷：按鈕按下去後內容會被換掉，
+// 那時 e.target 已經不在按鈕裡，用 closest 會誤判成點到列本身，跳出說明視窗
+const hitButton = (e) => e.composedPath().some((n) => n instanceof HTMLButtonElement);
 const shopEls = new Map();
 let shopBuilt = null;
 function renderShop() {
@@ -948,7 +951,7 @@ function renderShop() {
       const it = ITEMS[k];
       const li = document.createElement('li');
       li.className = 'px';
-      li.addEventListener('click', (e) => { if (!e.target.closest('button')) showItem(k); });   // 點一格看說明
+      li.addEventListener('click', (e) => { if (!hitButton(e)) showItem(k); });   // 點一格看說明
       const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時・澆 ${WD.CROPS[it.crop].stages} 次` : '';
       li.innerHTML = `<img src="${icon(k)}" alt="" decoding="async"><span class="have" hidden></span><b>${it.name}</b><small>${info}</small>
         ${it.kind === 'food' ? (([n, tip]) => `<span class="tag ft-${WEBPET_FOODTYPE(k)}" title="${tip}">${n}</span>`)(FT[WEBPET_FOODTYPE(k)]) : ''}<button class="btn px sm"></button>`;
@@ -1042,7 +1045,7 @@ function renderSell() {
   for (const k of keys) {
     const it = ITEMS[k], n = st.inv[k], p = WD.priceOf(st, k), up = p > it.sell;
     const li = document.createElement('li');
-    li.addEventListener('click', (e) => { if (!e.target.closest('button')) showItem(k); });
+    li.addEventListener('click', (e) => { if (!hitButton(e)) showItem(k); });
     const need = WD.orders(st).filter((o) => !o.done && o.item === k).reduce((a, o) => a + o.qty, 0);
     li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}${need ? `　<span class="rare">訂單要 ${need}</span>` : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `<span class="chg ${up ? 'up' : 'dn'}" title="平常 ${it.sell}">${up ? '漲' : '跌'} ${Math.abs(Math.round((p / it.sell - 1) * 100))}%</span>` : ''}</small></div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
@@ -1108,7 +1111,7 @@ function renderCraft() {
     const it = ITEMS[r.id], c = WD.canMake(st, r);
     const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
     const li = document.createElement('li');
-    li.addEventListener('click', (ev) => { if (!ev.target.closest('button')) showItem(r.id); });
+    li.addEventListener('click', (ev) => { if (!hitButton(ev)) showItem(r.id); });
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
     const needs = Object.entries(r.need).map(([k, n]) => {
       // 要幾個寫在名字後面；不夠的只換顏色，有幾個放在提示裡（多寫字會換行，煮完一道整排就跳）
@@ -1154,7 +1157,7 @@ function renderBag() {
       box.appendChild(h);
     }
     const li = document.createElement('li');
-    if (!r.placed) li.addEventListener('click', (e) => { if (!e.target.closest('button')) showItem(r.k); });   // 點一列看說明
+    if (!r.placed) li.addEventListener('click', (e) => { if (!hitButton(e)) showItem(r.k); });   // 點一列看說明
     li.innerHTML = `<img src="${icon(r.k)}" alt=""><div><b>${it.name}${r.n > 1 ? ` ×${r.n}` : ''}</b>${r.placed ? '<small>在網頁上</small>' : ''}</div><div class="acts"></div>`;
     const acts = li.querySelector('.acts');
     // main：主要動作（實心）；賣東西一律是次要（空心），每一列看起來才一致
