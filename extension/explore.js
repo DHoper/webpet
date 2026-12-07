@@ -73,7 +73,8 @@
     { id: 'lamp2', need: { ingot: 2, '@gem:3': 1 }, lv: 4 }, { id: 'boots2', need: { ingot: 3, wool: 2 }, lv: 3 }, { id: 'boots3', need: { ingot: 2, nugget: 1, fleece: 1 }, lv: 5 });
 
   // ---------- 挖掘場：側面剖開的土層 ----------
-  // 每天一座新礦坑，從第 1 層開始；最下面一排藏著往下的梯子，挖到就能下一層（越深越硬、東西越好）
+  // 礦坑會一直留著：最下面一排藏著往下的梯子，挖到就能下一層，越深越硬、東西越好。
+  // 土太硬（硬度超過力道 8 倍）就挖不動，要更好的鏟子；挖不動或挖膩了可以隨時換一座新礦坑從第 1 層開始。
   const COLS = 7, ROWS = 5, ENERGY = 8, REGEN = 60 * 60000;   // 體力每小時回 1
   const HP = [1, 2, 2, 3, 4];               // 越深越硬（第 2 層起每層再 +1）
   // 每一段深度會挖到什麼（權重）；gemN = 那個等級的寶石。深度＝排數＋(層數-1)
@@ -85,7 +86,12 @@
     [['', 20], ['rough_l', 30], ['gem2', 20], ['gem3', 15], ['orebox', 10], ['nugget', 5]],
     [['', 18], ['ore', 12], ['rough_l', 26], ['gem2', 16], ['gem3', 18], ['orebox', 6], ['nugget', 4]],
     [['', 15], ['ore', 10], ['rough_l', 20], ['gem3', 24], ['gem4', 6], ['orebox', 14], ['nugget', 11]],
+    [['', 14], ['ore', 8], ['rough_l', 16], ['gem3', 22], ['gem4', 10], ['orebox', 14], ['nugget', 16]],
+    [['', 12], ['ore', 6], ['rough_l', 12], ['gem3', 20], ['gem4', 16], ['orebox', 16], ['nugget', 18]],
+    [['', 10], ['ore', 6], ['rough_l', 10], ['gem3', 16], ['gem4', 22], ['orebox', 16], ['nugget', 20]],
   ];
+  const TOO_HARD = 8;   // 一格的硬度超過力道的幾倍就挖不動
+  const tooHard = (s, t) => t.hp > (power(s) + (skill(s) === 'burrow' && t.t !== 'rock' ? 1 : 0)) * TOO_HARD;
   const rng = (seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pick = (R, list) => { const sum = list.reduce((a, x) => a + x[1], 0); let r = R() * sum; for (const [k, w] of list) if ((r -= w) < 0) return k; return list[0][0]; };
@@ -104,12 +110,12 @@
 
   // 一層的格子：t＝'rock' 硬石、'ladder' 梯子、'spring' 地下泉（補體力）
   function genGrid(s, floor) {
-    const R = rng(`dig-${today()}-${s.created || ''}-${floor}`);
+    const R = rng(`dig-${ensure0(s).mine || today()}-${s.created || ''}-${floor}`);
     const grid = Array.from({ length: COLS * ROWS }, (_, i) => {
       const r = Math.floor(i / COLS), d = Math.min(LOOT.length - 1, r + floor - 1);
       let item = pick(R, LOOT[d]);
       if (/^gem\d$/.test(item)) item = gemOfTier(R, +item[3]);
-      return { hp: HP[r] + Math.min(4, floor - 1), item, open: false };
+      return { hp: HP[r] + floor - 1, item, open: false };
     });
     const at = (r0, r1) => r0 * COLS + Math.floor(R() * (r1 - r0 + 1) * COLS);
     grid[(ROWS - 1) * COLS + Math.floor(R() * COLS)].t = 'ladder';
@@ -118,20 +124,22 @@
     for (let n = floor >= 3 ? 2 : 1; n-- > 0;) { const c = grid[at(2, ROWS - 1)]; if (!c.t) c.item = `fo_${fos[Math.floor(R() * fos.length)][0]}`; }
     if (floor >= 2) {
       const c = grid[at(1, ROWS - 2)]; if (!c.t) { c.t = 'spring'; c.item = ''; }
-      for (let n = Math.min(6, 2 + floor); n-- > 0;) { const k = at(1, ROWS - 1), c = grid[k]; if (!c.t) { c.t = 'rock'; c.hp = 5 + floor; c.item = R() < 0.5 ? 'ore' : ''; } }
+      for (let n = Math.min(6, 2 + floor); n-- > 0;) { const k = at(1, ROWS - 1), c = grid[k]; if (!c.t) { c.t = 'rock'; c.hp = 5 + Math.round(floor * 1.5); c.item = R() < 0.5 ? 'ore' : ''; } }
     }
     for (const c of grid) c.h0 = c.hp;   // 原本多硬（畫裂痕用）
     return grid;
   }
-  function ensure(s) {
+  function ensure0(s) {
     if (!s.explore) s.explore = {};
-    const d0 = { day: '', energy: 0, grid: [], found: {}, trip: null, floor: 1, regen: 0 };
+    const d0 = { day: '', energy: 0, grid: [], found: {}, trip: null, floor: 1, regen: 0, mine: 0 };
     for (const k in d0) if (!(k in s.explore)) s.explore[k] = d0[k];
-    const e = s.explore;
-    if (e.day !== today()) {   // 每天換一座新礦坑、從第 1 層開始、體力回滿
-      e.day = today(); e.floor = 1; e.energy = maxEnergy(s); e.regen = Date.now();
-      e.grid = genGrid(s, 1);
-    }
+    return s.explore;
+  }
+  function ensure(s) {
+    const e = ensure0(s);
+    if (e.day !== today()) { e.day = today(); e.energy = Math.max(e.energy, maxEnergy(s)); e.regen = Date.now(); }   // 每天體力回滿（礦坑不換）
+    if (!e.mine) e.mine = Date.now();
+    if (!e.grid.length) e.grid = genGrid(s, e.floor || 1);
     // 體力慢慢回來
     const now = Date.now(), max = maxEnergy(s);
     if (e.energy >= max) e.regen = now;
@@ -166,7 +174,8 @@
   function dig(s, i, hooks) {
     const e = ensure(s), t = e.grid[i];
     if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
-    if (e.energy <= 0) return { ok: false, why: '沒體力了，等一下會慢慢回來（能量飲可以補）' };
+    if (tooHard(s, t)) return { ok: false, hard: true, why: '太硬了，挖不動，要更好的鏟子' };
+    if (e.energy <= 0) return { ok: false, why: '沒體力了，等一下會慢慢回來' };
     e.energy--;
     t.hp -= power(s) + (skill(s) === 'burrow' && t.t !== 'rock' ? 1 : 0);   // 兔子挖地洞：挖土每下多 1（硬石不算）
     if (t.hp > 0) return { ok: true, hit: true };
@@ -188,6 +197,14 @@
   }
   // 下一層：要先挖到梯子
   const ladderOpen = (s) => ensure(s).grid.some((c) => c.t === 'ladder' && c.open);
+  // 換一座新礦坑：隨時可以，回到第 1 層
+  function newMine(s) {
+    const e = ensure(s);
+    e.mine = Date.now(); e.floor = 1; e.grid = genGrid(s, 1);
+    return true;
+  }
+  // 這層還有能挖的格子嗎（全部挖開或剩下的都太硬）
+  const stuck = (s) => { const e = ensure(s); return !e.grid.some((t, i) => diggable(s, i) && !tooHard(s, t)) && !ladderOpen(s); };
   function descend(s) {
     const e = ensure(s);
     if (!ladderOpen(s)) return false;
@@ -298,7 +315,7 @@
 
   globalThis.WEBPET_EXPLORE = {
     GEMS, TIER, TRIPS, SOUV, COLS, ROWS, HP, FOSSILS, REGEN,
-    ensure, diggable, dig, drink, eat, foods, foodEnergy, TRIP_PERK, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
+    ensure, diggable, dig, newMine, stuck, tooHard, TOO_HARD, drink, eat, foods, foodEnergy, TRIP_PERK, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
     bentos, travelers, canGo, go, tripInfo, comeBack, tripHours,
   };
 })();

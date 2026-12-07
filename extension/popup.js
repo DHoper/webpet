@@ -1774,6 +1774,13 @@ function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
   const left = EX.regenLeft(st), gear = WD.GEAR.shovel.tiers[WD.tier(st, 'shovel') - 1] || '';
   $('dig-floor').textContent = `第 ${e.floor || 1} 層`;
+  $('dig-floor').title = `最深到過第 ${st.stats.deepest || 1} 層`;
+  // 挖不動了：這層剩下的都太硬、也還沒挖到梯子
+  const stk = EX.stuck(st);
+  $('dig-stuck').hidden = !stk;
+  $('dig-new').hidden = stk;
+  if (stk) $('dig-stuck').innerHTML = `這層剩下的都太硬了，換更好的鏟子，或<button class="text-btn" type="button">換一座新礦坑</button>`;
+  $('dig-stuck').querySelector('button')?.addEventListener('click', newMineSheet);
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力會慢慢回來">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
   $('dig-perk').innerHTML = pk ? `<img src="${petThumb(st.active)}" alt="">${pk.name}：${pk.text}` : '';
@@ -1811,6 +1818,12 @@ $('dig-drink').addEventListener('click', () => {
   const el = sheet(`<div class="iv-head"><div><b>補體力</b><small>體力 ${EX.ensure(st).energy} / ${EX.maxEnergy(st)}</small></div></div><ul class="gv">${fd.map((k) => `<li><button data-k="${k}"><img src="${icon(k)}" alt=""><span><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>體力 +${EX.foodEnergy(k)}</small></span></button></li>`).join('')}</ul>`);
   for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { const n = EX.eat(st, b.dataset.k); if (n) { save(); render(); toast(`體力 +${n}`); el.remove(); } });
 });
+function newMineSheet() {
+  const e = EX.ensure(st);
+  const el = sheet(`<div class="iv-head"><div><b>換一座新礦坑</b><small>現在在第 ${e.floor || 1} 層，換了會回到第 1 層</small></div></div><button class="btn px primary sheet-act">換</button>`);
+  el.querySelector('.sheet-act').addEventListener('click', () => { EX.newMine(st); save(); el.remove(); render(); toast('新的礦坑，從第 1 層開始'); });
+}
+$('dig-new').addEventListener('click', newMineSheet);
 let digBomb = false;
 $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig(); });
 (() => {
@@ -1996,6 +2009,7 @@ function drawDig(now) {
       if (Math.floor(now / 400 + i) % 7 === 0) px(hx - 1, hy - 1, 1, 1, '#fff');
     }
     if (seeLadder && t.t === 'ladder' && !t.open && Math.floor(now / 400) % 3 === 0) { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); }
+    if (dig && !t.open && EX.tooHard(st, t)) { g.fillStyle = 'rgba(30,24,40,.28)'; g.fillRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2); px(q.x + 3, q.y + 3, 2, 1, '#E8E0F0'); px(q.x + q.w - 5, q.y + q.h - 4, 2, 1, '#E8E0F0'); }   // 太硬挖不動：暗一點
     if (sniff && t.item && dig && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + q.w / 2, sy = q.y + 3; px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }
   }
   g.restore();

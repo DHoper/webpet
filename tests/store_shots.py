@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pop = base64.b64encode(pp.screenshot()).decode(); pp.close()
     pg = c.new_page(); pg.goto("http://127.0.0.1:8794/store.html"); pg.wait_for_timeout(3000)
     pg.evaluate("(src)=>{const i=document.createElement('img');i.src='data:image/png;base64,'+src;i.style.cssText='position:fixed;right:60px;top:40px;width:380px;border-radius:10px;box-shadow:0 12px 40px rgba(51,48,90,.35);z-index:2';document.body.appendChild(i)}", pop)
-    pg.evaluate(CAP, ['每天一座礦坑', '挖到梯子就往下一層，越深寶石越好，還有化石', 'left'])
+    pg.evaluate(CAP, ['一直往下挖', '挖到梯子就往下一層，越深寶石越好，還有化石', 'left'])
     pg.evaluate("document.getElementById('cap').style.top='560px'")
     pg.wait_for_timeout(400); pg.screenshot(path=f'{outd}/5.png'); pg.close()
     import subprocess; subprocess.run(['python3', os.path.join(here, 'store_promo.py'), f'{outd}/promo-440.png'], check=True)
