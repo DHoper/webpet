@@ -30,10 +30,9 @@
         <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
         <button role="tab" aria-selected="false" data-tab="items"><i class="ic" data-ic="bag"></i>背包</button>
         <button role="tab" aria-selected="false" data-tab="ranch"><i class="ic" data-ic="sprout"></i>牧場</button>
-        <button role="tab" aria-selected="false" data-tab="store"><i class="ic" data-ic="store"></i>小舖</button>
+        <button role="tab" aria-selected="false" data-tab="trade"><i class="ic" data-ic="store"></i>小舖</button>
         <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>探索</button>
-        <button role="tab" aria-selected="false" data-tab="focus"><i class="ic" data-ic="clock"></i>專注</button>
-        <button role="tab" aria-selected="false" data-tab="collect"><i class="ic" data-ic="star"></i>圖鑑</button>
+        <button role="tab" aria-selected="false" data-tab="task"><i class="ic" data-ic="check"></i>任務</button>
       </div>
       <div class="subtabs" id="subtabs" role="tablist" hidden></div>
     </div>
@@ -94,7 +93,6 @@
         <div class="swatches" id="swatches"></div>
       </div>
 
-      <div class="weekly px" id="weekly"></div>
       <h3 id="adopt-title">領養</h3>
       <div class="grid adopt" id="adopt"></div>
     </section>
@@ -222,26 +220,34 @@
           <button class="btn px primary" id="pomo-start">開始專心</button>
           <button class="btn px" id="pomo-stop" hidden>停止</button>
         </div>
-        <div class="pomo-opts">
-          <label>專心 <select id="pomo-focus"><option value="15">15</option><option value="25">25</option><option value="45">45</option><option value="60">60</option></select> 分</label>
-          <label>休息 <select id="pomo-brk"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select> 分</label>
+        <div class="opt-grid pomo-opts">
+          <label><span>專心</span><select id="pomo-focus"><option value="15">15</option><option value="25">25</option><option value="45">45</option><option value="60">60</option></select><span>分鐘</span></label>
+          <label><span>休息</span><select id="pomo-brk"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select><span>分鐘</span></label>
         </div>
       </div>
 
-      <h3>待辦<small id="todo-count"></small></h3>
-      <form class="todo-add" id="todo-form">
-        <input id="todo-input" type="text" maxlength="80" placeholder="要做什麼？" aria-label="新增待辦">
-        <button class="btn px sm" type="submit" aria-label="加入"><i class="ic m" data-ic="plus"></i></button>
-      </form>
-      <ul class="todos" id="todos"></ul>
-      <button class="text-btn" id="todo-clear" hidden>清掉已完成</button>
-
       <h3>提醒</h3>
-      <label class="row toggle"><span>喝水、起身提醒</span><input type="checkbox" id="remind-on"><i></i></label>
-      <div class="row remind-opts">
-        <label>喝水每 <select id="remind-water"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select> 分</label>
-        <label>起身每 <select id="remind-stand"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="90">90</option></select> 分</label>
+      <div class="remind px">
+        <label class="toggle remind-on"><span>喝水、起身提醒</span><input type="checkbox" id="remind-on"><i></i></label>
+        <div class="opt-grid">
+          <label><span>喝水</span><select id="remind-water"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select><span>分鐘一次</span></label>
+          <label><span>起身</span><select id="remind-stand"><option value="30">30</option><option value="50">50</option><option value="60">60</option><option value="90">90</option></select><span>分鐘一次</span></label>
+        </div>
       </div>
+    </section>
+
+    <section id="tab-todo" class="panel" hidden>
+      <form class="todo-new px" id="todo-form">
+        <div class="todo-line">
+          <input id="todo-input" type="text" maxlength="80" placeholder="要做什麼？" aria-label="新增待辦" autocomplete="off">
+          <button class="btn px sm primary" type="submit">加入</button>
+        </div>
+        <div class="opt-grid todo-opts">
+          <label><span>重複</span><select id="todo-rep"><option value="">不重複</option><option value="day">每天</option><option value="wd">平日</option><option value="week">每週</option><option value="month">每月</option></select><span></span></label>
+          <label id="todo-due-row"><span>期限</span><select id="todo-due"><option value="">不限</option><option value="today">今天</option><option value="week">本週</option><option value="month">本月</option></select><span></span></label>
+        </div>
+      </form>
+      <div id="todo-list"></div>
     </section>
 
     <section id="tab-ach" class="panel" hidden>

@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(800)
     H = "document.documentElement.getBoundingClientRect().height"
     sizes = {}
-    for t in ['pets', 'items', 'shop', 'market', 'farm', 'tank', 'craft', 'dig', 'fish', 'trip', 'focus', 'dex', 'book', 'ach']:
+    for t in ['pets', 'items', 'shop', 'market', 'farm', 'tank', 'craft', 'dig', 'fish', 'trip', 'focus', 'todo', 'dex', 'book', 'ach']:
         pg.evaluate(f"goTab('{t}')"); pg.wait_for_timeout(200); sizes[t] = pg.evaluate(H)
     pg.evaluate("goTab('farm')"); pg.wait_for_timeout(300)
     stage = pg.evaluate("(()=>{const r=document.querySelector('.fs-stage').getBoundingClientRect();return r.top})()")

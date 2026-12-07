@@ -25,7 +25,7 @@ with sync_playwright() as p:
     sw.evaluate("(()=>{const S=WEBPET_STATE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.owned.hen=S.newPet('hen','adult');s.active='cat_grey';s.checkin.last=S.today();s.inv.tank=1;s.inv.carrot=3;s.coins=2000;return chrome.storage.local.set({webpet_state:s})})()")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(800)
-    tabs = ['pets','focus'] + pg.evaluate("Object.values(GROUPS).flat().map(x=>x[0])")
+    tabs = ['pets'] + pg.evaluate("Object.values(GROUPS).flat().map(x=>x[0])")
     print('tabs', tabs)
     seen = {}
     for t in tabs:

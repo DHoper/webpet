@@ -2,7 +2,7 @@
 import os, sys, tempfile
 from playwright.sync_api import sync_playwright
 ext = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "extension"); errs = []
-PAGES = ['pets', 'bag', 'shop', 'market', 'farm', 'tank', 'craft', 'dig', 'gem', 'fish', 'trip', 'focus', 'dex', 'book', 'ach']
+PAGES = ['pets', 'bag', 'shop', 'market', 'farm', 'tank', 'craft', 'dig', 'gem', 'fish', 'trip', 'focus', 'todo', 'dex', 'book', 'ach']
 RICH = """(()=>{const S=WEBPET_STATE,W=WEBPET_WORLD,s=S.fresh();
 for(const id of ['shiba','hen','cat_grey']) s.owned[id]=S.newPet(id,'adult'); s.active='shiba'; s.checkin.last=S.today(); s.coins=4321;
 Object.assign(s.inv,{meat:5,corn:7,carrot:3,egg:4,milk:2,rough_s:2,rough_l:1,gem_quartz:2,seed_corn:3,seed_rice:2,hay:9,twig:6,stone:12,ore:4,ingot:2,fishfood:3});

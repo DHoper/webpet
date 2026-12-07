@@ -360,10 +360,41 @@
     return out;
   }
 
+  // ---------- 待辦 ----------
+  // 一次性：due 是最後一天（'' = 沒期限）；做完記 done（時間）
+  // 重複：rep = day 每天／wd 平日／week 每週／month 每月；這一期做完記 last = 期別，下一期自動回到沒做
+  const REPEAT = { day: '每天', wd: '平日', week: '每週', month: '每月' };
+  const dkey = (d) => d.toLocaleDateString('sv');
+  function periodOf(rep, now = new Date()) {
+    if (rep === 'month') return dkey(now).slice(0, 7);
+    if (rep === 'week') { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return 'w' + dkey(d); }   // 週一開始
+    return dkey(now);
+  }
+  // 「今天」「本週」「本月」換成最後一天
+  function dueOf(when, now = new Date()) {
+    const d = new Date(now);
+    if (when === 'today') return dkey(d);
+    if (when === 'week') { d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return dkey(d); }   // 到週日
+    if (when === 'month') return dkey(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    return /^\d{4}-\d{2}-\d{2}$/.test(when || '') ? when : '';
+  }
+  const offToday = (rep, now = new Date()) => rep === 'wd' && (now.getDay() === 0 || now.getDay() === 6);
+  // 這一期做完了沒（重複的）／做完了沒（一次性的）
+  const todoDone = (t, now = new Date()) => (t.rep ? t.last === periodOf(t.rep, now) : !!t.done);
+  // 現在該做：重複的這期還沒做（平日遇到週末不算）；一次性的已經到期或過期
+  function todoDue(t, now = new Date()) {
+    if (todoDone(t, now)) return false;
+    if (t.rep) return !offToday(t.rep, now);
+    return !!t.due && t.due <= dkey(now);
+  }
   function completeTodo(s, id, hooks) {
     const t = s.todos.find((x) => x.id === id);
-    if (!t || t.done) return false;
-    t.done = Date.now();
+    if (!t || todoDone(t)) return false;
+    if (t.rep) {
+      if (offToday(t.rep)) return false;
+      t.last = periodOf(t.rep); t.n = (t.n || 0) + 1;
+      bump(s, 'routines', 1, hooks);
+    } else t.done = Date.now();
     pruneTodos(s);
     bump(s, 'todos', 1, hooks);
     const d = today();
@@ -440,10 +471,11 @@
     return was;
   }
 
-  function addTodo(s, text) {
+  function addTodo(s, text, opt = {}) {
     const t = String(text || '').trim().slice(0, 80);
     if (!t) return null;
-    const todo = { id: Date.now() + Math.random(), text: t, done: 0, at: Date.now() };
+    const rep = REPEAT[opt.rep] ? opt.rep : '';
+    const todo = { id: Date.now() + Math.random(), text: t, done: 0, at: Date.now(), due: rep ? '' : dueOf(opt.due), rep };
     s.todos.unshift(todo);
     pruneTodos(s);
     return todo;
@@ -451,10 +483,25 @@
   // 做完的待辦一直沒清：只留最近 30 項做完的，總數最多 100 項，免得存檔越來越大
   function pruneTodos(s) {
     let done = 0;
-    s.todos = s.todos.filter((t) => !t.done || ++done <= 30).slice(0, 100);
+    s.todos = s.todos.filter((t) => t.rep || !t.done || ++done <= 30).slice(0, 100);
   }
   function removeTodo(s, id) { s.todos = s.todos.filter((t) => t.id !== id); }
-  function clearDone(s) { s.todos = s.todos.filter((t) => !t.done); }
+  function clearDone(s) { s.todos = s.todos.filter((t) => t.rep || !t.done); }
+  // 打錯勾：一次性的改回沒做；重複的把這一期取消（不扣已經拿的小魚乾，免得被拿來刷）
+  function undoTodo(s, id) {
+    const t = s.todos.find((x) => x.id === id);
+    if (!t || !todoDone(t)) return false;
+    if (t.rep) { t.last = ''; t.n = Math.max(0, (t.n || 0) - 1); } else t.done = 0;
+    return true;
+  }
+  function editTodo(s, id, patch) {
+    const t = s.todos.find((x) => x.id === id);
+    if (!t) return false;
+    if (patch.text !== undefined) { const v = String(patch.text).trim().slice(0, 80); if (v) t.text = v; }
+    if (patch.rep !== undefined) { t.rep = REPEAT[patch.rep] ? patch.rep : ''; if (t.rep) { t.due = ''; t.done = 0; } }
+    if (patch.due !== undefined && !t.rep) t.due = dueOf(patch.due);
+    return true;
+  }
 
   // ---------- 孵蛋 ----------
   const HATCH_MS = 3 * 3600000;
@@ -767,8 +814,7 @@
     const W = globalThis.WEBPET_WORLD, A = globalThis.WEBPET_ANGLE, H = globalThis.WEBPET_HOME;
     let crops = false;
     try { crops = (s.farm?.plots || []).some((_, i) => W.plotInfo(s, i, now).ready); } catch { /* 還沒有農場 */ }
-    let goal = false;
-    try { goal = weekly(s, now).list.some((g) => !g.done && goalProg(s, g) >= g.n); } catch { /* 舊存檔 */ }
+    const todo = (s.todos || []).some((t) => todoDue(t, new Date(now)));
     const made = Object.values(s.owned).map((p) => p.home?.n || 0);
     return {
       bite: !!(s.angle?.bite && s.angle.bite.until > now),
@@ -778,11 +824,11 @@
       tank: hasTank(s) && s.fish.tank.length > 0 && (tankHungry(s) || (s.fish.dirt || 0) > 60),
       made: made.some((n) => n > 0),
       madeFull: made.some((n) => n >= (H?.CAP || Infinity)),
-      goal,
+      todo,
       store: (s.store?.q?.length || 0) > 0,
     };
   }
-  const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'goal', 'store'].filter((k) => a[k]).length;
+  const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'todo', 'store'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

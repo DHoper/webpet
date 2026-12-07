@@ -17,7 +17,7 @@ with sync_playwright() as p:
     clicks = 0
     for i in range(N):
         if i % 25 == 0:
-            pg.evaluate(f"goTab('{random.choice(['pets','bag','shop','farm','tank','craft','dig','fish','trip','dex','book','ach','focus','settings'])}')")
+            pg.evaluate(f"goTab('{random.choice(['pets','bag','shop','farm','tank','craft','dig','fish','trip','dex','book','ach','focus','todo','settings'])}')")
         els = pg.evaluate("""(()=>{const out=[];document.querySelectorAll('button:not([disabled]):not([aria-disabled="true"]),[role=button],canvas#dig-cv').forEach((e,i)=>{const r=e.getBoundingClientRect();if(r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')&&!['bk-export','share-dl','share-copy'].includes(e.id))out.push([r.left+r.width/2,r.top+r.height/2,e.id||e.className]);});return out})()""")
         if not els: continue
         x, y, name = random.choice(els)

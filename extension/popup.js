@@ -197,7 +197,7 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'tank') stopTank();
-  ({ store: renderStore, pets: renderPets, shop: renderShop, market: renderMarket, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
+  ({ store: renderStore, pets: renderPets, shop: renderShop, market: renderMarket, todo: renderTodo, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -498,19 +498,20 @@ function pixelSelect(sel) {
   }
   sel._sync = sync; sync();
 }
-const PSELS = ['pomo-focus', 'pomo-brk', 'remind-water', 'remind-stand'];
+const PSELS = ['pomo-focus', 'pomo-brk', 'remind-water', 'remind-stand', 'todo-rep', 'todo-due'];
 for (const id of PSELS) pixelSelect($(id));
 const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 
-// 分頁：上面 6 個大分類，背包、牧場、探索、圖鑑底下再分子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
-// 背包：自己的東西和買賣／牧場：種、做／探索：出門拿東西回來／圖鑑：收集進度
+// 分頁：上面 6 個大分類，除了動物都有子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
+// 背包：自己有的東西和收集／牧場：種、做／小舖：買、賣、自己開店／探索：出門拿東西回來／任務：待辦、專注、成就
 const GROUPS = {
-  items: [['bag', '背包'], ['shop', '商店'], ['market', '市集']],
+  items: [['bag', '物品'], ['dex', '魚圖鑑'], ['book', '寶物']],
+  trade: [['shop', '商店'], ['market', '市集'], ['store', '我的店']],
   ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
   explore: [['dig', '挖掘'], ['gem', '原石'], ['fish', '釣魚'], ['trip', '旅行']],
-  collect: [['dex', '魚'], ['book', '寶物'], ['ach', '成就']],
+  task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
 };
-const lastSub = { items: 'bag', ranch: 'farm', explore: 'dig', collect: 'dex' };
+const lastSub = { items: 'bag', trade: 'shop', ranch: 'farm', explore: 'dig', task: 'todo' };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
@@ -647,9 +648,9 @@ function renderBff(id) {
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
   const al = ST.alerts(st), fishing = al.bite || al.bucket;
-  const on = { pets: petAlert || al.goal || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, collect: false, items: false, focus: false };
+  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: al.todo, items: false, trade: al.store };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
-  subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip };
+  subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip, todo: al.todo, store: al.store };
   applySubDots();
 }
 let subDots = {};
@@ -678,23 +679,7 @@ function renderStrip() {
   $('collect-all').innerHTML = `${ic('bag', 's')}${ready || ''}`;
   lock($('collect-all'), !ready, '還沒有做好的東西');
 }
-// 本週目標
-function renderWeekly() {
-  const W = ST.weekly(st), left = Math.ceil(ST.derbyLeft() / 864e5);
-  const done = W.list.filter((g) => g.done).length;
-  let h = `<div class="wk-head"><b>本週目標</b><small>${done}/3・剩 ${left} 天${W.all ? '' : `・全完成再 +${ST.WEEK_ALL}`}</small><button class="wk-share" id="wk-share" title="這週回顧做成分享圖" aria-label="這週回顧做成分享圖">${ic('share', 's')}</button></div>`;
-  W.list.forEach((g, i) => {
-    const p = ST.goalProg(st, g), ok = p >= g.n;
-    h += `<div class="wk-row${g.done ? ' done' : ''}"><span class="wk-name">${ST.goalName(g)}</span><div class="pbar sm"><span style="width:${(p / g.n) * 100}%"></span></div><small>${p}/${g.n}</small>${
-      g.done ? ic('check', 's') : ok ? `<button class="btn px sm primary" data-wk="${i}">${COIN}${ST.WEEK_PRIZE}</button>` : W.swapped ? '<span class="wk-sp"></span>' : `<button class="wk-swap" data-swap="${i}" title="換一個（每週一次）" aria-label="換一個目標">換</button>`}</div>`;
-  });
-  $('weekly').innerHTML = h;
-  $('wk-share').addEventListener('click', () => share((d) => globalThis.WEBPET_SHARE.week(st, atlas, d), '這週回顧', `這週和${nameOf(st.active)}的陪伴紀錄`, 'frame'));
-  for (const b of $('weekly').querySelectorAll('[data-wk]')) b.addEventListener('click', () => { const c = ST.claimGoal(st, +b.dataset.wk, hooks); save(); render(); if (c) reward('本週目標完成', { coins: c }); });
-  for (const b of $('weekly').querySelectorAll('[data-swap]')) b.addEventListener('click', () => { if (ST.swapGoal(st, +b.dataset.swap)) { save(); render(); } });
-}
 function renderPets() {
-  renderWeekly();
   // 鸚鵡：教牠說話（牠會一直重複）
   const tp = st.owned[V()], teach = CATALOG[V()]?.special === 'fly';
   $('teach').hidden = !teach;
@@ -1062,6 +1047,7 @@ function renderSell() {
       else if (!need && n > 1) add(`全部`, n);
     }
     acts.firstChild.className = 'main';
+    if (acts.children.length > 1) acts.append(acts.firstChild);   // 「賣 1」固定在最右邊，每列對齊
     ul.appendChild(li);
   }
 }
@@ -1178,10 +1164,12 @@ function renderBag() {
       if (!any) lock(acts.lastChild, true, it.kind === 'boost' ? '沒有寶寶' : '現在沒有誰能吃');
       if (it.kind === 'food' && WEBPET_FOODTYPE(r.k) !== 'any') { const [n, tip] = FT[WEBPET_FOODTYPE(r.k)]; acts.insertAdjacentHTML('afterbegin', `<span class="ftag ft-${WEBPET_FOODTYPE(r.k)}" title="${tip}">${n}</span>`); }
       if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
+      if (it.sell) acts.lastChild.classList.add('sell');
     } else if (it.kind === 'seed') {
       add('去種', () => goTab('farm'));
     } else if (it.kind === 'crop' || it.kind === 'material') {
       if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
+      if (it.sell) acts.lastChild.classList.add('sell');
     } else if (PLACEABLE[r.k]) {
       const already = st.placed.some((x) => x.item === r.k);
       add('放到網頁', () => {
@@ -1524,7 +1512,7 @@ function fmt(ms) {
 function tickPomo() {
   const m = st.pomo.mode;
   const box = document.querySelector('.pomo');
-  box.className = `pomo ${m}`;
+  box.className = `pomo px ${m}`;   // 留著 px：外框和其他卡片一樣
   $('pomo-time').textContent = m === 'idle' ? fmt(st.pomo.focus * 60000) : fmt(st.pomo.endsAt - Date.now());
   $('pomo-mode').textContent = m === 'focus' ? `專心中（第 ${st.pomo.round + 1} 輪）` : m === 'break' ? '休息一下' : st.pomo.round ? `今天完成 ${st.pomo.round} 輪` : '番茄鐘';
   $('pomo-start').hidden = m !== 'idle';
@@ -1537,22 +1525,6 @@ function renderFocus() {
   tickPomo();
   clearInterval(pomoT);
   pomoT = setInterval(() => { if (tab === 'focus') tickPomo(); }, 500);
-  // 待辦
-  const ul = $('todos');
-  ul.innerHTML = '';
-  for (const t of st.todos) {
-    const li = document.createElement('li');
-    if (t.done) li.className = 'done';
-    li.innerHTML = `<input type="checkbox" ${t.done ? 'checked disabled' : ''} aria-label="完成"><span>${esc(t.text)}</span><button class="del" aria-label="刪除">${ic('x')}</button>`;
-    li.querySelector('input').addEventListener('change', () => {
-      if (ST.completeTodo(st, t.id, hooks)) { save(); render(); toast(st.todosRewarded <= 10 ? `完成了！ +${EARN.todo}` : '完成了！'); }
-    });
-    li.querySelector('.del').addEventListener('click', () => { ST.removeTodo(st, t.id); save(); render(); });
-    ul.appendChild(li);
-  }
-  const done = st.todos.filter((t) => t.done).length;
-  $('todo-count').textContent = st.todos.length ? `${done}/${st.todos.length} 完成` : `每完成一項 +${EARN.todo} 小魚乾`;
-  $('todo-clear').hidden = !done;
   // 提醒
   $('remind-on').checked = !!st.remind.on;
   $('remind-water').value = String(st.remind.water);
@@ -1563,11 +1535,97 @@ $('pomo-start').addEventListener('click', () => { ST.pomoStart(st, 'focus'); sav
 $('pomo-stop').addEventListener('click', () => { ST.pomoStop(st); save(); render(); });
 $('pomo-focus').addEventListener('change', (e) => { st.pomo.focus = +e.target.value; save(); tickPomo(); });
 $('pomo-brk').addEventListener('change', (e) => { st.pomo.brk = +e.target.value; save(); });
+// ---------- 待辦 ----------
+// 分四段：該做了（到期、過期、這一期還沒做的重複事項）／之後（還沒到期、沒期限）／例行（這一期做完了）／做完了（收起來）
+let todoShowDone = false;
+const NEXT_REP = { day: '明天', wd: '下個平日', week: '下週', month: '下個月' };
+function dueLabel(t) {
+  if (t.rep) return `${ST.REPEAT[t.rep]}${t.n ? `・做了 ${t.n} 次` : ''}`;
+  if (!t.due) return '';
+  const days = Math.round((new Date(t.due + 'T00:00') - new Date(ST.today() + 'T00:00')) / 864e5);
+  if (days < 0) return `過期 ${-days} 天`;
+  if (days === 0) return '今天';
+  if (days === 1) return '明天';
+  if (days < 7) return `${['週日', '週一', '週二', '週三', '週四', '週五', '週六'][new Date(t.due + 'T00:00').getDay()]}前`;
+  return `${+t.due.slice(5, 7)}/${+t.due.slice(8)} 前`;
+}
+function todoRow(t) {
+  const done = ST.todoDone(t), li = document.createElement('li');
+  const late = !t.rep && !done && t.due && t.due < ST.today();
+  li.className = (done ? 'done' : '') + (late ? ' late' : '');
+  const meta = done && t.rep ? `${NEXT_REP[t.rep]}再來` : dueLabel(t);
+  li.innerHTML = `<input type="checkbox" ${done ? 'checked' : ''} aria-label="${done ? '改回沒做' : '完成'}"><span class="tx">${esc(t.text)}</span><button class="meta${t.rep ? ' rep' : ''}" title="改時間">${meta || '設時間'}</button><button class="del" aria-label="刪除">${ic('x')}</button>`;
+  li.querySelector('input').addEventListener('change', () => {
+    if (done) { if (ST.undoTodo(st, t.id)) { save(); render(); } return; }
+    if (ST.completeTodo(st, t.id, hooks)) { save(); render(); toast(st.todosRewarded <= 10 ? `完成了！ +${EARN.todo}` : '完成了！'); }
+    else render();
+  });
+  // 點文字直接改
+  const tx = li.querySelector('.tx');
+  tx.addEventListener('click', () => {
+    const inp = document.createElement('input');
+    inp.className = 'tx-edit'; inp.value = t.text; inp.maxLength = 80;
+    tx.replaceWith(inp); inp.focus(); inp.select();
+    let gone = false;
+    const end = (ok) => { if (gone) return; gone = true; if (ok && inp.value.trim() && inp.value.trim() !== t.text) { ST.editTodo(st, t.id, { text: inp.value }); save(); } render(); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') { e.stopPropagation(); end(false); } });
+    inp.addEventListener('blur', () => end(true));
+  });
+  li.querySelector('.meta').addEventListener('click', () => todoSheet(t));
+  li.querySelector('.del').addEventListener('click', () => { ST.removeTodo(st, t.id); save(); render(); toast('刪掉了'); });
+  return li;
+}
+// 改時間：重複／期限，跟新增時一樣兩排
+function todoSheet(t) {
+  const reps = [['', '不重複'], ...Object.entries(ST.REPEAT)], dues = [['', '不限'], ['today', '今天'], ['week', '本週'], ['month', '本月']];
+  const row = (k, list, cur) => `<div class="psel" role="radiogroup">${list.map(([v, n]) => `<button type="button" role="radio" data-${k}="${v}" aria-checked="${v === cur}">${n}</button>`).join('')}</div>`;
+  const curDue = t.due === ST.dueOf('today') ? 'today' : t.due === ST.dueOf('week') ? 'week' : t.due === ST.dueOf('month') ? 'month' : t.due ? 'x' : '';
+  const el = sheet(`<div class="iv-head"><div><b>${esc(t.text)}</b><small>${dueLabel(t) || '沒有期限'}</small></div></div><div class="opt-grid todo-opts"><span>重複</span>${row('rep', reps, t.rep || '')}<span></span>${t.rep ? '' : `<span>期限</span>${row('due', dues, curDue)}<span></span>`}</div>`);
+  for (const b of el.querySelectorAll('[data-rep]')) b.addEventListener('click', () => { ST.editTodo(st, t.id, { rep: b.dataset.rep }); save(); render(); el.remove(); todoSheet(st.todos.find((x) => x.id === t.id)); });
+  for (const b of el.querySelectorAll('[data-due]')) b.addEventListener('click', () => { ST.editTodo(st, t.id, { due: b.dataset.due }); save(); render(); el.remove(); });
+}
+function renderTodo() {
+  const box = $('todo-list'), now = new Date();
+  const due = [], later = [], routine = [], done = [];
+  for (const t of st.todos) {
+    if (ST.todoDue(t, now)) due.push(t);
+    else if (t.rep) routine.push(t);
+    else if (t.done) done.push(t);
+    else later.push(t);
+  }
+  const byDue = (a, b) => (a.due || '9') .localeCompare(b.due || '9') || b.at - a.at;
+  due.sort((a, b) => (!!a.rep - !!b.rep) || byDue(a, b)); later.sort(byDue); done.sort((a, b) => b.done - a.done);
+  box.textContent = '';
+  const sec = (title, list, extra = '') => {
+    if (!list.length) return null;
+    const h = document.createElement('h3'); h.innerHTML = `${title}<small>${list.length}</small>${extra}`;
+    const ul = document.createElement('ul'); ul.className = 'todos';
+    for (const t of list) ul.appendChild(todoRow(t));
+    box.append(h, ul);
+    return h;
+  };
+  sec('該做了', due);
+  sec('之後', later);
+  sec('例行', routine);
+  if (done.length) {
+    const h = document.createElement('h3');
+    h.innerHTML = `做完了<small>${done.length}</small><button class="text-btn" data-t>${todoShowDone ? '收起來' : '展開'}</button><button class="text-btn" data-c>清掉</button>`;
+    h.querySelector('[data-t]').addEventListener('click', () => { todoShowDone = !todoShowDone; renderTodo(); });
+    h.querySelector('[data-c]').addEventListener('click', () => { ST.clearDone(st); save(); render(); });
+    box.appendChild(h);
+    if (todoShowDone) { const ul = document.createElement('ul'); ul.className = 'todos'; for (const t of done) ul.appendChild(todoRow(t)); box.appendChild(ul); }
+  }
+  if (!st.todos.length) box.innerHTML = `<p class="todo-empty">每完成一項 +${EARN.todo} 小魚乾（一天最多 10 次）</p>`;
+  $('todo-due-row').classList.toggle('off', !!$('todo-rep').value);
+  queueMicrotask(syncPsels);
+}
+$('todo-rep').addEventListener('change', () => $('todo-due-row').classList.toggle('off', !!$('todo-rep').value));
 $('todo-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (ST.addTodo(st, $('todo-input').value)) { $('todo-input').value = ''; save(); render(); }
+  const t = ST.addTodo(st, $('todo-input').value, { rep: $('todo-rep').value, due: $('todo-due').value });
+  if (!t) return $('todo-input').focus();
+  $('todo-input').value = ''; save(); render(); $('todo-input').focus();
 });
-$('todo-clear').addEventListener('click', () => { ST.clearDone(st); save(); render(); });
 $('remind-on').addEventListener('change', (e) => { st.remind.on = e.target.checked; save(); });
 $('remind-water').addEventListener('change', (e) => { st.remind.water = +e.target.value; save(); });
 $('remind-stand').addEventListener('change', (e) => { st.remind.stand = +e.target.value; save(); });
