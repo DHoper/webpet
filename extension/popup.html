@@ -133,18 +133,26 @@
       <div class="decor" id="decor"></div>
     </section>
     <section id="tab-store" class="panel" hidden>
-      <div class="st-head">
-        <label class="toggle st-open"><input type="checkbox" id="st-open"><i></i><span></span></label>
-        <button id="st-book"></button>
-        <span class="st-rep" id="st-rep" title="口碑"><i></i></span>
+      <div class="st-top px">
+        <label class="toggle st-open"><span><b></b><small id="st-cost"></small></span><input type="checkbox" id="st-open"><i></i></label>
+        <button class="st-stat" id="st-book" title="今天的帳"></button>
+        <div class="st-rep" id="st-rep"><span>口碑</span><div class="pbar sm"><span></span></div><b></b></div>
+        <div class="st-hot" id="st-hot"></div>
       </div>
-      <div class="st-bar"><button class="btn px sm" id="st-supply">進貨</button><span class="st-right"><span class="st-hot" id="st-hot"></span><button class="btn px sm" id="st-folk">點點族</button></span></div>
-      <div class="st-counter px" id="st-counter"></div><div class="st-order" id="st-order" hidden></div><ul class="st-log" id="st-log"></ul>
-      <h3 class="st-h">貨架</h3>
+      <div class="st-counter px" id="st-counter"></div>
+      <div class="st-tools">
+        <button class="st-tool" id="st-supply"><img src="sprites/items/salt.png" alt=""><span>進貨</span></button>
+        <button class="st-tool" id="st-staff"><img id="st-staff-img" src="" alt=""><span>店員</span></button>
+        <button class="st-tool" id="st-folk"><img src="sprites/folk/berry.png" alt=""><span>點點族</span></button>
+      </div>
+      <div class="st-order" id="st-order" hidden></div>
+      <ul class="st-log" id="st-log"></ul>
+      <h3 class="st-h">貨架<small id="st-shelf-n"></small></h3>
       <ul class="st-slots" id="st-shelf"></ul>
-      <h3 class="st-h" id="st-case-h">展示櫃</h3>
+      <h3 class="st-h" id="st-case-h">展示櫃<small>放珠寶</small></h3>
       <ul class="st-slots" id="st-case"></ul>
-      <div class="st-ups" id="st-ups"></div>
+      <h3 class="st-h">擴充</h3>
+      <ul class="list st-ups" id="st-ups"></ul>
     </section>
 
     <section id="tab-craft" class="panel" hidden>
@@ -286,14 +294,14 @@
           </div>
         </div>
         <label class="row toggle"><span>網頁互動<small>站上圖片、看網頁內容反應</small></span><input type="checkbox" id="pageAware"><i></i></label>
-        <label class="row toggle"><span>調皮模式<small>撥圖示、假裝按按鈕（只是動畫）</small></span><input type="checkbox" id="mischief"><i></i></label>
+        <label class="row toggle"><span>調皮模式<small>撥圖示、假裝按按鈕</small></span><input type="checkbox" id="mischief"><i></i></label>
       </div>
       <h3>玩法</h3>
       <dl class="howto px">
         <dt>按住來回搓</dt><dd>摸摸牠</dd>
         <dt>拖曳</dt><dd>拎起來；甩出螢幕外＝躲起來</dd>
         <dt>右鍵、長按</dt><dd>照顧選單：餵食、洗澡、農場、釣魚、待著、躲起來</dd>
-        <dt>玩具、小窩</dt><dd>放到網頁上後可以拖曳換位置，球可以丟出去</dd>
+        <dt>玩具、小窩</dt><dd>放到網頁上，拖曳換位置；球可以丟</dd>
         <dt><kbd>Alt</kbd> + <kbd>P</kbd></dt><dd>躲起來、叫回來</dd>
         <dt><kbd>Esc</kbd></dt><dd>放下手上的東西</dd>
       </dl>

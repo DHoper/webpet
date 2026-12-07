@@ -110,8 +110,10 @@
     if (!p || p.stage === 'baby' || id === s.active || s.explore?.trip?.pet === id) return null;
     return { id, lv: staffLv(s, id), xp: ensure(s).xp[id] || 0 };
   }
-  const helps = (s) => (staffOf(s)?.lv || 0) >= 3;
-  const patience = (s) => PATIENCE * ((staffOf(s)?.lv || 0) >= 2 ? 1.5 : 1);
+  // 有店員就會幫你結帳（不用一直開著小視窗）；Lv3 起連小費也收得到。自己結帳一定有小費
+  const helps = (s) => !!staffOf(s);
+  const STAFF_WAIT = 10 * MIN;
+  const patience = () => PATIENCE;
   // 時段：早上、中午、傍晚人多，半夜幾乎沒人（客人一天有上限，所以挑尖峰開店最省店租）
   const PEAKS = [[7, 9, 1.5, '早上'], [11.5, 13.5, 1.8, '中午'], [17.5, 20, 1.6, '傍晚']];
   function hourRate(t = Date.now()) {
@@ -124,7 +126,7 @@
   // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）、時段
   function rate(s, t = Date.now()) {
     const S = ensure(s), lv = staffOf(s)?.lv || 0;
-    return (1 + 0.15 * S.up.sign) * (lv ? (lv >= 5 ? 1.25 : 1.05) : 1) * (0.6 + S.rep / 125) * hourRate(t);
+    return (1 + 0.15 * S.up.sign) * (lv >= 5 ? 1.25 : lv >= 2 ? 1.05 : 1) * (0.6 + S.rep / 125) * hourRate(t);
   }
   const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
 
@@ -257,8 +259,8 @@
   const total = (c) => c.items.reduce((t, x) => t + x.price, 0);
 
   const tipOf = (s, c) => (isRegular(s, c.who) ? Math.round(total(c) * 0.1) : 0);
-  function pay(s, c, hooks) {
-    const S = ensure(s), sum = total(c) + tipOf(s, c);
+  function pay(s, c, hooks, byStaff = false) {
+    const S = ensure(s), sum = total(c) + (byStaff && (staffOf(s)?.lv || 0) < 3 ? 0 : tipOf(s, c));
     const f = folkOf(s, c.who); f.fav += c.items.filter((x) => x.fav).length;
     const sf = staffOf(s); if (sf) S.xp[sf.id] = (S.xp[sf.id] || 0) + 1;
     S.q = S.q.filter((x) => x !== c);
@@ -318,8 +320,8 @@
         b.rent += n * rent / all; b.wage += n * (all - rent) / all;
       }
       for (const c of [...S.q]) {
-        if (t - c.at < patience(s)) continue;
-        if (helps(s)) { out.staffSum += pay(s, c, hooks); out.staffPaid++; } else { leave(s, c, t); out.left++; }
+        if (helps(s) && t - c.at >= STAFF_WAIT) { out.staffSum += pay(s, c, hooks, true); out.staffPaid++; continue; }
+        if (t - c.at >= patience(s)) { leave(s, c, t); out.left++; }
       }
       const any = S.shelf.some(Boolean) || S.case.some(Boolean);
       if (!any || S.q.length >= QUEUE_MAX || book(s, t).v >= dayCap(s)) { S.acc = 0; continue; }
@@ -351,7 +353,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

@@ -754,13 +754,19 @@ function renderStore() {
   storeTick();
   const S = SR.ensure(st), sf = SR.staffOf(st), b = SR.book(st), pf = Math.round(SR.profit(b));
   $('st-open').checked = S.open;
-  $('st-open').parentNode.querySelector('span').textContent = S.open ? '營業中' : '休息';
+  $('st-open').parentNode.querySelector('b').textContent = S.open ? '營業中' : '休息中';
+  $('st-cost').textContent = `開著每天 ${Math.round(SR.rentPerDay(st) + SR.wagePerDay(st))} 小魚乾`;
   $('st-open').onchange = () => { SR.setOpen(st, $('st-open').checked); if (S.open) S.last = Date.now(); save(); render(); };
-  $('st-book').innerHTML = `今天 <b class="${pf < 0 ? 'neg' : ''}">${pf < 0 ? '−' : '+'}<span class="price">${COIN}${Math.abs(pf)}</span></b>`;
+  $('st-book').innerHTML = `<small>今天</small><b class="${pf < 0 ? 'neg' : ''}">${pf < 0 ? '−' : '+'}<span class="price">${COIN}${Math.abs(pf)}</span></b><small>客人 ${b.v}/${SR.dayCap(st)}</small>`;
   $('st-book').onclick = bookSheet;
-  $('st-rep').querySelector('i').style.width = `${S.rep}%`;
-  $('st-rep').title = `口碑 ${Math.round(S.rep)}（越好客人越多，一天最多 ${SR.dayCap(st)} 位）`;
+  $('st-rep').querySelector('.pbar span').style.width = `${S.rep}%`;
+  $('st-rep').querySelector('b').textContent = Math.round(S.rep);
+  $('st-rep').title = '口碑越好，一天來的客人越多；客人等太久走掉會扣';
   $('st-supply').onclick = supplySheet;
+  $('st-staff').onclick = staffSheet;
+  $('st-staff-img').src = sf ? petThumb(sf.id) : petThumb(Object.keys(st.owned)[0]);
+  $('st-staff').classList.toggle('none', !sf);
+  $('st-staff').querySelector('span').textContent = sf ? `${nameOf(sf.id)} Lv${sf.lv}` : '找店員';
   // 櫃台：店員站在櫃台後面，客人排在前面，頭上是要買的東西
   const ct = $('st-counter'), now = Date.now(), hot = SR.hotTag(now);
   const cname = (id) => SR.FOLK[id]?.name || '';
@@ -772,7 +778,7 @@ function renderStore() {
   }).join('') : `<p class="st-empty">${!S.open ? (S.shelf.some(Boolean) || S.case.some(Boolean) ? '休息中，開店才有客人' : '先把東西擺上架再開店') : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
   // 還沒做過生意：三步驟（做東西 → 上架 → 開店），做到的打勾，點了直接去
   const stocked = S.shelf.some(Boolean) || S.case.some(Boolean), haveGoods = stocked || SR.stockable(st, 'shelf').length || SR.stockable(st, 'case').length;
-  const steps = !S.served && !S.q.length ? `<ol class="st-steps">${[[haveGoods, '工坊做東西', 'craft'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
+  const steps = !S.served && !S.q.length && !(haveGoods && stocked && S.open) ? `<ol class="st-steps">${[[haveGoods, '工坊做東西', 'craft'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
   ct.innerHTML = `<div class="st-scene"><div class="st-line">${steps ? '' : line}</div>${desk}${steps}</div>`
     + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c) + SR.tipOf(st, c), 0)}</span></button>` : '');
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
@@ -787,7 +793,7 @@ function renderStore() {
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
   ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
   const pk = SR.peakNow(now);
-  $('st-hot').innerHTML = `${pk ? `<b class="st-peak">${pk}人多</b>` : ''}今天流行${SR.TAG_NAME[hot]}`;
+  $('st-hot').innerHTML = `今天流行<b>${SR.TAG_NAME[hot]}</b>${pk ? `<em>${pk}人多</em>` : ''}`;
   $('st-folk').onclick = folkSheet;
   // 預訂
   const o = S.order, od = $('st-order');
@@ -804,9 +810,10 @@ function renderStore() {
   $('st-log').innerHTML = S.log.slice(0, 3).map((e) => `<li class="${e.e}"><span>${say[e.e]?.(e) || ''}</span><small>${fmtAgo(now - e.t)}</small></li>`).join('');
   drawSlots('shelf'); drawSlots('case');
   $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
-  // 升級
-  const ups = [['shelf', `貨架 +2 格`], ['case', S.case.length ? '展示櫃 +2 格' : '展示櫃（放珠寶）'], ['sign', `招牌 Lv${S.up.sign + 1}（客人多）`]];
-  $('st-ups').innerHTML = ups.map(([k, label]) => { const c = SR.nextCost(st, k); return c == null ? '' : `<button class="btn px sm" data-up="${k}">${label} <span class="price">${COIN}${c}</span></button>`; }).join('');
+  $('st-shelf-n').textContent = `${S.shelf.filter(Boolean).length}/${S.shelf.length}`;
+  // 擴充：一列一項，寫清楚多了什麼、店租多多少
+  const ups = [['shelf', '貨架 +2 格', '店租 +50／天'], ['case', S.case.length ? '展示櫃 +2 格' : '展示櫃', S.case.length ? '店租 +60／天' : '可以賣珠寶・店租 +60／天'], ['sign', `招牌 Lv${S.up.sign + 1}`, '客人多 15%・一天多 2 位・店租 +40／天']];
+  $('st-ups').innerHTML = ups.map(([k, label, sub]) => { const c = SR.nextCost(st, k); return c == null ? '' : `<li><div><b>${label}</b><small>${sub}</small></div><div class="acts"><button class="main" data-up="${k}"><span class="price">${COIN}${c}</span></button></div></li>`; }).join('');
   for (const b of $('st-ups').querySelectorAll('[data-up]')) {
     const c = SR.nextCost(st, b.dataset.up);
     lock(b, st.coins < c, `還差 ${c - st.coins} 小魚乾`);
@@ -856,7 +863,7 @@ function bookSheet() {
   };
   const top = Object.entries(S.sold).sort((a, b) => b[1].pf - a[1].pf).slice(0, 5);
   const best = top.length ? `<div class="bk"><b>賺最多</b><ul class="bk-top">${top.map(([k, v]) => `<li><img src="${icon(k)}" alt="">${ITEMS[k]?.name}<small>賣 ${v.n}</small><span class="${v.pf < 0 ? 'neg' : ''}">${Math.round(v.pf)}</span></li>`).join('')}</ul></div>` : '';
-  sheet(`<div class="iv-head"><div><b>帳本</b><small>店租 ${SR.rentPerDay(st)}／天・薪水 ${SR.wagePerDay(st)}／天（營業中才算）</small></div></div>${row(SR.book(st), '今天')}${row(S.prev, '昨天')}${best}`);
+  sheet(`<div class="iv-head"><div><b>帳本</b><small>店租 ${SR.rentPerDay(st)}／天・薪水 ${SR.wagePerDay(st)}／天，開店時才算</small></div></div>${row(SR.book(st), '今天')}${row(S.prev, '昨天')}${best}`);
 }
 // 進貨：批發商的原料，買回來在工坊加工
 function supplySheet() {
@@ -895,7 +902,7 @@ function slotSheet(where, i) {
 }
 // 店員：長大的動物，帶出門那隻以外
 // 店員：結一位客人 +1 經驗，等級越高能力越多、薪水越高
-const STAFF_PERK = ['客人多 5%', '客人多等一半時間', '幫你結快走掉的客人', '一天多 2 位客人', '客人多 25%'];
+const STAFF_PERK = ['你不在時幫忙結帳（沒小費）', '客人多 5%', '幫忙結帳也收小費', '一天多 2 位客人', '客人多 25%'];
 function staffSheet() {
   const cur = SR.staffOf(st)?.id, trip = st.explore?.trip?.pet;
   const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active && id !== trip);
@@ -2273,7 +2280,7 @@ $('card-photo').addEventListener('click', async () => {
     const cx = Math.max(bw / 2, Math.min(w.vw - bw / 2, w.x)), cy = Math.max(bh / 2, Math.min(w.vh - bh / 2, w.foot - w.h * 0.6 - bh * 0.1));
     const box = { x: (cx - bw / 2) * k, y: (cy - bh / 2) * k, w: bw * k, h: bh * k };
     share((d) => globalThis.WEBPET_SHARE.photo(st, shot, box, d), `拍照-${nameOf(st.active)}`, `${nameOf(st.active)}跑到我的網頁上了`, 'frame');
-  } catch { toast('這個分頁不能拍（瀏覽器的內建頁面不行）'); }
+  } catch { toast('瀏覽器內建頁面不能拍'); }
 });
 $('card-share').addEventListener('click', () => {
   const id = V(), sp = CATALOG[id]?.name || '', nm = nameOf(id);
@@ -2288,7 +2295,7 @@ $('share-dl').addEventListener('click', () => {
   a.click();
 });
 $('share-copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shareBlob })]); toast('複製好了，貼到聊天或貼文裡'); }
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shareBlob })]); toast('複製好了'); }
   catch { toast('這個瀏覽器不能複製圖片，請用下載'); }
 });
 
