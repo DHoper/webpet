@@ -825,7 +825,7 @@
       made: made.some((n) => n > 0),
       madeFull: made.some((n) => n >= (H?.CAP || Infinity)),
       todo,
-      store: (s.store?.q?.length || 0) > 0 || (s.store?.staff === 'dachshund' && s.store?.open && (s.store.shelf || []).some((x) => !x)),   // 臘腸顧店：架上有空格就提醒
+      store: (s.store?.q?.length || 0) > 0,
     };
   }
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'todo', 'store'].filter((k) => a[k]).length;

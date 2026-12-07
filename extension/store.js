@@ -51,7 +51,7 @@
   const QUEUE_MAX = 4, PATIENCE = 40 * MIN, EVERY = 10 * MIN;   // 營業中平均 10 分鐘一位客人
   // 一天最多幾位客人：口碑和招牌決定（5～14 位）。不然進貨加工可以無限賺，整個經濟會壞掉
   // 批發商品薄利多銷，所以客人比以前多（10～28 位）
-  const dayCap = (s) => { const S = ensure(s); return 10 + Math.floor(S.rep / 12) + 2 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 2 : 0) + (tk(s, 'cap') ? 2 : 0); };
+  const dayCap = (s) => { const S = ensure(s); return 10 + Math.floor(S.rep / 12) + 2 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 2 : 0); };
   const SPOIL = 24 * 60 * MIN;   // 料理擺在架上一天會壞（有冷藏櫃 3 天）
 
   // ---------- 小舖等級：賣出東西給經驗，升級才能買執照、擴充 ----------
@@ -120,7 +120,7 @@
   }
   // 跟批發商的交情：同一樣賣越多，進價越便宜（最多 85 折）
   const loyalK = (s, k) => 1 - Math.min(0.15, (ensure(s).sold[k]?.n || 0) / 2000);
-  const wholesale = (s, k, now) => Math.max(1, Math.round(mkt(k, now).cost * loyalK(s, k) * (tk(s, 'cheap') ? 0.9 : 1)));
+  const wholesale = (s, k, now) => Math.max(1, Math.round(mkt(k, now).cost * loyalK(s, k)));
   // 點點日報：今天特價、正在紅、明天要紅、退燒了
   function news(s, now = Date.now()) {
     const d = dayNo(now), t = trendAt(d), n = [];
@@ -241,50 +241,14 @@
   }
   // ---------- 店員專長：每種動物顧店時各有一招 ----------
   // cat：那一類賣得貴一點（客人願意多付）；其他是特殊效果
-  // type：produce 生產（做出東西）／boost 加成（賺比較多）／util 功能（比較省事）／fun 娛樂（好玩而已）
-  const TALENT = {
-    hen: { type: 'produce', k: 'lay', t: '在店裡也會下蛋，雞蛋賣得貴一點' },
-    cow: { type: 'produce', k: 'milk', t: '在店裡也會擠牛奶' },
-    sheep: { type: 'produce', k: 'wool', t: '顧店一天長一次羊毛' },
-    alpaca: { type: 'produce', k: 'fleece', t: '顧店一天掉一次羊駝毛' },
-    cat_calico: { type: 'boost', k: 'tip', t: '小費兩倍' },
-    chihuahua: { type: 'boost', k: 'coin', t: '客人會多給零錢' },
-    horse: { type: 'boost', k: 'cheap', t: '進貨便宜一成' },
-    giraffe: { type: 'boost', k: 'trend', t: '流行的東西賣更好' },
-    husky: { type: 'boost', k: 'cap', t: '一天多 2 位客人' },
-    british: { type: 'boost', k: 'cat', cat: 'stat', t: '文具賣得貴一點' },
-    persian: { type: 'boost', k: 'jewel', t: '珠寶賣得貴一點' },
-    shiba: { type: 'util', k: 'quick', t: '結帳快一倍' },
-    golden: { type: 'util', k: 'patient', t: '客人願意多等一倍' },
-    capy: { type: 'util', k: 'calm', t: '口碑不太會掉' },
-    hamster: { type: 'util', k: 'keep', t: '會壞的東西放久一倍' },
-    tapir: { type: 'util', k: 'night', t: '晚上客人不會變少' },
-    siamese: { type: 'util', k: 'call', t: '有客人在等，網頁上的牠會叫你' },
-    dachshund: { type: 'util', k: 'watch', t: '架上有空格、倉庫也沒貨時會提醒' },
-    cat_grey: { type: 'fun', k: 'nap', t: '會窩在貨架上睡覺' },
-    redpanda: { type: 'fun', k: 'wave', t: '客人來會揮手打招呼' },
-    penguin: { type: 'fun', k: 'wobble', t: '在櫃台搖搖擺擺' },
-    cockatiel: { type: 'fun', k: 'sing', t: '唱歌給客人聽' },
-    rabbit: { type: 'fun', k: 'hop', t: '在櫃台跳來跳去' },
-  };
-  const TALENT_TYPE = { produce: '生產', boost: '加成', util: '功能', fun: '娛樂' };
-  const talent = (s) => { const f = staffOf(s); return f ? TALENT[f.id] || null : null; };
-  const tk = (s, k) => talent(s)?.k === k;
-  // 客人願意多付：店員專長那一類 ×1.15
-  function talentK(s, k) {
-    const t = talent(s); if (!t) return 1;
-    if (t.k === 'cat' && GOODS[k]?.cat === t.cat) return 1.15;
-    if (t.k === 'jewel' && ITEMS[k]?.kind === 'jewel') return 1.2;
-    if (t.k === 'lay' && (k === 'egg' || k === 'onsenegg')) return 1.2;
-    if (t.k === 'trend' && GOODS[k] && mkt(k).hot) return 1.2;
-    return 1;
-  }
+  // 招財貓（三花當店員）：客人多兩成、小費兩倍；技能等級越高越多
+  const luckK = (s) => { const f = staffOf(s); return f?.id === 'cat_calico' ? 1 + 0.1 * ((ST().skillLv?.(s, 'cat_calico') || 1) - 1) : 0; };
 
   // 有店員就會幫你結帳（不用一直開著小視窗）；Lv3 起連小費也收得到。自己結帳一定有小費
   const helps = (s) => !!staffOf(s);
   const STAFF_WAIT = 10 * MIN;
-  const staffWait = (s) => STAFF_WAIT * (tk(s, 'quick') ? 0.5 : 1);
-  const patience = (s) => PATIENCE * (s && tk(s, 'patient') ? 2 : 1);
+  const staffWait = (s) => STAFF_WAIT;
+  const patience = (s) => PATIENCE;
   // 時段：早上、中午、傍晚人多，半夜幾乎沒人（客人一天有上限，所以挑尖峰開店最省店租）
   const PEAKS = [[7, 9, 1.5, '早上'], [11.5, 13.5, 1.8, '中午'], [17.5, 20, 1.6, '傍晚']];
   function hourRate(t = Date.now()) {
@@ -297,9 +261,9 @@
   // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）、時段
   function rate(s, t = Date.now()) {
     const S = ensure(s), lv = staffOf(s)?.lv || 0, h = hourRate(t);
-    return (1 + 0.1 * S.up.sign) * (lv >= 5 ? 1.25 : lv >= 2 ? 1.05 : 1) * (0.6 + S.rep / 125) * (tk(s, 'night') ? Math.max(1, h) : h);
+    return (1 + 0.1 * S.up.sign) * (lv >= 5 ? 1.25 : lv >= 2 ? 1.05 : 1) * (luckK(s) ? 1.2 * luckK(s) : 1) * (0.6 + S.rep / 125) * h;
   }
-  const repAdd = (s, d) => { const S = ensure(s); if (d < 0 && tk(s, 'calm')) d /= 2; S.rep = Math.max(0, Math.min(100, S.rep + d)); };
+  const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
 
   function slots(s, where) { return ensure(s)[where === 'case' ? 'case' : 'shelf']; }
   function stock(s, where, i, k, n = 1) {
@@ -311,7 +275,7 @@
     const c = costOf(s, k);
     if (g) S.wh[k].n -= m; else { s.inv[k] -= m; if (!s.inv[k]) delete s.inv[k]; }
     const life = g ? g.d * 24 * 60 * MIN : ITEMS[k].dish ? SPOIL : 0;
-    const exp = life ? Date.now() + life * (S.lic.cold ? 2 : 1) * (tk(s, 'keep') ? 2 : 1) : 0;
+    const exp = life ? Date.now() + life * (S.lic.cold ? 2 : 1) : 0;
     list[i] = sl ? { ...sl, n: sl.n + m, cost: Math.round((sl.cost * sl.n + c * m) / (sl.n + m)), exp: sl.exp && exp ? Math.min(sl.exp, exp) : sl.exp || exp }
       : { k, n: m, price: S.price[k] && S.price[k] >= priceRange(s, k)[0] && S.price[k] <= priceRange(s, k)[1] ? S.price[k] : ref(s, k), cost: c, exp };
     return m;
@@ -369,7 +333,7 @@
     const t = Object.keys(TAG_NAME); return t[h % t.length];
   }
   // 這位客人心裡的價位：喜歡的、流行的願意多付
-  const wantRef = (s, k, who, now) => ref(s, k) * (likes(who).includes(tagOf(k)) ? 1.25 : 1) * (tagOf(k) === hotTag(now) ? 1.2 : 1) * talentK(s, k) ;
+  const wantRef = (s, k, who, now) => ref(s, k) * (likes(who).includes(tagOf(k)) ? 1.25 : 1) * (tagOf(k) === hotTag(now) ? 1.2 : 1);
   function logAdd(s, e) { const S = ensure(s); S.log.unshift(e); if (S.log.length > 12) S.log.length = 12; }
 
   // 預訂：偶爾有客人要架上沒有的東西，幾小時內交貨，付 1.5 倍
@@ -437,7 +401,7 @@
   }
   const total = (c) => c.items.reduce((t, x) => t + x.price, 0);
 
-  const tipOf = (s, c) => (isRegular(s, c.who) ? Math.round(total(c) * 0.1) : 0) * (tk(s, 'tip') ? 2 : 1) + (tk(s, 'coin') ? 1 + (c.id.charCodeAt(c.id.length - 1) % 3) : 0);
+  const tipOf = (s, c) => (isRegular(s, c.who) ? Math.round(total(c) * 0.1) : 0) * (luckK(s) ? 2 * luckK(s) : 1);
   function pay(s, c, hooks, byStaff = false) {
     const S0 = ensure(s);
     // 櫃台旁的貼紙包：結帳時順手帶一包；有時當場拆，重複的那張送你
@@ -495,13 +459,6 @@
       if (S.order && t > S.order.until) { logAdd(s, { t, who: S.order.who, k: S.order.k, e: 'lapsed' }); S.order = null; repAdd(s, -1); }
       if (!S.open) { S.acc = 0; continue; }
       // 母雞顧店：開店每 6 小時下一顆蛋，有雞蛋那格就直接補上，不然放背包
-      const PROD = { lay: ['egg', 360], milk: ['milk', 480], wool: ['wool', 1440], fleece: ['fleece', 1440] }, pr = PROD[talent(s)?.k];
-      if (pr && (S.lay = (S.lay || 0) + 1) >= pr[1]) {
-        S.lay = 0;
-        const i = S.shelf.findIndex((x) => x && x.k === pr[0] && x.n < SLOT_MAX);
-        if (i >= 0) S.shelf[i].n += 1; else s.inv[pr[0]] = (s.inv[pr[0]] || 0) + 1;
-        out.laid = (out.laid || 0) + 1; out.laidK = pr[0];
-      }
       // 架上空了、也沒人在排隊：自動休息，不白付店租
       if (!S.q.length && !S.shelf.some(Boolean) && !S.case.some(Boolean)) { S.open = false; S.acc = 0; out.soldOut = true; if (S.served) logAdd(s, { t, e: 'soldout' }); continue; }
       // 營業中：店租、薪水按分鐘累積，滿 1 塊就扣；錢不夠就打烊
@@ -523,7 +480,7 @@
       if (S.acc >= 1) { S.acc -= 1; book(s, t).v++; if (visitor(s, t)) out.came++; }
     }
     S.last = t;
-    out.changed = out.laid || out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || S.order !== order0;
+    out.changed = out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || S.order !== order0;
     return out;
   }
 
@@ -624,7 +581,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, TALENT, TALENT_TYPE, talent, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

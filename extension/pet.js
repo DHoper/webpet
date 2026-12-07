@@ -3042,7 +3042,7 @@
     bump('minutes');
     { // 陪伴：每分鐘 0.4（招財、唱歌的動物多一點），湊滿 1 才給；成長 +1（寶寶一天最多長 250，見 ST.grow）
       const D = daily(); D.min++;
-      D.acc = (D.acc || 0) + EARN.minute * (ST.skill(st) === 'luck' ? ST.skillBoost(st, 2) : ST.skill(st) === 'song' ? ST.skillBoost(st, 1.5) : 1);
+      D.acc = (D.acc || 0) + EARN.minute;
       if (D.acc >= 1) { const n = Math.floor(D.acc); D.acc -= n; earn(n, 'minute'); } else save();
       grow(1);
     }
@@ -3055,9 +3055,12 @@
     if (P().words?.length && me.mode === 'free' && !P().sleeping && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
     countSheep();
     longRead();
-    // 暹羅顧店：小舖有客人在等，就請網頁上這隻叫你（15 分鐘最多一次）
-    if (st.store?.staff === 'siamese' && st.store.q?.length && !focusing() && free() && Date.now() - (me.storeCall || 0) > 15 * 60000) {
-      me.storeCall = Date.now(); say(`小舖有 ${st.store.q.length} 位客人在等`, 2600);
+    // 鸚鵡：陪你時偶爾唱歌（教過的話會唱進去）
+    if (ST.skill(st) === 'song' && free() && !P().sleeping && !focusing() && Math.random() < 0.06) {
+      const w = P().words?.length ? P().words[Math.floor(Math.random() * P().words.length)] : '';
+      const tunes = ['♪ 啦啦啦～', '♪ 嗶嗶～嗶～', '♪ 咕嚕咕嚕～', '♪ 啾啾啾～'];
+      say(w ? `♪ ${w}～${w}～` : tunes[Math.floor(Math.random() * tunes.length)], 2200);
+      once('happy');
     }
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
     // 母雞：偶爾下蛋

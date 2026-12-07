@@ -94,21 +94,13 @@
   // 挖掘幫手：帶哪隻出門，挖掘就有不同的幫忙
   const PERKS = {
     dachshund: { name: '臘腸犬', text: '聞得到哪格有東西，體力上限 +2' },
-    rabbit: { name: '兔子', text: '上面三層的土一下就挖開' },
-    hamster: { name: '倉鼠', text: '挖到東西有兩成機會多一個' },
-    shiba: { name: '柴犬', text: '常常順便挖到小魚乾' },
-    husky: { name: '哈士奇', text: '力氣大，每下多挖一點' },
-    capy: { name: '水豚', text: '地下泉體力回 5（平常 3）' },
-    tapir: { name: '馬來貘', text: '晚上體力回得快一倍' },
-    redpanda: { name: '小熊貓', text: '一下去就看得到梯子在哪' },
-    chihuahua: { name: '吉娃娃', text: '眼睛尖，挖到寶石有機會多一顆' },
   };
   const perk = (s) => (s.owned?.[s.active]?.stage === 'baby' ? null : PERKS[s.active] || null);
   const has = (s, id) => s.active === id && !!perk(s);
   // 礦工靴：體力上限 +2／+4／+6（鍛造）
   const maxEnergy = (s) => ENERGY + (has(s, 'dachshund') ? 2 : 0) + 2 * WD.tier(s, 'boots');
   const night = (t = Date.now()) => { const h = new Date(t).getHours(); return h >= 18 || h < 6; };
-  const regenMs = (s) => REGEN / (has(s, 'tapir') && night() ? 2 : 1);
+  const regenMs = () => REGEN;
 
   // 一層的格子：t＝'rock' 硬石、'ladder' 梯子、'spring' 地下泉（補體力）
   function genGrid(s, floor) {
@@ -154,18 +146,17 @@
     if (r === 0) return true;
     return [[0, -1], [-1, 0], [1, 0], [0, 1]].some(([dx, dy]) => { const x = c + dx, y = r + dy; return x >= 0 && x < COLS && y >= 0 && y < ROWS && g[y * COLS + x].open; });
   }
-  const power = (s) => 1 + WD.tier(s, 'shovel') + (has(s, 'husky') ? 1 : 0);
+  const power = (s) => 1 + WD.tier(s, 'shovel');
   // 一格被挖開：拿東西、泉水補體力
   function openCell(s, i) {
     const e = ensure(s), t = e.grid[i];
     t.open = true; t.hp = 0;
     s.stats.digs = (s.stats.digs || 0) + 1;
     const out = { i };
-    if (t.t === 'spring') { out.spring = has(s, 'capy') ? 5 : 3; e.energy += out.spring; }
-    if (has(s, 'shiba') && Math.random() < 0.12) { out.coins = 3 + Math.floor(Math.random() * 6); globalThis.WEBPET_STATE?.earn?.(s, out.coins, 'dig'); }
+    if (t.t === 'spring') { out.spring = 3; e.energy += 3; }
     if (t.t === 'ladder') out.ladder = true;
     if (t.item) {
-      const extra = (has(s, 'hamster') && Math.random() < 0.2) || (has(s, 'chihuahua') && ITEMS[t.item]?.kind === 'gem' && Math.random() < 0.25) ? 1 : 0;
+      const extra = 0;
       s.inv[t.item] = (s.inv[t.item] || 0) + 1 + extra;
       Object.assign(out, { item: t.item, extra, first: find(s, t.item) });
       if (ITEMS[t.item]?.kind === 'fossil') s.stats.fossils = (s.stats.fossils || 0) + 1;
@@ -177,8 +168,7 @@
     if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
     if (e.energy <= 0) return { ok: false, why: '沒體力了，等一下會慢慢回來（能量飲可以補）' };
     e.energy--;
-    const row = Math.floor(i / COLS);
-    t.hp -= power(s) + (has(s, 'rabbit') && row < 3 && t.t !== 'rock' && e.floor === 1 ? 9 : 0);
+    t.hp -= power(s);
     if (t.hp > 0) return { ok: true, hit: true };
     return { ok: true, broke: true, ...openCell(s, i) };
   }
@@ -241,6 +231,7 @@
     const hm = [0, 0.15, 0.3, 0.5][WD.tier(s, 'hammer')];   // 槌子：有機會再敲一次取好的
     if (hm && R() < hm) t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w])));
     if (lucky) { t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w]))); s.inv.charm--; if (!s.inv.charm) delete s.inv.charm; }
+    if (skill(s) === 'eye' && R() < 0.35 * (globalThis.WEBPET_STATE?.skillK?.(s) ?? 1)) t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w])));   // 吉娃娃眼睛尖
     s.inv[k]--; if (!s.inv[k]) delete s.inv[k];
     const gem = gemOfTier(R, t);
     s.inv[gem] = (s.inv[gem] || 0) + 1;
@@ -259,16 +250,8 @@
   const bentos = (s) => Object.keys(s.inv).filter((k) => s.inv[k] > 0 && ITEMS[k]?.dish).sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
   const travelers = (s) => Object.keys(s.owned).filter((id) => id !== s.active && s.owned[id].stage !== 'baby');
   // 旅行專長：帶誰出門有不同好處
-  const TRIP_PERK = {
-    horse: { text: '跑得快，旅行時間少三成' },
-    giraffe: { text: '看得遠，常多帶一樣紀念品' },
-    golden: { text: '會叼回來，紀念品多是沒收過的' },
-    husky: { text: '不怕冷，去北歐快一半' },
-    penguin: { text: '會游泳，旅費多帶回一些' },
-    alpaca: { text: '耐走，便當等級加一級' },
-    cockatiel: { text: '會飛，旅行時間少兩成' },
-  };
-  const tripHours = (s, t, pet) => t.hours * (pet === 'horse' ? 0.7 : pet === 'cockatiel' ? 0.8 : pet === 'husky' && t.id === 'no' ? 0.5 : 1);
+  const TRIP_PERK = { husky: { text: '雪橇犬：旅行時間少四成' } };
+  const tripHours = (s, t, pet) => t.hours * (pet === 'husky' ? 0.6 : 1);
   function canGo(s, id, pet) {
     const t = TRIPS.find((x) => x.id === id), e = ensure(s);
     if (!t) return { ok: false, why: '' };
@@ -297,16 +280,16 @@
     const info = tripInfo(s); if (!info?.done) return null;
     const t = info.trip, e = ensure(s), R = Math.random;
     const have = (k) => e.found[`sv_${k}`];
-    let n = 1 + (t.hours >= 6 ? 1 : 0) + (info.pet === 'giraffe' && R() < 0.45 ? 1 : 0) + ((ITEMS[info.bento]?.sell || 0) * (info.pet === 'alpaca' ? 1.6 : 1) >= 80 ? 1 : 0);
+    let n = 1 + (t.hours >= 6 ? 1 : 0) + (ITEMS[info.bento]?.sell >= 80 ? 1 : 0);
     const got = [];
     while (n-- > 0) {
       const fresh = t.pool.filter((k) => !have(k) && !got.includes(`sv_${k}`));
-      const k = fresh.length && R() < (info.pet === 'golden' ? 0.9 : 0.65) ? fresh[Math.floor(R() * fresh.length)] : t.pool[Math.floor(R() * t.pool.length)];
+      const k = fresh.length && R() < 0.65 ? fresh[Math.floor(R() * fresh.length)] : t.pool[Math.floor(R() * t.pool.length)];
       const key = `sv_${k}`;
       s.inv[key] = (s.inv[key] || 0) + 1;
       got.push(key);
     }
-    const coins = Math.round((t.coins[0] + Math.floor(R() * (t.coins[1] - t.coins[0] + 1))) * (info.pet === 'penguin' ? 1.5 : 1));
+    const coins = Math.round((t.coins[0] + Math.floor(R() * (t.coins[1] - t.coins[0] + 1))));
     s.coins += coins; hooks?.coins?.(coins);
     const first = got.filter((k) => find(s, k));
     s.stats.trips = (s.stats.trips || 0) + 1;

@@ -407,7 +407,7 @@
 
   // ---------- 農場 ----------
   // 生長速度：肥料 ×1.5、綿羊除草 ×1.15
-  const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'wool' ? ST()?.skillBoost?.(s, 1.15) ?? 1.15 : 1);
+  const speed = (s, p) => (p.fert ? 1.5 : 1) * (skill(s) === 'garden' ? ST()?.skillBoost?.(s, 1.15) ?? 1.15 : 1);   // 兔子顧菜園
   // 灑水器：前六塊田，土一乾就自己澆
   const SPRINKLE = 6;
   const sprinkled = (s, i) => (tier(s, 'sprinkler') >= 2) || (tier(s, 'sprinkler') >= 1 && i < SPRINKLE);
@@ -471,7 +471,6 @@
     if (!info.ready) return null;
     const c = CROPS[info.crop];
     let n = c.yield[0] + Math.floor(Math.random() * (c.yield[1] - c.yield[0] + 1));
-    if (skill(s) === 'eggs' && Math.random() < 0.3 * (ST()?.skillK?.(s) ?? 1)) n += 1; // 母雞吃蟲：多收一個
     const cared = info.cared; if (cared) n += 1;            // 每階段都按時澆水：多收一個
     give(s, c.item, n);
     s.farm.kinds = s.farm.kinds || {}; s.farm.kinds[info.crop] = (s.farm.kinds[info.crop] || 0) + 1;   // 收成過哪些作物（成就用）
@@ -512,6 +511,11 @@
     if (!canMake(s, r).ok) return null;
     const inCost = globalThis.WEBPET_STORE?.inputCost?.(s, r);   // 小舖算成本用：原料花了多少
     for (const [k, n] of Object.entries(r.need)) take(s, k, n);
+    // 倉鼠精打細算：有機會省下一份材料（寶石不算）
+    if (skill(s) === 'thrift' && ITEMS[r.id]?.kind !== 'gear' && Math.random() < 0.2 * (ST()?.skillK?.(s) ?? 1)) {
+      const back = Object.keys(r.need).filter((k) => !k.startsWith('@'));
+      if (back.length) { const k = back[Math.floor(Math.random() * back.length)]; give(s, k); s.lastThrift = k; }
+    } else delete s.lastThrift;
     if (r.fish) for (const f of fishFor(s, r).sort((a, b) => a.cm - b.cm).slice(0, r.fish)) s.fish.bucket = s.fish.bucket.filter((x) => x !== f);
     if (ITEMS[r.id]?.kind === 'gear') s.gear[r.id] = Date.now();
     else if (RECIPES.includes(r) && tier(s, 'pot') >= 2 && Math.random() < 0.25) { give(s, r.id); give(s, r.id); if (inCost != null) globalThis.WEBPET_STORE.addCost(s, r.id, 2, inCost / 2); }   // 鑄鐵鍋：多做一份

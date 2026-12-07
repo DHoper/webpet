@@ -14,8 +14,6 @@
   const MAKE = {
     gift: { h: 4, item: 'gift' },
     twig: { h: 3, item: 'twig' },
-    dig: { h: 4, pick: () => (Math.random() < 0.5 ? 'ore' : Math.random() < 0.6 ? 'twig' : 'treasure') },
-    coins: { h: 3, coins: [8, 20] },
     eggs: { h: 6, item: 'egg' },
     milk: { h: 24, item: 'milk' },
     wool: { h: 8, item: 'wool' },
@@ -23,8 +21,6 @@
     forage: { h: 4, pick: (s) => (Math.random() < 0.25 ? globalThis.WEBPET_WORLD?.randomSeed?.(s) || 'fruit' : 'fruit') },
     catch: { h: 24, fish: true },
     bamboo: { h: 4, item: 'bamboo' },
-    clover: { h: 12, item: 'clover' },
-    hoard: { h: 24, item: 'seeds' },
   };
   const makeOf = (id) => {
     const sk = globalThis.WEBPET_SKILLS?.[id];

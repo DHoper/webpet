@@ -4,7 +4,9 @@ globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () =
 for (const f of ['shop', 'pets', 'world', 'state', 'store', 'explore']) require(`../extension/${f}.js`);
 const S = globalThis.WEBPET_STATE, SR = globalThis.WEBPET_STORE, EX = globalThis.WEBPET_EXPLORE, WD = globalThis.WEBPET_WORLD;
 const ready = globalThis.WEBPET_READY;
-for (const id of ready) assert.ok(SR.TALENT[id]?.t && SR.TALENT_TYPE[SR.TALENT[id].type], `${id} 有顧店專長和分類`);
+const K = globalThis.WEBPET_SKILLS;
+for (const id of ready) assert.ok(K[id] && ['make', 'boost', 'util', 'fun'].includes(K[id].type) && K[id].where, `${id} 有一個技能和分類`);
+assert.equal(new Set(ready.map((id) => K[id].id)).size, ready.length, '技能不重複');
 const s = S.fresh(); s.owned.capy = S.newPet('capy', 'adult'); s.owned.shiba = S.newPet('shiba', 'adult'); s.active = 'capy';
 EX.ensure(s);
 // 補體力
@@ -20,7 +22,7 @@ const m0 = EX.maxEnergy(s); s.gear = { boots1: 1 }; assert.equal(EX.maxEnergy(s)
 assert.ok(WD.GEAR.boots && WD.CHAIN_OF.boots2[1] === 2, '礦工靴可以鍛造升級');
 // 店員專長：小馬進貨便宜、三花小費兩倍
 const z = S.fresh(); z.owned.horse = S.newPet('horse', 'adult'); z.owned.cat_grey = S.newPet('cat_grey', 'adult'); z.active = 'cat_grey'; SR.ensure(z);
-const w0 = SR.wholesale(z, 'g_soda'); SR.setStaff(z, 'horse'); assert.ok(SR.wholesale(z, 'g_soda') < w0, '小馬顧店進貨便宜');
+z.owned.cat_calico = S.newPet('cat_calico', 'adult'); const r0 = SR.rate(z); SR.setStaff(z, 'cat_calico'); assert.ok(SR.rate(z) > r0, '三花顧店客人變多');
 // 旅行專長
-assert.ok(EX.TRIP_PERK.horse && EX.TRIP_PERK.giraffe);
+assert.ok(EX.TRIP_PERK.husky && !EX.PERKS.rabbit);
 console.log('talent ok');

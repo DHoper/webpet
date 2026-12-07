@@ -303,17 +303,13 @@ function giveSheet(k) {
 }
 
 // 技能說明＋升級（1～5 級，每級加成多 10%）
-// 能力分類：生產（做出東西）、加成（賺比較多）、功能（比較省事）、娛樂（好玩）
-const HOME_TYPE = { cat_grey: 'produce', shiba: 'produce', dachshund: 'produce', chihuahua: 'produce', hen: 'produce', cow: 'produce', sheep: 'produce', alpaca: 'produce', tapir: 'produce', penguin: 'produce', redpanda: 'produce', rabbit: 'produce', hamster: 'produce',
-  cat_calico: 'boost', british: 'boost', persian: 'boost', horse: 'boost', giraffe: 'boost', cockatiel: 'boost', siamese: 'util', golden: 'util', husky: 'util', capy: 'util' };
-const DIG_TYPE = { hamster: 'boost', chihuahua: 'boost', shiba: 'boost' };
-const TRIP_TYPE = { giraffe: 'boost', golden: 'boost', penguin: 'boost', alpaca: 'boost' };
-const skLine = (where, type, text) => `<li><b>${where}</b><em class="tt tt-${type}">${SR.TALENT_TYPE[type] || ''}</em>${text}</li>`;
+// 技能分類：生產（做出東西）、加成（賺比較多）、功能（比較省事）、娛樂（好玩）
+const SK_TYPE = { make: '生產', boost: '加成', util: '功能', fun: '娛樂' };
 function skillSheet(id) {
   const sk = globalThis.WEBPET_SKILLS[id], p = st.owned[id], baby = p?.stage === 'baby';
   const lv = ST.skillLv(st, id), price = ST.skillUpPrice(st, id);
   const el = sheet(`<div class="iv-head"><i class="ic m" data-ic="star"></i><div><b>${sk.name}</b><small>${baby ? '長大後才會' : `Lv${lv} / ${ST.SKILL_MAX}`}</small></div></div>
-    <ul class="sk-more">${skLine('技能', HOME_TYPE[id], sk.desc + (lv > 1 ? `（加強 ${(lv - 1) * 10}%）` : ''))}${SR.TALENT[id] ? skLine('顧店', SR.TALENT[id].type, SR.TALENT[id].t) : ''}${EX.PERKS[id] ? skLine('挖礦', DIG_TYPE[id] || 'util', EX.PERKS[id].text) : ''}${EX.TRIP_PERK[id] ? skLine('旅行', TRIP_TYPE[id] || 'util', EX.TRIP_PERK[id].text) : ''}</ul>
+    <ul class="sk-more"><li><b>技能</b><em class="tt tt-${sk.type}">${SK_TYPE[sk.type]}・${sk.where}</em>${sk.desc}${lv > 1 ? `（加強 ${(lv - 1) * 10}%）` : ''}</li><li><b>特性</b>${BLURB[id] || ''}</li></ul>
     ${!baby && price != null ? `<button class="btn px primary sheet-act">升到 Lv${lv + 1}（效果 +${lv * 10}%）<span class="price">${COIN}${price}</span></button>` : ''}`);
   const b = el.querySelector('.sheet-act');
   if (!b) return;
@@ -760,7 +756,6 @@ function storeTick() {
   const o = SR.tick(st, Date.now(), hooks);
   if (o.staffPaid) toast(`${nameOf(SR.staffOf(st).id)}幫你結了 ${o.staffPaid} 位客人 <span class="price">${COIN}${o.staffSum}</span>`);
   if (o.soldOut && !o.came) toast('架上賣完了，小舖先休息');
-  if (o.laid) toast(`${nameOf(SR.staffOf(st).id)}在店裡做了${ITEMS[o.laidK]?.name} ×${o.laid}`);
   if (o.changed) save();
 }
 function renderStore() {
@@ -804,8 +799,7 @@ function renderStore() {
   // 櫃台：店員站在櫃台後面，客人排在前面，頭上是要買的東西
   const ct = $('st-counter'), now = Date.now(), hot = SR.hotTag(now);
   const cname = (id) => SR.FOLK[id]?.name || '';
-  const fun = sf && SR.TALENT[sf.id]?.type === 'fun' ? ` fun-${SR.TALENT[sf.id].k}` : '';
-  const desk = `<button class="st-desk${fun}" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? `${esc(nameOf(sf.id))} Lv${sf.lv}` : '沒有店員'}</span></button>`;
+  const desk = `<button class="st-desk" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? `${esc(nameOf(sf.id))} Lv${sf.lv}` : '沒有店員'}</span></button>`;
   const line = S.q.length ? S.q.map((c) => {
     const tired = now - c.at > SR.patience(st) * 0.7;
     const reg = SR.isRegular(st, c.who);
@@ -1026,7 +1020,7 @@ function staffSheet() {
   const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active && id !== trip);
   const row = (id) => {
     const lv = SR.staffLv(st, id), x = SR.ensure(st).xp[id] || 0, nx = SR.STAFF_XP[lv];
-    return `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>Lv${lv}${nx ? `・${x}/${nx}` : ''}・${SR.TALENT[id]?.t || ''}</small></span></button></li>`;
+    return `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>店員 Lv${lv}${nx ? `・${x}/${nx}` : ''}${id === 'cat_calico' ? '・招財貓' : ''}</small></span></button></li>`;
   };
   const perks = STAFF_PERK.map((t, i) => `<li class="${cur && SR.staffLv(st, cur) > i ? 'on' : ''}"><b>Lv${i + 1}</b>${t}</li>`).join('');
   const el = sheet(`<div class="iv-head"><div><b>店員</b><small>結一位客人 +1 經驗・薪水 ${cur ? SR.wagePerDay(st) : 40 + 15}／天起</small></div></div>${ids.length ? `<ul class="gv">${ids.map(row).join('')}</ul>` : '<p class="iv-desc">要一隻長大、沒帶出門的動物</p>'}<ul class="sf-perk">${perks}</ul>${cur ? '<button class="btn px" data-off>下班</button>' : ''}`);
@@ -1239,7 +1233,7 @@ function renderCraft() {
     b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
     if (craftMode === 'work' && WEBPET_STORE.kindOf(r.id)) li.querySelector('small').textContent = `店裡約 ${WEBPET_STORE.ref(st, r.id)}`;
     lock(b, !c.ok, c.why);
-    b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}`); });
+    b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}${st.lastThrift ? `，${nameOf(st.active)}省下一份${ITEMS[st.lastThrift]?.name}` : ''}`); });
     li.querySelector('.acts').appendChild(b);
     for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => { if (g.dataset.src === 'supply') { goTab('store'); supplySheet(); } else goTab(g.dataset.src); });
     ul.appendChild(li);
@@ -1856,7 +1850,7 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
     digFx.shake = performance.now();
     if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
     else if (r.spring) toast(`地下泉水，體力 +${r.spring}`);
-    else if (r.coins) toast(`${nameOf(st.active)}挖到小魚乾 +${r.coins}`);
+    
     else if (r.ladder) toast('找到往下的梯子');
     else if (r.hit && EX.ensure(st).grid[i].t === 'rock') toast(`硬石，還要 ${Math.ceil(EX.ensure(st).grid[i].hp / EX.power(st))} 下`);
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
@@ -1902,7 +1896,7 @@ function drawDig(now) {
   const cv = $('dig-cv');
   if (tab !== 'explore' || exMode !== 'dig' || !cv.isConnected) return;
   digRaf = requestAnimationFrame(drawDig);
-  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st), seeLadder = st.active === 'redpanda' && !!EX.perk(st);
+  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st), seeLadder = false;
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
@@ -2070,7 +2064,7 @@ function renderTrip() {
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: petThumb(id) })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
     row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理<button class="btn px sm" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
     pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
-    if (tripPet && EX.TRIP_PERK[tripPet]) pick.insertAdjacentHTML('beforeend', `<p class="tp-perk">${nameOf(tripPet)}：${EX.TRIP_PERK[tripPet].text}</p>`);
+    if (tripPet && EX.TRIP_PERK[tripPet]) pick.insertAdjacentHTML('beforeend', `<p class="tp-perk">${EX.TRIP_PERK[tripPet].text}</p>`);
     box.appendChild(pick);
   }
   const ul = document.createElement('ul'); ul.className = 'list trips';

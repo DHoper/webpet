@@ -938,15 +938,4 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 .sk-more li { align-items: flex-start; line-height: 1.4; }
 .sk-more .tt { flex: none; font-style: normal; font: 10px/1 var(--wp-px); padding: 3px 4px 2px; margin-top: 1px; }
-.tt-produce { background: #e3f3dc; color: #3f7a34; } .tt-boost { background: #fff1cf; color: #9a6a12; } .tt-util { background: #dcebf7; color: #2f6a99; } .tt-fun { background: #f7dfee; color: #a5487f; }
-/* 娛樂型店員：櫃台上的小動作 */
-.st-desk.fun-hop img { animation: st-hop 1.6s steps(4) infinite; }
-@keyframes st-hop { 0%, 60%, 100% { transform: translateY(0); } 70% { transform: translateY(-8px); } 85% { transform: translateY(-3px); } }
-.st-desk.fun-wobble img { animation: st-wob 1.2s steps(4) infinite; transform-origin: 50% 100%; }
-@keyframes st-wob { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
-.st-desk.fun-wave img { animation: st-wave 2.4s steps(3) infinite; transform-origin: 50% 100%; }
-@keyframes st-wave { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-8deg) translateY(-2px); } 86% { transform: rotate(8deg) translateY(-2px); } }
-.st-desk.fun-nap::after { content: 'z'; position: absolute; top: 4px; right: 10px; z-index: 3; font: 12px/1 var(--wp-px); color: #6b6f9a; animation: st-z 2s steps(4) infinite; }
-.st-desk.fun-nap img { filter: brightness(.95); transform: translateY(4px); }
-@keyframes st-z { 0% { opacity: 0; transform: translate(0, 6px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -8px); } }
-.st-desk.fun-sing::after { content: '♪'; position: absolute; top: 2px; right: 8px; z-index: 3; font: 14px/1 var(--wp-px); color: #d0556b; animation: st-z 1.6s steps(4) infinite; }
+.tt-make { background: #e3f3dc; color: #3f7a34; } .tt-boost { background: #fff1cf; color: #9a6a12; } .tt-util { background: #dcebf7; color: #2f6a99; } .tt-fun { background: #f7dfee; color: #a5487f; }
