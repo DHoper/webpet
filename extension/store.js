@@ -252,7 +252,7 @@
     husky: { k: 'cap', t: '一天多 2 位客人' },
     dachshund: { k: 'order', t: '比較常有人預訂' },
     chihuahua: { k: 'coin', t: '客人會多給零錢' },
-    hen: { k: 'fresh', t: '雞蛋、牛奶賣得貴一點' },
+    hen: { k: 'lay', t: '在店裡也會下蛋，雞蛋賣得貴一點' },
     cow: { k: 'cat', cat: 'drink', t: '飲料賣得貴一點' },
     sheep: { k: 'hand', t: '手作的東西賣得貴一點' },
     horse: { k: 'cheap', t: '進貨便宜一成' },
@@ -273,7 +273,7 @@
     const t = talent(s); if (!t) return 1;
     if (t.k === 'cat' && GOODS[k]?.cat === t.cat) return 1.15;
     if (t.k === 'jewel' && ITEMS[k]?.kind === 'jewel') return 1.2;
-    if (t.k === 'fresh' && BASIC.has(k)) return 1.2;
+    if (t.k === 'lay' && (k === 'egg' || k === 'onsenegg')) return 1.2;
     if (t.k === 'hand' && handmade(k)) return 1.15;
     if (t.k === 'trend' && GOODS[k] && mkt(k).hot) return 1.2;
     return 1;
@@ -494,6 +494,13 @@
       for (const list of [S.shelf, S.case]) list.forEach((sl, i) => { if (sl?.exp && t > sl.exp) { book(s, t).spoil += (sl.cost || 0) * sl.n; out.spoiled += sl.n; list[i] = null; } });
       if (S.order && t > S.order.until) { logAdd(s, { t, who: S.order.who, k: S.order.k, e: 'lapsed' }); S.order = null; repAdd(s, -1); }
       if (!S.open) { S.acc = 0; continue; }
+      // 母雞顧店：開店每 6 小時下一顆蛋，有雞蛋那格就直接補上，不然放背包
+      if (tk(s, 'lay') && (S.lay = (S.lay || 0) + 1) >= 360) {
+        S.lay = 0;
+        const i = S.shelf.findIndex((x) => x && x.k === 'egg' && x.n < SLOT_MAX);
+        if (i >= 0) S.shelf[i].n += 1; else s.inv.egg = (s.inv.egg || 0) + 1;
+        out.laid = (out.laid || 0) + 1;
+      }
       // 架上空了、也沒人在排隊：自動休息，不白付店租
       if (!S.q.length && !S.shelf.some(Boolean) && !S.case.some(Boolean)) { S.open = false; S.acc = 0; out.soldOut = true; if (S.served) logAdd(s, { t, e: 'soldout' }); continue; }
       // 營業中：店租、薪水按分鐘累積，滿 1 塊就扣；錢不夠就打烊
@@ -515,7 +522,7 @@
       if (S.acc >= 1) { S.acc -= 1; book(s, t).v++; if (visitor(s, t)) out.came++; }
     }
     S.last = t;
-    out.changed = out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || S.order !== order0;
+    out.changed = out.laid || out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || S.order !== order0;
     return out;
   }
 

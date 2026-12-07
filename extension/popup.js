@@ -755,6 +755,7 @@ function storeTick() {
   const o = SR.tick(st, Date.now(), hooks);
   if (o.staffPaid) toast(`${nameOf(SR.staffOf(st).id)}幫你結了 ${o.staffPaid} 位客人 <span class="price">${COIN}${o.staffSum}</span>`);
   if (o.soldOut && !o.came) toast('架上賣完了，小舖先休息');
+  if (o.laid) toast(`${nameOf(SR.staffOf(st).id)}在店裡下了 ${o.laid} 顆蛋`);
   if (o.changed) save();
 }
 function renderStore() {
