@@ -502,11 +502,11 @@ const PSELS = ['pomo-focus', 'pomo-brk', 'remind-water', 'remind-stand', 'todo-r
 for (const id of PSELS) pixelSelect($(id));
 const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 
-// 分頁：上面 6 個大分類，除了動物都有子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
-// 背包：自己有的東西和收集／牧場：種、做／小舖：買、賣、自己開店／探索：出門拿東西回來／任務：待辦、專注、成就
+// 分頁：上面 7 個大分類，動物和小舖以外都有子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
+// 背包：自己有的東西和收集／牧場：種、做／市集：買、賣給別人／小舖：自己開的店（沒有子分頁）／探索：出門拿東西回來／任務：待辦、專注、成就
 const GROUPS = {
   items: [['bag', '物品'], ['dex', '魚圖鑑'], ['book', '寶物']],
-  trade: [['shop', '商店'], ['market', '市集'], ['store', '我的店']],
+  trade: [['shop', '商店'], ['market', '收購']],
   ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
   explore: [['dig', '挖掘'], ['gem', '原石'], ['fish', '釣魚'], ['trip', '旅行']],
   task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
@@ -648,7 +648,7 @@ function renderBff(id) {
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
   const al = ST.alerts(st), fishing = al.bite || al.bucket;
-  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: al.todo, items: false, trade: al.store };
+  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: al.todo, items: false, trade: false, store: al.store };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
   subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip, todo: al.todo, store: al.store };
   applySubDots();
