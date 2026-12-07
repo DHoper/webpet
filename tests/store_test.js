@@ -14,7 +14,7 @@ ok(SR.stock(s, 'shelf', 0, 'cheese', 99) === 10 && s.inv.cheese === 2, '一格�
 ok(!SR.stock(s, 'shelf', 1, 'carrot', 1), '紅蘿蔔不能上架');
 ok(!SR.stock(s, 'case', 0, 'ring', 1), '沒有展示櫃放不了戒指');
 const r = SR.ref(s, 'cheese');
-ok(r >= 85 * 1.3 - 1, `建議價比賣給市集高（${r}）`);
+ok(r >= 85, `建議價不比賣給市集低（${r}）`);
 ok(SR.buyChance(r * 0.8, r) === 1 && SR.buyChance(r * 2, r) === 0 && SR.buyChance(r, r) > 0.8, '便宜一定買、兩倍價沒人買');
 // 開店 2 小時，沒人結帳：最多排 4 位，其他等太久走掉、東西放回去
 SR.setOpen(s, true); const t0 = new Date().setHours(11, 0, 0, 0); s.store.last = t0;   // 固定從上午 11 點開始，不受跑測試的時間影響
@@ -52,17 +52,17 @@ const neck = WD.WORKS.find((x) => x.id === 'necklace');
 ok(WD.canMake(w, neck).ok, '紅寶石可以做項鍊');
 // ---------- 成本 ----------
 const b = SR.book(s);
-ok(b.rev > 0 && b.cogs > 0 && b.rent > 0, `帳本有營收 ${b.rev}、成本 ${b.cogs}、店租 ${Math.round(b.rent)}`);
-ok(SR.costOf(s, 'cheese') === 54, '起司成本＝兩瓶牛奶的市價＋一包鹽');
+ok(b.rev > 0 && b.cogs === 0 && b.rent > 0, `帳本有營收 ${b.rev}、成本 ${b.cogs}、店租 ${Math.round(b.rent)}`);
+ok(SR.costOf(s, 'cheese') === 0, '手作的東西不算成本');
 const z = S.fresh(); z.owned.cat_grey = S.newPet('cat_grey', 'adult'); z.active = 'cat_grey'; z.coins = 500; z.market = { rep: 999 }; WD.ensure(z);
 ok(!SR.buySupply(z, 'milk', 4), '牛奶自己產，不能進貨');
 ok(SR.buySupply(z, 'salt', 3) && z.coins === 500 - 12 && z.inv.salt === 3, '進貨：鹽 3 包付 12');
 z.inv.milk = 2; ok(WD.make(z, WD.WORKS.find((x) => x.id === 'cheese')) === 'cheese' && z.inv.salt === 2, '做起司用掉一包鹽');
-ok(SR.costOf(z, 'cheese') === 2 * WEBPET_ITEMS.milk.sell + 4, `起司成本含鹽 ${SR.costOf(z, 'cheese')}`);
+ok(SR.costOf(z, 'g_soda') > 0, '批發商品有進價');
 // 料理擺一天會壞
 z.inv.omurice = 2; SR.ensure(z); SR.stock(z, 'shelf', 0, 'omurice', 2); z.store.open = false; z.store.last = Date.now();
 SR.tick(z, Date.now() + 25 * 3600e3);
-ok(!z.store.shelf[0] && SR.book(z).spoil > 0, '蛋包飯放一天壞掉，記在帳上');
+ok(!z.store.shelf[0], '蛋包飯放一天壞掉');
 // 沒錢付店租就打烊
 const y = S.fresh(); y.owned.cat_grey = S.newPet('cat_grey', 'adult'); y.active = 'cat_grey'; y.coins = 3; y.inv = { cheese: 5 }; SR.ensure(y); SR.stock(y, 'shelf', 0, 'cheese', 5); SR.setOpen(y, true); y.store.last = Date.now();
 const oc = SR.tick(y, Date.now() + 5 * 3600e3);
@@ -102,9 +102,23 @@ n0.inv = { cheese: 2 }; SR.stock(n0, 'shelf', 0, 'cheese', 1); SR.setPrice(n0, '
 ok(n0.store.shelf[1].price === 120, '同一樣東西再上架沿用上次定的價');
 n0.owned.shiba = S.newPet('shiba', 'adult'); SR.setStaff(n0, 'shiba'); n0.active = 'shiba'; ok(!SR.staffOf(n0), '帶出門的不能同時當店員');
 n0.active = 'cat_grey'; ok(SR.staffLv(n0, 'shiba') === 1 && SR.staffOf(n0), '新店員 Lv1');
-n0.store.xp.shiba = SR.STAFF_XP[3]; ok(SR.staffLv(n0, 'shiba') === 4 && SR.dayCap(n0) === 5 + Math.floor(n0.store.rep / 20) + 2, 'Lv4 店員一天多 2 位客人');
+n0.store.xp.shiba = SR.STAFF_XP[3]; ok(SR.staffLv(n0, 'shiba') === 4 && SR.dayCap(n0) === 10 + Math.floor(n0.store.rep / 10) + 3, 'Lv4 店員一天多 3 位客人');
 { const t0 = Date.now(), c = { id: 'x', who: 'berry', at: t0, items: [{ k: 'cheese', w: 'shelf', price: 100, cost: 0 }] };
   n0.store.q = [c]; n0.store.open = true; n0.store.last = t0; n0.store.shelf[0] = { k: 'cheese', n: 5, price: 100 }; const c0 = n0.coins;
   SR.tick(n0, t0 + SR.STAFF_WAIT + 60e3); ok(!n0.store.q.includes(c) && n0.coins > c0, '有店員：客人等一下就幫忙結帳，不會走掉'); }
 ok(SR.hourRate(new Date().setHours(12, 0)) > SR.hourRate(new Date().setHours(15, 0)) && SR.hourRate(new Date().setHours(3, 0)) < 0.5, '中午人多、半夜幾乎沒人');
 console.log('PROBLEMS', problems);
+
+// ---------- 批發商品 ----------
+{ const g = S.fresh(); g.coins = 5000; SR.ensure(g);
+  const w = SR.wholesale(g, 'g_soda'); ok(SR.buyBox(g, 'g_soda') && g.store.wh.g_soda.n === 20 && g.coins === 5000 - w * 20, '進一箱汽水 20 瓶');
+  ok(!SR.buyBox(g, 'g_pencil'), '沒有文具區執照不能進鉛筆');
+  ok(SR.stock(g, 'shelf', 0, 'g_soda', 10) === 10 && g.store.wh.g_soda.n === 10, '從倉庫上架');
+  ok(SR.stockable(g, 'shelf').includes('g_soda'), '倉庫的東西可以上架');
+  SR.unstock(g, 'shelf', 0); ok(g.store.wh.g_soda.n === 20 && !g.inv.g_soda, '收回倉庫，不是背包');
+  const m = SR.mkt('g_soda'); ok(m.price > 0 && m.cost > 0 && m.cost < m.price * 1.2, `行情 ${m.price}、進價 ${m.cost}`);
+  ok(SR.mkt('g_soda').price === SR.mkt('g_soda').price, '同一天行情一樣');
+  let hot = 0; for (let d = 0; d < 60; d++) if (SR.trendAt(d).hot) hot++; ok(hot > 20 && hot < 40, `兩個月約一半的日子有東西在紅（${hot}）`);
+  ok(SR.news(g).length > 0, '日報有消息');
+  const july = new Date(2026, 6, 15).getTime(), jan = new Date(2026, 0, 15).getTime();
+  ok(SR.seasonK('g_popsicle', july) > 1 && SR.seasonK('g_popsicle', jan) < 1, '冰棒夏天好賣、冬天不好賣'); }
