@@ -106,8 +106,9 @@
 
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
-      open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null };
+      open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null, packs: 0, rack: 0, album: {}, albumDone: {}, opened: 0 };
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
+    if (!('lvxp' in S) && S.served) S.lvxp = Math.round(S.served + (S.earned || 0) / 40);   // 舊存檔：照以前賣過的補經驗
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
     while (S.shelf.length < SHELF[S.up.shelf]) S.shelf.push(null);
@@ -288,7 +289,13 @@
 
   const tipOf = (s, c) => (isRegular(s, c.who) ? Math.round(total(c) * 0.1) : 0);
   function pay(s, c, hooks, byStaff = false) {
-    const S = ensure(s), sum = total(c) + (byStaff && (staffOf(s)?.lv || 0) < 3 ? 0 : tipOf(s, c));
+    const S0 = ensure(s);
+    // 櫃台旁的貼紙包：結帳時順手帶一包；有時當場拆，重複的那張送你
+    if (S0.rack > 0 && !c.pack && Math.random() < 0.35) {
+      S0.rack -= 1; c.pack = 1; c.items.push({ k: 'stickerpack', price: PACK_PRICE, cost: PACK_COST, w: 'rack' });
+      if (Math.random() < (isRegular(s, c.who) ? 0.4 : 0.2)) { const g = pull(); addSticker(s, g); logAdd(s, { t: Date.now(), who: c.who, e: 'gift', st: g.id, shiny: g.shiny }); }
+    }
+    const S = S0, sum = total(c) + (byStaff && (staffOf(s)?.lv || 0) < 3 ? 0 : tipOf(s, c));
     const f = folkOf(s, c.who); f.fav += c.items.filter((x) => x.fav).length;
     const sf = staffOf(s); if (sf) S.xp[sf.id] = (S.xp[sf.id] || 0) + 1;
     S.q = S.q.filter((x) => x !== c);
@@ -371,6 +378,74 @@
     ensure(s);
     return true;
   }
+  // ---------- 點點貼紙包（執照 sticker）----------
+  // 跟批發商一盒一盒進（10 包），可以放櫃台賣（客人結帳順手帶一包），也可以自己拆。
+  // 一包 3 張：動物、魚、寶石、化石四本冊子；分普通／少見／稀有，每張還有小機率是閃亮版
+  const PACK_BOX = 10, PACK_COST = 30, PACK_PRICE = 50;
+  const SETS = { pet: '動物', fish: '魚', gem: '寶石', fossil: '化石' };
+  const RARE_NAME = ['普通', '少見', '稀有'];
+  let POOL = null;
+  function stickers() {
+    if (POOL) return POOL;
+    const out = [], ready = globalThis.WEBPET_READY || Object.keys(globalThis.WEBPET_CATALOG || {});
+    ready.forEach((id, i) => out.push({ id: `pet:${id}`, set: 'pet', r: i < 8 ? 0 : i < 17 ? 1 : 2 }));
+    for (const [sp, f] of Object.entries(globalThis.WEBPET_FISH || {})) out.push({ id: `fish:${sp}`, set: 'fish', r: f.rare <= 1 ? 0 : f.rare === 2 ? 1 : 2 });
+    for (const [k, it] of Object.entries(ITEMS)) {
+      if (it.kind === 'gem') out.push({ id: `gem:${k}`, set: 'gem', r: it.tier <= 1 ? 0 : it.tier === 2 ? 1 : 2 });
+      if (it.kind === 'fossil') out.push({ id: `fossil:${k}`, set: 'fossil', r: it.floor <= 2 ? 0 : it.floor <= 5 ? 1 : 2 });
+    }
+    return (POOL = out.length > 20 ? out : null) || out;
+  }
+  const RATE = [0.68, 0.25, 0.07];   // 一張是普通／少見／稀有的機率；第三張至少少見
+  function pull(minR = 0) {
+    const all = stickers(); let x = Math.random(), r = 0;
+    while (r < 2 && x > RATE[r]) { x -= RATE[r]; r++; }
+    r = Math.max(r, minR);
+    const pool = all.filter((t) => t.r === r);
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    return { id: t.id, r: t.r, shiny: Math.random() < 0.03 };
+  }
+  const albumKey = (p) => p.id + (p.shiny ? '*' : '');
+  function addSticker(s, p) { const A = ensure(s).album; const k = albumKey(p); const isNew = !A[k] && !(p.shiny ? 0 : A[p.id + '*']); A[k] = (A[k] || 0) + 1; return isNew; }
+  function buyPackBox(s) {
+    if (!hasLic(s, 'sticker') || !ST().spend(s, PACK_BOX * PACK_COST)) return false;
+    const S = ensure(s); S.packs += PACK_BOX; book(s).buy += PACK_BOX * PACK_COST;
+    return true;
+  }
+  function rackPacks(s, n) { const S = ensure(s), m = Math.max(-S.rack, Math.min(n, S.packs)); S.packs -= m; S.rack += m; return m; }
+  function openPack(s, hooks) {
+    const S = ensure(s); if (S.packs <= 0) return null;
+    S.packs -= 1; S.opened = (S.opened || 0) + 1;
+    const got = [pull(), pull(), pull(1)];
+    for (const p of got) p.isNew = addSticker(s, p);
+    ST().bump(s, 'packsOpened', 1, hooks);
+    return got;
+  }
+  // 冊子：每本有幾張、收了幾張；收滿送獎勵（一次）
+  function albumProgress(s, set) {
+    const A = ensure(s).album, list = stickers().filter((t) => t.set === set);
+    return { have: list.filter((t) => A[t.id] || A[t.id + '*']).length, all: list.length };
+  }
+  const SET_PRIZE = { pet: 1500, fish: 1800, gem: 1800, fossil: 1000 };
+  function claimSet(s, set, hooks) {
+    const S = ensure(s), p = albumProgress(s, set);
+    if (S.albumDone[set] || p.have < p.all) return 0;
+    S.albumDone[set] = Date.now();
+    ST().earn(s, SET_PRIZE[set], 'store', hooks);
+    return SET_PRIZE[set];
+  }
+  // 重複的賣給收集家
+  const DUP_PRICE = [4, 12, 40];
+  function sellDupes(s) {
+    const A = ensure(s).album; let sum = 0, n = 0;
+    for (const t of stickers()) for (const sh of [false, true]) {
+      const k = t.id + (sh ? '*' : ''), extra = (A[k] || 0) - 1;
+      if (extra > 0) { sum += extra * DUP_PRICE[t.r] * (sh ? 5 : 1); n += extra; A[k] = 1; }
+    }
+    if (sum) ST().earn(s, sum, 'store');
+    return { n, sum };
+  }
+
   // 你不在的時候：記下上次看小舖時的數字，回來時算差多少
   function snapshot(s) { const S = ensure(s); S.seen = { t: Date.now(), earned: S.earned, served: S.served, xp: S.lvxp, sold: Object.fromEntries(Object.entries(S.sold).map(([k, v]) => [k, v.n])), folk: Object.fromEntries(Object.entries(S.folk).map(([k, v]) => [k, v.v])) }; }
   function away(s) {
@@ -391,7 +466,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

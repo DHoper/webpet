@@ -40,6 +40,7 @@
     fertilizer: { name: '肥料', kind: 'material', sell: 2, desc: '掃便便得到的，撒在田裡長得快一半' },
     // 加工品：牧場、動物、挖掘的東西加工後，擺到點點小舖賣（比原料值錢）
     salt: { name: '鹽', kind: 'supply', price: 4, desc: '小舖進貨' },
+    stickerpack: { name: '點點貼紙包', kind: 'loot', desc: '一包 3 張' },
     sugar: { name: '砂糖', kind: 'supply', price: 6, desc: '小舖進貨' },
     chain: { name: '銀鍊', kind: 'supply', price: 40, desc: '小舖進貨' },
     cheese: { name: '起司', kind: 'goods', sell: 85, desc: '用牛奶做的' },

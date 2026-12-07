@@ -818,6 +818,22 @@ function renderStore() {
   const pk = SR.peakNow(now);
   $('st-hot').innerHTML = `今天流行<b>${SR.TAG_NAME[hot]}</b>${pk ? `<em>${pk}人多</em>` : ''}`;
   $('st-folk').onclick = folkSheet;
+  // 貼紙包
+  const pk2 = $('st-pack');
+  pk2.hidden = !SR.hasLic(st, 'sticker');
+  if (!pk2.hidden) {
+    const done = Object.keys(SR.SETS).reduce((t, k) => t + SR.albumProgress(st, k).have, 0), all = SR.stickers().length;
+    pk2.innerHTML = `<img src="${icon('stickerpack')}" alt=""><div><b>點點貼紙包</b><small>櫃台 ${S.rack} 包・手上 ${S.packs} 包・貼紙冊 ${done}/${all}</small></div>
+      <div class="st-pack-b"><button class="btn px sm" data-pk="box"><span class="price">${COIN}${SR.PACK_BOX * SR.PACK_COST}</span> 進一盒</button><button class="btn px sm" data-pk="rack">放櫃台</button><button class="btn px sm primary" data-pk="open">拆一包</button><button class="btn px sm" data-pk="album">貼紙冊</button></div>`;
+    const q = (k) => pk2.querySelector(`[data-pk="${k}"]`);
+    lock(q('box'), st.coins < SR.PACK_BOX * SR.PACK_COST, `還差 ${SR.PACK_BOX * SR.PACK_COST - st.coins} 小魚乾`);
+    lock(q('rack'), !S.packs, '手上沒有貼紙包');
+    lock(q('open'), !S.packs, '手上沒有貼紙包，先進一盒');
+    q('box').onclick = () => { if (SR.buyPackBox(st)) { save(); render(); toast(`進了 ${SR.PACK_BOX} 包`); } };
+    q('rack').onclick = () => { const n = SR.rackPacks(st, S.packs); if (n) { save(); render(); toast(`櫃台放了 ${n} 包，一包賣 ${SR.PACK_PRICE}`); } };
+    q('open').onclick = () => { const got = SR.openPack(st, hooks); if (got) { save(); render(); packSheet(got); } };
+    q('album').onclick = () => albumSheet();
+  }
   // 預訂
   const o = S.order, od = $('st-order');
   od.hidden = !o;
@@ -829,7 +845,7 @@ function renderStore() {
     bt.addEventListener('click', () => { if (SR.fillOrder(st, hooks)) { save(); render(); bumpCoins(); toast('交貨了'); } });
   }
   // 最近發生的事
-  const say = { dear: (e) => `${cname(e.who)}嫌${ITEMS[e.k]?.name}太貴`, left: (e) => `${cname(e.who)}等太久走了`, order: (e) => `${cname(e.who)}想訂${ITEMS[e.k]?.name}`, filled: (e) => `${cname(e.who)}拿到${ITEMS[e.k]?.name}`, lapsed: (e) => `${cname(e.who)}的預訂取消了`, soldout: () => '賣完了，先休息', lvup: (e) => `小舖升到 Lv${e.lv}` };
+  const say = { dear: (e) => `${cname(e.who)}嫌${ITEMS[e.k]?.name}太貴`, left: (e) => `${cname(e.who)}等太久走了`, order: (e) => `${cname(e.who)}想訂${ITEMS[e.k]?.name}`, filled: (e) => `${cname(e.who)}拿到${ITEMS[e.k]?.name}`, lapsed: (e) => `${cname(e.who)}的預訂取消了`, soldout: () => '賣完了，先休息', gift: (e) => `${cname(e.who)}拆到${stickerOf(e.st).name}${e.shiny ? '（閃亮）' : ''}，送你`, lvup: (e) => `小舖升到 Lv${e.lv}` };
   $('st-log').innerHTML = S.log.slice(0, 3).map((e) => `<li class="${e.e}"><span>${say[e.e]?.(e) || ''}</span><small>${fmtAgo(now - e.t)}</small></li>`).join('');
   drawSlots('shelf'); drawSlots('case');
   $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
@@ -849,6 +865,39 @@ function renderStore() {
     lock(b, st.coins < c, `還差 ${c - st.coins} 小魚乾`);
     b.addEventListener('click', () => { if (SR.upgrade(st, b.dataset.up)) { save(); render(); toast('小舖升級了'); } });
   }
+}
+// ---------- 貼紙 ----------
+function stickerOf(id) {
+  const [set, k] = id.split(':');
+  if (set === 'pet') return { img: petThumb(k), name: CATALOG[k]?.name || k };
+  if (set === 'fish') return { img: fishIcon(k), name: globalThis.WEBPET_FISH[k]?.name || k };
+  return { img: icon(k), name: ITEMS[k]?.name || k };
+}
+function stickerCard(p, faceDown = false) {
+  const t = stickerOf(p.id);
+  return `<button type="button" class="stk r${p.r}${p.shiny ? ' shiny' : ''}${faceDown ? ' down' : ''}" aria-label="${faceDown ? '翻開' : t.name}"><span class="stk-f"><img src="${t.img}" alt=""><b>${t.name}</b><small>${p.shiny ? '閃亮' : SR.RARE_NAME[p.r]}</small>${p.isNew ? '<em>新</em>' : ''}</span></button>`;
+}
+// 拆包：三張蓋著，一張一張點開
+function packSheet(got) {
+  const el = sheet(`<div class="iv-head"><div><b>拆開了</b><small>點一下翻開</small></div></div><div class="stk-row">${got.map((p) => stickerCard(p, true)).join('')}</div><div class="stk-act"><button class="btn px sm" data-all>全部翻開</button>${SR.ensure(st).packs ? `<button class="btn px sm primary" data-again>再拆一包（剩 ${SR.ensure(st).packs}）</button>` : ''}</div>`);
+  const cards = [...el.querySelectorAll('.stk')];
+  cards.forEach((c) => c.addEventListener('click', () => c.classList.remove('down')));
+  el.querySelector('[data-all]').addEventListener('click', () => cards.forEach((c, i) => setTimeout(() => c.classList.remove('down'), i * 180)));
+  el.querySelector('[data-again]')?.addEventListener('click', () => { const g = SR.openPack(st, hooks); if (g) { save(); render(); el.remove(); packSheet(g); } });
+}
+let albumSet = 'pet';
+function albumSheet() {
+  const A = SR.ensure(st).album, done = SR.ensure(st).albumDone;
+  const tabs = Object.entries(SR.SETS).map(([k, n]) => { const p = SR.albumProgress(st, k); return `<button type="button" role="radio" data-set="${k}" aria-checked="${k === albumSet}">${n} ${p.have}/${p.all}</button>`; }).join('');
+  const list = SR.stickers().filter((t) => t.set === albumSet);
+  const grid = list.map((t) => { const n = A[t.id] || 0, sh = A[t.id + '*'] || 0; if (!n && !sh) return `<span class="stk none r${t.r}"><span class="stk-f">？</span></span>`; return stickerCard({ ...t, shiny: !!sh }).replace('</span></button>', `${n + sh > 1 ? `<i>×${n + sh}</i>` : ''}</span></button>`); }).join('');
+  const p = SR.albumProgress(st, albumSet), full = p.have >= p.all;
+  let dupes = 0; for (const t of SR.stickers()) for (const s2 of ['', '*']) dupes += Math.max(0, (A[t.id + s2] || 0) - 1) * SR.DUP_PRICE[t.r] * (s2 ? 5 : 1);
+  const el = sheet(`<div class="iv-head"><div><b>貼紙冊</b><small>收滿一本送 ${SR.SET_PRIZE[albumSet]} 小魚乾</small></div></div><div class="psel album-tabs" role="radiogroup">${tabs}</div><div class="album">${grid}</div><div class="stk-act">${full && !done[albumSet] ? `<button class="btn px sm primary" data-claim>領收滿獎勵</button>` : ''}<button class="btn px sm" data-dupe>重複的賣給收集家 <span class="price">${COIN}${dupes}</span></button></div>`);
+  for (const b of el.querySelectorAll('[data-set]')) b.addEventListener('click', () => { albumSet = b.dataset.set; el.remove(); albumSheet(); });
+  lock(el.querySelector('[data-dupe]'), !dupes, '沒有重複的');
+  el.querySelector('[data-dupe]').addEventListener('click', () => { const r = SR.sellDupes(st); if (r.sum) { save(); render(); el.remove(); albumSheet(); toast(`賣了 ${r.n} 張，+${r.sum} 小魚乾`); } });
+  el.querySelector('[data-claim]')?.addEventListener('click', () => { const c = SR.claimSet(st, albumSet, hooks); if (c) { save(); render(); el.remove(); reward(`${SR.SETS[albumSet]}貼紙收滿了`, { coins: c }); } });
 }
 // 點點族：喜歡什麼要買到一次喜歡的才知道
 function folkLine(id) {
