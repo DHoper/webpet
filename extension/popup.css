@@ -372,11 +372,12 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .tabs [data-tab="pets"] { position: relative; }
 .tabs [role="tab"].warn::after { content: ''; position: absolute; top: 4px; right: 10px; width: 6px; height: 6px; background: var(--wp-warn); box-shadow: 0 0 0 2px var(--wp-paper); }
 
-.dig-bar { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
+.dig-bar { display: flex; align-items: center; gap: 8px; min-height: 28px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
 .dig-bar b { color: var(--wp-ink); font-weight: 400; }
 .dig-bar .ic { color: var(--wp-gold); vertical-align: -2px; }
 .dig-bar .btn { margin-left: auto; }
-.dig-energy, .dig-floor { display: inline-flex; align-items: center; gap: 3px; }
+.dig-energy, .dig-floor { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.dig-bar > * { flex: none; }
 .dig-bar > span img { width: 20px; height: 20px; vertical-align: -6px; margin-left: 8px; image-rendering: pixelated; }
 .dig-bar .btn img { width: 18px; height: 18px; }
 .dig-stage canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
@@ -561,9 +562,10 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .adopt-tg small.short { color: var(--wp-sub); }
 .ach .ach-p { display: inline-block; width: 64px; height: 4px; background: rgba(51, 48, 90, .14); margin-right: 6px; vertical-align: middle; }
 .ach .ach-p i { display: block; height: 100%; background: var(--wp-gold); }
-.ach .ach-n { display: inline; font-size: 10.5px; }
+.ach .ach-n { display: inline; font-size: 10.5px; white-space: nowrap; }
 .angle .ang-n { align-self: center; margin-left: 4px; font-size: 12px; color: var(--wp-sub); white-space: nowrap; }
-.cast-bait { display: flex; gap: 4px; flex-wrap: wrap; }
+.cast-bait { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.cast-bait button { flex: none; white-space: nowrap; }
 .cast-bait button { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 0; cursor: pointer; font: 12px/1 var(--wp-px); color: var(--wp-sub); background: var(--wp-well); }
 .cast-bait button img { width: 18px; height: 18px; image-rendering: pixelated; }
 .cast-bait button small { font-size: 11px; }
@@ -626,7 +628,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .gem-out small { font-size: 10px; color: var(--wp-sub); }
 .gem-out .t3 b { color: #8A4FC4; } .gem-out .t4 b { color: #B8860B; }
 .gem-pick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.gem-pick button { all: unset; display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); background: var(--wp-well); cursor: pointer; }
+.gem-pick button { all: unset; white-space: nowrap; display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; font: 11px/1 var(--wp-px); color: var(--wp-sub); background: var(--wp-well); cursor: pointer; }
 .gem-pick button img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
 .gem-pick button b { font-weight: 400; color: var(--wp-ink); }
 .gem-pick button[aria-checked="true"] { color: var(--wp-ink); box-shadow: inset 0 0 0 2px var(--wp-ink); }
@@ -804,3 +806,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .gr-tiers small { display: block; font-size: 10px; color: var(--wp-sub); }
 .gr-tiers .how { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 2px; color: var(--wp-ink); }
 .gr-tiers .how img { width: 14px; height: 14px; image-rendering: pixelated; }
+
+/* 數字、價錢、小按鈕不換行：數量變了也不會把整排撐高 */
+.price, .btn.sm, #st-book, .recipes .need span, .recipes .need button { white-space: nowrap; }

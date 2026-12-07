@@ -1111,14 +1111,14 @@ function renderCraft() {
     li.addEventListener('click', (ev) => { if (!ev.target.closest('button')) showItem(r.id); });
     li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
     const needs = Object.entries(r.need).map(([k, n]) => {
-      // 要幾個寫在名字後面；不夠的才另外寫「有幾個」
+      // 要幾個寫在名字後面；不夠的只換顏色，有幾個放在提示裡（多寫字會換行，煮完一道整排就跳）
       const any = WD.ANY_NAME[k], pool = WD.anyOf(st, k);
       const have = pool ? pool.reduce((t, x) => t + st.inv[x], 0) : st.inv[k] || 0, ok = have >= n, go = !ok && !lockedLv && (any ? 'gem' : srcOf(k));
-      const txt = `<img src="${icon(any ? any[1] : k)}" alt="">${any ? any[0] : ITEMS[k]?.name} ×${n}${ok ? '' : `<small>有 ${have}</small>`}`;
-      return go ? `<button type="button" class="lack" data-src="${go}" title="${SRC_NAME[go]}">${txt}</button>` : `<span class="${ok ? '' : 'lack'}">${txt}</span>`;
+      const txt = `<img src="${icon(any ? any[1] : k)}" alt="">${any ? any[0] : ITEMS[k]?.name} ×${n}`;
+      return go ? `<button type="button" class="lack" data-src="${go}" title="有 ${have}・${SRC_NAME[go]}">${txt}</button>` : `<span class="${ok ? '' : 'lack'}" title="有 ${have}">${txt}</span>`;
     });
-    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}${have >= r.fish ? '' : `<small>有 ${have}</small>`}`;
-      needs.push(have >= r.fish ? `<span>${t}</span>` : lockedLv ? `<span class="lack">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="去釣">${t}</button>`); }
+    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}`;
+      needs.push(have >= r.fish ? `<span title="有 ${have}">${t}</span>` : lockedLv ? `<span class="lack" title="有 ${have}">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="有 ${have}・去釣">${t}</button>`); }
     li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
