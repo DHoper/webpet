@@ -309,7 +309,7 @@ function skillSheet(id) {
   const sk = globalThis.WEBPET_SKILLS[id], p = st.owned[id], baby = p?.stage === 'baby';
   const lv = ST.skillLv(st, id), price = ST.skillUpPrice(st, id);
   const el = sheet(`<div class="iv-head"><i class="ic m" data-ic="star"></i><div><b>${sk.name}</b><small>${baby ? '長大後才會' : `Lv${lv} / ${ST.SKILL_MAX}`}</small></div></div>
-    <ul class="sk-more"><li><b>技能</b><em class="tt tt-${sk.type}">${SK_TYPE[sk.type]}・${sk.where}</em>${sk.desc}${lv > 1 ? `（加強 ${(lv - 1) * 10}%）` : ''}</li><li><b>特性</b>${BLURB[id] || ''}</li></ul>
+    <ul class="sk-more"><li><em class="tt tt-${sk.type}">${SK_TYPE[sk.type]}・${sk.where}</em>${sk.desc}${lv > 1 ? `（加強 ${(lv - 1) * 10}%）` : ''}</li></ul>
     ${!baby && price != null ? `<button class="btn px primary sheet-act">升到 Lv${lv + 1}（效果 +${lv * 10}%）<span class="price">${COIN}${price}</span></button>` : ''}`);
   const b = el.querySelector('.sheet-act');
   if (!b) return;
