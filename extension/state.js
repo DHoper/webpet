@@ -137,7 +137,7 @@
     if (s.fish?.tank?.length) s.fish.dirt = clamp((s.fish.dirt || 0) + 2 * h); // 魚缸慢慢變髒（大約兩天要擦一次）
     for (const [id, p] of Object.entries(s.owned)) {
       const active = id === s.active;
-      const f = (active ? 1 : 0.35) * (active && skill(s) === 'calm' ? 1 - 0.3 * skillK(s) : 1); // 沒帶出門的動物需求降得慢；水豚療癒再慢三成（升級更慢）
+      const f = (active ? 1 : 0.35) * 1; // 沒帶出門的動物需求降得慢；水豚療癒再慢三成（升級更慢）
       const n = p.needs;
       n.hunger = clamp(n.hunger - 6 * h * f);
       n.clean = clamp(n.clean - (3 + (active ? s.poops.length * 2 : 0)) * h * f);

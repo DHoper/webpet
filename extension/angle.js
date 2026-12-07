@@ -57,7 +57,7 @@
   }
   // 稀有魚加成：長頸鹿技能、幸運池、金釣竿（再 ×1.25，沒有其他加成時 1.3 倍）
   function luck(s, sk, a) {
-    let L = sk === 'lookout' ? ST().skillBoost(s, 1.6) : a.lucky === true ? 1.6 : typeof a.lucky === 'number' ? a.lucky : 0;
+    let L = a.lucky === true ? 1.6 : typeof a.lucky === 'number' ? a.lucky : 0;
     const ft = globalThis.WEBPET_WORLD?.tier?.(s, 'float') || 0;
     if (globalThis.WEBPET_WORLD?.tier?.(s, 'rod') >= 3) L = L ? L * 1.25 : 1.3;
     if (ft >= 3 && isNight(Date.now())) L = L ? L * 1.15 : 1.2;   // 夜光浮標：晚上稀有的多一點

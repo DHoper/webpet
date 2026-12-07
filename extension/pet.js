@@ -973,7 +973,7 @@
         if (spec.special === 'swim') { say(pick('bath') || '噗噗', 1800); hearts(2); return once(isBaby() ? 'happy' : 'trait2', () => doSit(10 + Math.random() * 10)); }
         if (spec.special === 'onsen' && !isBaby() && has('trait1')) {
           // 水豚療癒：順便把背包裡的一顆雞蛋泡成溫泉蛋
-          if (ST.skill(st) === 'calm' && (st.inv.egg || 0) > 0) { st.inv.egg -= 1; ST.addLoot(st, 'onsenegg'); save(); later(() => toast('水豚把一顆雞蛋泡成溫泉蛋了，在背包裡'), 1800); }
+          if (st.active === 'capy' && !isBaby() && (st.inv.egg || 0) > 0) { st.inv.egg -= 1; ST.addLoot(st, 'onsenegg'); save(); later(() => toast('水豚把一顆雞蛋泡成溫泉蛋了，在背包裡'), 1800); }
           say(pick('bath') || '好舒服', 1800); hearts(2); return once('trait1', () => doIdle(4));
         }
         return doSit(8 + Math.random() * 8);

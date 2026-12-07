@@ -168,7 +168,7 @@
     if (!diggable(s, i)) return { ok: false, why: '只能挖已經挖開那格的旁邊' };
     if (e.energy <= 0) return { ok: false, why: '沒體力了，等一下會慢慢回來（能量飲可以補）' };
     e.energy--;
-    t.hp -= power(s);
+    t.hp -= power(s) + (skill(s) === 'burrow' && Math.floor(i / COLS) < 3 && t.t !== 'rock' && e.floor === 1 ? 9 : 0);   // 兔子挖地洞
     if (t.hp > 0) return { ok: true, hit: true };
     return { ok: true, broke: true, ...openCell(s, i) };
   }
@@ -231,7 +231,6 @@
     const hm = [0, 0.15, 0.3, 0.5][WD.tier(s, 'hammer')];   // 槌子：有機會再敲一次取好的
     if (hm && R() < hm) t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w])));
     if (lucky) { t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w]))); s.inv.charm--; if (!s.inv.charm) delete s.inv.charm; }
-    if (skill(s) === 'eye' && R() < 0.35 * (globalThis.WEBPET_STATE?.skillK?.(s) ?? 1)) t = Math.max(t, +pick(R, CRACK[k].map(([a, w]) => [String(a), w])));   // 吉娃娃眼睛尖
     s.inv[k]--; if (!s.inv[k]) delete s.inv[k];
     const gem = gemOfTier(R, t);
     s.inv[gem] = (s.inv[gem] || 0) + 1;
@@ -250,7 +249,7 @@
   const bentos = (s) => Object.keys(s.inv).filter((k) => s.inv[k] > 0 && ITEMS[k]?.dish).sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
   const travelers = (s) => Object.keys(s.owned).filter((id) => id !== s.active && s.owned[id].stage !== 'baby');
   // 旅行專長：帶誰出門有不同好處
-  const TRIP_PERK = { husky: { text: '雪橇犬：旅行時間少四成' } };
+  const TRIP_PERK = { husky: { text: '雪橇犬：旅行時間少四成' }, giraffe: { text: '看得遠：常多帶回一樣紀念品' } };
   const tripHours = (s, t, pet) => t.hours * (pet === 'husky' ? 0.6 : 1);
   function canGo(s, id, pet) {
     const t = TRIPS.find((x) => x.id === id), e = ensure(s);
@@ -280,7 +279,7 @@
     const info = tripInfo(s); if (!info?.done) return null;
     const t = info.trip, e = ensure(s), R = Math.random;
     const have = (k) => e.found[`sv_${k}`];
-    let n = 1 + (t.hours >= 6 ? 1 : 0) + (ITEMS[info.bento]?.sell >= 80 ? 1 : 0);
+    let n = 1 + (t.hours >= 6 ? 1 : 0) + (ITEMS[info.bento]?.sell >= 80 ? 1 : 0) + (info.pet === 'giraffe' && R() < 0.5 ? 1 : 0);   // 長頸鹿看得遠
     const got = [];
     while (n-- > 0) {
       const fresh = t.pool.filter((k) => !have(k) && !got.includes(`sv_${k}`));
