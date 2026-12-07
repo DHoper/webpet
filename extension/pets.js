@@ -173,7 +173,7 @@ globalThis.WEBPET_SKILLS = {
   cat_calico: { id: 'luck', type: 'boost', where: '小舖', name: '招財貓', desc: '當店員時，客人多兩成、小費兩倍' },
   siamese: { id: 'alert', type: 'util', where: '釣魚', name: '叫你收竿', desc: '大魚上鉤時，等你的時間多一倍' },
   golden: { id: 'retrieve', type: 'util', where: '釣魚', name: '叼回來', desc: '大魚把線扯斷時，一半機會叼回來' },
-  dachshund: { id: 'dig', type: 'util', where: '挖礦', name: '聞寶', desc: '陪你時，挖礦聞得到哪格有東西，體力上限 +2' },
+  dachshund: { id: 'dig', type: 'util', where: '挖礦', name: '聞寶', desc: '陪你時，挖礦聞得到哪格有東西、梯子在哪，體力上限 +2' },
   husky: { id: 'sled', type: 'util', where: '旅行', name: '雪橇犬', desc: '帶牠去旅行，時間少四成' },
   capy: { id: 'onsen', type: 'make', where: '在家', name: '泡溫泉蛋', desc: '在家每 12 小時泡出一顆溫泉蛋' },
   cockatiel: { id: 'song', type: 'fun', where: '網頁上', name: '唱歌', desc: '陪你時會在網頁上唱歌，教牠的話也會唱進去' },

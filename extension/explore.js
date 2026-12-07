@@ -54,8 +54,8 @@
     scraper: { name: '鐵鏟', kind: 'gear', price: 300, desc: '挖一下等於兩下' },
     drill: { name: '鑽頭', kind: 'gear', desc: '挖一下等於三下' },
     drill2: { name: '金鑽頭', kind: 'gear', desc: '挖一下等於四下' },
-    lamp: { name: '礦燈', kind: 'gear', price: 250, lv: 2, desc: '照得到挖開那格旁邊藏著什麼' },
-    lamp2: { name: '寶石礦燈', kind: 'gear', desc: '照得到兩格遠藏著什麼' },
+    lamp: { name: '礦燈', kind: 'gear', price: 250, lv: 2, desc: '暗的地方看得更遠，視野 +1' },
+    lamp2: { name: '寶石礦燈', kind: 'gear', desc: '暗的地方看得更遠，視野 +2' },
     boots1: { name: '礦工靴', kind: 'gear', price: 280, lv: 2, desc: '挖掘體力上限 +2' },
     boots2: { name: '鐵頭礦工靴', kind: 'gear', desc: '挖掘體力上限 +4' },
     boots3: { name: '金邊礦工靴', kind: 'gear', desc: '挖掘體力上限 +6' },
@@ -104,14 +104,14 @@
     ingot_mi: { name: '秘銀錠', kind: 'material', sell: 400, desc: '最好的鍛造材料' },
     drill3: { name: '金鑽頭', kind: 'gear', desc: '挖一下等於五下' },
     drill4: { name: '秘銀鑽頭', kind: 'gear', desc: '挖一下等於六下' },
-    lamp3: { name: '星光礦燈', kind: 'gear', desc: '照得到三格遠藏著什麼，視野 +3' },
+    lamp3: { name: '星光礦燈', kind: 'gear', desc: '暗的地方看得更遠，視野 +3' },
     bomb2: { name: '強力炸藥', kind: 'tool', desc: '炸開九格，連太硬的都炸得開（花 1 體力）' },
   });
   ITEMS.ore.name = '鐵礦'; ITEMS.ore.desc = '岩石層的礦，煉成鐵錠';
   ITEMS.scraper.name = '銅鏟'; ITEMS.scraper.desc = '挖一下等於兩下';
   ITEMS.drill.name = '鐵鎬'; ITEMS.drill.desc = '挖一下等於三下';
   ITEMS.drill2.name = '銀鑽頭'; ITEMS.drill2.desc = '挖一下等於四下';
-  ITEMS.lamp.desc = '照得到挖開那格旁邊藏著什麼，視野 +1'; ITEMS.lamp2.desc = '照得到兩格遠藏著什麼，視野 +2';
+  ITEMS.lamp.desc = '暗的地方看得更遠，視野 +1'; ITEMS.lamp2.desc = '暗的地方看得更遠，視野 +2';
   ITEMS.boots3.name = '隔熱靴'; ITEMS.boots3.desc = '挖掘體力上限 +6，熔岩層不會多耗體力';
   WD.GEAR.shovel.tiers.push('drill3', 'drill4'); WD.GEAR.lamp.tiers.push('lamp3');
   WD.GEAR.shovel.tiers.forEach((id, i) => { WD.CHAIN_OF[id] = ['shovel', i + 1]; }); WD.CHAIN_OF.lamp3 = ['lamp', 3];
@@ -164,7 +164,7 @@
   const skill = (s) => globalThis.WEBPET_STATE?.skill?.(s);
   // 挖掘幫手：帶哪隻出門，挖掘就有不同的幫忙
   const PERKS = {
-    dachshund: { name: '臘腸犬', text: '聞得到哪格有東西，體力上限 +2' },
+    dachshund: { name: '臘腸犬', text: '聞得到哪格有東西、梯子在哪，體力上限 +2' },
   };
   const perk = (s) => (s.owned?.[s.active]?.stage === 'baby' ? null : PERKS[s.active] || null);
   const has = (s, id) => s.active === id && !!perk(s);

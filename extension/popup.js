@@ -1770,7 +1770,6 @@ function strataFor(fl, R) {
   return Array.from({ length: R }, (_, r) => { const c = hexMix(a, b, Math.min(1, p * 0.5 + r / (R - 1) * 0.6)); return [c, shade(c, -0.14), shade(c, 0.14)]; });
 }
 let STRATA = strataFor(1, 5);
-const HINT = { worm: '#E88C96', ore: '#C9CDD6', rough_s: '#E0A84A', rough_l: '#F0B84E', twig: '#7A5A36', clover: '#7CC452', orebox: '#E05A6A', nugget: '#FFD84A' };
 const digImgs = {};
 function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = k.startsWith('sprites/') ? k : icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
 const noise = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -1922,7 +1921,7 @@ function drawDig(now) {
   const cv = $('dig-cv');
   if (tab !== 'explore' || exMode !== 'dig' || !cv.isConnected) return;
   digRaf = requestAnimationFrame(drawDig);
-  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st), seeLadder = false;
+  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st), seeLadder = sniff;
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
@@ -1994,9 +1993,6 @@ function drawDig(now) {
     }
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
-  const lampT = WD.tier(st, 'lamp');
-  // 寶石礦燈：離挖開的地方兩格內都照得到
-  const near2 = (i) => { const x = i % C, y = Math.floor(i / C); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (Math.abs(dx) + Math.abs(dy) > 2) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < C && yy >= 0 && yy < R && e.grid[yy * C + xx]?.open) return true; } return false; };
   const sightR = EX.sight(st);
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
@@ -2022,22 +2018,9 @@ function drawDig(now) {
       px(cx - 8, cy - 5, 16, 11, '#3E3A44'); px(cx - 7, cy - 6, 14, 13, '#3E3A44');
       px(cx - 7, cy - 5, 14, 10, '#8E8A96'); px(cx - 6, cy - 5, 8, 3, '#B4AEC0'); px(cx + 2, cy + 2, 4, 2, '#6E6A78');
     }
-    // 礦燈：挖得到的格子直接看到裡面是什麼
-    if (t.item && lampT && (dig || (lampT >= 2 && near2(i)))) {
-      const im = digImg(t.item);
-      if (im) { const sc = 11 / Math.max(im.naturalWidth, im.naturalHeight); g.globalAlpha = 0.75; g.drawImage(im, Math.round(q.x + q.w / 2 - im.naturalWidth * sc / 2), Math.round(q.y + q.h / 2 - im.naturalHeight * sc / 2), Math.round(im.naturalWidth * sc), Math.round(im.naturalHeight * sc)); g.globalAlpha = 1; }
-      continue;
-    }
-    // 挖開旁邊的格子才看得到裡面露出一點東西
-    if (dig && t.item) {
-      const c = t.item.startsWith('fo_') ? '#EFE3C4' : t.item.startsWith('gem_') ? ['#7FE0F0', '#E07FD8', '#9FF07F', '#F07F7F'][ITEMS[t.item].tier - 1] : HINT[t.item] || '#ddd';
-      const hx = q.x + 4 + Math.floor(noise(i, 11) * (q.w - 8)), hy = q.y + 4 + Math.floor(noise(i, 12) * (q.h - 8));
-      px(hx, hy, 2, 1, c); px(hx + 1, hy + 1, 1, 1, c);
-      if (Math.floor(now / 400 + i) % 7 === 0) px(hx - 1, hy - 1, 1, 1, '#fff');
-    }
     if (seeLadder && t.t === 'ladder' && !t.open && Math.floor(now / 400) % 3 === 0) { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); }
     if (dig && !t.open && EX.tooHard(st, t)) { g.fillStyle = 'rgba(30,24,40,.28)'; g.fillRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2); px(q.x + 3, q.y + 3, 2, 1, '#E8E0F0'); px(q.x + q.w - 5, q.y + q.h - 4, 2, 1, '#E8E0F0'); }   // 太硬挖不動：暗一點
-    if (sniff && t.item && dig && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + q.w / 2, sy = q.y + 3; px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }
+    if (sniff && t.item && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + 4 + Math.floor(noise(i, 11) * (q.w - 8)), sy = q.y + 4 + Math.floor(noise(i, 12) * (q.h - 8)); px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }   // 臘腸犬：只知道有東西，不知道是什麼
   }
   g.restore();
   drawDigPet(g, now);
