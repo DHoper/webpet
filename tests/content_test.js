@@ -9,10 +9,10 @@ const icon = (k) => fs.existsSync(path.join(EXT, 'sprites/items', (k === 'kibble
 for (const [k, it] of Object.entries(I)) { if (!it.name) fail(`${k} 沒名字`); if (!icon(k)) fail(`${k} 沒圖示`); }
 // 2. 食譜的材料都存在、拿得到
 const ALL = [...WD.RECIPES.map((r) => ['料理', r]), ...WD.FORGE.map((r) => ['鍛造', r]), ...WD.WORKS.map((r) => ['加工', r])];
-const sources = new Set([...Object.values(WD.CROPS).map((c) => c.item), 'egg', 'milk', 'wool', 'fleece', 'ore', 'twig', 'clover', 'nugget', ...SR.SUPPLY.map((x) => x.k), ...WEBPET_SHOP, ...WD.FORGE.map((r) => r.id), ...WD.WORKS.map((r) => r.id), ...WD.RECIPES.map((r) => r.id), 'onsenegg']);
+const sources = new Set([...Object.values(WD.CROPS).map((c) => c.item), 'egg', 'milk', 'wool', 'fleece', 'ore', 'twig', 'clover', 'nugget', 'ore_cu', 'ore_ag', 'ore_au', 'ore_mi', 'coal', ...Object.values(WEBPET_EXPLORE.COLLECT).flat().map((x) => x[0]), ...SR.SUPPLY.map((x) => x.k), ...WEBPET_SHOP, ...WD.FORGE.map((r) => r.id), ...WD.WORKS.map((r) => r.id), ...WD.RECIPES.map((r) => r.id), 'onsenegg']);
 for (const [t, r] of ALL) {
   if (!I[r.id]) fail(`${t} ${r.id} 產物不存在`);
-  for (const k of Object.keys(r.need)) { if (k.startsWith('@gem:')) continue; if (!I[k]) fail(`${t} ${r.id} 材料 ${k} 不存在`); else if (!sources.has(k)) warn(`${t} ${r.id} 材料 ${k}（${I[k].name}）找不到固定來源`); }
+  for (const k of Object.keys(r.need)) { if (k.startsWith('@')) continue; if (!I[k]) fail(`${t} ${r.id} 材料 ${k} 不存在`); else if (!sources.has(k)) warn(`${t} ${r.id} 材料 ${k}（${I[k].name}）找不到固定來源`); }
   if (r.gear && !I[r.gear]) fail(`${t} ${r.id} 要的工具 ${r.gear} 不存在`);
 }
 // 3. 小舖能擺的東西都有分類

@@ -311,11 +311,12 @@
     const kk = Math.max(3, Math.floor(Math.min(420 / im.width, 380 / im.height)));
     g.drawImage(im, Math.round(SIZE / 2 - (im.width * kk) / 2), Math.round(328 - (im.height * kk) / 2), im.width * kk, im.height * kk);
     const E = globalThis.WEBPET_EXPLORE, e = E.ensure(st);
-    const list = fossil ? E.FOSSILS.map(([x]) => `fo_${x}`) : E.GEMS.map(([x]) => `gem_${x}`);
-    text(g, fossil ? '挖到化石！' : '挖到寶石！', 64, 690, 33, fossil ? '#8C6B4E' : C.skyDeep);
+    const col = E.COLLECT[it.kind], kname = fossil ? '化石' : col ? E.COLLECT_NAME[it.kind] : '寶石';
+    const list = fossil ? E.FOSSILS.map(([x]) => `fo_${x}`) : col ? col.map(([x]) => x) : E.GEMS.map(([x]) => `gem_${x}`);
+    text(g, `挖到${kname}！`, 64, 690, 33, fossil ? '#8C6B4E' : C.skyDeep);
     const nw = text(g, it.name, 64, 790, 88, C.ink);
-    chip(g, fossil ? `第 ${it.floor} 層以下` : E.TIER[it.tier].name, 64 + nw + 28, 778, C.well, C.sub, C.line, 33);
-    text(g, `${fossil ? '化石' : '寶石'}收藏 ${list.filter((x) => e.found[x]).length}/${list.length}　最深到第 ${st.stats?.deepest || 1} 層`, 64, 880, 33, C.sub);
+    chip(g, fossil ? `第 ${it.floor} 層以下` : col ? it.desc.replace('挖到的', '') : E.TIER[it.tier].name, 64 + nw + 28, 778, C.well, C.sub, C.line, 33);
+    text(g, `${kname}收藏 ${list.filter((x) => e.found[x]).length}/${list.length}　最深到第 ${st.stats?.deepest || 1} 層`, 64, 880, 33, C.sub);
     footer(g, '在網頁上挖礦');
     return c;
   }

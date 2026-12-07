@@ -70,12 +70,12 @@ s.explore.trip.end = Date.now() - 1;
 const back = EX.comeBack(s); ok(back && back.got.length >= 2 && s.market.rep > rep0, `回來帶了 ${back && back.got.length} 個紀念品（貴便當多一個），名聲增加`);
 function ITEMS_name(k) { return WEBPET_ITEMS[k]?.name; }
 // 裝備階級：第一階商店買，後面鍛造；跳階不行；效果照階級
-{ const g = ST.fresh(); W.ensure(g); g.market.rep = 999; g.coins = 9999; g.inv = { ingot: 20, bamboo: 5, nugget: 5, twig: 5, ore: 10 };
+{ const g = ST.fresh(); W.ensure(g); g.market.rep = 999; g.coins = 9999; g.inv = { ingot: 20, ingot_cu: 20, ingot_ag: 20, ingot_au: 20, bamboo: 5, nugget: 5, twig: 5, ore: 10 };
   ok(!W.canMake(g, W.FORGE.find((r) => r.id === 'rod2')).ok, '沒有竹釣竿不能鍛造好釣竿');
   ok(!ST.buy(g, 'float2'), '沒有紅白浮標不能買羽毛浮標');
   ok(ST.buy(g, 'rod1') && W.make(g, W.FORGE.find((r) => r.id === 'rod2')) && W.make(g, W.FORGE.find((r) => r.id === 'rod3')) && W.tier(g, 'rod') === 3, '釣竿：買 → 鍛造 → 鍛造，到第 3 階');
   ok(!ST.buy(g, 'rod1'), '有高階就不能再買第一階');
-  ST.buy(g, 'scraper'); W.make(g, W.FORGE.find((r) => r.id === 'drill')); ok(WEBPET_EXPLORE && W.tier(g, 'shovel') === 2, '鏟子第 2 階＝鑽頭');
+  ST.buy(g, 'scraper'); W.make(g, W.FORGE.find((r) => r.id === 'drill')); ok(WEBPET_EXPLORE && W.tier(g, 'shovel') === 2, '鏟子第 2 階＝鐵鎬');
   g.gear = { reel: 1 }; ST.repair(g); ok(g.gear.reel2 && !g.gear.reel && W.tier(g, 'reel') === 2, '舊存檔的捲線器變成鐵捲線器');
 }
 console.log('PROBLEMS', problems);

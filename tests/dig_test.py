@@ -10,7 +10,7 @@ with sync_playwright() as p:
     core = sw.evaluate("""(()=>{const S=WEBPET_STATE,EX=WEBPET_EXPLORE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';WEBPET_WORLD.ensure(s);
       const e=EX.ensure(s);e.energy=999;const out={floors:[]};
       for(let f=0;f<6;f++){const g=EX.ensure(s).grid;out.floors.push({floor:e.floor,rocks:g.filter(c=>c.t==='rock').length,spring:g.filter(c=>c.t==='spring').length,fossils:g.filter(c=>c.item&&c.item.startsWith('fo_')).length});
-        for(let n=0;n<400&&!EX.ladderOpen(s);n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)){EX.dig(s,i);break;}}}
+        for(let n=0;n<400&&!EX.ladderOpen(s);n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)&&!EX.tooHard(s,EX.ensure(s).grid[i])){EX.dig(s,i);break;}}}
         if(!EX.descend(s)){out.stuck=f;break;}}
       out.deepest=s.stats.deepest;out.fossilsGot=s.stats.fossils||0;
       // 炸藥
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     print(json.dumps(core))
     if core.get('stuck') is not None: errs.append('could not reach the ladder')
     if core['regen'] != 2: errs.append('regen wrong')
-    sw.evaluate("(()=>{const S=WEBPET_STATE,EX=WEBPET_EXPLORE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';WEBPET_WORLD.ensure(s);s.checkin.last=S.today();s.gear={scraper:true,lamp:true};s.inv.bomb=2;const e=EX.ensure(s);e.energy=999;for(let k=0;k<3;k++){for(let n=0;n<400&&!EX.ladderOpen(s);n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)){EX.dig(s,i);break;}}}if(k<1)EX.descend(s)}e.energy=6;return chrome.storage.local.set({webpet_state:s})})()")
+    sw.evaluate("(()=>{const S=WEBPET_STATE,EX=WEBPET_EXPLORE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';WEBPET_WORLD.ensure(s);s.checkin.last=S.today();s.gear={scraper:true,lamp:true};s.inv.bomb=2;const e=EX.ensure(s);e.energy=999;for(let k=0;k<3;k++){for(let n=0;n<400&&!EX.ladderOpen(s);n++){for(let i=0;i<35;i++){if(EX.diggable(s,i)&&!EX.tooHard(s,EX.ensure(s).grid[i])){EX.dig(s,i);break;}}}if(k<1)EX.descend(s)}e.energy=6;return chrome.storage.local.set({webpet_state:s})})()")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(800)
     while pg.locator('.sheet button:has-text("好")').count(): pg.locator('.sheet button:has-text("好")').first.click(); pg.wait_for_timeout(200)   # 打開時補解鎖的成就卡

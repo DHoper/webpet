@@ -269,17 +269,17 @@
   const FORGE = [
     { id: 'ingot', need: { ore: 2, twig: 1 }, repeat: true },   // 樹枝當柴火
     // 裝備升級：要先有上一階（GEAR 表），第一階在商店買
-    { id: 'rod2', need: { ingot: 2, bamboo: 2 }, lv: 2 },
-    { id: 'rod3', need: { ingot: 2, nugget: 1, bamboo: 2 }, lv: 4 },
-    { id: 'reel2', need: { ingot: 2, twig: 1 }, lv: 2 },
-    { id: 'reel3', need: { ingot: 1, nugget: 1 }, lv: 4 },
-    { id: 'float3', need: { '@gem:1': 2, ingot: 1 }, lv: 3 },
-    { id: 'hammer2', need: { ingot: 3 }, lv: 2 },
-    { id: 'hammer3', need: { ingot: 1, nugget: 2 }, lv: 4 },
-    { id: 'can3', need: { ingot: 2, nugget: 1 }, lv: 4 },
+    { id: 'rod2', need: { ingot_cu: 2, bamboo: 2 }, lv: 2 },
+    { id: 'rod3', need: { ingot_ag: 2, ingot_au: 1, bamboo: 2 }, lv: 4 },
+    { id: 'reel2', need: { ingot_cu: 2, twig: 1 }, lv: 2 },
+    { id: 'reel3', need: { ingot_ag: 1, ingot_au: 1 }, lv: 4 },
+    { id: 'float3', need: { '@gem:1': 2, ingot_cu: 1 }, lv: 3 },
+    { id: 'hammer2', need: { ingot_cu: 3 }, lv: 2 },
+    { id: 'hammer3', need: { ingot_au: 2 }, lv: 4 },
+    { id: 'can3', need: { ingot: 2, ingot_au: 1 }, lv: 4 },
     { id: 'sprinkler2', need: { ingot: 4, twig: 2 }, lv: 4 },
     { id: 'hoe2', need: { ingot: 3, twig: 2 }, lv: 3 },
-    { id: 'shears3', need: { ingot: 1, nugget: 1 }, lv: 4 },
+    { id: 'shears3', need: { ingot: 1, ingot_au: 1 }, lv: 4 },
     { id: 'pot2', need: { ingot: 4 }, lv: 3 },
     { id: 'yarn', need: { wool: 1 }, repeat: true },             // 羊毛 → 毛線球（玩具）
   ];
@@ -292,14 +292,14 @@
     { id: 'ketchup', need: { tomato: 3, sugar: 1 }, lv: 2 },
     { id: 'driedpotato', need: { sweetpotato: 3 }, lv: 2 },
     { id: 'basket', need: { bamboo: 3 }, lv: 2 },
-    { id: 'ring', need: { '@gem:1': 1, ingot: 1 }, lv: 2 },
-    { id: 'windchime', need: { ingot: 1, twig: 1 }, lv: 2 },
+    { id: 'ring', need: { '@gem:1': 1, ingot_cu: 1 }, lv: 2 },
+    { id: 'windchime', need: { ingot_cu: 1, twig: 1 }, lv: 2 },
     { id: 'yogurt', need: { milk: 1, strawberry: 1, sugar: 1 }, lv: 3 },
     { id: 'jam', need: { strawberry: 3, sugar: 1 }, lv: 3 },
     { id: 'feltdoll', need: { fleece: 1, wool: 1 }, lv: 3 },
     { id: 'necklace', need: { '@gem:3': 1, chain: 1 }, lv: 4 },
     { id: 'teabag', need: { tea: 3 }, lv: 4 },
-    { id: 'goldcharm', need: { nugget: 1, ingot: 1 }, lv: 4 },
+    { id: 'goldcharm', need: { ingot_au: 1, ingot: 1 }, lv: 4 },
     { id: 'flour', need: { wheat: 3 }, lv: 2 },
     { id: 'chips', need: { potato: 3, salt: 1 } },
     { id: 'beanie', need: { wool: 3 } },
@@ -307,7 +307,7 @@
     { id: 'fan', need: { bamboo: 2, twig: 1 }, lv: 2 },
     { id: 'bluejam', need: { blueberry: 3, sugar: 1 }, lv: 3 },
     { id: 'lantern', need: { pumpkin: 1, twig: 1 }, lv: 3 },
-    { id: 'brooch', need: { '@gem:2': 1, ingot: 1 }, lv: 3 },
+    { id: 'brooch', need: { '@gem:2': 1, ingot_ag: 1 }, lv: 3 },
     { id: 'peanutbutter', need: { peanut: 4, salt: 1 }, lv: 2 },
     { id: 'garlicchips', need: { garlic: 2, salt: 1 }, lv: 2 },
     { id: 'douhua', need: { soybean: 3, sugar: 1 }, lv: 2 },
@@ -316,7 +316,7 @@
     { id: 'raisin', need: { grape: 4 }, lv: 3 },
     { id: 'sachet', need: { lavender: 2, wool: 1 }, lv: 3 },
     { id: 'driedpineapple', need: { pineapple: 1, sugar: 1 }, lv: 3 },
-    { id: 'goldbangle', need: { nugget: 1, '@gem:2': 1 }, lv: 4 },
+    { id: 'goldbangle', need: { ingot_au: 1, '@gem:2': 1 }, lv: 4 },
   ];
   for (const r of WORKS) r.repeat = true;
 
@@ -390,11 +390,12 @@
   const skill = (s) => ST()?.skill?.(s);
   // 「@gem:3」＝任何三級以上的寶石（用的時候從最便宜的拿）
   const anyOf = (s, k) => {
+    if (k === '@fuel') return ['twig', 'coal'].filter((x) => s.inv[x] > 0);   // 燃料：樹枝先用
     const m = /^@gem:(\d)$/.exec(k);
     if (!m) return null;
     return Object.keys(s.inv).filter((x) => s.inv[x] > 0 && ITEMS[x]?.kind === 'gem' && ITEMS[x].tier >= +m[1]).sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
   };
-  const ANY_NAME = { '@gem:1': ['寶石', 'gem_amethyst'], '@gem:2': ['二級以上的寶石', 'gem_malachite'], '@gem:3': ['三級以上的寶石', 'gem_aquamarine'] };
+  const ANY_NAME = { '@gem:1': ['寶石', 'gem_amethyst'], '@gem:2': ['二級以上的寶石', 'gem_malachite'], '@gem:3': ['三級以上的寶石', 'gem_aquamarine'], '@gem:4': ['傳說寶石', 'gem_ruby'], '@fuel': ['樹枝或煤炭', 'coal'] };
   const has = (s, k, n = 1) => { const a = anyOf(s, k); return a ? a.reduce((t, x) => t + s.inv[x], 0) >= n : (s.inv[k] || 0) >= n; };
   const take = (s, k, n = 1) => {
     const a = anyOf(s, k);

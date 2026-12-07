@@ -507,7 +507,7 @@
     for (const [sp, f] of Object.entries(globalThis.WEBPET_FISH || {})) out.push({ id: `fish:${sp}`, set: 'fish', r: f.rare <= 1 ? 0 : f.rare === 2 ? 1 : 2 });
     for (const [k, it] of Object.entries(ITEMS)) {
       if (it.kind === 'gem') out.push({ id: `gem:${k}`, set: 'gem', r: it.tier <= 1 ? 0 : it.tier === 2 ? 1 : 2 });
-      if (it.kind === 'fossil') out.push({ id: `fossil:${k}`, set: 'fossil', r: it.floor <= 2 ? 0 : it.floor <= 5 ? 1 : 2 });
+      if (it.kind === 'fossil') out.push({ id: `fossil:${k}`, set: 'fossil', r: it.floor <= 10 ? 0 : it.floor <= 30 ? 1 : 2 });
     }
     return (POOL = out.length > 20 ? out : null) || out;
   }

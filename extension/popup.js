@@ -1761,10 +1761,15 @@ function renderExplore() {
 
 // 挖掘場：側面剖開的土層。上面是草地，越往下越硬、東西越好
 const DG = { L: 176, H: 138, top: 40, tw: 24, th: 19, x0: 4 };
-// 每一層的土色；第 2 層以下整體往深的顏色挪（岩層、礦脈、晶洞、熔岩）
-const STRATA_ALL = [['#C08A55', '#A87445', '#D6A46E'], ['#A66E4B', '#8C5B3D', '#BC845E'], ['#8F6C5C', '#79594B', '#A6816F'], ['#6F6676', '#5C5463', '#877D8E'], ['#555069', '#454056', '#6E6884'],
-  ['#4A4470', '#3B365C', '#62598E'], ['#5A3A44', '#472D36', '#7A4A50']];
-let STRATA = [['#C08A55', '#A87445', '#D6A46E'], ['#A66E4B', '#8C5B3D', '#BC845E'], ['#8F6C5C', '#79594B', '#A6816F'], ['#6F6676', '#5C5463', '#877D8E'], ['#555069', '#454056', '#6E6884']];
+// 每個地層的土色：最上面一排 → 最下面一排，越往下越深
+const LAYER_COL = [['#C08A55', '#7E6050'], ['#857A80', '#5C5463'], ['#5E5896', '#3B365C'], ['#7A4038', '#4A2028'], ['#9A8660', '#5E4C3A'], ['#3A3456', '#1E1B2E']];
+const hexMix = (a, b, t) => '#' + [1, 3, 5].map((k) => Math.round(parseInt(a.substr(k, 2), 16) * (1 - t) + parseInt(b.substr(k, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const shade = (c, k) => hexMix(c, k > 0 ? '#ffffff' : '#000000', Math.abs(k));
+function strataFor(fl, R) {
+  const L = EX.layerOf(fl), [a, b] = LAYER_COL[L], p = Math.min(1, (fl - EX.LAYERS[L].from) / 10);
+  return Array.from({ length: R }, (_, r) => { const c = hexMix(a, b, Math.min(1, p * 0.5 + r / (R - 1) * 0.6)); return [c, shade(c, -0.14), shade(c, 0.14)]; });
+}
+let STRATA = strataFor(1, 5);
 const HINT = { worm: '#E88C96', ore: '#C9CDD6', rough_s: '#E0A84A', rough_l: '#F0B84E', twig: '#7A5A36', clover: '#7CC452', orebox: '#E05A6A', nugget: '#FFD84A' };
 const digImgs = {};
 function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = k.startsWith('sprites/') ? k : icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
@@ -1773,22 +1778,26 @@ function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return
 function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
   const left = EX.regenLeft(st), gear = WD.GEAR.shovel.tiers[WD.tier(st, 'shovel') - 1] || '';
-  $('dig-floor').textContent = `第 ${e.floor || 1} 層`;
+  $('dig-floor').textContent = `第 ${e.floor || 1} 層・${EX.LAYERS[EX.layerOf(e.floor || 1)].name}`;
   $('dig-floor').title = `最深到過第 ${st.stats.deepest || 1} 層`;
   // 挖不動了：這層剩下的都太硬、也還沒挖到梯子
   const stk = EX.stuck(st);
   $('dig-stuck').hidden = !stk;
   $('dig-new').hidden = stk;
+  const hot = EX.heat(st) > 1;
+  $('dig-stuck').hidden = !stk && !hot;
   if (stk) $('dig-stuck').innerHTML = `這層剩下的都太硬了，換更好的鏟子，或<button class="text-btn" type="button">換一座新礦坑</button>`;
+  else if (hot) $('dig-stuck').textContent = '熔岩層很熱，挖一下要 2 體力。穿隔熱靴就不會';
   $('dig-stuck').querySelector('button')?.addEventListener('click', newMineSheet);
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力會慢慢回來">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
   $('dig-perk').innerHTML = pk ? `<img src="${petThumb(st.active)}" alt="">${pk.name}：${pk.text}` : '';
   $('dig-perk').hidden = !pk;
   const bb = $('dig-bomb');
-  bb.hidden = !(st.inv.bomb > 0); if (bb.hidden) digBomb = false;
-  bb.innerHTML = `<img src="${icon('bomb')}" alt="">炸藥 ×${st.inv.bomb || 0}`; bb.setAttribute('aria-pressed', String(digBomb));
-  bb.title = digBomb ? '點一格炸開周圍九格' : '';
+  const bk = st.inv.bomb2 > 0 ? 'bomb2' : 'bomb';
+  bb.hidden = !(st.inv[bk] > 0); if (bb.hidden) digBomb = false;
+  bb.innerHTML = `<img src="${icon(bk)}" alt="">${ITEMS[bk].name} ×${st.inv[bk] || 0}`; bb.setAttribute('aria-pressed', String(digBomb));
+  bb.title = digBomb ? (bk === 'bomb2' ? '點一格炸開周圍九格，再硬都炸得開' : '點一格炸開周圍九格，太硬的炸不開') : '';
   // 挖到梯子：可以往下一層
   let dn = $('dig-down');
   if (EX.ladderOpen(st)) {
@@ -1819,9 +1828,9 @@ $('dig-drink').addEventListener('click', () => {
   for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { const n = EX.eat(st, b.dataset.k); if (n) { save(); render(); toast(`體力 +${n}`); el.remove(); } });
 });
 function newMineSheet() {
-  const e = EX.ensure(st);
-  const el = sheet(`<div class="iv-head"><div><b>換一座新礦坑</b><small>現在在第 ${e.floor || 1} 層，換了會回到第 1 層</small></div></div><button class="btn px primary sheet-act">換</button>`);
-  el.querySelector('.sheet-act').addEventListener('click', () => { EX.newMine(st); save(); el.remove(); render(); toast('新的礦坑，從第 1 層開始'); });
+  const e = EX.ensure(st), ev = EX.elevators(st);
+  const el = sheet(`<div class="iv-head"><div><b>換一座新礦坑</b><small>現在第 ${e.floor || 1} 層，到過的深度可以搭電梯</small></div></div><div class="elev">${ev.map((f) => `<button class="btn px sm" data-f="${f}"><b>第 ${f} 層</b><small>${EX.LAYERS[EX.layerOf(f)].name}</small></button>`).join('')}</div>`);
+  for (const b of el.querySelectorAll('[data-f]')) b.addEventListener('click', () => { const f = +b.dataset.f; EX.newMine(st, f); save(); el.remove(); render(); toast(`新的礦坑，從第 ${f} 層開始`); });
 }
 $('dig-new').addEventListener('click', newMineSheet);
 let digBomb = false;
@@ -1853,17 +1862,21 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
       const q0 = digRect(i);
       for (let k = 0; k < 40; k++) digFx.push({ x: q0.x + q0.w / 2, y: q0.y + q0.h / 2, vx: (Math.random() - .5) * 5, vy: -Math.random() * 3.5, life: 0, c: ['#FFD84A', '#F07A3A', '#5A4A3A'][k % 3] });
       digFx.shake = performance.now();
-      const got = r.got.filter((x) => x.item), sp = r.got.find((x) => x.spring), la = r.got.some((x) => x.ladder);
-      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? `，泉水體力 +${sp.spring}` : ''}${la ? '，找到梯子' : ''}`);
+      const got = r.got.flatMap((x) => x.roomGot || (x.item ? [x.item] : [])).map((k) => ({ item: k })), sp = r.got.find((x) => x.spring), la = r.got.some((x) => x.ladder);
+      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? (sp.spring === 'full' ? '，體力回滿' : `，泉水體力 +${sp.spring}`) : ''}${la ? '，找到梯子' : ''}`);
       save(); renderDig(); $('coins').textContent = st.coins; renderRank(); return;
     }
     digPetGo(i % EX.COLS);
     const q = digRect(i);
     for (let k = 0; k < (r.broke ? 14 : 6); k++) digFx.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 2.2, life: 0, c: STRATA[q.r][Math.floor(Math.random() * 3)] });
     digFx.shake = performance.now();
-    if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
+    if (r.room) {
+      const nm = { treasure: '寶物間', spring: '溫泉洞', geode: '大晶洞', relic: '古墓' }[r.room] || '密室';
+      const got = r.roomGot.map((k) => ITEMS[k].name);
+      toast(`挖到${nm}！${r.spring === 'full' ? '體力回滿' : ''}${got.length ? `${r.spring === 'full' ? '，' : ''}拿到 ${got.join('、')}` : ''}`);
+      digFx.shake = performance.now();
+    } else if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
     else if (r.spring) toast(`地下泉水，體力 +${r.spring}`);
-    
     else if (r.ladder) toast('找到往下的梯子');
     else if (r.hit && EX.ensure(st).grid[i].t === 'rock') toast(`硬石，還要 ${Math.ceil(EX.ensure(st).grid[i].hp / EX.power(st))} 下`);
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
@@ -1914,7 +1927,7 @@ function drawDig(now) {
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
   const R = EX.ROWS, C = EX.COLS, X1 = DG.x0 + C * DG.tw, fl = e.floor || 1;
-  STRATA = Array.from({ length: R }, (_, r) => STRATA_ALL[Math.min(STRATA_ALL.length - 1, r + fl - 1)]);
+  STRATA = strataFor(fl, R);
   // 天空、遠山
   const bgi = digImg('sprites/farm/bg.png');
   if (fl > 1) {   // 地底：洞頂、鐘乳石
@@ -1972,6 +1985,9 @@ function drawDig(now) {
       px(lx, q.y + 2, 1, q.h - 2, '#C08A55'); px(lx + 7, q.y + 2, 1, q.h - 2, '#C08A55');
       for (let y = q.y + 4; y < q.y + q.h; y += 4) px(lx, y, 8, 1, '#D6A46E');
       if (Math.floor(now / 500) % 2) px(lx + 3, q.y + q.h - 3, 2, 1, '#FFF2A8');
+    } else if (tt === 'room') {   // 打開的密室：磚牆
+      px(q.x + 1, q.y + 3, q.w - 2, q.h - 4, '#3A2E40');
+      for (let y = q.y + 5; y < q.y + q.h - 1; y += 4) px(q.x + 1, y, q.w - 2, 1, '#2A2030');
     } else if (tt === 'spring') {   // 地下泉
       px(q.x + 2, q.y + q.h - 6, q.w - 4, 5, '#5AA8D8'); px(q.x + 3, q.y + q.h - 6, q.w - 6, 1, '#9FD4F0');
       if (Math.floor(now / 350 + i) % 3 === 0) px(q.x + 6 + (Math.floor(now / 350) % 10), q.y + q.h - 5, 2, 1, '#D8F0FF');
@@ -1996,6 +2012,10 @@ function drawDig(now) {
       g.fillStyle = '#2E2638'; const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
       for (let k = 0; k < dmg * 4; k++) g.fillRect(Math.round(cx - 5 + noise(i * 7 + k, 1) * 10), Math.round(cy - 4 + noise(i * 7 + k, 2) * 8), 1, 1);
       px(cx - 3, cy - 1, 6, 1, '#2E2638'); if (dmg > 1) px(cx - 1, cy - 3, 1, 6, '#2E2638');
+    }
+    if (t.t === 'room') {   // 密室：牆後面是空的，看得到一點磚縫
+      for (let x = 2; x < q.w - 2; x += 4) px(q.x + x, q.y + (x % 8 ? 5 : 11), 2, 1, STRATA[r][1]);
+      if (Math.floor(now / 700 + i) % 5 === 0) px(q.x + q.w / 2, q.y + q.h / 2, 1, 1, '#FFE89A');
     }
     if (t.t === 'rock') {   // 硬石：一塊灰色大石頭
       const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
@@ -2262,7 +2282,7 @@ function renderBook() {
     for (const k of keys) { const f = e.found[k], can = f && !k.startsWith('sv_'); h += `<div class="cell${f ? '' : ' no'}${can ? ' share' : ''}"${can ? ` data-share="${k}" role="button" tabindex="0"` : ''} title="${f ? esc(ITEMS[k].name) + (can ? '（做成分享圖）' : '') : '？'}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
     return h + '</div>';
   };
-  box.innerHTML = (Object.keys(st.owned).length > 1 ? '<button class="btn px sm book-family" id="book-family">全家福分享圖</button>' : '') + sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + sect('化石', EX.FOSSILS.map(([k]) => `fo_${k}`)) + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
+  box.innerHTML = (Object.keys(st.owned).length > 1 ? '<button class="btn px sm book-family" id="book-family">全家福分享圖</button>' : '') + sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + sect('化石', EX.FOSSILS.map(([k]) => `fo_${k}`)) + Object.entries(EX.COLLECT).map(([kind, l]) => sect(EX.COLLECT_NAME[kind], l.map(([k]) => k))).join('') + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
   for (const c of box.querySelectorAll('[data-share]')) {
     const k = c.dataset.share, go = () => share(() => globalThis.WEBPET_SHARE.find(st, atlas, k), `挖到-${ITEMS[k].name}`, `在網頁上挖到${ITEMS[k].name}！`);
     c.addEventListener('click', go); c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
