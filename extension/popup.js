@@ -179,7 +179,11 @@ async function load() {
   if (fry) toast(`魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`);
 }
 
+// 分頁那邊存檔很頻繁（每隻動物、每個分頁都會寫），同一格畫面內收到幾次都只重畫一次
+let renderQ = 0;
+function renderSoon() { if (!renderQ) renderQ = requestAnimationFrame(() => { renderQ = 0; render(); }); }
 function render() {
+  if (renderQ) { cancelAnimationFrame(renderQ); renderQ = 0; }
   $('coins').textContent = st.coins;
   const hol = globalThis.WEBPET_HOLIDAY.today();
   $('streak').textContent = hol ? hol.name : st.checkin.streak > 1 ? `連續 ${st.checkin.streak} 天` : '';
@@ -919,6 +923,8 @@ function staffSheet() {
   for (const b of el.querySelectorAll('[data-id]')) b.addEventListener('click', () => { SR.setStaff(st, b.dataset.id); el.close(); save(); render(); });
   el.querySelector('[data-off]')?.addEventListener('click', () => { SR.setStaff(st, null); el.close(); save(); render(); });
 }
+const shopEls = new Map();
+let shopBuilt = null;
 function renderShop() {
   const fb = $('shop-filters');
   if (!fb.childElementCount) {
@@ -930,36 +936,54 @@ function renderShop() {
     }
   }
   for (const b of fb.children) b.setAttribute('aria-checked', String(b.dataset.f === shopFilter));
-  const spec = CATALOG[st.active];
+  // 格子只在換分類時重建；買東西、別的分頁存檔時只更新「有幾個」和按鈕，圖片和版面都不重來
   const box = $('shop');
-  box.innerHTML = '';
-  // 食物標類型就好（肉類／蔬果／都能吃），不看現在帶的是哪一隻
-  const list = SHOP.filter((k) => shopFilter === 'all' || (FILTER_KINDS[shopFilter] || [shopFilter]).includes(ITEMS[k].kind));
-  for (const k of list) {
+  if (shopBuilt !== shopFilter || !box.childElementCount) {
+    box.textContent = '';
+    shopEls.clear();
+    // 食物標類型就好（肉類／蔬果／都能吃），不看現在帶的是哪一隻
+    const list = SHOP.filter((k) => shopFilter === 'all' || (FILTER_KINDS[shopFilter] || [shopFilter]).includes(ITEMS[k].kind));
+    const frag = document.createDocumentFragment();
+    for (const k of list) {
+      const it = ITEMS[k];
+      const li = document.createElement('li');
+      li.className = 'px';
+      li.addEventListener('click', (e) => { if (!e.target.closest('button')) showItem(k); });   // 點一格看說明
+      const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時・澆 ${WD.CROPS[it.crop].stages} 次` : '';
+      li.innerHTML = `<img src="${icon(k)}" alt="" decoding="async"><span class="have" hidden></span><b>${it.name}</b><small>${info}</small>
+        ${it.kind === 'food' ? (([n, tip]) => `<span class="tag ft-${WEBPET_FOODTYPE(k)}" title="${tip}">${n}</span>`)(FT[WEBPET_FOODTYPE(k)]) : ''}<button class="btn px sm"></button>`;
+      const btn = li.querySelector('button');
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-disabled') === 'true') return;
+        if (!ST.buy(st, k)) return toast('小魚乾不夠');
+        save(); render();
+        toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : `買了${it.name}`);
+      });
+      shopEls.set(k, { li, btn, have: li.querySelector('.have'), key: '' });
+      frag.appendChild(li);
+    }
+    box.appendChild(frag);
+    shopBuilt = shopFilter;
+  }
+  const lv = WD.level(st), placed = new Set(st.placed.map((x) => x.item));
+  for (const [k, e] of shopEls) {
     const it = ITEMS[k];
-    const have = (st.inv[k] || 0) + (st.placed.some((x) => x.item === k) ? 1 : 0);
-    const li = document.createElement('li');
-    li.className = 'px';
-    li.addEventListener('click', (e) => { if (!e.target.closest('button')) showItem(k); });   // 點一列看說明
-    const info = it.kind === 'seed' ? `${WD.CROPS[it.crop].hours} 小時・澆 ${WD.CROPS[it.crop].stages} 次` : '';
-    li.innerHTML = `<img src="${icon(k)}" alt=""><b>${it.name}</b><small>${info}${have ? `${info ? '　' : ''}<span class="have">有 ${have}</span>` : ''}</small>
-      ${it.kind === 'food' ? (([n, tip]) => `<span class="tag ft-${WEBPET_FOODTYPE(k)}" title="${tip}">${n}</span>`)(FT[WEBPET_FOODTYPE(k)]) : ''}<button class="btn px sm"><span class="price">${COIN}${it.price}</span></button>`;
-    const btn = li.querySelector('button');
+    const have = (st.inv[k] || 0) + (placed.has(k) ? 1 : 0);
     const gear = it.kind === 'gear', owned = gear ? WD.hasGear(st, k) : it.once && have > 0;
     const ci = gear && WD.CHAIN_OF[k], prev = ci && ci[1] > 1 && WD.tier(st, ci[0]) < ci[1] - 1 ? WD.GEAR[ci[0]].tiers[ci[1] - 2] : null;
-    const locked = (it.lv && WD.level(st) < it.lv) || !!prev;
-    lock(btn, owned || locked || st.coins < it.price, owned ? '已經有了' : prev ? `要先有${ITEMS[prev].name}` : locked ? `牧場等級 ${it.lv} 才能買` : `還差 ${it.price - st.coins} 小魚乾`);
-    if (prev && !owned) btn.innerHTML = `${ic('lock', 's')}先買${ITEMS[prev].name}`;
-    else if (locked && !owned) btn.innerHTML = `${ic('lock', 's')}牧場等級 ${it.lv}`;
+    const locked = (it.lv && lv < it.lv) || !!prev, poor = st.coins < it.price;
+    const key = `${have}|${owned}|${prev}|${locked}|${poor && st.coins}`;
+    if (key === e.key) continue;   // 沒變就不碰 DOM
+    e.key = key;
+    e.have.hidden = !have; e.have.textContent = have ? `有 ${have}` : '';
+    const btn = e.btn;
+    btn.removeAttribute('title');
+    lock(btn, owned || locked || poor, owned ? '已經有了' : prev ? `要先有${ITEMS[prev].name}` : locked ? `牧場等級 ${it.lv} 才能買` : `還差 ${it.price - st.coins} 小魚乾`);
     if (owned) btn.textContent = '已經有了';
-    else if (st.coins < it.price) btn.title = `還差 ${it.price - st.coins} 小魚乾`;
+    else if (prev) btn.innerHTML = `${ic('lock', 's')}先買${ITEMS[prev].name}`;
+    else if (locked) btn.innerHTML = `${ic('lock', 's')}牧場等級 ${it.lv}`;
+    else btn.innerHTML = `<span class="price">${COIN}${it.price}</span>`;
     btn.setAttribute('aria-label', owned ? `${it.name}已經有了` : `用 ${it.price} 小魚乾買${it.name}`);
-    btn.addEventListener('click', () => {
-      if (!ST.buy(st, k)) return toast('小魚乾不夠');
-      save(); render();
-      toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : `買了${it.name}`);
-    });
-    box.appendChild(li);
   }
 }
 
@@ -2248,7 +2272,7 @@ chrome.storage.onChanged.addListener((ch, area) => {
     const before = st?.coins;
     st = ch[ST.KEY].newValue;
     if (before !== undefined && st.coins > before) bumpCoins();
-    render();
+    renderSoon();
   }
   if (area === 'sync' && ch.webpet_settings?.newValue) { settings = { ...WEBPET_DEFAULTS, ...ch.webpet_settings.newValue }; $('enabled').checked = !!settings.enabled; if (st) render(); }
 });
