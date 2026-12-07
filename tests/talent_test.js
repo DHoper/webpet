@@ -4,7 +4,7 @@ globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () =
 for (const f of ['shop', 'pets', 'world', 'state', 'store', 'explore']) require(`../extension/${f}.js`);
 const S = globalThis.WEBPET_STATE, SR = globalThis.WEBPET_STORE, EX = globalThis.WEBPET_EXPLORE, WD = globalThis.WEBPET_WORLD;
 const ready = globalThis.WEBPET_READY;
-for (const id of ready) assert.ok(SR.TALENT[id]?.t, `${id} 有顧店專長`);
+for (const id of ready) assert.ok(SR.TALENT[id]?.t && SR.TALENT_TYPE[SR.TALENT[id].type], `${id} 有顧店專長和分類`);
 const s = S.fresh(); s.owned.capy = S.newPet('capy', 'adult'); s.owned.shiba = S.newPet('shiba', 'adult'); s.active = 'capy';
 EX.ensure(s);
 // 補體力

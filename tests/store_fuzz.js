@@ -33,7 +33,8 @@ for (let run = 0; run < 40; run++) {
     if (!(s.store.rep >= 0 && s.store.rep <= 100)) fail(`口碑 ${s.store.rep}`);
     if (s.store.q.length > SR.QUEUE_MAX) fail(`排隊 ${s.store.q.length}`);
     // tick 只會讓東西變少（賣出去在結帳時才算）或壞掉；不會變多
-    for (const k of goods) if (count(s, k) > before[k]) fail(`${k} tick 後變多 ${before[k]}→${count(s, k)}`);
+    const made = { lay: 'egg', milk: 'milk', wool: 'wool', fleece: 'fleece' }[SR.talent(s)?.k];   // 生產型店員會做出東西
+    for (const k of goods) if (k !== made && count(s, k) > before[k]) fail(`${k} tick 後變多 ${before[k]}→${count(s, k)}`);
     if (o.spoiled === 0 && s.store.book.spoil < sp && s.store.book.day === b.day) fail('壞掉金額變少');
   }
 }

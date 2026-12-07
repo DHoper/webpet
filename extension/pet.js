@@ -3055,6 +3055,10 @@
     if (P().words?.length && me.mode === 'free' && !P().sleeping && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
     countSheep();
     longRead();
+    // 暹羅顧店：小舖有客人在等，就請網頁上這隻叫你（15 分鐘最多一次）
+    if (st.store?.staff === 'siamese' && st.store.q?.length && !focusing() && free() && Date.now() - (me.storeCall || 0) > 15 * 60000) {
+      me.storeCall = Date.now(); say(`小舖有 ${st.store.q.length} 位客人在等`, 2600);
+    }
     if (spec.special === 'dig' && !isBaby() && !focusing() && Math.random() < 0.025) digTreasure();
     // 母雞：偶爾下蛋
     if (spec.special === 'eggs' && !isBaby() && free() && !me.surface && Math.random() < 0.03) {
