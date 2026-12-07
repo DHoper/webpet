@@ -308,6 +308,7 @@ function skillSheet(id) {
   const lv = ST.skillLv(st, id), price = ST.skillUpPrice(st, id);
   const el = sheet(`<div class="iv-head"><i class="ic m" data-ic="star"></i><div><b>${sk.name}</b><small>${baby ? '長大後才會' : `Lv${lv} / ${ST.SKILL_MAX}`}</small></div></div>
     <p class="iv-desc">${sk.desc}</p>${lv > 1 ? `<p class="iv-fact">效果加強 ${(lv - 1) * 10}%</p>` : ''}
+    <ul class="sk-more">${SR.TALENT[id] ? `<li><b>顧店</b>${SR.TALENT[id].t}</li>` : ''}${EX.PERKS[id] ? `<li><b>挖礦</b>${EX.PERKS[id].text}</li>` : ''}${EX.TRIP_PERK[id] ? `<li><b>旅行</b>${EX.TRIP_PERK[id].text}</li>` : ''}</ul>
     ${!baby && price != null ? `<button class="btn px primary sheet-act">升到 Lv${lv + 1}（效果 +${lv * 10}%）<span class="price">${COIN}${price}</span></button>` : ''}`);
   const b = el.querySelector('.sheet-act');
   if (!b) return;
@@ -1018,7 +1019,7 @@ function staffSheet() {
   const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby' && id !== st.active && id !== trip);
   const row = (id) => {
     const lv = SR.staffLv(st, id), x = SR.ensure(st).xp[id] || 0, nx = SR.STAFF_XP[lv];
-    return `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>店員 Lv${lv}${nx ? `・${x}/${nx}` : ''}</small></span></button></li>`;
+    return `<li><button data-id="${id}" aria-pressed="${id === cur}"><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${id === cur ? '<em class="gv-fav">值班中</em>' : ''}</b><small>Lv${lv}${nx ? `・${x}/${nx}` : ''}・${SR.TALENT[id]?.t || ''}</small></span></button></li>`;
   };
   const perks = STAFF_PERK.map((t, i) => `<li class="${cur && SR.staffLv(st, cur) > i ? 'on' : ''}"><b>Lv${i + 1}</b>${t}</li>`).join('');
   const el = sheet(`<div class="iv-head"><div><b>店員</b><small>結一位客人 +1 經驗・薪水 ${cur ? SR.wagePerDay(st) : 40 + 15}／天起</small></div></div>${ids.length ? `<ul class="gv">${ids.map(row).join('')}</ul>` : '<p class="iv-desc">要一隻長大、沒帶出門的動物</p>'}<ul class="sf-perk">${perks}</ul>${cur ? '<button class="btn px" data-off>下班</button>' : ''}`);
@@ -1772,7 +1773,7 @@ function renderDig() {
   const e = EX.ensure(st), max = EX.maxEnergy(st);
   const left = EX.regenLeft(st), gear = WD.GEAR.shovel.tiers[WD.tier(st, 'shovel') - 1] || '';
   $('dig-floor').textContent = `第 ${e.floor || 1} 層`;
-  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力每小時回 1">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
+  $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力會慢慢回來">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
   $('dig-perk').innerHTML = pk ? `<img src="${petThumb(st.active)}" alt="">${pk.name}：${pk.text}` : '';
   $('dig-perk').hidden = !pk;
@@ -1787,9 +1788,11 @@ function renderDig() {
       dn.addEventListener('click', () => { if (EX.descend(st)) { save(); render(); toast(`第 ${EX.ensure(st).floor} 層`); } }); }
     dn.textContent = `往下到第 ${(e.floor || 1) + 1} 層`;
   } else dn?.remove();
-  const dk = $('dig-drink');
-  dk.hidden = !(st.inv.stamina > 0);
-  dk.innerHTML = `<img src="${icon('stamina')}" alt="">喝能量飲 ×${st.inv.stamina || 0}`;
+  // 補體力：能量飲、溫泉蛋、料理都能吃
+  const dk = $('dig-drink'), fd = EX.foods(st);
+  dk.hidden = !fd.length;
+  const nFood = fd.reduce((t, k) => t + st.inv[k], 0);
+  dk.innerHTML = `<img src="${icon(fd.includes('stamina') ? 'stamina' : fd[0] || 'stamina')}" alt="">補體力 ×${nFood}`;
   // 原石、寶箱：到「原石」分頁敲
   const ul = $('dig-crack'); ul.innerHTML = '';
   const rocks = GEM_KINDS.reduce((n, k) => n + (st.inv[k] || 0), 0);
@@ -1801,7 +1804,12 @@ function renderDig() {
   }
   if (!digRaf) digRaf = requestAnimationFrame(drawDig);
 }
-$('dig-drink').addEventListener('click', () => { if (EX.drink(st)) { save(); render(); toast('體力 +4'); } });
+$('dig-drink').addEventListener('click', () => {
+  const fd = EX.foods(st);
+  if (fd.length === 1 && st.inv[fd[0]] === 1) { const n = EX.eat(st, fd[0]); if (n) { save(); render(); toast(`體力 +${n}`); } return; }
+  const el = sheet(`<div class="iv-head"><div><b>補體力</b><small>體力 ${EX.ensure(st).energy} / ${EX.maxEnergy(st)}</small></div></div><ul class="gv">${fd.map((k) => `<li><button data-k="${k}"><img src="${icon(k)}" alt=""><span><b>${ITEMS[k].name} ×${st.inv[k]}</b><small>體力 +${EX.foodEnergy(k)}</small></span></button></li>`).join('')}</ul>`);
+  for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { const n = EX.eat(st, b.dataset.k); if (n) { save(); render(); toast(`體力 +${n}`); el.remove(); } });
+});
 let digBomb = false;
 $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig(); });
 (() => {
@@ -1831,8 +1839,8 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
       const q0 = digRect(i);
       for (let k = 0; k < 40; k++) digFx.push({ x: q0.x + q0.w / 2, y: q0.y + q0.h / 2, vx: (Math.random() - .5) * 5, vy: -Math.random() * 3.5, life: 0, c: ['#FFD84A', '#F07A3A', '#5A4A3A'][k % 3] });
       digFx.shake = performance.now();
-      const got = r.got.filter((x) => x.item), sp = r.got.some((x) => x.spring), la = r.got.some((x) => x.ladder);
-      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? '，泉水體力 +3' : ''}${la ? '，找到梯子' : ''}`);
+      const got = r.got.filter((x) => x.item), sp = r.got.find((x) => x.spring), la = r.got.some((x) => x.ladder);
+      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? `，泉水體力 +${sp.spring}` : ''}${la ? '，找到梯子' : ''}`);
       save(); renderDig(); $('coins').textContent = st.coins; renderRank(); return;
     }
     digPetGo(i % EX.COLS);
@@ -1840,7 +1848,8 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
     for (let k = 0; k < (r.broke ? 14 : 6); k++) digFx.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 2.2, life: 0, c: STRATA[q.r][Math.floor(Math.random() * 3)] });
     digFx.shake = performance.now();
     if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
-    else if (r.spring) toast('地下泉水，體力 +3');
+    else if (r.spring) toast(`地下泉水，體力 +${r.spring}`);
+    else if (r.coins) toast(`${nameOf(st.active)}挖到小魚乾 +${r.coins}`);
     else if (r.ladder) toast('找到往下的梯子');
     else if (r.hit && EX.ensure(st).grid[i].t === 'rock') toast(`硬石，還要 ${Math.ceil(EX.ensure(st).grid[i].hp / EX.power(st))} 下`);
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
@@ -1886,7 +1895,7 @@ function drawDig(now) {
   const cv = $('dig-cv');
   if (tab !== 'explore' || exMode !== 'dig' || !cv.isConnected) return;
   digRaf = requestAnimationFrame(drawDig);
-  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st);
+  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st), seeLadder = st.active === 'redpanda' && !!EX.perk(st);
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
@@ -1985,6 +1994,7 @@ function drawDig(now) {
       px(hx, hy, 2, 1, c); px(hx + 1, hy + 1, 1, 1, c);
       if (Math.floor(now / 400 + i) % 7 === 0) px(hx - 1, hy - 1, 1, 1, '#fff');
     }
+    if (seeLadder && t.t === 'ladder' && !t.open && Math.floor(now / 400) % 3 === 0) { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); }
     if (sniff && t.item && dig && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + q.w / 2, sy = q.y + 3; px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }
   }
   g.restore();
@@ -2053,6 +2063,7 @@ function renderTrip() {
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: petThumb(id) })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
     row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理<button class="btn px sm" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
     pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
+    if (tripPet && EX.TRIP_PERK[tripPet]) pick.insertAdjacentHTML('beforeend', `<p class="tp-perk">${nameOf(tripPet)}：${EX.TRIP_PERK[tripPet].text}</p>`);
     box.appendChild(pick);
   }
   const ul = document.createElement('ul'); ul.className = 'list trips';

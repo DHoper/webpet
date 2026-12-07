@@ -929,3 +929,9 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .sp-list li.off { opacity: .55; }
 .sp-list li.sp-lock { grid-template-columns: 1fr; background: #fff8e6; }
 .gv-h { margin: 8px 2px 4px; font: 11px/1 var(--wp-px); font-weight: 400; color: var(--wp-sub); }
+
+.sk-more { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.sk-more li { display: flex; gap: 8px; align-items: baseline; }
+.sk-more b { flex: none; font: 11px/1 var(--wp-px); font-weight: 400; color: var(--wp-paper); background: var(--wp-ink); padding: 3px 5px 2px; }
+
+.tp-perk { margin: 2px 0 0; font-size: 11px; color: var(--wp-mintDeep); }

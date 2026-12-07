@@ -333,6 +333,7 @@
     hoe: { name: '鋤頭', tiers: ['hoe', 'hoe2'] },
     shears: { name: '剪刀', tiers: ['shears2', 'shears3'] },
     pot: { name: '鍋子', tiers: ['pot', 'pot2'] },
+    boots: { name: '礦工靴', tiers: ['boots1', 'boots2', 'boots3'] },
   };
   // 商店賣每一條的第一階（羽毛浮標沒有適合的鍛造材料，也放商店）
   globalThis.WEBPET_SHOP.push('rod1', 'reel1', 'float1', 'float2', 'hammer1', 'hoe', 'can2', 'shears2', 'pot', 'sprinkler');
