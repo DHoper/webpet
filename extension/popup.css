@@ -1088,3 +1088,17 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .sheet-card.tall > .sp-list, .sheet-card.tall > .album { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; margin: 0; }
 .sheet-card.tall > .iv-head, .sheet-card.tall > .psel, .sheet-card.tall > .news, .sheet-card.tall > .stk-act { flex: none; }
 .sheet-card.tall > .sp-list, .sheet-card.tall > .album { align-content: start; }
+
+/* 結帳 */
+.st-bub.said { font: 11px/1.3 var(--wp-px); padding: 3px 5px; max-width: 84px; text-align: center; color: var(--wp-ink, #3a3552); animation: pay-pop .18s steps(2); }
+@keyframes pay-pop { from { transform: scale(.6); } }
+.st-c.paid .st-who { animation: pay-hop .3s steps(2) 1, pay-out .45s steps(5) .45s 1 forwards; }
+.st-c.paid .st-bub { animation: pay-pop .18s steps(2), pay-fade .3s steps(3) .6s 1 forwards; }
+@keyframes pay-hop { 50% { transform: translateY(-5px); } }
+@keyframes pay-out { to { transform: translateX(-40px); opacity: 0; } }
+@keyframes pay-fade { to { opacity: 0; } }
+.pay-sum { font: 12px/18px var(--wp-px); color: #c88a1e; font-weight: 400; animation: pay-pop .18s steps(2); }
+.pay-heart { position: fixed; width: 16px; height: 16px; image-rendering: pixelated; pointer-events: none; z-index: 50; animation: pay-up 1s steps(8) both; }
+@keyframes pay-up { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
+.pay-coin { position: fixed; width: 16px; height: 16px; image-rendering: pixelated; pointer-events: none; z-index: 50; }
+@media (prefers-reduced-motion: reduce) { .st-c.paid .st-who, .pay-heart { animation: none; } }

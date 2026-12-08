@@ -986,9 +986,17 @@ function renderStore() {
     else { SR.setOpen(st, true); S.last = Date.now(); save(); render(); }
   });
   ct.querySelector('.st-rest')?.addEventListener('click', () => { SR.setOpen(st, false); save(); render(); });
-  for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => { const n = SR.checkout(st, bt.dataset.pay, hooks); if (n) { save(); render(); bumpCoins(); } });
+  for (const bt of ct.querySelectorAll('[data-pay]')) bt.addEventListener('click', () => {
+    const c = S.q.find((x) => x.id === bt.dataset.pay), say = c && SR.payLine(st, c);
+    const n = SR.checkout(st, bt.dataset.pay, hooks); if (!n) return;
+    save(); payFx(bt.closest('.st-c'), say, n, 0); setTimeout(() => { render(); }, 900);
+  });
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
-  ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
+  ct.querySelector('.st-all')?.addEventListener('click', () => {
+    const els = [...ct.querySelectorAll('.st-c')], says = S.q.map((c) => SR.payLine(st, c)), each = S.q.map((c) => SR.total(c) + SR.tipOf(st, c));
+    if (!SR.checkoutAll(st, hooks)) return;
+    save(); els.forEach((el, i) => payFx(el, says[i], each[i], i * 160)); setTimeout(() => { render(); }, 900 + els.length * 160);
+  });
   const pk = SR.peakNow(now);
   $('st-hot').innerHTML = pk ? `<em>${pk}人多</em>` : '';
   $('st-folk').onclick = folkSheet;
@@ -1144,6 +1152,32 @@ function albumSheet() {
   el.querySelector('[data-claim]')?.addEventListener('click', () => { const c = SR.claimSet(st, albumSet, hooks); if (c) { save(); render(); el.remove(); reward(`${SR.SETS[albumSet]}貼紙收滿了`, { coins: c }); } });
 }
 // 點點族：喜歡什麼要買到一次喜歡的才知道
+// 結帳：客人說一句、冒愛心（喜歡的、熟客比較多），小魚乾飛到上面，客人走出去
+function payFx(el, say, sum, delay) {
+  if (!el) return;
+  el.style.pointerEvents = 'none';
+  setTimeout(() => {
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bub = el.querySelector('.st-bub'); if (bub && say) { bub.classList.add('said'); bub.textContent = say.line; }
+    const who = el.querySelector('.st-who'), r = who.getBoundingClientRect();
+    for (let i = 0; i <= (say?.mood || 0); i++) {
+      const h = document.createElement('img'); h.src = 'sprites/items/heart.png'; h.className = 'pay-heart'; h.alt = '';
+      h.style.left = `${r.left + r.width / 2 - 8 + (i - (say?.mood || 0) / 2) * 14}px`; h.style.top = `${r.top + 6}px`; h.style.animationDelay = `${i * 90}ms`;
+      document.body.appendChild(h); setTimeout(() => h.remove(), 1100);
+    }
+    const btn = el.querySelector('.btn'), from = (btn || who).getBoundingClientRect(), to = document.querySelector('.coins img').getBoundingClientRect();
+    const coins = Math.min(5, 1 + Math.floor(sum / 60));
+    for (let i = 0; i < coins; i++) {
+      const c = document.createElement('img'); c.src = 'sprites/items/coin.png'; c.className = 'pay-coin'; c.alt = '';
+      c.style.left = `${from.left + from.width / 2 - 8}px`; c.style.top = `${from.top}px`; document.body.appendChild(c);
+      const dx = to.left - from.left - from.width / 2 + 8, dy = to.top - from.top;
+      const a = c.animate(quiet ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'translate(0,0)' }, { transform: `translate(${dx * 0.4 + (i - coins / 2) * 10}px, ${dy * 0.4 - 30}px)`, offset: 0.4 }, { transform: `translate(${dx}px, ${dy}px) scale(.7)`, opacity: 0.9 }], { duration: 650, delay: 120 + i * 70, easing: 'ease-in', fill: 'both' });
+      a.onfinish = () => { c.remove(); if (i === coins - 1) bumpCoins(); };
+    }
+    if (btn) btn.outerHTML = `<b class="pay-sum">+${sum}</b>`;
+    el.classList.add('paid');
+  }, delay);
+}
 function folkLine(id) {
   const f = SR.ensure(st).folk[id], n = SR.FOLK[id]?.name || '';
   return f?.fav ? `${n}・喜歡${SR.likes(id).map((t) => SR.TAG_NAME[t]).join('、')}${SR.isRegular(st, id) ? '・熟客' : ''}` : `${n}・還不知道喜歡什麼`;

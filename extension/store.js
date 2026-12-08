@@ -408,6 +408,18 @@
     cocoa: { name: '可可', likes: ['craft', 'meal'] },
     cotton: { name: '棉棉', likes: ['sweet', 'craft'] },
   };
+  // 結帳時說的話：平常／買到喜歡的／熟客
+  const PAY_LINE = {
+    berry: [['謝謝～', '亮晶晶的！'], ['就是這個！', '好甜～'], ['老闆～我又來了']],
+    wheat: [['謝啦', '剛好餓了'], ['今天吃這個', '香！'], ['老樣子']],
+    moss: [['謝謝', '嗯，不錯'], ['做得很細', '我收藏起來'], ['你這家最安靜']],
+    peach: [['謝謝老闆！', '帶回去吃'], ['好想吃這個', '包好包好'], ['又來報到啦']],
+    dew: [['謝謝～', '涼涼的'], ['新鮮的！', '水水的最好'], ['今天也很新鮮']],
+    star: [['謝謝！', '閃閃的'], ['哇——', '找好久了'], ['我最喜歡你家了']],
+    cocoa: [['謝了', '收據不用'], ['手工的？', '這個我要'], ['老位子']],
+    cotton: [['謝謝～', '軟軟的'], ['可愛！', '我要抱回家'], ['我又來囉']],
+  };
+  const payLine = (s, c) => { const L = PAY_LINE[c.who] || [['謝謝'], ['好開心'], ['又來了']], i = isRegular(s, c.who) ? 2 : c.items.some((x) => x.fav) ? 1 : 0, a = L[i]; return { line: a[Math.floor(Math.random() * a.length)], mood: i }; };
   const FOLK_IDS = Object.keys(FOLK);
   const likes = (who) => FOLK[who]?.likes || ['sweet', 'meal'];
   // 熟客：每位記來過幾次、買過幾次喜歡的；買到喜歡的才知道牠喜歡什麼，買滿 REGULAR 次變熟客，結帳多給一成小費
@@ -685,7 +697,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    rumorAt, satK, CAT_LIC, EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    payLine, rumorAt, satK, CAT_LIC, EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();
