@@ -68,7 +68,7 @@ const y = S.fresh(); y.owned.cat_grey = S.newPet('cat_grey', 'adult'); y.active 
 const oc = SR.tick(y, Date.now() + 5 * 3600e3);
 ok((oc.closed && !y.store.open || y.store.served > 0) && y.coins >= 0, '付不出店租就打烊，錢不會變負的');
 // 沒有店員：客人等 25 分鐘自己投錢，不會走掉
-{ const v = S.fresh(); v.owned.cat_grey = S.newPet('cat_grey', 'baby'); v.active = 'cat_grey'; v.coins = 500; SR.ensure(v); ok(v.store.wh.g_candy?.n > 0 && v.store.wh.g_water?.n > 0, '新開的店有兩箱開店貨');
+{ const v = S.fresh(); v.owned.cat_grey = S.newPet('cat_grey', 'baby'); v.active = 'cat_grey'; v.coins = 500; SR.ensure(v); ok(SR.buyBox(v, 'g_candy'), '進一箱水果糖');
   SR.stock(v, 'shelf', 0, 'g_candy', 10); SR.setOpen(v, true); const t1 = new Date().setHours(11, 0, 0, 0); v.store.last = t1; const c0 = v.coins;
   SR.tick(v, t1 + 3 * 3600e3); ok(v.store.served > 0 && v.coins > c0 - 20, `沒店員也會自己結帳（${v.store.served} 位）`); }
 // 口碑：定太貴客人嫌貴走掉，口碑下降

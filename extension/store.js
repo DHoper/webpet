@@ -206,14 +206,12 @@
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
       open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null, packs: 0, rack: 0, album: {}, albumDone: {}, opened: 0, wh: {} };
-    const born = !s.store;
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     if (!('lvxp' in S) && S.served) S.lvxp = Math.round(S.served + (S.earned || 0) / 40);   // 舊存檔：照以前賣過的補經驗
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
     while (S.shelf.length < SHELF[S.up.shelf]) S.shelf.push(null);
     while (S.case.length < CASE[S.up.case]) S.case.push(null);
-    if (born) { S.wh.g_candy = { n: GOODS.g_candy.box, c: GOODS.g_candy.c }; S.wh.g_water = { n: GOODS.g_water.box, c: GOODS.g_water.c }; S.gift0 = true; }   // 開店貨：批發商先送兩箱
     return S;
   }
 
