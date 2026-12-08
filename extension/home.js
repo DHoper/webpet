@@ -39,7 +39,7 @@
     if (s.friendDay === d) return;
     s.friendDay = d;
     s.friends = s.friends || {};
-    const home = Object.keys(s.owned).filter((id) => id !== s.active && s.explore?.trip?.pet !== id && s.owned[id].stage !== 'baby');
+    const home = Object.keys(s.owned).filter((id) => s.owned[id].stage !== 'baby');   // 出門、旅行中也算住在一起
     for (let i = 0; i < home.length; i++) for (let j = i + 1; j < home.length; j++) {
       const a = home[i], b = home[j], k = pairKey(a, b);
       s.friends[k] = Math.min(100, (s.friends[k] || 0) + 3 + (CAT[a]?.group && CAT[a].group === CAT[b]?.group ? 1 : 0));
@@ -69,7 +69,6 @@
     for (const [id, p] of Object.entries(s.owned)) {
       const m = makeOf(id); if (!m) continue;
       p.home = p.home || { t: now, n: 0 };
-      if (s.explore?.trip?.pet === id) { p.home.t = now; continue; }   // 去旅行了
       if (!working(p) || p.home.n >= CAP) { p.home.t = now; continue; } // 停工、滿了：時間不累積
       const every = slow(m.h) * m.h * H * speed(s, id) * cw;
       while (now - p.home.t >= every && p.home.n < CAP) { p.home.n++; p.home.t += every; }

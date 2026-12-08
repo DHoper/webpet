@@ -404,7 +404,7 @@ function renderCard() {
   if (HMm && !baby) {
     const ik = HMm.coins ? 'coin' : HMm.fish ? 'fish' : HMm.item || 'treasure';
     if (p.home?.n) { prod.innerHTML = `<button class="prod-btn"><img src="${ICON(ik)}" alt="">×${p.home.n} 收下</button>`; prod.firstChild.addEventListener('click', () => { const g = globalThis.WEBPET_HOME.collect(st, id, hooks); if (g) { save(); render(); reward(`收下${nameOf(id)}做的東西`, { coins: g.coins, items: g.items, fish: g.fish.length }); } }); }
-    else { const t = globalThis.WEBPET_HOME.nextIn(st, id); prod.innerHTML = `<span class="prod-wait"><img src="${ICON(ik)}" alt="">${t == null ? (away ? '' : '停工中') : `${fmtLeft(t)}後`}</span>`; }
+    else { const t = globalThis.WEBPET_HOME.nextIn(st, id); prod.innerHTML = `<span class="prod-wait"><img src="${ICON(ik)}" alt="">${t == null ? '停工中' : `${fmtLeft(t)}後`}</span>`; }
   }
   const n = out ? st.poops.length : 0;
   const alerts = [];
@@ -644,8 +644,8 @@ function renderBff(id) {
   el.hidden = !f;
   if (!f) return;
   el.innerHTML = `<img src="${petThumb(f.id)}" alt="">${f.name}`;
-  el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；在家生產快 ${f.lv * 5}%`;
-  el.onclick = () => sheet(`<div class="iv-head"><img src="${petThumb(f.id)}" alt=""><div><b>和${nameOf(f.id)}是${f.name}</b><small>${f.next ? `${f.pts} / ${f.next}` : '最好的朋友'}</small></div></div><p class="iv-fact">一起待在家、一起玩會越來越要好</p><p class="iv-fact">在家做東西快 ${f.lv * 5}%</p>`);
+  el.title = `和${nameOf(f.id)}是${f.name}（${f.pts}${f.next ? `/${f.next}` : ''}）；生產快 ${f.lv * 5}%`;
+  el.onclick = () => sheet(`<div class="iv-head"><img src="${petThumb(f.id)}" alt=""><div><b>和${nameOf(f.id)}是${f.name}</b><small>${f.next ? `${f.pts} / ${f.next}` : '最好的朋友'}</small></div></div><p class="iv-fact">住在一起越久越要好</p><p class="iv-fact">生產快 ${f.lv * 5}%</p>`);
 }
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
