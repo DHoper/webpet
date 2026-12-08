@@ -11,7 +11,7 @@ with sync_playwright() as p:
       delete s.fish.decor; delete s.fish.decorOwned; for (const p of Object.values(s.owned)) { delete p.home; delete p.nick; delete p.born; }
       s.stats={pets:3};s._w='t';return chrome.storage.local.set({webpet_state:s})})()""")
     pg = c.new_page(); pg.on('pageerror', lambda e: errs.append('popup: ' + str(e))); pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(800)
-    for t in ['pets','bag','shop','farm','tank','craft','dig','fish','trip','dex','book','ach','focus','todo','settings']:
+    for t in ['pets','bag','shop','farm','tank','craft','dig','fish','trip','dex','ach','focus','todo','settings']:
         pg.evaluate(f"goTab('{t}')"); pg.wait_for_timeout(150)
     w = c.new_page(); w.on('pageerror', lambda e: errs.append('page: ' + str(e))); w.on('console', lambda m: errs.append('page: ' + m.text) if m.type in ('error', 'warning') and '404' not in m.text else None)
     w.goto("http://127.0.0.1:8794/tricks.html"); w.wait_for_timeout(4000)

@@ -312,7 +312,7 @@
 
   // 領養價格跟著已經養的數量往上加：第 2 隻 300，之後每多一隻多 150（第 22 隻 3,150）
   // 第 2 隻 300，之後越來越貴：前幾隻靠成就就買得到，後面每隻要存一兩週（全部收集大約半年，見 docs/ECONOMY.md）
-  const adoptPrice = (s) => { const k = Math.max(0, Object.keys(s.owned).length - 1); return Math.round((400 + 300 * k + 40 * k * k) / 50) * 50; };   // 寵物是主要目標：第 2 隻 400，第 10 隻約 5350，最後一隻約 2.4 萬
+  const adoptPrice = (s) => { const k = Math.max(0, Object.keys(s.owned).length - 1); return Math.round((400 + 300 * k + 30 * k * k) / 50) * 50; };   // 寵物是主要目標：上班族玩法約一年收集完（第 6 隻約 3 週、第 11 隻約 2.5 個月）
   function adopt(s, id, hooks) {
     if (s.owned[id] || !CAT[id] || !(globalThis.WEBPET_READY || []).includes(id)) return false;
     if (!spend(s, adoptPrice(s))) return false;

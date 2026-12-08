@@ -507,22 +507,24 @@ const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 // 分頁：上面 7 個大分類，動物和小舖以外都有子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
 // 背包：自己有的東西和收集／牧場：種、做／市集：買、賣給別人／小舖：自己開的店（沒有子分頁）／探索：出門拿東西回來／任務：待辦、專注、成就
 const GROUPS = {
-  items: [['bag', '物品'], ['dex', '魚圖鑑'], ['book', '寶物']],
+  items: [['bag', '物品'], ['dex', '圖鑑']],
   trade: [['shop', '商店'], ['market', '收購']],
   ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
-  explore: [['dig', '挖掘'], ['gem', '原石'], ['fish', '釣魚'], ['trip', '旅行']],
+  explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行']],
   task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
 };
 const lastSub = { items: 'bag', trade: 'shop', ranch: 'farm', explore: 'dig', task: 'todo' };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
+  if (name === 'book') { dexCat = dexCat === 'fish' ? 'gem' : dexCat; name = 'dex'; }   // 舊的「寶物」頁併進圖鑑
   if (GROUPS[name]) name = lastSub[name];
+  const gemMode = name === 'gem'; if (gemMode) name = 'dig';   // 敲原石是挖掘裡的一步，不是獨立分頁
   const grp = groupOf(name);
   topTab = grp;
   if (GROUPS[grp]) lastSub[grp] = name;
   // 挖掘、旅行、收藏共用探索面板
-  if (['dig', 'gem', 'trip', 'book'].includes(name)) { exMode = name; tab = 'explore'; } else tab = name;
+  if (['dig', 'trip'].includes(name)) { exMode = gemMode ? 'gem' : name; tab = 'explore'; } else tab = name;
   for (const o of document.querySelectorAll('.tabs [role="tab"]')) o.setAttribute('aria-selected', String(o.dataset.tab === grp));
   const sub = $('subtabs');
   sub.hidden = !GROUPS[grp];
@@ -786,12 +788,23 @@ function renderStore() {
   $('st-rep').querySelector('b').textContent = Math.round(S.rep);
   $('st-rep').title = '口碑越好，一天來的客人越多；客人等太久走掉會扣';
   $('st-supply').onclick = supplySheet;
-  // 點點日報：挑最要緊的一則（要紅 > 正紅 > 退燒 > 特價 > 季節）
-  const nw = SR.news(st), order = ['soon', 'hot', 'cool', 'sale', 'short', 'season'];
-  nw.sort((a, b) => order.indexOf(a.e) - order.indexOf(b.e));
-  $('st-news').innerHTML = nw.length ? `<b>點點日報</b><span class="${nw[0].e}">${nw[0].k ? `<img src="${icon(nw[0].k)}" alt="">` : ''}${nw[0].t}</span>${nw.length > 1 ? `<small>還有 ${nw.length - 1} 則</small>` : ''}` : '';
-  $('st-news').hidden = !nw.length;
-  $('st-news').onclick = supplySheet;
+  // 今日行情：進貨價、賣價每天在變；有消息的排前面，直接在這裡進一箱
+  {
+    const pri = (m) => (m.soon ? 0 : m.sale ? 1 : m.hot ? 2 : m.cool ? 4 : m.short ? 5 : 3);
+    const rows = Object.keys(SR.GOODS).filter((k) => SR.catOpen(st, SR.GOODS[k].cat)).map((k) => ({ k, m: SR.mkt(k) }))
+      .sort((x, y) => pri(x.m) - pri(y.m) || (S.wh[x.k]?.n || 0) - (S.wh[y.k]?.n || 0)).slice(0, 4);
+    $('st-news').innerHTML = `<div class="mk-h"><b>今日行情</b><small>進價 → 賣價，每天會變</small><button type="button" class="text-btn" id="mk-all">全部</button></div>`
+      + rows.map(({ k, m }) => { const g = SR.GOODS[k], c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
+        return `<div class="mk-r"><img src="${icon(k)}" alt=""><span class="mk-n"><b>${g.name}</b>${mkTag(m)}</span><span class="mk-p">${c}<i>→</i>${m.price}</span><span class="mk-w">${have ? `存 ${have}` : ''}</span><button type="button" class="btn px sm" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button></div>`; }).join('');
+    $('st-news').hidden = false;
+    $('mk-all').onclick = supplySheet;
+    for (const bt of $('st-news').querySelectorAll('[data-box]')) {
+      const k = bt.dataset.box, sum = SR.wholesale(st, k) * SR.GOODS[k].box;
+      bt.title = `進一箱 ${SR.GOODS[k].box} 個`;
+      lock(bt, st.coins < sum, `還差 ${sum - st.coins} 小魚乾`);
+      bt.onclick = () => { if (SR.buyBox(st, k)) { save(); render(); toast(`進了一箱${SR.GOODS[k].name}，放倉庫`); } };
+    }
+  }
   $('st-staff').onclick = staffSheet;
   $('st-staff-img').src = sf ? petThumb(sf.id) : petThumb(Object.keys(st.owned)[0]);
   $('st-staff').classList.toggle('none', !sf);
@@ -805,9 +818,9 @@ function renderStore() {
     const reg = SR.isRegular(st, c.who);
     return `<div class="st-c${tired ? ' tired' : ''}${reg ? ' reg' : ''}"><span class="st-bub">${c.items.map((x) => `<img src="${icon(x.k)}" alt="${ITEMS[x.k].name}">${x.fav ? '<i class="fav">♥</i>' : ''}`).join('')}</span><img class="st-who" src="sprites/folk/${c.who}.png" alt="${cname(c.who)}" title="${folkLine(c.who)}"><button class="btn px sm primary" data-pay="${c.id}"><span class="price">${COIN}${SR.total(c) + SR.tipOf(st, c)}</span></button></div>`;
   }).join('') : `<p class="st-empty">${!S.open ? (S.shelf.some(Boolean) || S.case.some(Boolean) ? '休息中，開店才有客人' : '先把東西擺上架再開店') : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
-  // 還沒做過生意：三步驟（做東西 → 上架 → 開店），做到的打勾，點了直接去
+  // 還沒做過生意：三步驟（進貨 → 上架 → 開店），做到的打勾，點了直接去
   const stocked = S.shelf.some(Boolean) || S.case.some(Boolean), haveGoods = stocked || SR.stockable(st, 'shelf').length || SR.stockable(st, 'case').length;
-  const steps = !S.served && !S.q.length && !(haveGoods && stocked && S.open) ? `<ol class="st-steps">${[[haveGoods, '工坊做東西', 'craft'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
+  const steps = !S.served && !S.q.length && !(haveGoods && stocked && S.open) ? `<ol class="st-steps">${[[haveGoods, '進貨', 'supply'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
   // 牆上的貨架：架上有什麼一眼看到，賣掉就空；擴充後格子變多
   const wall = `<div class="st-wall" aria-hidden="true">${[...S.shelf, ...S.case].map((x, i) => `<span class="${i >= S.shelf.length ? 'cs' : ''}">${x ? `<img src="${icon(x.k)}" alt="">${x.n > 1 ? `<i>${x.n}</i>` : ''}` : ''}</span>`).join('')}</div>`;
   ct.innerHTML = `<div class="st-scene">${steps ? '' : wall}<div class="st-line">${steps ? '' : line}</div>${desk}${steps}</div>`
@@ -815,7 +828,7 @@ function renderStore() {
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
   for (const b of ct.querySelectorAll('[data-step]')) b.addEventListener('click', () => {
     const g = b.dataset.step;
-    if (g === 'craft') { craftMode = 'work'; goTab('craft'); }
+    if (g === 'supply') supplySheet();
     else if (g === 'stock') { const i = S.shelf.findIndex((x) => !x); if (i >= 0) stockSheet('shelf', i); }
     else { SR.setOpen(st, true); S.last = Date.now(); save(); render(); }
   });
@@ -824,7 +837,7 @@ function renderStore() {
   for (const im of ct.querySelectorAll('.st-who')) im.addEventListener('click', () => toast(im.title));
   ct.querySelector('.st-all')?.addEventListener('click', () => { if (SR.checkoutAll(st, hooks)) { save(); render(); bumpCoins(); } });
   const pk = SR.peakNow(now);
-  $('st-hot').innerHTML = `今天流行<b>${SR.TAG_NAME[hot]}</b>${pk ? `<em>${pk}人多</em>` : ''}`;
+  $('st-hot').innerHTML = pk ? `<em>${pk}人多</em>` : '';
   $('st-folk').onclick = folkSheet;
   // 貼紙包
   const pk2 = $('st-pack');
@@ -1516,13 +1529,33 @@ $('bucket-sell').addEventListener('click', () => {
   }
   if (n) { save(); render(); toast(`賣了 ${n} 條，+${sum} 小魚乾`); }
 });
+// 圖鑑：魚、寶石、化石、礦坑收藏、旅行紀念品都在這裡，上面切分類
+let dexCat = 'fish';
+function dexCats() {
+  const e = EX.ensure(st), got = (keys) => keys.filter((k) => e.found[k]).length;
+  const fishIds = Object.keys(FISH);
+  const list = [{ k: 'fish', name: '魚', ic: fishIcon(fishIds.find((x) => st.fish.dex[x]) || fishIds[0]), n: Object.keys(st.fish.dex).length, of: fishIds.length },
+    { k: 'gem', name: '寶石', keys: EX.GEMS.map(([k]) => `gem_${k}`) }, { k: 'fossil', name: '化石', keys: EX.FOSSILS.map(([k]) => `fo_${k}`) },
+    ...Object.entries(EX.COLLECT).map(([kind, l]) => ({ k: kind, name: EX.COLLECT_NAME[kind], keys: l.map(([x]) => x) })),
+    { k: 'trip', name: '紀念品', keys: EX.TRIPS.flatMap((t) => t.pool.map((x) => `sv_${x}`)), groups: EX.TRIPS.map((t) => [t.name, t.pool.map((x) => `sv_${x}`)]) }];
+  for (const c of list) if (c.keys) { c.n = got(c.keys); c.of = c.keys.length; c.ic = icon(c.keys.find((x) => e.found[x]) || c.keys[0]); c.none = !c.n; }
+  return list;
+}
 function renderDex() {
+  const cats = dexCats(), all = cats.reduce((a, c) => a + c.n, 0), of = cats.reduce((a, c) => a + c.of, 0);
+  $('dex-count').textContent = `收藏 ${all} / ${of}`;
+  $('dex-bar').style.width = `${(all / of) * 100}%`;
+  if (!cats.some((c) => c.k === dexCat)) dexCat = 'fish';
+  const cb = $('dex-cats');
+  cb.innerHTML = cats.map((c) => `<button type="button" role="tab" aria-selected="${c.k === dexCat}" data-cat="${c.k}"${c.n >= c.of ? ' class="full"' : ''}><img src="${c.ic}" alt=""${c.n ? '' : ' class="dim"'}><b>${c.name}</b><small>${c.n}/${c.of}</small></button>`).join('');
+  for (const b of cb.querySelectorAll('[data-cat]')) b.addEventListener('click', () => { dexCat = b.dataset.cat; renderDex(); });
+  const fishOn = dexCat === 'fish';
+  $('dex').hidden = !fishOn; $('ex-book').hidden = fishOn;
+  if (!fishOn) { renderBook(cats.find((c) => c.k === dexCat)); return; }
   const f = st.fish;
   const dex = $('dex');
   dex.innerHTML = '';
   const ids = Object.keys(FISH);
-  $('dex-count').textContent = `${Object.keys(f.dex).length} / ${ids.length} 種`;
-  $('dex-bar').style.width = `${(Object.keys(f.dex).length / ids.length) * 100}%`;
   // 照水域分段（之後水域變多也清楚）
   let lastW = null;
   for (const sp of [...ids].sort((x, y) => Object.keys(WATERS).indexOf(FISH[x].where) - Object.keys(WATERS).indexOf(FISH[y].where))) {
@@ -1755,8 +1788,8 @@ var exMode = 'dig';
 let digFx = [], digHover = -1, digRaf = 0, tripPet = null, tripBento = null;
 function renderExplore() {
   EX.ensure(st);
-  $('ex-dig').hidden = exMode !== 'dig'; $('ex-gem').hidden = exMode !== 'gem'; $('ex-trip').hidden = exMode !== 'trip'; $('ex-book').hidden = exMode !== 'book';
-  if (exMode === 'dig') renderDig(); else if (exMode === 'gem') renderGem(); else if (exMode === 'trip') renderTrip(); else renderBook();
+  $('ex-dig').hidden = exMode !== 'dig'; $('ex-gem').hidden = exMode !== 'gem'; $('ex-trip').hidden = exMode !== 'trip';
+  if (exMode === 'dig') renderDig(); else if (exMode === 'gem') renderGem(); else renderTrip();
 }
 
 // 挖掘場：側面剖開的土層。上面是草地，越往下越硬、東西越好
@@ -1782,12 +1815,15 @@ function renderDig() {
   // 挖不動了：這層剩下的都太硬、也還沒挖到梯子
   const stk = EX.stuck(st);
   $('dig-stuck').hidden = !stk;
-  $('dig-new').hidden = stk;
+  const ev = EX.elevators(st);
+  $('dig-mine').classList.toggle('stuck', stk);
+  $('dig-new').classList.toggle('primary', stk);
+  $('dig-mine-ic').src = icon(gear || 'scraper');
+  $('dig-mine-t').textContent = stk ? '這層挖不動了' : `最深到過第 ${st.stats.deepest || 1} 層`;
+  $('dig-mine-s').textContent = stk ? '換更好的鏟子，或換一座礦坑' : ev.length > 1 ? `換礦坑可以搭電梯到第 ${ev[ev.length - 1]} 層` : '換礦坑會從第 1 層重新開始';
   const hot = EX.heat(st) > 1;
-  $('dig-stuck').hidden = !stk && !hot;
-  if (stk) $('dig-stuck').innerHTML = `這層剩下的都太硬了，換更好的鏟子，或<button class="text-btn" type="button">換一座新礦坑</button>`;
-  else if (hot) $('dig-stuck').textContent = '熔岩層很熱，挖一下要 2 體力。穿隔熱靴就不會';
-  $('dig-stuck').querySelector('button')?.addEventListener('click', newMineSheet);
+  $('dig-stuck').hidden = !hot;
+  if (hot) $('dig-stuck').textContent = '熔岩層很熱，挖一下要 2 體力。穿隔熱靴就不會';
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力會慢慢回來">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
   $('dig-perk').innerHTML = pk ? `<img src="${petThumb(st.active)}" alt="">${pk.name}：${pk.text}` : '';
@@ -2257,20 +2293,20 @@ function gemSparks(stage, n, color = '#FFF3B0') {
 $('gem-hit').addEventListener('click', gemHit);
 $('gem-rock').addEventListener('click', gemHit);
 
-function renderBook() {
+function renderBook(cat) {
   const box = $('ex-book'), e = EX.ensure(st);
   const sect = (title, keys) => {
     const n = keys.filter((k) => e.found[k]).length;
-    let h = `<h3>${title}<small>${n} / ${keys.length}</small></h3><div class="book">`;
-    for (const k of keys) { const f = e.found[k], can = f && !k.startsWith('sv_'); h += `<div class="cell${f ? '' : ' no'}${can ? ' share' : ''}"${can ? ` data-share="${k}" role="button" tabindex="0"` : ''} title="${f ? esc(ITEMS[k].name) + (can ? '（做成分享圖）' : '') : '？'}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
+    let h = title ? `<h3>${title}<small>${n} / ${keys.length}</small></h3>` : '';
+    h += '<div class="book">';
+    for (const k of keys) { const f = e.found[k], can = f && !k.startsWith('sv_'); h += `<div class="cell${f ? '' : ' no'}${can ? ' share' : ''}"${can ? ` data-share="${k}" role="button" tabindex="0"` : ''} title="${f ? esc(ITEMS[k].name) + (can ? '（做成分享圖）' : '') : esc(ITEMS[k].desc || '？')}"><img src="${icon(k)}" alt="">${f ? `<small>${ITEMS[k].name}</small>` : ''}</div>`; }
     return h + '</div>';
   };
-  box.innerHTML = (Object.keys(st.owned).length > 1 ? '<button class="btn px sm book-family" id="book-family">全家福分享圖</button>' : '') + sect('寶石', EX.GEMS.map(([k]) => `gem_${k}`)) + sect('化石', EX.FOSSILS.map(([k]) => `fo_${k}`)) + Object.entries(EX.COLLECT).map(([kind, l]) => sect(EX.COLLECT_NAME[kind], l.map(([k]) => k))).join('') + EX.TRIPS.map((t) => sect(t.name, t.pool.map((k) => `sv_${k}`))).join('');
+  box.innerHTML = cat.groups ? cat.groups.map(([t, keys]) => sect(t, keys)).join('') : sect('', cat.keys);
   for (const c of box.querySelectorAll('[data-share]')) {
     const k = c.dataset.share, go = () => share(() => globalThis.WEBPET_SHARE.find(st, atlas, k), `挖到-${ITEMS[k].name}`, `在網頁上挖到${ITEMS[k].name}！`);
     c.addEventListener('click', go); c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
   }
-  $('book-family')?.addEventListener('click', () => share((d) => globalThis.WEBPET_SHARE.family(st, atlas, d), '全家福', `我家的 ${Object.keys(st.owned).length} 隻動物都住在網頁上`, 'all'));
 }
 // 縮圖：照這隻的階段（寶寶）和花色挑；沒養的動物用成年的
 function petThumb(id, stage) {

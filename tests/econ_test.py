@@ -24,7 +24,7 @@ with sync_playwright() as p:
     if not r['okB'] or r['boost'] != 350: errs.append(f"bottle should add 100 on top of the daily 250 (got {r['boost']})")
     if r['adultB']: errs.append('bottle worked on an adult')
     if r['capped'] != 250: errs.append(f"daily growth cap: grew {r['capped']} in one day (want 250)")
-    if r['prices'] != [400, 750, 1150, 1650, 2250]: errs.append(f"adopt prices {r['prices']}")
+    if r['prices'] != [400, 750, 1100, 1550, 2100]: errs.append(f"adopt prices {r['prices']}")
     if r['first'] != 60: errs.append(f"first_pet prize {r['first']} (want 60)")
     if r['day'] != 260: errs.append(f"hour_1 + hour_24 prizes {r['day']} (want 60 + 200)")
     if abs(r['hen1'] - 12) > 0.1: errs.append(f"hen alone should lay every 12h, got {r['hen1']:.1f}")

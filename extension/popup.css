@@ -572,7 +572,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 .share-to { display: flex; flex-wrap: wrap; gap: 4px; }
 .share-to .btn { flex: 1; min-width: 0; padding: 0 6px; }
-.book-family { width: 100%; margin: 4px 0 6px; }
 .book .cell.share { cursor: pointer; }
 .book .cell.share:hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }
 
@@ -905,12 +904,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .album .stk.none .stk-f { display: grid; place-items: center; font: 16px/1 var(--wp-px); color: var(--wp-line); background: var(--wp-well); box-shadow: none; }
 
 /* 日報、行情標籤、進貨 */
-.st-news { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; margin-bottom: 8px; background: #fff8e6; box-shadow: inset 0 0 0 2px #f0d9a0; font-size: 12px; color: var(--wp-ink); }
-.st-news b { flex: none; font: 11px/1 var(--wp-px); font-weight: 400; color: #fff; background: #c4553f; padding: 3px 5px 2px; }
-.st-news span { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st-news span img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; flex: none; }
-.st-news small { flex: none; font-size: 10.5px; color: var(--wp-sub); }
-.st-news:hover, .st-news:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
 .mk { font-style: normal; font: 10px/1 var(--wp-px); margin-left: 4px; padding: 2px 3px 1px; color: #fff; vertical-align: 1px; }
 .mk.hot { background: #d0556b; } .mk.soon { background: #e08a3c; } .mk.cool { background: #8a8fb0; } .mk.sale { background: #3f8f5a; } .mk.short { background: #8a5a3c; } .mk.hand { background: var(--wp-mintDeep); }
 .news { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 3px; font-size: 11.5px; }
@@ -942,7 +935,37 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 .dig-stuck { margin: 6px 0; padding: 6px 8px; font-size: 12px; color: #8a4a2a; background: #fff1e6; box-shadow: inset 0 0 0 2px #f0c9a8; }
 .dig-stuck .text-btn { padding: 0 2px; font-size: 12px; color: #8a4a2a; }
-.dig-new { display: block; margin: 6px auto 0; }
+.dig-mine { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.dig-mine img { width: 28px; height: 28px; image-rendering: pixelated; }
+.dig-mine div { display: grid; gap: 2px; min-width: 0; }
+.dig-mine b { font: 12px/1.3 var(--wp-px); font-weight: 400; }
+.dig-mine small { font-size: 10.5px; color: var(--wp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dig-mine.stuck { background: #fff1e6; box-shadow: inset 0 0 0 2px #f0c9a8; }
+.dig-mine.stuck b { color: #8a4a2a; }
 .elev { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
 .elev .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; height: 44px; justify-content: center; }
 .elev .btn small { font-size: 10px; color: var(--wp-sub); }
+.dex-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 10px; }
+.dex-cats button { all: unset; cursor: pointer; display: grid; grid-template-columns: 20px 1fr; grid-template-rows: auto auto; column-gap: 4px; align-items: center; padding: 4px 5px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); min-width: 0; }
+.dex-cats button img { grid-row: span 2; width: 20px; height: 20px; image-rendering: pixelated; }
+.dex-cats button img.dim { filter: brightness(0) opacity(.25); }
+.dex-cats button b { font: 11px/1.2 var(--wp-px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dex-cats button small { font: 10px/1.2 var(--wp-px); color: var(--wp-sub); }
+.dex-cats button.full small { color: var(--wp-ok, #4a8a3a); }
+.dex-cats button:hover { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.dex-cats button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
+.dex-cats button[aria-selected="true"] { background: var(--wp-ink); box-shadow: none; }
+.dex-cats button[aria-selected="true"] b, .dex-cats button[aria-selected="true"] small { color: var(--wp-paper); }
+.st-news { margin-bottom: 8px; padding: 6px 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.mk-h { display: flex; align-items: baseline; gap: 6px; padding-bottom: 4px; border-bottom: 1px dashed var(--wp-line); margin-bottom: 2px; }
+.mk-h b { font: 12px/1.3 var(--wp-px); }
+.mk-h small { flex: 1; font-size: 10.5px; color: var(--wp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-r { display: grid; grid-template-columns: 22px 1fr 58px 36px 64px; align-items: center; gap: 6px; height: 30px; }
+.mk-r img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
+.mk-n { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.mk-n b { font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.mk-p { font: 11px/1 var(--wp-px); color: var(--wp-sub); text-align: right; white-space: nowrap; }
+.mk-p i { font-style: normal; margin: 0 2px; }
+.mk-w { font-size: 10.5px; color: var(--wp-sub); white-space: nowrap; }
+.mk-r .btn { height: 24px; padding: 0 6px; justify-content: center; }
+.gem-back { display: inline-block; margin: 0 0 6px; font-size: 12px; }

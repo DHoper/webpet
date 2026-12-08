@@ -142,7 +142,7 @@
         <div class="st-hot" id="st-hot"></div>
         <div class="st-rep" id="st-rep"><span>口碑</span><div class="pbar sm"><span></span></div><b></b></div>
       </div>
-      <button class="st-news" id="st-news" type="button"></button>
+      <div class="st-news px" id="st-news"></div>
       <div class="st-counter px" id="st-counter"></div>
       <div class="st-tools">
         <button class="st-tool" id="st-supply"><img src="sprites/items/salt.png" alt=""><span>進貨</span></button>
@@ -182,9 +182,10 @@
         <div class="dig-stage"><canvas id="dig-cv" width="176" height="138" aria-label="挖掘場"></canvas></div>
         <p class="dig-stuck" id="dig-stuck" hidden></p>
         <ul class="list" id="dig-crack"></ul>
-        <button class="text-btn dig-new" id="dig-new" type="button">換一座新礦坑</button>
+        <div class="dig-mine px" id="dig-mine"><img id="dig-mine-ic" alt=""><div><b id="dig-mine-t"></b><small id="dig-mine-s"></small></div><button class="btn px sm" id="dig-new" type="button">換礦坑</button></div>
       </div>
       <div id="ex-gem" hidden>
+        <button class="text-btn gem-back" type="button" data-goto="dig">‹ 回礦坑</button>
         <div class="gem-stage" id="gem-stage">
           <div class="gem-glow" id="gem-glow"></div>
           <img class="gem-bench" src="sprites/items/pedestal.png" alt="">
@@ -194,10 +195,9 @@
         <div class="gem-out" id="gem-out" aria-live="polite"></div>
         <div class="gem-pick" id="gem-pick" role="radiogroup" aria-label="要敲哪一種"></div>
         <button class="btn px primary gem-hit" id="gem-hit">敲開</button>
-        <div class="empty px" id="gem-empty" hidden><img class="none-img" src="sprites/items/rough_s.png" alt=""><p>沒有原石</p><button class="btn px" data-goto="dig">去挖掘</button></div>
+        <div class="empty px" id="gem-empty" hidden><img class="none-img" src="sprites/items/rough_s.png" alt=""><p>沒有原石了</p><button class="btn px" data-goto="dig">回礦坑</button></div>
       </div>
       <div id="ex-trip" hidden></div>
-      <div id="ex-book" hidden></div>
     </section>
 
     <section id="tab-fish" class="panel" hidden>
@@ -225,7 +225,9 @@
         <div><b id="dex-count"></b></div>
         <div class="pbar"><span id="dex-bar"></span></div>
       </div>
+      <div class="dex-cats" id="dex-cats" role="tablist" aria-label="收藏分類"></div>
       <div class="dex" id="dex"></div>
+      <div id="ex-book" hidden></div>
     </section>
     <section id="tab-focus" class="panel" hidden>
       <div class="pomo px">
