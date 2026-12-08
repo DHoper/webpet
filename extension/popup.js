@@ -794,7 +794,7 @@ function renderStore() {
   // 今日行情：進貨價、賣價每天在變；有消息的排前面，直接在這裡進一箱
   {
     const pri = (m) => (m.soon ? 0 : m.sale ? 1 : m.hot ? 2 : m.cool ? 4 : m.short ? 5 : 3);
-    const rows = Object.keys(SR.GOODS).filter((k) => SR.catOpen(st, SR.GOODS[k].cat)).map((k) => ({ k, m: SR.mkt(k) }))
+    const rows = Object.keys(SR.GOODS).filter((k) => SR.catOpen(st, SR.GOODS[k].cat) && SR.inSeason(k)).map((k) => ({ k, m: SR.mkt(k) }))
       .sort((x, y) => pri(x.m) - pri(y.m) || (S.wh[x.k]?.n || 0) - (S.wh[y.k]?.n || 0)).slice(0, 4);
     $('st-news').innerHTML = `<div class="mk-h"><b>今日行情</b><small>進價 → 賣價，每天會變</small><button type="button" class="btn px sm" id="mk-all">全部商品</button></div>`
       + rows.map(({ k, m }) => { const g = SR.GOODS[k], c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
@@ -826,6 +826,7 @@ function renderStore() {
   const steps = !S.served && !S.q.length && !(haveGoods && stocked && S.open) ? `<ol class="st-steps">${[[haveGoods, '進貨', 'supply'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
   // 牆上的貨架：架上有什麼一眼看到，賣掉就空；擴充後格子變多
   const wall = `<div class="st-wall" aria-hidden="true">${[...S.shelf, ...S.case].map((x, i) => `<span class="${i >= S.shelf.length ? 'cs' : ''}">${x ? `<img src="${icon(x.k)}" alt="">${x.n > 1 ? `<i>${x.n}</i>` : ''}` : ''}</span>`).join('')}</div>`;
+  ct.className = `st-counter px decor-${S.decor || 'plain'}`;
   ct.innerHTML = `<div class="st-scene">${steps ? '' : wall}<div class="st-line">${steps ? '' : line}</div>${desk}${steps}</div>`
     + (S.q.length > 1 ? `<button class="btn px primary st-all">全部結帳 <span class="price">${COIN}${S.q.reduce((t, c) => t + SR.total(c) + SR.tipOf(st, c), 0)}</span></button>` : '');
   ct.querySelector('.st-desk').addEventListener('click', staffSheet);
@@ -874,21 +875,85 @@ function renderStore() {
   drawSlots('shelf'); drawSlots('case');
   $('st-case-h').hidden = $('st-case').hidden = !S.case.length;
   $('st-shelf-n').textContent = `${S.shelf.filter(Boolean).length}/${S.shelf.length}`;
-  // 擴充：一列一項，寫清楚多了什麼、店租多多少
-  const ups = [['shelf', '貨架 +2 格', '店租 +50／天'], ['case', S.case.length ? '展示櫃 +2 格' : '展示櫃', S.case.length ? '店租 +60／天' : '可以賣珠寶・店租 +60／天'], ['sign', `招牌 Lv${S.up.sign + 1}`, '客人多 10%・一天多 2 位・店租 +40／天']];
-  let locked = 0;
-  const lic = Object.entries(SR.LICENSE).filter(([k, L]) => !SR.hasLic(st, k) && (lv >= L.lv || locked++ < 2)).map(([k, L]) => `<li><div><b>${L.name}<em class="st-lic">執照</em></b><small>${L.desc}</small></div><div class="acts">${lv < L.lv ? `<button data-lock="${L.lv}">${ic('lock', 's')}小舖 Lv${L.lv}</button>` : `<button class="main" data-lic="${k}"><span class="price">${COIN}${L.cost}</span></button>`}</div></li>`).join('');
-  $('st-ups').innerHTML = lic + ups.map(([k, label, sub]) => { const c = SR.nextCost(st, k), need = SR.upLv(st, k); return c == null ? '' : `<li><div><b>${label}</b><small>${sub}</small></div><div class="acts">${lv < need ? `<button data-lock="${need}">${ic('lock', 's')}小舖 Lv${need}</button>` : `<button class="main" data-up="${k}"><span class="price">${COIN}${c}</span></button>`}</div></li>`; }).join('');
+  storeExtras(S, now);
+  renderUps(S, lv);
+}
+let upTab = 'equip';
+// 今天的事件、門口看板主打、大訂單
+function storeExtras(S, now) {
+  const ev = SR.eventNow(now), E = SR.EVENTS[ev], evEl = $('st-ev');
+  evEl.hidden = !E;
+  if (E) evEl.innerHTML = `<b>今天：${E.name}</b><small>${E.desc}</small>`;
+  evEl.className = `st-ev px ev-${ev || ''}`;
+  // 大訂單
+  const bk = SR.bulkCheck(st, now), bd = $('st-bulk');
+  bd.hidden = !bk || bk.done;
+  if (bk && !bk.done) {
+    const have = S.wh[bk.k]?.n || 0;
+    bd.innerHTML = `<img src="${icon(bk.k)}" alt=""><span><b>大訂單 ${ITEMS[bk.k].name} ×${bk.n}</b><small>今天之內交・倉庫有 ${have}</small></span><button class="btn px sm primary">交貨 <span class="price">${COIN}${bk.price}</span></button>`;
+    const bt = bd.querySelector('button');
+    lock(bt, have < bk.n, `倉庫還差 ${bk.n - have} 個`);
+    bt.onclick = () => { if (SR.fillBulk(st, hooks)) { save(); render(); bumpCoins(); toast('大訂單交貨了'); } };
+  }
+  // 門口看板
+  const ft = $('st-feat'), on = SR.hasLic(st, 'board');
+  ft.hidden = !on;
+  if (on) {
+    const k = S.feature;
+    ft.innerHTML = `<span class="st-feat-l">今日主打</span>${k ? `<img src="${icon(k)}" alt=""><b>${ITEMS[k]?.name || ''}</b>` : '<b class="none">還沒選</b>'}<button type="button" class="btn px sm">${k ? '換' : '選一樣'}</button>`;
+    ft.querySelector('button').onclick = featSheet;
+  }
+}
+function featSheet() {
+  const S = SR.ensure(st), ks = [...new Set([...S.shelf, ...S.case].filter(Boolean).map((x) => x.k))];
+  const el = sheet(`<div class="iv-head"><div><b>今日主打</b><small>擺在架上的才能選</small></div></div>${ks.length ? `<ul class="gv">${ks.map((k) => `<li><button data-k="${k}"${k === S.feature ? ' aria-pressed="true"' : ''}><img src="${icon(k)}" alt=""><span><b>${ITEMS[k].name}</b></span></button></li>`).join('')}</ul>` : '<p class="iv-desc">架上還沒有東西</p>'}`);
+  for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { SR.setFeature(st, b.dataset.k); save(); el.close(); render(); });
+}
+// 擴充：設備／執照／裝潢 三頁
+function renderUps(S, lv) {
+  const tabs = [['equip', '設備'], ['lic', '執照'], ['decor', '裝潢']];
+  $('st-uptabs').innerHTML = tabs.map(([k, n]) => `<button type="button" role="radio" data-t="${k}" aria-checked="${k === upTab}">${n}</button>`).join('');
+  for (const b of $('st-uptabs').querySelectorAll('[data-t]')) b.onclick = () => { upTab = b.dataset.t; renderUps(SR.ensure(st), SR.storeLv(st)); };
+  const lockBtn = (need) => `<button data-lock="${need}">${ic('lock', 's')}小舖 Lv${need}</button>`;
+  const buyBtn = (attr, c) => `<button class="main" ${attr}><span class="price">${COIN}${c}</span></button>`;
+  let html = '';
+  if (upTab === 'equip') {
+    const self = SR.SELF_WAITS;
+    const rows = [
+      ['shelf', `貨架 ${S.shelf.length + 2} 格`, '店租 +50／天'],
+      ['case', S.case.length ? `展示櫃 ${S.case.length + 2} 格` : '展示櫃', S.case.length ? '店租 +60／天' : '可以賣珠寶・店租 +60／天'],
+      ['sign', `招牌 Lv${S.up.sign + 1}`, '客人多 10%・一天多 2 位・店租 +40／天'],
+      ['reg', `收銀機${S.up.reg ? ' Lv2' : ''}`, `沒店員時客人等 ${self[S.up.reg + 1] ?? ''} 分鐘就自己結帳${S.up.reg ? '，也會給小費' : ''}`],
+      ['light', '店門口燈', '晚上和半夜也有客人・店租 +20／天'],
+      ['seat', `座位區${S.up.seat ? ' 擴大' : ''}`, `客人坐下來，${S.up.seat ? '35%' : '20%'} 會多買一樣・店租 +30／天`],
+    ];
+    html = rows.map(([k, label, sub]) => { const c = SR.nextCost(st, k), need = SR.upLv(st, k); return c == null ? '' : `<li><div><b>${label}</b><small>${sub}</small></div><div class="acts">${lv < need ? lockBtn(need) : buyBtn(`data-up="${k}"`, c)}</div></li>`; }).join('');
+    const done = rows.filter(([k]) => SR.nextCost(st, k) == null).length;
+    if (done) html += `<li class="st-done"><small>已經買滿 ${done} 項</small></li>`;
+  } else if (upTab === 'lic') {
+    html = Object.entries(SR.LICENSE).map(([k, L]) => SR.hasLic(st, k) ? `<li class="st-owned"><div><b>${L.name}</b><small>${L.desc}</small></div><div class="acts"><span class="st-ok">${ic('check', 's')}有了</span></div></li>`
+      : `<li><div><b>${L.name}</b><small>${L.desc}</small></div><div class="acts">${lv < L.lv ? lockBtn(L.lv) : buyBtn(`data-lic="${k}"`, L.cost)}</div></li>`).join('');
+  } else {
+    html = Object.entries(SR.DECOR).map(([k, D]) => { const own = k === 'plain' || S.decors[k], cur = (S.decor || 'plain') === k;
+      const sub = D.likes.length ? `喜歡${D.likes.map((t) => SR.TAG_NAME[t]).join('、')}的點點族比較常來` : '不特別吸引誰';
+      return `<li class="${cur ? 'st-owned' : ''}"><span class="st-decor dc-${k}"></span><div><b>${D.name}</b><small>${sub}</small></div><div class="acts">${cur ? `<span class="st-ok">${ic('check', 's')}現在</span>` : own ? `<button data-decor="${k}">換上</button>` : lv < D.lv ? lockBtn(D.lv) : buyBtn(`data-decor="${k}"`, D.cost)}</div></li>`; }).join('');
+  }
+  $('st-ups').innerHTML = html;
   for (const b of $('st-ups').querySelectorAll('[data-lock]')) lock(b, true, `小舖 Lv${b.dataset.lock} 才能買`);
   for (const b of $('st-ups').querySelectorAll('[data-lic]')) {
     const L = SR.LICENSE[b.dataset.lic];
     lock(b, st.coins < L.cost, `還差 ${L.cost - st.coins} 小魚乾`);
-    b.addEventListener('click', () => { if (SR.buyLicense(st, b.dataset.lic)) { save(); render(); toast(`有${L.name}了`); } });
+    b.onclick = () => { if (SR.buyLicense(st, b.dataset.lic)) { save(); render(); toast(`有${L.name}了`); } };
   }
   for (const b of $('st-ups').querySelectorAll('[data-up]')) {
     const c = SR.nextCost(st, b.dataset.up);
     lock(b, st.coins < c, `還差 ${c - st.coins} 小魚乾`);
-    b.addEventListener('click', () => { if (SR.upgrade(st, b.dataset.up)) { save(); render(); toast('小舖升級了'); } });
+    b.onclick = () => { if (SR.upgrade(st, b.dataset.up)) { save(); render(); toast('小舖升級了'); } };
+  }
+  for (const b of $('st-ups').querySelectorAll('[data-decor]')) {
+    const D = SR.DECOR[b.dataset.decor], own = S.decors[b.dataset.decor];
+    if (!own) lock(b, st.coins < D.cost, `還差 ${D.cost - st.coins} 小魚乾`);
+    b.onclick = () => { if (SR.buyDecor(st, b.dataset.decor)) { save(); render(); toast(`換成${D.name}`); } };
   }
 }
 // ---------- 貼紙 ----------
@@ -996,7 +1061,8 @@ function supplySheet() {
     const goods = Object.entries(SR.GOODS).filter(([, g]) => g.cat === supplyCat);
     ul.innerHTML = (open ? '' : `<li class="sp-lock"><div><b>要先買「${SR.LICENSE[licK].name}」執照</b><small>小舖 Lv${SR.LICENSE[licK].lv}・在小舖「擴充」裡買</small></div></li>`) + goods.map(([k, g]) => {
       const m = SR.mkt(k), c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
-      return `<li class="${open ? '' : 'off'}"><img src="${icon(k)}" alt=""><div><b>${g.name}${mkTag(m)}</b><small>進 ${c} → 賣 ${m.price}・${g.box} 個／箱</small><small>倉庫 ${have}${g.d ? `・${g.d} 天會壞` : ''}</small></div><div class="acts">${open ? `<button class="main" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button>` : ''}</div></li>`;
+      const ok = open && SR.inSeason(k);
+      return `<li class="${ok ? '' : 'off'}"><img src="${icon(k)}" alt=""><div><b>${g.name}${mkTag(m)}</b><small>進 ${c} → 賣 ${m.price}・${g.box} 個／箱</small><small>倉庫 ${have}${g.d ? `・${g.d} 天會壞` : ''}${g.m ? `・${g.m.join('、')} 月才有` : ''}</small></div><div class="acts">${ok ? `<button class="main" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button>` : ''}</div></li>`;
     }).join('');
     for (const b of ul.querySelectorAll('[data-box]')) {
       const k = b.dataset.box, sum = SR.wholesale(st, k) * SR.GOODS[k].box;

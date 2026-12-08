@@ -981,3 +981,33 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .helper-sq.empty { box-shadow: inset 0 0 0 2px var(--wp-line); background: rgba(255,255,255,.75); }
 .helper-sq.fits small { color: var(--wp-ink); }
 .helper-sq:hover, .helper-sq:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+/* 小舖：裝潢風格（牆色＋地板色） */
+.decor-wood .st-scene { background: linear-gradient(#e9dcc6 0 calc(100% - 30px), #8a5f3c calc(100% - 30px) calc(100% - 28px), #b07d50 calc(100% - 28px)); }
+.decor-pink .st-scene { background: linear-gradient(#fde3ec 0 calc(100% - 30px), #d98aa5 calc(100% - 30px) calc(100% - 28px), #f3b7c8 calc(100% - 28px)); }
+.decor-wa .st-scene { background: linear-gradient(#efe8d6 0 calc(100% - 30px), #6b7b4c calc(100% - 30px) calc(100% - 28px), #a3b47a calc(100% - 28px)); }
+.decor-gem .st-scene { background: linear-gradient(#e2e3fb 0 calc(100% - 30px), #6c6aa8 calc(100% - 30px) calc(100% - 28px), #9d9bd6 calc(100% - 28px)); }
+.st-decor { width: 28px; height: 28px; flex: none; box-shadow: inset 0 0 0 2px var(--wp-line); }
+.dc-plain { background: linear-gradient(var(--wp-well) 0 60%, #e3c99c 60%); }
+.dc-wood { background: linear-gradient(#e9dcc6 0 60%, #b07d50 60%); }
+.dc-pink { background: linear-gradient(#fde3ec 0 60%, #f3b7c8 60%); }
+.dc-wa { background: linear-gradient(#efe8d6 0 60%, #a3b47a 60%); }
+.dc-gem { background: linear-gradient(#e2e3fb 0 60%, #9d9bd6 60%); }
+.st-ups li { gap: 8px; }
+.st-ups li.st-owned b { color: var(--wp-sub); }
+.st-ok { display: inline-flex; align-items: center; gap: 3px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
+.st-done small { color: var(--wp-sub); }
+.st-uptabs { margin: 0 0 6px; }
+/* 今天的事件 */
+.st-ev { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; padding: 6px 10px; background: #fff8e6; box-shadow: inset 0 0 0 2px #f0d9a0; }
+.st-ev b { font: 12px/1.3 var(--wp-px); font-weight: 400; white-space: nowrap; }
+.st-ev small { font-size: 11px; color: var(--wp-sub); }
+.st-ev.ev-rain { background: #e8f2fb; box-shadow: inset 0 0 0 2px #b7d3ee; }
+.st-ev.ev-star { background: #fdeaf2; box-shadow: inset 0 0 0 2px #f2b8cf; }
+.st-bulk > img { width: 32px; height: 32px; image-rendering: pixelated; justify-self: center; }
+/* 門口看板 */
+.st-feat { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.st-feat-l { font: 11px/1 var(--wp-px); color: #fff; background: #c4553f; padding: 3px 5px 2px; }
+.st-feat img { width: 22px; height: 22px; image-rendering: pixelated; }
+.st-feat b { flex: 1; font: 12px/1.3 var(--wp-px); font-weight: 400; }
+.st-feat b.none { color: var(--wp-sub); }
+.st-ups li:has(.st-decor) { grid-template-columns: 28px 1fr auto; }

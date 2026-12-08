@@ -11,8 +11,8 @@
 
   // ---------- 批發商品：跟批發商一箱一箱進貨，放倉庫，再上架 ----------
   // c 進價、p 建議售價、box 一箱幾個、d 放幾天會壞（0 不會壞）
-  const CATS = { snack: '零食', drink: '飲料', stat: '文具', toy: '玩具', ice: '冰品' };
-  const CAT_LIC = { stat: 'stat', toy: 'toy', ice: 'ice' };   // 這幾類要執照
+  const CATS = { snack: '零食', drink: '飲料', daily: '生活', stat: '文具', toy: '玩具', ice: '冰品', bake: '烘焙', season: '季節' };
+  const CAT_LIC = { daily: 'daily', stat: 'stat', toy: 'toy', ice: 'ice', bake: 'bake', season: 'season' };   // 這幾類要執照
   const GOODS = {
     g_candy: { name: '水果糖', cat: 'snack', c: 6, p: 12, box: 20, d: 0 },
     g_cookie: { name: '小餅乾', cat: 'snack', c: 10, p: 20, box: 12, d: 5 },
@@ -33,7 +33,21 @@
     g_gacha: { name: '扭蛋', cat: 'toy', c: 40, p: 64, box: 6, d: 0 },
     g_popsicle: { name: '冰棒', cat: 'ice', c: 8, p: 16, box: 20, d: 2 },
     g_cone: { name: '甜筒', cat: 'ice', c: 14, p: 28, box: 12, d: 2 },
+    g_tissue: { name: '面紙', cat: 'daily', c: 8, p: 14, box: 20, d: 0 },
+    g_brush: { name: '牙刷', cat: 'daily', c: 10, p: 18, box: 15, d: 0 },
+    g_battery: { name: '電池', cat: 'daily', c: 16, p: 28, box: 12, d: 0 },
+    g_umbrella: { name: '雨傘', cat: 'daily', c: 45, p: 80, box: 4, d: 0 },
+    g_bun: { name: '菠蘿麵包', cat: 'bake', c: 12, p: 26, box: 12, d: 2 },
+    g_toast: { name: '吐司', cat: 'bake', c: 18, p: 36, box: 8, d: 3 },
+    g_tart: { name: '蛋塔', cat: 'bake', c: 15, p: 32, box: 10, d: 2 },
+    g_donut: { name: '甜甜圈', cat: 'bake', c: 14, p: 30, box: 10, d: 2 },
+    g_xsock: { name: '聖誕襪', cat: 'season', c: 22, p: 50, box: 8, d: 0, m: [11, 12] },
+    g_couplet: { name: '春聯', cat: 'season', c: 10, p: 26, box: 12, d: 0, m: [1, 2] },
+    g_mooncake: { name: '月餅', cat: 'season', c: 25, p: 56, box: 8, d: 5, m: [8, 9] },
+    g_melon: { name: '西瓜', cat: 'season', c: 20, p: 44, box: 6, d: 3, m: [6, 7, 8] },
   };
+  // 季節限定：只有那幾個月批發商才有貨；過季還擺著的沒人要（客人願意付的價錢打五折）
+  const inSeason = (k, now = Date.now()) => !GOODS[k]?.m || GOODS[k].m.includes(new Date(now).getMonth() + 1);
   for (const [k, g] of Object.entries(GOODS)) if (!ITEMS[k]) ITEMS[k] = { name: g.name, kind: 'retail', cat: g.cat, desc: `${CATS[g.cat]}・跟批發商進貨` };
   const isGoods = (k) => !!GOODS[k];
   const catOpen = (s, cat) => !CAT_LIC[cat] || hasLic(s, CAT_LIC[cat]);
@@ -45,13 +59,24 @@
   const SLOT_MAX = 10;   // 一格最多擺幾個
 
   // 升級：貨架格數、展示櫃、招牌（客人多）
-  const SHELF = [4, 6, 8, 10], SHELF_COST = [600, 1800, 5000];
+  const SHELF = [4, 6, 8, 10, 12, 14, 16], SHELF_COST = [600, 1800, 5000, 8000, 12000, 18000];
+  // 設備：收銀機（沒店員時客人自己結帳比較快，第二台連小費都會給）、燈光（晚上也有人）、座位區（客人順便多買一樣）
+  const REG_COST = [1500, 4000], LIGHT_COST = [2000], SEAT_COST = [3000, 7000];
+  const SELF_WAITS = [25, 15, 8];
+  // 裝潢：換風格會吸引喜歡那類東西的點點族
+  const DECOR = {
+    plain: { name: '原本的樣子', cost: 0, lv: 1, likes: [] },
+    wood: { name: '木頭小屋', cost: 2500, lv: 5, likes: ['craft'] },
+    pink: { name: '粉紅甜點店', cost: 2500, lv: 5, likes: ['sweet'] },
+    wa: { name: '和風食堂', cost: 2500, lv: 6, likes: ['meal', 'fresh'] },
+    gem: { name: '水晶藝廊', cost: 5000, lv: 8, likes: ['jewel'] },
+  };
   const CASE = [0, 2, 4], CASE_COST = [1500, 4000];
   const SIGN_COST = [800, 2500, 6000];   // 招牌每一級客人多 15%
   const QUEUE_MAX = 4, PATIENCE = 40 * MIN, EVERY = 10 * MIN;   // 營業中平均 10 分鐘一位客人
   // 一天最多幾位客人：口碑和招牌決定（5～14 位）。不然進貨加工可以無限賺，整個經濟會壞掉
   // 批發商品薄利多銷，所以客人比以前多（10～28 位）
-  const dayCap = (s) => { const S = ensure(s); return 10 + Math.floor(S.rep / 12) + 2 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 2 : 0); };
+  const dayCap = (s, now = Date.now()) => { const S = ensure(s); return 10 + Math.floor(S.rep / 12) + 2 * S.up.sign + ((staffOf(s)?.lv || 0) >= 4 ? 2 : 0) + (EVENTS[eventAt(dayNo(now))]?.cap || 0); };
   const SPOIL = 24 * 60 * MIN;   // 料理擺在架上一天會壞（有冷藏櫃 3 天）
 
   // ---------- 小舖等級：賣出東西給經驗，升級才能買執照、擴充 ----------
@@ -67,13 +92,17 @@
   }
   // 執照：一次買斷，永久有效
   const LICENSE = {
+    daily: { lv: 2, cost: 400, name: '生活用品', desc: '可以進面紙、牙刷、電池、雨傘' },
     stat: { lv: 2, cost: 500, name: '文具區', desc: '可以進鉛筆、筆記本、彩色筆' },
     cold: { lv: 2, cost: 600, name: '冷藏櫃', desc: '料理、會壞的東西放久一倍' },
+    board: { lv: 3, cost: 900, name: '門口看板', desc: '每天挑一樣主打，客人會先看它' },
     auto: { lv: 3, cost: 1200, name: '自動補貨', desc: '一格賣完就從倉庫、背包補上' },
     toy: { lv: 3, cost: 1200, name: '玩具區', desc: '可以進彈珠、溜溜球、風箏、扭蛋' },
     ice: { lv: 4, cost: 1800, name: '冷凍櫃', desc: '可以進冰棒、甜筒' },
+    bake: { lv: 5, cost: 2200, name: '烘焙櫃', desc: '可以進麵包、蛋塔、甜甜圈' },
     sticker: { lv: 5, cost: 2500, name: '貼紙包', desc: '櫃台旁賣貼紙包，也能自己拆' },
     reorder: { lv: 6, cost: 3000, name: '自動訂貨', desc: '倉庫空了自動跟批發商叫一箱' },
+    season: { lv: 7, cost: 3500, name: '季節專櫃', desc: '聖誕襪、春聯、月餅、西瓜，當季才進得到' },
   };
   const hasLic = (s, k) => !!ensure(s).lic[k];
   function buyLicense(s, k) {
@@ -89,6 +118,7 @@
   // 季節：夏天飲料、冰品好賣，冬天冰品冷、巧克力熱；開學季文具；春秋放風箏
   function seasonK(k, now = Date.now()) {
     const m = new Date(now).getMonth() + 1, g = GOODS[k]; if (!g) return 1;
+    if (g.m) return g.m.includes(m) ? 1.2 : 0.5;
     const summer = m >= 6 && m <= 9, winter = m === 12 || m <= 2;
     if (g.cat === 'ice') return summer ? 1.4 : winter ? 0.65 : 1;
     if (g.cat === 'drink') return summer ? 1.15 : 1;
@@ -102,6 +132,44 @@
     const cyc = Math.floor(d / 6), ph = d - cyc * 6, keys = Object.keys(GOODS);
     const k = keys[Math.floor(seeded('tr' + cyc) * keys.length)];
     return { k, ph, mult: ph >= 1 && ph <= 3 ? 1.5 : ph >= 4 ? 0.8 : 1, hot: ph >= 1 && ph <= 3, soon: ph === 0, cool: ph >= 4 };
+  }
+  // ---------- 今天店裡的事（照日期算，同一天大家一樣；不用操作，只是讓每天不一樣）----------
+  //   rain 下雨：雨傘、熱飲好賣，客人少一點・trip 學校遠足：白天一群小孩搶零食和玩具
+  //   star 網紅來店：一整天客人多・bulk 大訂單：公司訂一批貨，今天之內交
+  const EVENTS = {
+    rain: { name: '下雨天', desc: '雨傘、紅茶好賣，客人少一點', rate: 0.85, want: { g_umbrella: 1.6, g_blacktea: 1.3, g_tissue: 1.2 } },
+    trip: { name: '學校遠足', desc: '白天一群小孩來買零食、玩具', cap: 4, cats: ['snack', 'toy', 'ice'], hours: [9, 15], rate: 1.6 },
+    star: { name: '網紅來店', desc: '整天客人多很多', cap: 8, rate: 1.8 },
+    bulk: { name: '大訂單', desc: '公司訂了一批貨，今天之內交' },
+  };
+  function eventAt(d) {
+    const x = seeded('ev' + d);
+    return x < 0.16 ? 'rain' : x < 0.28 ? 'trip' : x < 0.36 ? 'star' : x < 0.5 ? 'bulk' : null;
+  }
+  const eventNow = (now = Date.now()) => eventAt(dayNo(now));
+  const evRate = (t) => { const e = EVENTS[eventNow(t)]; if (!e?.rate) return 1; if (e.hours) { const h = new Date(t).getHours(); return h >= e.hours[0] && h < e.hours[1] ? e.rate : 1; } return e.rate; };
+  // 大訂單：當天第一次看到就決定要什麼（從已經能進的貨裡挑），交貨付行情的 1.4 倍
+  function bulkCheck(s, now = Date.now()) {
+    const S = ensure(s), d = ST().today(now);
+    if (S.bulkDay === d) return S.bulk;
+    S.bulkDay = d; S.bulk = null;
+    if (eventNow(now) !== 'bulk') return null;
+    const keys = Object.keys(GOODS).filter((k) => catOpen(s, GOODS[k].cat) && inSeason(k, now));
+    const k = keys[Math.floor(seeded('bk' + d) * keys.length)], g = GOODS[k];
+    const n = g.box * (g.box >= 12 ? 2 : 3);
+    S.bulk = { k, n, price: Math.round(mkt(k, now).price * 1.4) * n, until: new Date(d + 'T23:59:59').getTime() };
+    return S.bulk;
+  }
+  function fillBulk(s, hooks) {
+    const S = ensure(s), o = bulkCheck(s); if (!o || o.done) return 0;
+    const x = S.wh[o.k]; if (!x || x.n < o.n) return 0;
+    x.n -= o.n;
+    ST().earn(s, o.price, 'store', hooks);
+    const b = book(s); b.rev += o.price; b.cogs += x.c * o.n; b.n += 1;
+    soldAdd(s, o.k, o.n, o.price, x.c * o.n);
+    S.earned += o.price; repAdd(s, 4); addXp(s, 15 + Math.floor(o.price / 60));
+    o.done = true;
+    return o.price;
   }
   // 每樣商品的漂動：用前幾天的種子算（不用存，背景和小視窗算出來一樣）
   function drift(k, d) {
@@ -136,7 +204,7 @@
   }
   // 倉庫：一箱一箱進
   function buyBox(s, k, now = Date.now()) {
-    const g = GOODS[k]; if (!g || !catOpen(s, g.cat)) return false;
+    const g = GOODS[k]; if (!g || !catOpen(s, g.cat) || !inSeason(k, now)) return false;
     const c = wholesale(s, k, now), sum = c * g.box;
     if (!ST().spend(s, sum)) return false;
     const W = ensure(s).wh, x = W[k] || (W[k] = { n: 0, c: 0 });
@@ -146,7 +214,7 @@
   }
 
   // 擴充要的小舖等級
-  const UP_LV = { shelf: [2, 4, 6], case: [4, 7], sign: [1, 3, 5] };
+  const UP_LV = { shelf: [2, 4, 6, 7, 8, 10], case: [4, 7], sign: [1, 3, 5], reg: [3, 6], light: [4], seat: [5, 8] };
   const upLv = (s, what) => UP_LV[what]?.[ensure(s).up[what]] ?? 1;
 
   // ---------- 成本 ----------
@@ -192,7 +260,7 @@
   }
 
   // ---------- 營業成本：店租（店越大越貴）＋店員薪水（親密度越高越貴），營業中每小時扣 ----------
-  function rentPerDay(s) { const S = ensure(s); return 80 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign; }
+  function rentPerDay(s) { const S = ensure(s); return 80 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign + 20 * S.up.light + 30 * S.up.seat; }
   function wagePerDay(s) { const f = staffOf(s); return f ? 30 + 10 * f.lv : 0; }
 
   // ---------- 帳本：每天一頁 ----------
@@ -204,7 +272,7 @@
   const profit = (b) => (b ? b.rev - b.cogs - b.rent - b.wage - b.spoil : 0);
 
   function ensure(s) {
-    const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
+    const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0, reg: 0, light: 0, seat: 0 }, feature: null, decor: 'plain', decors: {}, bulk: null, bulkDay: '', staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
       open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null, packs: 0, rack: 0, album: {}, albumDone: {}, opened: 0, wh: {} };
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     if (!('lvxp' in S) && S.served) S.lvxp = Math.round(S.served + (S.earned || 0) / 40);   // 舊存檔：照以前賣過的補經驗
@@ -247,20 +315,20 @@
   // 有店員就會幫你結帳（不用一直開著小視窗）；Lv3 起連小費也收得到。自己結帳一定有小費
   const helps = (s) => !!staffOf(s);
   const STAFF_WAIT = 10 * MIN, SELF_WAIT = 25 * MIN;   // 有店員 10 分鐘幫你結；沒店員客人等 25 分鐘就自己投錢（沒小費）
-  const staffWait = (s) => (helps(s) ? STAFF_WAIT : SELF_WAIT);
+  const staffWait = (s) => (helps(s) ? STAFF_WAIT : SELF_WAITS[Math.min(2, ensure(s).up.reg)] * MIN);
   const patience = () => PATIENCE;
   // 時段：早上、中午、傍晚人多，半夜幾乎沒人（客人一天有上限，所以挑尖峰開店最省店租）
   const PEAKS = [[7, 9, 1.5, '早上'], [11.5, 13.5, 1.8, '中午'], [17.5, 20, 1.6, '傍晚']];
-  function hourRate(t = Date.now()) {
+  function hourRate(t = Date.now(), lit = false) {
     const d = new Date(t), h = d.getHours() + d.getMinutes() / 60;
-    if (h < 6) return 0.25;
+    if (h < 6) return lit ? 0.6 : 0.25;
     const p = PEAKS.find(([a, b]) => h >= a && h < b);
-    return p ? p[2] : h >= 22 ? 0.5 : 1;
+    return p ? p[2] : h >= 22 ? (lit ? 0.9 : 0.5) : 1;
   }
   const peakNow = (t = Date.now()) => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60; return PEAKS.find(([a, b]) => h >= a && h < b)?.[3] || null; };
   // 客人多寡：招牌、店員、口碑（口碑 0～100，50 是普通：0.6～1.4 倍）、時段
   function rate(s, t = Date.now()) {
-    const S = ensure(s), lv = staffOf(s)?.lv || 0, h = hourRate(t);
+    const S = ensure(s), lv = staffOf(s)?.lv || 0, h = hourRate(t, S.up.light > 0) * evRate(t);
     return (1 + 0.1 * S.up.sign) * (lv >= 5 ? 1.25 : lv >= 2 ? 1.05 : 1) * (luckK(s) ? 1.2 * luckK(s) : 1) * (0.6 + S.rep / 125) * h;
   }
   const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
@@ -326,14 +394,21 @@
   const REGULAR = 8;
   const folkOf = (s, who) => { const F = ensure(s).folk; return F[who] || (F[who] = { v: 0, fav: 0 }); };
   const isRegular = (s, who) => (ensure(s).folk[who]?.fav || 0) >= REGULAR;
-  const pickFolk = () => FOLK_IDS[Math.floor(Math.random() * FOLK_IDS.length)];
+  const pickFolk = (s) => {
+    const dl = DECOR[s?.store?.decor]?.likes || [];
+    const w = FOLK_IDS.map((id) => (FOLK[id].likes.some((t) => dl.includes(t)) ? 2.2 : 1));
+    let x = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return FOLK_IDS[i]; }
+    return FOLK_IDS[0];
+  };
   // 今天流行哪一類（同一天大家都一樣）
   function hotTag(now = Date.now()) {
     const d = ST().today(now); let h = 0; for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const t = Object.keys(TAG_NAME); return t[h % t.length];
   }
   // 這位客人心裡的價位：喜歡的、流行的願意多付
-  const wantRef = (s, k, who, now) => ref(s, k) * (likes(who).includes(tagOf(k)) ? 1.25 : 1) * (tagOf(k) === hotTag(now) ? 1.2 : 1);
+  const wantRef = (s, k, who, now) => ref(s, k) * (likes(who).includes(tagOf(k)) ? 1.25 : 1) * (tagOf(k) === hotTag(now) ? 1.2 : 1)
+    * (ensure(s).feature === k ? 1.1 : 1) * (EVENTS[eventAt(dayNo(now))]?.want?.[k] || 1);
   function logAdd(s, e) { const S = ensure(s); S.log.unshift(e); if (S.log.length > 12) S.log.length = 12; }
 
   // 預訂：偶爾有客人要架上沒有的東西，幾小時內交貨，付 1.5 倍
@@ -345,7 +420,7 @@
   }
   function makeOrder(s, now) {
     const S = ensure(s), pool = orderPool(s); if (!pool.length) return null;
-    const who = pickFolk();
+    const who = pickFolk(s);
     const fav = pool.filter((k) => likes(who).includes(tagOf(k))), k = (fav.length ? fav : pool)[Math.floor(Math.random() * (fav.length || pool.length))];
     const n = ITEMS[k].kind === 'jewel' ? 1 : 1 + Math.floor(Math.random() * 3);
     S.order = { who, k, n, price: Math.round(ref(s, k) * 1.5) * n, until: now + ORDER_H * 60 * MIN };
@@ -372,13 +447,14 @@
   }
 
   function visitor(s, now) {
-    const S = ensure(s), who = pickFolk();
+    const S = ensure(s), who = pickFolk(s), ev = EVENTS[eventAt(dayNo(now))];
     folkOf(s, who).v += 1;
     const offer = [...S.shelf.map((x, i) => x && ['shelf', i]), ...S.case.map((x, i) => x && ['case', i])].filter(Boolean);
     // 先看喜歡的、流行的
-    const score = ([w, i]) => { const k = slots(s, w)[i].k; return (likes(who).includes(tagOf(k)) ? 2 : 0) + (tagOf(k) === hotTag(now) ? 1 : 0) + (GOODS[k] && mkt(k, now).hot ? 2.5 : 0) + Math.random() * 1.5; };
+    const score = ([w, i]) => { const k = slots(s, w)[i].k; return (likes(who).includes(tagOf(k)) ? 2 : 0) + (tagOf(k) === hotTag(now) ? 1 : 0) + (GOODS[k] && mkt(k, now).hot ? 2.5 : 0)
+      + (S.feature === k ? 3 : 0) + (ev?.want?.[k] ? 2 : 0) + (ev?.cats && GOODS[k] && ev.cats.includes(GOODS[k].cat) ? 2 : 0) + Math.random() * 1.5; };
     offer.sort((a, b) => score(b) - score(a));
-    const want = 1 + Math.floor(Math.random() * Math.min(3, offer.length));
+    const want = Math.min(offer.length, 1 + Math.floor(Math.random() * Math.min(3, offer.length)) + (Math.random() < [0, 0.2, 0.35][S.up.seat] ? 1 : 0));   // 座位區：坐下來順便多買一樣
     const got = [];
     let dear = null;
     for (const [w, i] of offer.slice(0, want)) {
@@ -409,7 +485,7 @@
       S0.rack -= 1; c.pack = 1; c.items.push({ k: 'stickerpack', price: PACK_PRICE, cost: PACK_COST, w: 'rack' });
       if (Math.random() < (isRegular(s, c.who) ? 0.4 : 0.2)) { const g = pull(); addSticker(s, g); logAdd(s, { t: Date.now(), who: c.who, e: 'gift', st: g.id, shiny: g.shiny }); }
     }
-    const S = S0, sum = total(c) + (byStaff && (!staffOf(s) || (staffOf(s)?.lv || 0) < 3) ? 0 : tipOf(s, c));
+    const S = S0, sum = total(c) + (byStaff && (staffOf(s) ? (staffOf(s).lv || 0) < 3 : S0.up.reg < 2) ? 0 : tipOf(s, c));
     const f = folkOf(s, c.who); f.fav += c.items.filter((x) => x.fav).length;
     const sf = staffOf(s); if (sf) S.xp[sf.id] = (S.xp[sf.id] || 0) + 1;
     S.q = S.q.filter((x) => x !== c);
@@ -475,7 +551,7 @@
         if (t - c.at >= patience(s)) { leave(s, c, t); out.left++; }
       }
       const any = S.shelf.some(Boolean) || S.case.some(Boolean);
-      if (!any || S.q.length >= QUEUE_MAX || book(s, t).v >= dayCap(s)) { S.acc = 0; continue; }
+      if (!any || S.q.length >= QUEUE_MAX || book(s, t).v >= dayCap(s, t)) { S.acc = 0; continue; }
       S.acc += (rate(s, t) / EVERY) * MIN * (0.5 + Math.random());
       if (S.acc >= 1) { S.acc -= 1; book(s, t).v++; if (visitor(s, t)) out.came++; }
     }
@@ -485,7 +561,7 @@
   }
 
   // 升級
-  const nextCost = (s, what) => { const S = ensure(s), lv = S.up[what]; return ({ shelf: SHELF_COST, case: CASE_COST, sign: SIGN_COST })[what][lv] ?? null; };
+  const nextCost = (s, what) => { const S = ensure(s), lv = S.up[what]; return ({ shelf: SHELF_COST, case: CASE_COST, sign: SIGN_COST, reg: REG_COST, light: LIGHT_COST, seat: SEAT_COST })[what]?.[lv] ?? null; };
   function upgrade(s, what) {
     const S = ensure(s), c = nextCost(s, what);
     if (c == null || storeLv(s) < upLv(s, what) || !ST().spend(s, c)) return false;
@@ -493,6 +569,13 @@
     ensure(s);
     return true;
   }
+  function buyDecor(s, k) {
+    const S = ensure(s), D = DECOR[k];
+    if (!D) return false;
+    if (!S.decors[k] && k !== 'plain') { if (storeLv(s) < D.lv || !ST().spend(s, D.cost)) return false; S.decors[k] = Date.now(); }
+    S.decor = k; return true;
+  }
+  function setFeature(s, k) { const S = ensure(s); if (!hasLic(s, 'board')) return false; S.feature = k || null; return true; }
   // ---------- 點點貼紙包（執照 sticker）----------
   // 跟批發商一盒一盒進（10 包），可以放櫃台賣（客人結帳順手帶一包），也可以自己拆。
   // 一包 3 張：動物、魚、寶石、化石四本冊子；分普通／少見／稀有，每張還有小機率是閃亮版
@@ -581,7 +664,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

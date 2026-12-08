@@ -71,6 +71,13 @@ ok((oc.closed && !y.store.open || y.store.served > 0) && y.coins >= 0, '付不�
 { const v = S.fresh(); v.owned.cat_grey = S.newPet('cat_grey', 'baby'); v.active = 'cat_grey'; v.coins = 500; SR.ensure(v); ok(SR.buyBox(v, 'g_candy'), '進一箱水果糖');
   SR.stock(v, 'shelf', 0, 'g_candy', 10); SR.setOpen(v, true); const t1 = new Date().setHours(11, 0, 0, 0); v.store.last = t1; const c0 = v.coins;
   SR.tick(v, t1 + 3 * 3600e3); ok(v.store.served > 0 && v.coins > c0 - 20, `沒店員也會自己結帳（${v.store.served} 位）`); }
+// 新擴充：季節商品只在當季進得到、收銀機讓沒店員的客人更快結帳、裝潢要等級
+{ const u = S.fresh(); u.coins = 1e5; SR.ensure(u); u.store.lvxp = 99999; u.store.lic.season = 1;
+  const m = new Date().getMonth() + 1, inS = SR.GOODS.g_xsock.m.includes(m);
+  ok(SR.buyBox(u, 'g_xsock') === inS, `聖誕襪只有 ${SR.GOODS.g_xsock.m.join('、')} 月進得到`);
+  ok(SR.upgrade(u, 'reg') && u.store.up.reg === 1, '買收銀機');
+  { const c0 = u.coins; SR.buyDecor(u, 'wood'); SR.buyDecor(u, 'plain'); SR.buyDecor(u, 'wood'); ok(u.store.decor === 'wood' && u.coins === c0 - SR.DECOR.wood.cost, '裝潢買過可以換回來，不用再付錢'); }
+  const z2 = S.fresh(); z2.coins = 1e5; SR.ensure(z2); ok(!SR.buyDecor(z2, 'gem'), '等級不夠不能換水晶藝廊'); }
 // 口碑：定太貴客人嫌貴走掉，口碑下降
 const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active = 'cat_grey'; x.coins = 5000; x.inv = { cheese: 10 }; SR.ensure(x); SR.stock(x, 'shelf', 0, 'cheese', 10); SR.setOpen(x, true);
 SR.setPrice(x, 'shelf', 0, 9999); const t2 = new Date().setHours(9, 0, 0, 0); x.store.last = t2; SR.tick(x, t2 + 12 * 3600e3);
