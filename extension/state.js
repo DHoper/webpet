@@ -61,6 +61,13 @@
   // 壞掉的存檔（匯入的、舊版的、寫到一半的）：數字不是數字就補回合理的值，不要讓整個擴充功能壞掉
   function repair(s, base = fresh()) {
     const num = (v, d) => (Number.isFinite(v) ? v : d);
+    // 舊存檔沒有幫手：帶在身上那隻本來就有釣魚／挖礦技能的，直接派牠
+    if (!s.helpers || typeof s.helpers !== 'object') {
+      s.helpers = {};
+      const w = globalThis.WEBPET_SKILLS?.[s.active]?.where;
+      if (s.active && w === '挖礦') s.helpers.dig = s.active;
+      if (s.active && w === '釣魚') s.helpers.fish = s.active;
+    }
     s.coins = Math.max(0, Math.round(num(s.coins, 0)));
     for (const k of ['placed', 'poops', 'eggs']) if (!Array.isArray(s[k])) s[k] = [];
     if (s.gear?.reel) { s.gear.reel2 = s.gear.reel2 || s.gear.reel; delete s.gear.reel; }   // 1.0.43 的捲線器＝現在的鐵捲線器
@@ -251,6 +258,19 @@
     if (!p || p.stage === 'baby') return null;
     return globalThis.WEBPET_SKILLS?.[s.active]?.id || null;
   }
+  // 幫手：釣魚、挖礦各派一隻負責（跟放在網頁上的那隻、顧店、旅行都不衝突），技能照負責的那隻算
+  const HELP_ROLES = ['fish', 'dig'];
+  function helper(s, role) {
+    const id = s?.helpers?.[role];
+    return id && s.owned?.[id] && s.owned[id].stage !== 'baby' ? id : null;
+  }
+  function setHelper(s, role, id) {
+    if (!HELP_ROLES.includes(role) || (id && (!s.owned[id] || s.owned[id].stage === 'baby'))) return false;
+    s.helpers = s.helpers || {};
+    if (id) s.helpers[role] = id; else delete s.helpers[role];
+    return true;
+  }
+  const skillAt = (s, role) => { const id = helper(s, role); return id ? globalThis.WEBPET_SKILLS?.[id]?.id || null : null; };
   // 技能等級 1～5：花小魚乾升級。每升一級，技能的加成多 10%（5 級＝加成 ×1.4）；生產型的在家做得快 10%
   const SKILL_UP = [300, 800, 2000, 5000];   // 1→2、2→3、3→4、4→5
   const SKILL_MAX = SKILL_UP.length + 1;
@@ -830,5 +850,5 @@
   }
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'todo', 'store'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

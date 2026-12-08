@@ -126,7 +126,7 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'harvest_1', r: 1, gift: { seed_tomato: 2, seed_corn: 2 }, name: '第一次收成', desc: '在農場收成一次', test: (s) => s.harvests >= 1 },
   { id: 'harvest_50', r: 3, gift: { seed_watermelon: 2 }, name: '小農', desc: '累積收成 50 次', test: (s) => s.harvests >= 50 },
   { id: 'cared_10', r: 2, gift: { seed_strawberry: 3 }, name: '細心照顧', desc: '照顧得好、多收一份 10 次', test: (s) => s.cared >= 10 },
-  { id: 'cook_1', r: 1, gift: { seed_rice: 2 }, name: '第一道料理', desc: '在工坊做一道料理', test: (s) => s.cooked >= 1 },
+  { id: 'cook_1', r: 1, gift: { seed_rice: 2 }, name: '第一道料理', desc: '在廚房做一道料理', test: (s) => s.cooked >= 1 },
   { id: 'cook_30', r: 3, name: '大廚', desc: '累積做 30 道料理', test: (s) => s.cooked >= 30 },
   { id: 'forge_5', r: 2, name: '打鐵匠', desc: '鍛造 5 次', test: (s) => s.forged >= 5 },
   { id: 'order_10', r: 3, name: '市集紅人', desc: '交 10 張市集訂單', test: (s) => s.orders >= 10 },

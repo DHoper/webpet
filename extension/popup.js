@@ -509,11 +509,11 @@ const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 const GROUPS = {
   items: [['bag', '物品'], ['dex', '圖鑑']],
   trade: [['shop', '商店'], ['market', '收購']],
-  ranch: [['farm', '農場'], ['tank', '魚缸'], ['craft', '工坊']],
-  explore: [['dig', '挖掘'], ['fish', '釣魚'], ['trip', '旅行']],
+  ranch: [['farm', '農場'], ['tank', '魚缸'], ['kitchen', '廚房'], ['craft', '工坊']],
+  explore: [['fish', '釣魚'], ['dig', '挖掘'], ['trip', '旅行']],
   task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
 };
-const lastSub = { items: 'bag', trade: 'shop', ranch: 'farm', explore: 'dig', task: 'todo' };
+const lastSub = { items: 'bag', trade: 'shop', ranch: 'farm', explore: 'fish', task: 'todo' };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
@@ -524,7 +524,9 @@ function goTab(name) {
   topTab = grp;
   if (GROUPS[grp]) lastSub[grp] = name;
   // 挖掘、旅行、收藏共用探索面板
-  if (['dig', 'trip'].includes(name)) { exMode = gemMode ? 'gem' : name; tab = 'explore'; } else tab = name;
+  if (['dig', 'trip'].includes(name)) { exMode = gemMode ? 'gem' : name; tab = 'explore'; }
+  else if (name === 'kitchen') { craftMode = 'cook'; tab = 'craft'; }   // 廚房和工坊共用同一個面板
+  else { if (name === 'craft' && craftMode === 'cook') craftMode = 'forge'; tab = name; }
   for (const o of document.querySelectorAll('.tabs [role="tab"]')) o.setAttribute('aria-selected', String(o.dataset.tab === grp));
   const sub = $('subtabs');
   sub.hidden = !GROUPS[grp];
@@ -1226,7 +1228,8 @@ function gearSheet(c) {
   el.querySelector('[data-go]')?.addEventListener('click', () => { el.close(); if (forgeNext) { craftMode = 'forge'; renderCraft(); } else { shopFilter = 'gear'; goTab('shop'); } });
 }
 function renderCraft() {
-  for (const b of $('craft-seg').children) b.setAttribute('aria-checked', String(b.dataset.mode === craftMode));
+  for (const b of $('craft-seg').children) { b.setAttribute('aria-checked', String(b.dataset.mode === craftMode)); b.hidden = b.dataset.mode === 'cook'; }
+  $('craft-seg').hidden = craftMode === 'cook';
   const ul = $('recipes');
   ul.innerHTML = '';
   const list = craftMode === 'cook' ? WD.RECIPES : craftMode === 'work' ? WD.WORKS : WD.FORGE;
@@ -1422,6 +1425,7 @@ function fishRow(f, acts, note) {
   return li;
 }
 function renderFish() {
+  helperRow('fish');
   renderDerby();
   renderAngle();
   const f = st.fish;
@@ -1828,6 +1832,7 @@ function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = k.startsW
 const noise = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return { x: DG.x0 + c * DG.tw, y: DG.top + r * DG.th, w: DG.tw, h: DG.th, r }; }
 function renderDig() {
+  helperRow('dig');
   const e = EX.ensure(st), max = EX.maxEnergy(st);
   const left = EX.regenLeft(st), gear = WD.GEAR.shovel.tiers[WD.tier(st, 'shovel') - 1] || '';
   $('dig-floor').textContent = `第 ${e.floor || 1} 層・${EX.LAYERS[EX.layerOf(e.floor || 1)].name}`;
@@ -1846,7 +1851,7 @@ function renderDig() {
   if (hot) $('dig-stuck').textContent = '熔岩層很熱，挖一下要 2 體力。穿隔熱靴就不會';
   $('dig-energy').innerHTML = `${ic('bolt', 'm')}體力 <b>${e.energy}</b> / ${max}${left ? `<small class="regen" title="體力會慢慢回來">${Math.ceil(left / 60000)} 分後 +1</small>` : ''}${gear ? `<img src="${icon(gear)}" alt="${ITEMS[gear].name}" title="${ITEMS[gear].name}：${ITEMS[gear].desc}">` : ''}${st.gear?.lamp ? `<img src="${icon('lamp')}" alt="礦燈" title="礦燈：${ITEMS.lamp.desc}">` : ''}${st.inv.charm > 0 ? `<img src="${icon('charm')}" alt="" title="幸運福袋：下次敲原石比較容易出好寶石">×${st.inv.charm}` : ''}`;
   const pk = EX.perk(st);
-  $('dig-perk').innerHTML = pk ? `<img src="${petThumb(st.active)}" alt="">${pk.name}：${pk.text}` : '';
+  $('dig-perk').innerHTML = '';
   $('dig-perk').hidden = !pk;
   const bb = $('dig-bomb');
   const bk = st.inv.bomb2 > 0 ? 'bomb2' : 'bomb';
@@ -1938,10 +1943,31 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
   }
 })();
 // 挖掘場上的動物：走到你挖的那一欄上面，做挖洞的動作；沒事就待著
+// 幫手：釣魚、挖礦各派一隻負責；跟放在網頁上的那隻、顧店、旅行都不衝突
+const ROLE_NAME = { fish: '釣魚', dig: '挖礦' };
+function helperRow(role) {
+  const el = $(`${role}-helper`), id = ST.helper(st, role), sk = id && globalThis.WEBPET_SKILLS?.[id];
+  const fits = sk && sk.where === ROLE_NAME[role];
+  el.innerHTML = id
+    ? `<img src="${petThumb(id)}" alt=""><div><b>${esc(nameOf(id))} 負責${ROLE_NAME[role]}</b><small>${fits ? `${sk.name}：${sk.desc.replace(/^陪你時，/, '')}` : '這隻沒有' + ROLE_NAME[role] + '技能'}</small></div><button type="button" class="btn px sm">換</button>`
+    : `<i class="ic m" data-ic="paw"></i><div><b>還沒派${ROLE_NAME[role]}幫手</b><small>派一隻負責，牠的技能才會用上</small></div><button type="button" class="btn px sm primary">派一隻</button>`;
+  paintIcons(el);
+  el.querySelector('button').onclick = () => helperSheet(role);
+}
+function helperSheet(role) {
+  const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby'), cur = ST.helper(st, role);
+  const row = (id) => { const sk = globalThis.WEBPET_SKILLS?.[id], fits = sk && sk.where === ROLE_NAME[role];
+    return `<li><button data-id="${id}"${id === cur ? ' aria-pressed="true"' : ''}><img src="${petThumb(id)}" alt=""><span><b>${esc(nameOf(id))}${fits ? `<em class="mk hot">${sk.name}</em>` : ''}</b><small>${fits ? sk.desc.replace(/^陪你時，/, '') : '沒有' + ROLE_NAME[role] + '技能'}</small></span></button></li>`; };
+  const sorted = ids.sort((a, b) => (globalThis.WEBPET_SKILLS?.[b]?.where === ROLE_NAME[role]) - (globalThis.WEBPET_SKILLS?.[a]?.where === ROLE_NAME[role]));
+  const el = sheet(`<div class="iv-head"><div><b>${ROLE_NAME[role]}幫手</b></div></div>${ids.length ? `<ul class="gv">${sorted.map(row).join('')}</ul>${cur ? '<button class="btn px sheet-act">不派</button>' : ''}` : '<p class="iv-desc">要有長大的動物</p>'}`);
+  for (const b of el.querySelectorAll('[data-id]')) b.addEventListener('click', () => { ST.setHelper(st, role, b.dataset.id); save(); el.close(); render(); });
+  el.querySelector('.sheet-act')?.addEventListener('click', () => { ST.setHelper(st, role, null); save(); el.close(); render(); });
+}
+const digWho = () => EX.digger(st) || st.active;   // 派去挖礦的那隻；沒派就是你帶著的那隻在旁邊看
 const digPet = { x: 88, tx: 88, dir: 1, f: 0, ft: 0, anim: 'idle', digUntil: 0, digNext: false, img: null, key: '' };
 function digAnimOf() {
-  const u = unitFor(st.active, ST.pet(st)).u; if (!u) return 'idle';
-  if (st.active === 'dachshund' || st.active === 'rabbit') return u.frames.trait1 ? 'trait1' : 'pounce';   // 臘腸、兔子：本來就會挖洞
+  const w = digWho(), u = unitFor(w, st.owned[w]).u; if (!u) return 'idle';
+  if (w === 'dachshund' || w === 'rabbit') return u.frames.trait1 ? 'trait1' : 'pounce';   // 臘腸、兔子：本來就會挖洞
   return u.frames.swipe ? 'swipe' : u.frames.pounce ? 'pounce' : 'eat';
 }
 function digPetGo(col) {
@@ -1949,7 +1975,7 @@ function digPetGo(col) {
   digPet.tx = cx; digPet.digNext = true;
 }
 function drawDigPet(g, now) {
-  const { u, src } = unitFor(st.active, ST.pet(st));
+  const w = digWho(), { u, src } = unitFor(w, st.owned[w]);
   if (!u) return;
   if (digPet.key !== src) { digPet.key = src; digPet.img = new Image(); digPet.img.src = src; }
   const im = digPet.img; if (!im.complete || !im.naturalWidth) return;
@@ -1977,7 +2003,7 @@ function drawDig(now) {
   const cv = $('dig-cv');
   if (tab !== 'explore' || exMode !== 'dig' || !cv.isConnected) return;
   digRaf = requestAnimationFrame(drawDig);
-  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = st.active === 'dachshund' && !!EX.perk(st), seeLadder = sniff;
+  const g = cv.getContext('2d'), e = EX.ensure(st), sniff = EX.digger(st) === 'dachshund', seeLadder = sniff;
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
@@ -2142,8 +2168,8 @@ function renderTrip() {
       r.appendChild(g); pick.appendChild(r);
     };
     row('誰去', pets.map((id) => ({ id, name: nameOf(id), img: petThumb(id) })), tripPet, '要有第二隻長大的動物', (id) => { tripPet = id; });
-    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理<button class="btn px sm" data-go="craft">去工坊煮</button>', (k) => { tripBento = k; });
-    pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('craft'));
+    row('便當', bentos.map((k) => ({ id: k, name: `${ITEMS[k].name}×${st.inv[k]}`, img: icon(k) })), tripBento, '沒有料理<button class="btn px sm" data-go="kitchen">去廚房煮</button>', (k) => { tripBento = k; });
+    pick.querySelector('[data-go]')?.addEventListener('click', () => goTab('kitchen'));
     if (tripPet && EX.TRIP_PERK[tripPet]) pick.insertAdjacentHTML('beforeend', `<p class="tp-perk">${EX.TRIP_PERK[tripPet].text}</p>`);
     box.appendChild(pick);
   }

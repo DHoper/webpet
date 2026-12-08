@@ -116,6 +116,14 @@ chrome.runtime.onMessage.addListener((msg, from, reply) => {
   return true;
 });
 
+// 網頁縮放：寵物要用螢幕上的大小算，不跟著網頁放大縮小（每個網站的縮放不一樣）
+chrome.runtime.onMessage.addListener((msg, from, reply) => {
+  if (msg?.type !== 'zoom?' || !from.tab?.id) return;
+  chrome.tabs.getZoom(from.tab.id).then((z) => reply(z), () => reply(1));
+  return true;
+});
+chrome.tabs.onZoomChange?.addListener(({ tabId, newZoomFactor }) => { chrome.tabs.sendMessage(tabId, { type: 'zoom', z: newZoomFactor }).catch(() => {}); });
+
 // 網頁上的「分享」：打開分享頁（content script 不能自己開分頁）
 chrome.runtime.onMessage.addListener((msg, from) => {
   if (msg?.type !== 'share' || typeof msg.q !== 'string') return;

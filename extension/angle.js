@@ -34,7 +34,7 @@
   function tick(s, now = Date.now(), hooks) {
     const a = s?.angle;
     if (!a) return 0;
-    const sk = ST().skill(s);
+    const sk = ST().skillAt(s, 'fish'), skId = ST().helper(s, 'fish');
     let changed = 0;
     const mins = Math.floor((now - a.last) / 60000);
     if (a.cast === false) { if (mins > 0) a.last += mins * 60000; return 0; }   // 線還沒甩出去
@@ -44,11 +44,11 @@
       if (a.bite) continue;
       if (tm < (a.castAt ?? 0) + WAIT) continue;
       const bt = BAIT[a.bait] || {};
-      if (Math.random() > BITE * (sk === 'alert' ? ST().skillBoost(s, 1.15) : 1) * (bt.bite || 1) * [1, 1.1, 1.2, 1.3][globalThis.WEBPET_WORLD?.tier?.(s, 'float') || 0]) continue;   // 浮標：咬得勤一點
+      if (Math.random() > BITE * (sk === 'alert' ? ST().skillBoost(s, 1.15, skId) : 1) * (bt.bite || 1) * [1, 1.1, 1.2, 1.3][globalThis.WEBPET_WORLD?.tier?.(s, 'float') || 0]) continue;   // 浮標：咬得勤一點
       const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: luck(s, sk, a), lure: bt.lure });   // 長頸鹿看得遠
       if (a.bait) { s.inv[a.bait] = (s.inv[a.bait] || 0) - 1; if (s.inv[a.bait] <= 0) delete s.inv[a.bait]; a.bait = null; }   // 餌被吃掉了
       const isBig = FISH()[f.sp].rare >= 3;
-      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? ST().skillBoost(s, 2) : 1) : HOOK) * [1, 1.5, 2, 3][globalThis.WEBPET_WORLD?.tier?.(s, 'reel') || 0] };   // 捲線器：等你久一點   // 暹羅會叫你：大魚等久一倍
+      a.bite = { ...f, big: isBig, until: tm + (isBig ? LIVE * (sk === 'alert' ? ST().skillBoost(s, 2, skId) : 1) : HOOK) * [1, 1.5, 2, 3][globalThis.WEBPET_WORLD?.tier?.(s, 'reel') || 0] };   // 捲線器：等你久一點   // 暹羅會叫你：大魚等久一倍
       changed++;
     }
     if (mins > 0) a.last += mins * 60000;
@@ -74,7 +74,7 @@
     const a = s.angle;
     if (!a?.bite) return null;
     const f = a.bite; a.bite = null; a.cast = false;   // 收上來了，要再甩一竿
-    if (!ok && !(big(f) && ST().skill(s) === 'retrieve' && Math.random() < 0.5 * ST().skillK(s))) { a.lost++; return null; }
+    if (!ok && !(big(f) && ST().skillAt(s, 'fish') === 'retrieve' && Math.random() < 0.5 * ST().skillK(s, ST().helper(s, 'fish')))) { a.lost++; return null; }
     return land(s, f, hooks);
   }
   const mins = (a, now = Date.now()) => Math.floor((now - a.t0) / 60000);

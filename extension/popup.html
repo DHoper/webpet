@@ -27,13 +27,13 @@
   <div id="main" hidden>
     <div class="navbar">
       <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="false" data-tab="task"><i class="ic" data-ic="check"></i>任務</button>
         <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
         <button role="tab" aria-selected="false" data-tab="items"><i class="ic" data-ic="bag"></i>背包</button>
+        <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>戶外</button>
         <button role="tab" aria-selected="false" data-tab="ranch"><i class="ic" data-ic="sprout"></i>牧場</button>
-        <button role="tab" aria-selected="false" data-tab="trade"><i class="ic" data-ic="cart"></i>市集</button>
         <button role="tab" aria-selected="false" data-tab="store"><i class="ic" data-ic="store"></i>小舖</button>
-        <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>探索</button>
-        <button role="tab" aria-selected="false" data-tab="task"><i class="ic" data-ic="check"></i>任務</button>
+        <button role="tab" aria-selected="false" data-tab="trade"><i class="ic" data-ic="cart"></i>市集</button>
       </div>
       <div class="subtabs" id="subtabs" role="tablist" hidden></div>
     </div>
@@ -163,6 +163,7 @@
     <section id="tab-craft" class="panel" hidden>
       <div class="rank px" data-rank></div>
       <div class="seg wide" id="craft-seg" role="radiogroup" aria-label="工坊">
+        <!-- 烹飪在「廚房」分頁，這裡只切鍛造／加工 -->
         <button role="radio" data-mode="cook">烹飪</button>
         <button role="radio" data-mode="forge">鍛造</button>
         <button role="radio" data-mode="work">加工</button>
@@ -178,7 +179,8 @@
     <section id="tab-explore" class="panel" hidden>
       <div id="ex-dig">
         <div class="dig-bar"><span class="dig-floor" id="dig-floor"></span><span class="dig-energy" id="dig-energy"></span><button class="btn px sm" id="dig-bomb" aria-pressed="false"></button><button class="btn px sm" id="dig-drink"></button></div>
-        <p class="dig-perk" id="dig-perk"></p>
+        <p class="dig-perk" id="dig-perk" hidden></p>
+        <div class="helper px" id="dig-helper"></div>
         <div class="dig-stage"><canvas id="dig-cv" width="176" height="138" aria-label="挖掘場"></canvas></div>
         <p class="dig-stuck" id="dig-stuck" hidden></p>
         <ul class="list" id="dig-crack"></ul>
@@ -202,6 +204,7 @@
 
     <section id="tab-fish" class="panel" hidden>
       <div class="derby px" id="derby"></div>
+      <div class="helper px" id="fish-helper"></div>
       <div class="cast px" id="cast">
         <div class="cast-where" id="cast-where" role="radiogroup" aria-label="釣點"></div>
         <div class="cast-bait" id="cast-bait" role="radiogroup" aria-label="餌"></div>

@@ -267,7 +267,7 @@
     let p = 1;
     if (ANG().big(a.bite)) {
       p = [0.7, 0.76, 0.84, 0.93][globalThis.WEBPET_WORLD?.tier?.(PG.st, 'rod') || 0];
-      if (ST().skill(PG.st) === 'pull') p += 0.15 * ST().skillK(PG.st);
+      if (ST().skillAt(PG.st, 'fish') === 'pull') p += 0.15 * ST().skillK(PG.st, ST().helper(PG.st, 'fish'));
       if (PG.spec?.cat || PG.spec?.fav === 'fish') PG.say('大魚！', 900);
     }
     reelEnd(Math.random() < p, '魚跑掉了');

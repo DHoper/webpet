@@ -166,16 +166,19 @@
   let WS = 2;
   // 跟動物體型有關的東西（碗、海綿、便便）：真實體型相對於貓，限制在 0.7～1.5 倍；寶寶再小一點
   const bodyK = () => Math.max(0.55, Math.min(1.5, (globalThis.WEBPET_SIZE?.[st?.active] || 36) / 36)) * (isBaby() ? 0.8 : 1);
+  // 網頁縮放（背景程式問 Chrome）：devicePixelRatio 含網頁縮放，除掉才是螢幕本身的倍率
+  let ZOOM = 1;
+  chrome.runtime.sendMessage({ type: 'zoom?' }).then((z) => { if (z > 0 && Math.abs(z - ZOOM) > 0.001) { ZOOM = z; if (unit) applyPet(true); } }).catch(() => {});
   function computeScale() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = window.devicePixelRatio || 1, scr = dpr / (ZOOM || 1);   // 螢幕倍率：網頁 125% 時寵物在螢幕上還是一樣大
     // 大小：小 1、中 1.5、大 2.5（以貓為準，單位是「一個美術像素佔幾個 CSS px」）。
     // 大原本是 2，和中只差 1.33 倍看不太出來，改成 2.5（中→大 約 1.67 倍）
     // 物品的倍率跟貓用同一套格子，碗、海綿才會跟貓一起變大
-    const base = sizeSteps(1, dpr)[settings.size] || sizeSteps(1, dpr).m;
+    const base = sizeSteps(1, scr)[settings.size] || sizeSteps(1, scr).m;
     WS = base / dpr;
     const id = st?.active, units = atlas?.units || {};
     const h = units[id]?.h, real = globalThis.WEBPET_SIZE?.[id];
-    const steps = sizeSteps(h && real ? real / h : 1, dpr);
+    const steps = sizeSteps(h && real ? real / h : 1, scr);
     let device = steps[settings.size] || 1;
     // 寶寶：有些寶寶的圖畫得跟成年差不多大（小馬寶寶甚至比較高），所以另外挑倍率，
     // 讓寶寶在畫面上最接近成年的 75%，而且不會比成年高
@@ -1377,7 +1380,6 @@
   let rub = null;
   function onRubMove(e, pressed) {
     if ((press && !pressed) || hand || me.mode !== 'free' || !P()) return;
-    if (!pressed && (spec.fears || []).includes('cursor')) return;   // 怕游標的：游標在身上晃是嚇牠，按住搓才是摸摸
     const now = performance.now();
     if (!onPet(e.clientX, e.clientY)) return;
     if (!rub || now - rub.t > 450) rub = { lastX: e.clientX, lastY: e.clientY, dir: 0, leg: 0, rev: [], t: now, active: false, acc: 0, total: 0 };
@@ -2432,10 +2434,12 @@
     const dx = e.clientX - fearT.x, dy = e.clientY - fearT.y, step = fearT.x < 0 ? 0 : Math.hypot(dx, dy);
     const dt = Math.max(0.008, (now - fearT.t) / 1000);
     fearT.x = e.clientX; fearT.y = e.clientY; fearT.t = now;
+    if (rub?.active) { fearT.acc = 0; return; }   // 正在被摸：不會怕
+    if (onPet(e.clientX, e.clientY)) return;   // 在身上搓是摸摸，不算嚇牠；只有在旁邊亂晃才會怕
     const near = Math.abs(e.clientX - me.x) < Math.max(body * 1.5, 60) && Math.abs(e.clientY - (me.foot - body * 0.5)) < Math.max(body * 1.3, 55);
     fearT.acc = near ? fearT.acc * Math.pow(0.5, dt / 0.5) + step : 0;   // 晃的總距離，半秒減半
     if (!near || now - lastFear < 6000 || P().sleeping || me.anim === 'sleeploop') return;
-    if (fearT.acc > body * 4 || step / dt > 1400) { fearT.acc = 0; scared(now); }
+    if (fearT.acc > body * 2.5 || step / dt > 1400) { fearT.acc = 0; scared(now); }
   }
   addEventListener('pointermove', onFearMove, { capture: true, passive: true });
   function scared(now) {
@@ -2820,7 +2824,7 @@
     const fu = atlas.units[bf.id], from = me.x > VW() / 2 ? -1 : 1;   // 從比較遠的那邊進來
     const el = document.createElement('div'); el.className = 'sprite follower';
     layer.insertBefore(el, petEl);
-    const dpr = window.devicePixelRatio || 1, vs = (sizeSteps((globalThis.WEBPET_SIZE?.[bf.id] || fu.h) / fu.h, dpr)[settings.size] || dpr) / dpr;   // 朋友用牠自己的體型
+    const dpr = window.devicePixelRatio || 1, scr = dpr / (ZOOM || 1), vs = (sizeSteps((globalThis.WEBPET_SIZE?.[bf.id] || fu.h) / fu.h, scr)[settings.size] || scr) / dpr;   // 朋友用牠自己的體型
     visitor = { S: vs, id: bf.id, u: fu, sheet: sheetFor(bf.id, st.owned[bf.id]?.colour), el, x: from < 0 ? -W() : VW() + W(), from, dir: -from, phase: 'in', anim: 'walk', frame: 1, t: 0, until: 0 };
     visitAt = Date.now();
     // 牠停下來，轉頭看朋友走過來（正在吃東西、玩玩具就不打斷）
@@ -2927,6 +2931,7 @@
   });
 
   chrome.runtime.onMessage.addListener((msg, _from, reply) => {
+    if (msg?.type === 'zoom') { if (msg.z > 0) { ZOOM = msg.z; if (unit) applyPet(true); } return; }
     if (/^(care|tank|farm|fish|toggle-hide)$/.test(msg?.type)) touched();   // 從小視窗叫牠做事
     if (msg?.type === 'ping') {
       reply({ enabled: !!settings.enabled, blocked: (settings.blocked || []).includes(location.hostname), ready: !!(P() && unit) });

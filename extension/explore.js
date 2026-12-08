@@ -156,18 +156,21 @@
     const L = layerOf(f), from = LAYERS[L].from, p = Math.min(1, Math.max(0, (f - from) / 10 + r * 0.05));
     return LOOT[L].map(([k, a, b]) => [k, a + (b - a) * p]);
   }
-  const tooHard = (s, t) => t.hp > (power(s) + (skill(s) === 'burrow' && t.t !== 'rock' ? 1 : 0)) * TOO_HARD;
+  const tooHard = (s, t) => t.hp > (power(s) + (ST()?.skillAt?.(s, 'dig') === 'burrow' && t.t !== 'rock' ? 1 : 0)) * TOO_HARD;
   const rng = (seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pick = (R, list) => { const sum = list.reduce((a, x) => a + x[1], 0); let r = R() * sum; for (const [k, w] of list) if ((r -= w) < 0) return k; return list[0][0]; };
   const gemOfTier = (R, t) => { const l = GEMS.filter((g) => g[2] === t); return `gem_${l[Math.floor(R() * l.length)][0]}`; };
-  const skill = (s) => globalThis.WEBPET_STATE?.skill?.(s);
+  const ST = () => globalThis.WEBPET_STATE;
+  const skill = (s) => ST()?.skill?.(s);
   // 挖掘幫手：帶哪隻出門，挖掘就有不同的幫忙
   const PERKS = {
     dachshund: { name: '臘腸犬', text: '聞得到哪格有東西、梯子在哪，體力上限 +2' },
   };
-  const perk = (s) => (s.owned?.[s.active]?.stage === 'baby' ? null : PERKS[s.active] || null);
-  const has = (s, id) => s.active === id && !!perk(s);
+  // 挖礦幫手：派去挖礦的那隻（不是放在網頁上的那隻）
+  const digger = (s) => ST()?.helper?.(s, 'dig') || null;
+  const perk = (s) => { const id = digger(s); return id ? PERKS[id] || null : null; };
+  const has = (s, id) => digger(s) === id && !!perk(s);
   // 礦工靴：體力上限 +2／+4／+6（鍛造）
   const maxEnergy = (s) => ENERGY + (has(s, 'dachshund') ? 2 : 0) + 2 * WD.tier(s, 'boots');
   const night = (t = Date.now()) => { const h = new Date(t).getHours(); return h >= 18 || h < 6; };
@@ -267,7 +270,7 @@
     const cost = heat(s);
     if (e.energy < cost) return { ok: false, why: cost > 1 ? '太熱了，這裡挖一下要 2 體力（隔熱靴就不會）' : '沒體力了，等一下會慢慢回來' };
     e.energy -= cost;
-    t.hp -= power(s) + (skill(s) === 'burrow' && t.t !== 'rock' ? 1 : 0);   // 兔子挖地洞：挖土每下多 1（硬石不算）
+    t.hp -= power(s) + (ST()?.skillAt?.(s, 'dig') === 'burrow' && t.t !== 'rock' ? 1 : 0);   // 兔子挖地洞：挖土每下多 1（硬石不算）
     if (t.hp > 0) return { ok: true, hit: true };
     return { ok: true, broke: true, ...openCell(s, i) };
   }
@@ -384,7 +387,7 @@
     if (WD.level(s) < t.lv) return { ok: false, why: `牧場等級 ${t.lv} 才能去` };
     if (!travelers(s).length) return { ok: false, why: '要有第二隻長大的動物，一隻陪你、一隻出門' };
     if (pet && !travelers(s).includes(pet)) return { ok: false, why: '帶出門的那隻要留在家' };
-    if (!bentos(s).length) return { ok: false, why: '要帶一個便當：工坊做的料理都可以' };
+    if (!bentos(s).length) return { ok: false, why: '要帶一個便當：廚房做的料理都可以' };
     return { ok: true };
   }
   function go(s, id, pet, bento) {
@@ -424,7 +427,7 @@
 
   globalThis.WEBPET_EXPLORE = {
     GEMS, TIER, TRIPS, SOUV, COLS, ROWS, HP, FOSSILS, REGEN,
-    ensure, diggable, dig, newMine, elevators, heat, LAYERS, layerOf, COLLECT, COLLECT_NAME, soilHp, rockHp, stuck, sight, visible, tooHard, TOO_HARD, drink, eat, foods, foodEnergy, TRIP_PERK, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
+    digger, ensure, diggable, dig, newMine, elevators, heat, LAYERS, layerOf, COLLECT, COLLECT_NAME, soilHp, rockHp, stuck, sight, visible, tooHard, TOO_HARD, drink, eat, foods, foodEnergy, TRIP_PERK, blast, descend, ladderOpen, regenLeft, power, crack, openBox, find, maxEnergy, perk, PERKS,
     bentos, travelers, canGo, go, tripInfo, comeBack, tripHours,
   };
 })();
