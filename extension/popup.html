@@ -30,7 +30,7 @@
         <button role="tab" aria-selected="false" data-tab="task"><i class="ic" data-ic="check"></i>任務</button>
         <button role="tab" aria-selected="true" data-tab="pets"><i class="ic" data-ic="paw"></i>動物</button>
         <button role="tab" aria-selected="false" data-tab="items"><i class="ic" data-ic="bag"></i>背包</button>
-        <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="gem"></i>戶外</button>
+        <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="compass"></i>冒險</button>
         <button role="tab" aria-selected="false" data-tab="ranch"><i class="ic" data-ic="sprout"></i>牧場</button>
         <button role="tab" aria-selected="false" data-tab="store"><i class="ic" data-ic="store"></i>小舖</button>
         <button role="tab" aria-selected="false" data-tab="trade"><i class="ic" data-ic="cart"></i>市集</button>
@@ -180,8 +180,7 @@
       <div id="ex-dig">
         <div class="dig-bar"><span class="dig-floor" id="dig-floor"></span><span class="dig-energy" id="dig-energy"></span><button class="btn px sm" id="dig-bomb" aria-pressed="false"></button><button class="btn px sm" id="dig-drink"></button></div>
         <p class="dig-perk" id="dig-perk" hidden></p>
-        <div class="helper px" id="dig-helper"></div>
-        <div class="dig-stage"><canvas id="dig-cv" width="176" height="138" aria-label="挖掘場"></canvas></div>
+        <div class="dig-stage"><button type="button" class="helper-sq px" id="dig-helper"></button><canvas id="dig-cv" width="176" height="138" aria-label="挖掘場"></canvas></div>
         <p class="dig-stuck" id="dig-stuck" hidden></p>
         <ul class="list" id="dig-crack"></ul>
         <div class="dig-mine px" id="dig-mine"><img id="dig-mine-ic" alt=""><div><b id="dig-mine-t"></b><small id="dig-mine-s"></small></div><button class="btn px sm" id="dig-new" type="button">換礦坑</button></div>
@@ -203,8 +202,7 @@
     </section>
 
     <section id="tab-fish" class="panel" hidden>
-      <div class="derby px" id="derby"></div>
-      <div class="helper px" id="fish-helper"></div>
+      <div class="fish-top"><div class="derby px" id="derby"></div><button type="button" class="helper-sq px" id="fish-helper"></button></div>
       <div class="cast px" id="cast">
         <div class="cast-where" id="cast-where" role="radiogroup" aria-label="釣點"></div>
         <div class="cast-bait" id="cast-bait" role="radiogroup" aria-label="餌"></div>

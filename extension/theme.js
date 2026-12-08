@@ -49,6 +49,7 @@
     camera: ['............', '...aaaa.....', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaa....aaaa', 'aaa..aa..aaa', 'aaa.aaaa.aaa', 'aaa..aa..aaa', 'aaaa....aaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '............'],
     share: ['.....aa.....', '....aaaa....', '...aaaaaa...', '..aa.aa.aa..', '.....aa.....', '.....aa.....', '.....aa.....', 'aa...aa...aa', 'aa........aa', 'aa........aa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa'],
     gem: ['............', '..aaaaaaaa..', '.aa..aa..aa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aa.aaaa.aa.', '..aa.aa.aa..', '...aa..aa...', '....aaaa....', '.....aa.....', '............', '............'],
+    compass: ['....aaaa....', '..aa.aa.aa..', '.a..aaaa..a.', '.a..aaaa..a.', 'a....aa....a', 'a...a..a...a', 'a...a..a...a', 'a....aa....a', '.a...aa...a.', '.a........a.', '..aa....aa..', '....aaaa....'],
     flag: ['.aaaaaaa....', '.aaaaaaaaa..', '.aaaaaaaaaaa', '.aaaaaaaaa..', '.aaaaaaa....', '.a..........', '.a..........', '.a..........', '.a..........', '.a..........', 'aaa.........', '............'],
     x: ['............', '............', '..aa....aa..', '..aaa..aaa..', '...aaaaaa...', '....aaaa....', '....aaaa....', '...aaaaaa...', '..aaa..aaa..', '..aa....aa..', '............', '............'],
     heart: ['............', '.aaa....aaa.', 'aaaaa..aaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...', '....aaaa....', '.....aa.....', '............'],

@@ -970,10 +970,14 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .mk-r .btn { height: 24px; padding: 0 6px; justify-content: center; }
 .gem-back { margin: 0 0 8px; gap: 4px; }
 .mk-h .btn { height: 22px; padding: 0 8px; }
-.helper { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
-.helper > img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
-.helper > .ic { justify-self: center; color: var(--wp-sub); }
-.helper div { display: grid; gap: 2px; min-width: 0; }
-.helper b { font: 12px/1.3 var(--wp-px); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.helper small { font-size: 10.5px; color: var(--wp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gv > li > button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-paper); }
+.fish-top { display: grid; grid-template-columns: 1fr 56px; gap: 6px; align-items: stretch; margin-bottom: 8px; }
+.fish-top .derby { margin-bottom: 0; }
+.dig-stage { position: relative; }
+.dig-stage .helper-sq { position: absolute; top: 6px; right: 6px; z-index: 2; }
+.helper-sq { all: unset; box-sizing: border-box; cursor: pointer; width: 56px; min-height: 56px; display: grid; place-items: center; align-content: center; gap: 1px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.helper-sq img { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
+.helper-sq small { font: 10px/1.1 var(--wp-px); color: var(--wp-sub); max-width: 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.helper-sq b { font: 20px/1 var(--wp-px); font-weight: 400; color: var(--wp-sub); }
+.helper-sq.empty { box-shadow: inset 0 0 0 2px var(--wp-line); background: rgba(255,255,255,.75); }
+.helper-sq.fits small { color: var(--wp-ink); }
+.helper-sq:hover, .helper-sq:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }

@@ -1948,11 +1948,11 @@ const ROLE_NAME = { fish: '釣魚', dig: '挖礦' };
 function helperRow(role) {
   const el = $(`${role}-helper`), id = ST.helper(st, role), sk = id && globalThis.WEBPET_SKILLS?.[id];
   const fits = sk && sk.where === ROLE_NAME[role];
-  el.innerHTML = id
-    ? `<img src="${petThumb(id)}" alt=""><div><b>${esc(nameOf(id))} 負責${ROLE_NAME[role]}</b><small>${fits ? `${sk.name}：${sk.desc.replace(/^陪你時，/, '')}` : '這隻沒有' + ROLE_NAME[role] + '技能'}</small></div><button type="button" class="btn px sm">換</button>`
-    : `<i class="ic m" data-ic="paw"></i><div><b>還沒派${ROLE_NAME[role]}幫手</b><small>派一隻負責，牠的技能才會用上</small></div><button type="button" class="btn px sm primary">派一隻</button>`;
-  paintIcons(el);
-  el.querySelector('button').onclick = () => helperSheet(role);
+  el.classList.toggle('empty', !id); el.classList.toggle('fits', !!fits);
+  el.innerHTML = id ? `<img src="${petThumb(id)}" alt=""><small>${fits ? sk.name : '幫手'}</small>` : '<b>＋</b><small>幫手</small>';
+  el.title = id ? `${nameOf(id)} 負責${ROLE_NAME[role]}${fits ? `：${sk.desc.replace(/^陪你時，/, '')}` : ''}` : `派一隻負責${ROLE_NAME[role]}`;
+  el.setAttribute('aria-label', el.title);
+  el.onclick = () => helperSheet(role);
 }
 function helperSheet(role) {
   const ids = Object.keys(st.owned).filter((id) => st.owned[id].stage !== 'baby'), cur = ST.helper(st, role);
