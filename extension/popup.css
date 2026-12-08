@@ -97,7 +97,7 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 /* ---------- 按鈕 ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 0 8px; cursor: pointer;
        font-size: 11px; line-height: 1; white-space: nowrap; color: var(--wp-ink);
-       border-image-source: var(--wp-f-ink); filter: drop-shadow(0 2px 0 var(--wp-line)); }
+       border-image-source: var(--wp-f-ink); filter: drop-shadow(0 2px 0 #b9b3d8); }   /* 底下的影子要看得出來：淺底上也跟深色按鈕一樣高 */
 .btn:hover:not([disabled]):not([aria-disabled="true"]) { border-image-source: var(--wp-f-pick); }
 .btn:active:not([disabled]):not([aria-disabled="true"]) { transform: translateY(2px); filter: none; }
 .btn[disabled], .btn[aria-disabled="true"] { cursor: default; color: var(--wp-sub); border-image-source: var(--wp-f-paper); filter: none; }
