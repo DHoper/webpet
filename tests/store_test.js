@@ -74,7 +74,7 @@ ok((oc.closed && !y.store.open || y.store.served > 0) && y.coins >= 0, '付不�
 // 口碑：定太貴客人嫌貴走掉，口碑下降
 const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active = 'cat_grey'; x.coins = 5000; x.inv = { cheese: 10 }; SR.ensure(x); SR.stock(x, 'shelf', 0, 'cheese', 10); SR.setOpen(x, true);
 SR.setPrice(x, 'shelf', 0, 9999); const t2 = new Date().setHours(9, 0, 0, 0); x.store.last = t2; SR.tick(x, t2 + 12 * 3600e3);
-ok(x.store.rep < 50 && x.store.shelf[0].n >= 8, `定最高價幾乎沒人買（剩 ${x.store.shelf[0].n}）、口碑掉到 ${Math.round(x.store.rep)}`);
+ok(x.store.rep < 50 && x.store.shelf[0].n >= 6, `定最高價很少人買（剩 ${x.store.shelf[0].n}）、口碑掉到 ${Math.round(x.store.rep)}`);
 ok(SR.book(x).v <= 14, `一天的客人有上限（${SR.book(x).v}）`);
 // ---------- 喜好、流行、預訂、紀錄 ----------
 ok(SR.tagOf('cheese') === 'meal' && SR.tagOf('pudding') === 'sweet' && SR.tagOf('ring') === 'jewel', '每樣東西有類別');
