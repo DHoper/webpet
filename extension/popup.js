@@ -793,7 +793,7 @@ function renderStore() {
     const pri = (m) => (m.soon ? 0 : m.sale ? 1 : m.hot ? 2 : m.cool ? 4 : m.short ? 5 : 3);
     const rows = Object.keys(SR.GOODS).filter((k) => SR.catOpen(st, SR.GOODS[k].cat)).map((k) => ({ k, m: SR.mkt(k) }))
       .sort((x, y) => pri(x.m) - pri(y.m) || (S.wh[x.k]?.n || 0) - (S.wh[y.k]?.n || 0)).slice(0, 4);
-    $('st-news').innerHTML = `<div class="mk-h"><b>今日行情</b><small>進價 → 賣價，每天會變</small><button type="button" class="text-btn" id="mk-all">全部</button></div>`
+    $('st-news').innerHTML = `<div class="mk-h"><b>今日行情</b><small>進價 → 賣價，每天會變</small><button type="button" class="btn px sm" id="mk-all">全部商品</button></div>`
       + rows.map(({ k, m }) => { const g = SR.GOODS[k], c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
         return `<div class="mk-r"><img src="${icon(k)}" alt=""><span class="mk-n"><b>${g.name}</b>${mkTag(m)}</span><span class="mk-p">${c}<i>→</i>${m.price}</span><span class="mk-w">${have ? `存 ${have}` : ''}</span><button type="button" class="btn px sm" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button></div>`; }).join('');
     $('st-news').hidden = false;
@@ -1475,7 +1475,7 @@ function renderTank() {
   }
   const hungry = ST.tankHungry(st), dirty = f.dirt > 60, fry = f.tank.filter((x) => x.fry).length;
   $('tank-state').textContent = !has ? '' : !f.tank.length ? '還沒有魚' : hungry ? '魚餓了' : dirty ? '玻璃髒了' : fry ? `${fry} 條魚苗正在長大` : '';
-  if (has && !f.tank.length) { const b = document.createElement('button'); b.className = 'text-btn'; b.textContent = '去水桶挑'; b.addEventListener('click', () => goTab('fish')); $('tank-state').append(' ', b); }
+  if (has && !f.tank.length) { const b = document.createElement('button'); b.className = 'btn px sm'; b.textContent = '去水桶挑'; b.addEventListener('click', () => goTab('fish')); $('tank-state').append(' ', b); }
   $('tank-state').className = `tank-state${hungry || dirty ? ' warn' : ''}`;
   lock($('tank-feed'), !f.tank.length, '魚缸裡還沒有魚');
   const tl = $('tank-list');
@@ -1761,7 +1761,7 @@ function renderTodo() {
   sec('例行', routine);
   if (done.length) {
     const h = document.createElement('h3');
-    h.innerHTML = `做完了<small>${done.length}</small><button class="text-btn" data-t>${todoShowDone ? '收起來' : '展開'}</button><button class="text-btn" data-c>清掉</button>`;
+    h.innerHTML = `做完了<small>${done.length}</small><button class="btn px sm" data-t>${todoShowDone ? '收起來' : '展開'}</button><button class="btn px sm" data-c>清掉</button>`;
     h.querySelector('[data-t]').addEventListener('click', () => { todoShowDone = !todoShowDone; renderTodo(); });
     h.querySelector('[data-c]').addEventListener('click', () => { ST.clearDone(st); save(); render(); });
     box.appendChild(h);
