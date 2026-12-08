@@ -129,3 +129,14 @@ chrome.runtime.onMessage.addListener((msg, from) => {
   if (msg?.type !== 'share' || typeof msg.q !== 'string') return;
   chrome.tabs.create({ url: chrome.runtime.getURL(`share.html#${msg.q}`), index: (from.tab?.index ?? -1) + 1 });
 });
+
+// 本機開發版（載入未封裝項目）：資料夾裡的檔案被新版蓋掉後，自己重新載入，不用再去擴充功能頁按重新整理
+// 每 30 秒讀一次自己資料夾裡的 manifest.json，版本號變了就 reload（存檔不受影響）
+chrome.management?.getSelf?.().then((me) => {
+  if (me.installType !== 'development') return;
+  const mine = chrome.runtime.getManifest().version;
+  const check = () => fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' }).then((r) => r.json()).then((m) => { if (m.version && m.version !== mine) chrome.runtime.reload(); }).catch(() => {});
+  chrome.alarms.create('devreload', { periodInMinutes: 0.5 });
+  chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'devreload') check(); });
+  check();
+}).catch(() => {});
