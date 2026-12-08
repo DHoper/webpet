@@ -716,6 +716,18 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .fk-tags { display: flex; gap: 2px; }
 .tg { font: 10px/1 var(--wp-px); padding: 2px 3px; white-space: nowrap; background: var(--wp-paper); color: var(--wp-ink); }
 .tg.q { color: var(--wp-sub); }
+.st-orders { display: grid; gap: 4px; margin-top: 6px; }
+.od-h { display: flex; align-items: baseline; gap: 6px; padding: 0 2px; }
+.od-h b { font: 12px/1.2 var(--wp-px); font-weight: 400; }
+.od-h small { font-size: 10px; color: var(--wp-sub); }
+.st-order small { display: flex !important; align-items: center; gap: 3px; flex-wrap: wrap; }
+.st-order small .ic.s { width: 10px; height: 10px; }
+.od-have { font-style: normal; color: #c0564a; margin-right: 4px; }
+.od-have.ok { color: #3b8a4f; }
+.od-fame { font-style: normal; display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; color: #b07a16; }
+.st-orders .st-order { margin-top: 0; }
+.st-order.fishman { box-shadow: inset 3px 0 0 #5b8fc7; }
+.st-order.fishman .st-who { width: 32px; height: 32px; justify-self: center; }
 .st-order { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 6px; margin-top: 6px; padding: 4px; background: var(--wp-well); box-shadow: inset 3px 0 0 var(--wp-gold, #e8b64a); }
 .st-order .st-who { width: 40px; height: 40px; margin: 0; }
 .st-order b { display: flex; align-items: center; gap: 2px; font: 12px/1.2 var(--wp-px); font-weight: 400; }
@@ -1102,3 +1114,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 @keyframes pay-up { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
 .pay-coin { position: fixed; width: 16px; height: 16px; image-rendering: pixelated; pointer-events: none; z-index: 50; }
 @media (prefers-reduced-motion: reduce) { .st-c.paid .st-who, .pay-heart { animation: none; } }
+
+/* 物品卡：賣給市集 */
+.iv-sell { display: flex; align-items: center; gap: 4px; margin-top: 10px; padding: 6px; background: var(--wp-well); }
+.iv-p { flex: 1; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; }
+.iv-p i { font-style: normal; font-size: 10px; }

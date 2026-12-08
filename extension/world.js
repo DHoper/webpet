@@ -619,7 +619,7 @@
   globalThis.WEBPET_WORLD = {
     CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
     ensure, tick, plotInfo, plant, water, fertilize, harvest, buyPlot,
-    canMake, make, has, take, GEAR, CHAIN_OF, tier, hasGear, nextGear, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
+    ORDER_POOL, canMake, make, has, take, GEAR, CHAIN_OF, tier, hasGear, nextGear, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
     poopToFertilizer, digLoot, randomSeed, catOf,
   };
 })();

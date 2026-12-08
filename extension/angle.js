@@ -73,7 +73,9 @@
   function reel(s, ok, hooks) {
     const a = s.angle;
     if (!a?.bite) return null;
-    const f = a.bite; a.bite = null; a.cast = false;   // 收上來了，要再甩一竿
+    const f = a.bite; a.bite = null;
+    // 收完自動再甩回同一個地方（只有第一竿要自己甩）；餌沒了就不掛
+    a.cast = true; a.last = a.castAt = Date.now(); a.bait = s.bait && s.inv[s.bait] > 0 ? s.bait : null;
     if (!ok && !(big(f) && ST().skillAt(s, 'fish') === 'retrieve' && Math.random() < 0.5 * ST().skillK(s, ST().helper(s, 'fish')))) { a.lost++; return null; }
     return land(s, f, hooks);
   }

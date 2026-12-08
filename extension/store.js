@@ -286,10 +286,12 @@
 
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0, reg: 0, light: 0, seat: 0 }, feature: null, decor: 'plain', decors: {}, bulk: null, bulkDay: '', staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
-      open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null, packs: 0, rack: 0, album: {}, albumDone: {}, opened: 0, wh: {} };
+      open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, orders: [], folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null, packs: 0, rack: 0, album: {}, albumDone: {}, opened: 0, wh: {} };
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     if (!('lvxp' in S) && S.served) S.lvxp = Math.round(S.served + (S.earned || 0) / 40);   // 舊存檔：照以前賣過的補經驗
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
+    if (S.order) { S.orders.push({ fame: 4, ...S.order, id: S.order.id || 'o' + S.order.until }); }   // 舊存檔只有一張預訂
+    delete S.order;
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
     while (S.shelf.length < SHELF[S.up.shelf]) S.shelf.push(null);
     while (S.case.length < CASE[S.up.case]) S.case.push(null);
@@ -443,24 +445,33 @@
     * (ensure(s).feature === k ? 1.1 : 1) * (EVENTS[eventAt(dayNo(now))]?.want?.[k] || 1);
   function logAdd(s, e) { const S = ensure(s); S.log.unshift(e); if (S.log.length > 12) S.log.length = 12; }
 
-  // 預訂：偶爾有客人要架上沒有的東西，幾小時內交貨，付 1.5 倍
-  const ORDER_H = 8;
+  // 預訂：點點族來訂東西（料理、加工品、農產、牧場的），時間內從背包交貨；開不開店都會來
+  // 交貨給小魚乾、小舖口碑和經驗，還有牧場名聲（牧場等級靠這個升）
+  const ORDER_H = 12, ORDER_MAX = 3, ORDER_EVERY = 100;   // 平均 100 分鐘來一張，最多同時 3 張
+  const SRC = { egg: 'hen', milk: 'cow', wool: 'sheep', twig: 'shiba', fleece: 'alpaca' };
   function orderPool(s) {
     const W = WD(), lv = W?.level?.(s) || 1;
-    const made = [...(W?.RECIPES || []), ...(W?.WORKS || [])].filter((r) => (!r.lv || r.lv <= lv) && (!r.gear || s.gear?.[r.gear])).map((r) => r.id);
-    return [...made, ...BASIC].filter((k) => ITEMS[k] && kindOf(k));
+    const can = (k) => !SRC[k] || s.owned?.[SRC[k]] || (s.inv?.[k] || 0) > 0;
+    const made = [...(W?.RECIPES || []), ...(W?.WORKS || [])].filter((r) => (!r.lv || r.lv <= lv) && (!r.gear || s.gear?.[r.gear])).map((r) => ({ k: r.id, q: [1, 2] }));
+    const raw = (W?.ORDER_POOL || []).filter((o) => o.item !== 'fish' && (!o.lv || lv >= o.lv)).map((o) => ({ k: o.item, q: o.q }));
+    const seen = new Set();
+    return [...raw, ...made, ...[...BASIC].map((k) => ({ k, q: [1, 3] }))].filter((o) => ITEMS[o.k] && can(o.k) && !seen.has(o.k) && seen.add(o.k));
   }
-  function makeOrder(s, now) {
-    const S = ensure(s), pool = orderPool(s); if (!pool.length) return null;
+  const orderPrice = (s, k) => Math.max(kindOf(k) ? Math.round(ref(s, k) * 1.5) : 0, Math.round((ITEMS[k]?.sell || 10) * 1.8));
+  function makeOrder(s, now = Date.now()) {
+    const S = ensure(s); if (S.orders.length >= ORDER_MAX) return null;
+    const pool = orderPool(s).filter((o) => !S.orders.some((x) => x.k === o.k)); if (!pool.length) return null;
     const who = pickFolk(s);
-    const fav = pool.filter((k) => likes(who).includes(tagOf(k))), k = (fav.length ? fav : pool)[Math.floor(Math.random() * (fav.length || pool.length))];
-    const n = ITEMS[k].kind === 'jewel' ? 1 : 1 + Math.floor(Math.random() * 3);
-    S.order = { who, k, n, price: Math.round(ref(s, k) * 1.5) * n, until: now + ORDER_H * 60 * MIN };
-    logAdd(s, { t: now, who, k, e: 'order' });
-    return S.order;
+    const fav = pool.filter((o) => likes(who).includes(tagOf(o.k))), list = fav.length && Math.random() < 0.6 ? fav : pool, o = list[Math.floor(Math.random() * list.length)];
+    const n = ITEMS[o.k].kind === 'jewel' ? 1 : o.q[0] + Math.floor(Math.random() * (o.q[1] - o.q[0] + 1)), price = orderPrice(s, o.k) * n;
+    const order = { id: now.toString(36) + Math.random().toString(36).slice(2, 5), who, k: o.k, n, price, fame: 4 + Math.round(price / 40), until: now + ORDER_H * 60 * MIN };
+    S.orders.push(order);
+    logAdd(s, { t: now, who, k: o.k, e: 'order' });
+    return order;
   }
-  function fillOrder(s, hooks) {
-    const S = ensure(s), o = S.order;
+  function fillOrder(s, id, hooks) {
+    if (id && typeof id === 'object') { hooks = id; id = null; }   // 舊的呼叫方式：交第一張
+    const S = ensure(s), o = id ? S.orders.find((x) => x.id === id) : S.orders[0];
     if (!o || (s.inv[o.k] || 0) < o.n) return 0;
     s.inv[o.k] -= o.n; if (!s.inv[o.k]) delete s.inv[o.k];
     const cost = costOf(s, o.k) * o.n;
@@ -468,10 +479,14 @@
     const b = book(s); b.rev += o.price; b.cogs += cost; b.n += 1;
     soldAdd(s, o.k, o.n, o.price, cost);
     S.served += 1; S.earned += o.price; repAdd(s, 3); addXp(s, 5 + Math.floor(o.price / 40));
+    const W = WD(), lv0 = W?.level?.(s) || 1;
+    if (s.market) s.market.rep = (s.market.rep || 0) + (o.fame || 4);
+    const lvUp = (W?.level?.(s) || 1) > lv0 ? W.level(s) : 0;
     logAdd(s, { t: Date.now(), who: o.who, k: o.k, e: 'filled' });
-    S.order = null;
+    S.orders = S.orders.filter((x) => x !== o);
     ST().bump(s, 'storeServed', 1, hooks);
-    return o.price;
+    ST()?.bump?.(s, 'orders', 1, hooks);
+    return lvUp ? { price: o.price, lvUp } : o.price;
   }
   function soldAdd(s, k, n, rev, cost) {
     const S = ensure(s), x = S.sold[k] || (S.sold[k] = { n: 0, rev: 0, pf: 0 });
@@ -502,7 +517,6 @@
         if (S.lic.auto && (GOODS[sl.k] ? S.wh[sl.k]?.n > 0 : s.inv[sl.k] > 0)) stock(s, w, i, sl.k, SLOT_MAX);
       }
     }
-    if (!S.order && Math.random() < 0.08) makeOrder(s, now);
     if (!got.length) { S.browsed = (S.browsed || 0) + 1; if (dear) { repAdd(s, -1.5); logAdd(s, { t: now, who, k: dear, e: 'dear' }); } return null; }   // 嫌貴走掉
     const c = { id: now.toString(36) + Math.random().toString(36).slice(2, 5), who, items: got, at: now };
     S.q.push(c);
@@ -559,13 +573,14 @@
   // 時間推進：一分鐘一步（離開很久最多算一天）；回傳這段時間發生的事
   function tick(s, now = Date.now(), hooks) {
     const S = ensure(s), out = { came: 0, left: 0, staffPaid: 0, staffSum: 0, spoiled: 0, closed: false };
-    const coins0 = s.coins, order0 = S.order;
+    const coins0 = s.coins, order0 = JSON.stringify(S.orders);
     let t = Math.max(S.last || now, now - 24 * 60 * MIN);
     while (t + MIN <= now) {
       t += MIN;
       // 料理放太久壞掉
       for (const list of [S.shelf, S.case]) list.forEach((sl, i) => { if (sl?.exp && t > sl.exp) { book(s, t).spoil += (sl.cost || 0) * sl.n; out.spoiled += sl.n; list[i] = null; } });
-      if (S.order && t > S.order.until) { logAdd(s, { t, who: S.order.who, k: S.order.k, e: 'lapsed' }); S.order = null; repAdd(s, -1); }
+      if (S.orders.length && S.orders.some((o) => t > o.until)) { for (const o of S.orders) if (t > o.until) logAdd(s, { t, who: o.who, k: o.k, e: 'lapsed' }); S.orders = S.orders.filter((o) => t <= o.until); }
+      if (S.orders.length < ORDER_MAX && Math.random() < 1 / ORDER_EVERY) makeOrder(s, t);
       if (!S.open) { S.acc = 0; continue; }
       // 母雞顧店：開店每 6 小時下一顆蛋，有雞蛋那格就直接補上，不然放背包
       // 架上空了、也沒人在排隊：自動休息，不白付店租
@@ -589,7 +604,7 @@
       if (S.acc >= 1) { S.acc -= 1; book(s, t).v++; if (visitor(s, t)) out.came++; }
     }
     S.last = t;
-    out.changed = out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || S.order !== order0;
+    out.changed = out.came || out.left || out.staffPaid || out.spoiled || out.closed || out.soldOut || s.coins !== coins0 || JSON.stringify(S.orders) !== order0;
     return out;
   }
 
@@ -697,7 +712,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    payLine, rumorAt, satK, CAT_LIC, EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    payLine, rumorAt, satK, CAT_LIC, EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, orderPrice, ORDER_H, ORDER_MAX, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

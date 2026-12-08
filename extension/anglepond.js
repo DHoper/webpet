@@ -56,7 +56,16 @@
     .ang-chip { all: unset; position: fixed; left: 0; top: 0; pointer-events: auto; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 2px 6px 0; height: 26px; cursor: pointer;
                 border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch; color: var(--wp-ink); font: 12px/1 var(--wp-px); -webkit-font-smoothing: none; }
     .ang-chip img { width: 18px; height: 18px; image-rendering: pixelated; }
-    .ang-chip.hot { border-image-source: var(--wp-f-gold); }
+    .ang-chip.hot { border-image-source: var(--wp-f-gold); animation: ang-shake .5s steps(2) infinite; }
+    .ang-w { position: relative; display: grid; place-items: center; width: 22px; height: 18px; overflow: hidden; }
+    .ang-w::after { content: ''; position: absolute; left: 1px; right: 1px; bottom: 3px; height: 2px; background: #6fb3d9; }
+    .ang-chip.cast .ang-w img { animation: ang-bob 1.4s steps(2) infinite; }
+    .ang-chip.hot .ang-w img { transform: translateY(5px); }
+    .ang-chip.idle .ang-w { opacity: .45; } .ang-chip.idle .ang-w::after { display: none; }
+    .ang-chip em { font-style: normal; font-size: 11px; color: #8a86a6; }
+    @keyframes ang-bob { 50% { transform: translateY(2px); } }
+    @keyframes ang-shake { 50% { translate: 1px 0; } }
+    @media (prefers-reduced-motion: reduce) { .ang-chip.cast .ang-w img, .ang-chip.hot { animation: none; } }
     .ang-chip b { font-weight: 400; font-size: 18px; }
     .ang-fx { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
     .ang-catch { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px 6px 4px; box-sizing: border-box;
@@ -302,9 +311,9 @@
     }
     const left = a.bite ? Math.max(0, Math.ceil((a.bite.until - Date.now()) / 1000)) : 0;
     if (a.min) {
-      V.chip.classList.toggle('hot', !!a.bite);
-      const html = `<img src="${url('sprites/items/bobber.png')}" alt="">${a.bite ? '<b>!</b>' : ''}<span>${ANG().count(a)} 條</span>`;
-      if (V.chip.dataset.h !== html) { V.chip.innerHTML = html; V.chip.dataset.h = html; V.chip.title = a.bite ? '上鉤了！' : '釣魚中（點一下展開）'; }
+      V.chip.classList.toggle('hot', !!a.bite); V.chip.classList.toggle('cast', a.cast !== false && !a.bite); V.chip.classList.toggle('idle', a.cast === false);
+      const html = `<span class="ang-w"><img src="${url('sprites/items/bobber.png')}" alt=""></span>${a.bite ? '<b>!</b>' : a.cast === false ? '<em>沒下竿</em>' : ''}<span>${ANG().count(a)} 條</span>`;
+      if (V.chip.dataset.h !== html) { V.chip.innerHTML = html; V.chip.dataset.h = html; V.chip.title = a.bite ? '上鉤了！點一下展開收線' : a.cast === false ? '還沒甩竿（點一下展開）' : '釣魚中（點一下展開）'; }
       const r = V.chip.getBoundingClientRect();
       V.chip.style.transform = `translate(${VW() - r.width - 16}px, ${PG.floorY(VW() - r.width / 2 - 16) - r.height - 12}px)`;
       return;
@@ -357,6 +366,7 @@
     if (an && ((an.kind === 'cast' && an.splash && now - an.t0 > 600) || (an.dur && p >= 1))) {
       V.anim = null;
       if (an.kind === 'end') { an.done(); return; }
+      if (an.kind === 'reel' && a.cast && !a.bite) V.anim = { kind: 'cast', t0: now, power: Math.max(0.3, Math.min(1, ((a.u ?? 0.5) - 0.15) / 0.75)), rel: 0 };   // 收完自動再甩一竿
     }
     const dy = bite ? (Math.sin(t * 9) > 0.2 ? bs * 0.35 : 0) : an ? 0 : Math.round(Math.sin(t * 2.2) * 1.5);
     const by = by0 + dy;

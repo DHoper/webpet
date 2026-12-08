@@ -20,7 +20,7 @@ for (let run = 0; run < 40; run++) {
     else if (r < 0.45) SR.setOpen(s, Math.random() < 0.8);
     else if (r < 0.48) SR.setStaff(s, ['shiba', 'cow', null][Math.floor(Math.random() * 3)]);
     else if (r < 0.5) SR.upgrade(s, ['shelf', 'case', 'sign'][Math.floor(Math.random() * 3)]);
-    else if (r < 0.52 && s.store.order) { s.inv[s.store.order.k] = (s.inv[s.store.order.k] || 0) + s.store.order.n; inBag[s.store.order.k] = (inBag[s.store.order.k] || 0) + s.store.order.n; SR.fillOrder(s); }
+    else if (r < 0.52 && s.store.orders.length) { const o = s.store.orders[0]; s.inv[o.k] = (s.inv[o.k] || 0) + o.n; inBag[o.k] = (inBag[o.k] || 0) + o.n; SR.fillOrder(s, o.id); }
     else if (r < 0.7) { for (const c of s.store.q) for (const x of c.items) sold[x.k] = (sold[x.k] || 0) + 1; SR.checkoutAll(s); }
     t += Math.floor(Math.random() * 3 * 3600e3);
     const before = {}; for (const k of goods) before[k] = count(s, k);

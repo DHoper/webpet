@@ -33,7 +33,7 @@
         <button role="tab" aria-selected="false" data-tab="explore"><i class="ic" data-ic="compass"></i>冒險</button>
         <button role="tab" aria-selected="false" data-tab="ranch"><i class="ic" data-ic="sprout"></i>牧場</button>
         <button role="tab" aria-selected="false" data-tab="store"><i class="ic" data-ic="store"></i>小舖</button>
-        <button role="tab" aria-selected="false" data-tab="trade"><i class="ic" data-ic="cart"></i>市集</button>
+        <button role="tab" aria-selected="false" data-tab="shop"><i class="ic" data-ic="cart"></i>商店</button>
       </div>
       <div class="subtabs" id="subtabs" role="tablist" hidden></div>
     </div>
@@ -102,14 +102,6 @@
       <div class="filters" id="shop-filters" role="radiogroup" aria-label="商品種類"></div>
       <ul class="shop" id="shop"></ul>
     </section>
-    <section id="tab-market" class="panel" hidden>
-      <div class="rank px" data-rank></div>
-      <h3>今天的訂單</h3>
-      <ul class="orders" id="orders"></ul>
-      <h3>賣東西<small id="market-note"></small></h3>
-      <ul class="list" id="sell"></ul>
-      <p class="empty-line" id="sell-empty" hidden>沒有能賣的東西</p>
-    </section>
 
     <section id="tab-farm" class="panel" hidden>
       <div class="rank px" data-rank></div>
@@ -144,7 +136,7 @@
       </div>
       <div class="st-ev px" id="st-ev" hidden></div>
       <div class="st-counter px" id="st-counter"></div>
-      <div class="st-order" id="st-order" hidden></div>
+      <div class="st-orders" id="st-order" hidden></div>
       <div class="st-order st-bulk" id="st-bulk" hidden></div>
       <h3 class="st-h">貨架<small id="st-shelf-n"></small></h3>
       <ul class="st-slots" id="st-shelf"></ul>

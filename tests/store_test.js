@@ -98,12 +98,19 @@ ok(x.store.shelf[0].no > 0 && x.store.log.some((e) => e.e === 'dear'), `嫌貴�
 ok(SR.TAG_NAME[SR.hotTag()] && SR.hotTag() === SR.hotTag(), '今天流行的類別固定');
 const po = S.fresh();  po.owned.cat_grey = S.newPet('cat_grey', 'adult');  po.coins = 0;  po.market = { rep: 0 }; WD.ensure(po); SR.ensure(po);
 const ord = SR.makeOrder(po, Date.now());
-ok(ord && SR.orderPool(po).includes(ord.k) && ord.price > SR.ref(po, ord.k) * ord.n, `預訂 ${ord.k}×${ord.n} 付 ${ord.price}`);
-ok(!SR.fillOrder(po), '東西不夠不能交');
-po.inv[ord.k] = ord.n; const got = SR.fillOrder(po);
-ok(got === ord.price &&  po.coins >= got && !po.store.order &&  po.store.sold[ord.k].n === ord.n, '交貨收錢、記在銷售裡');
-SR.makeOrder(po, Date.now());  po.store.open = false;  po.store.last = Date.now(); SR.tick(po, Date.now() + 9 * 3600e3);
-ok(!po.store.order &&  po.store.log[0].e === 'lapsed', '預訂過時就取消');
+ok(ord && SR.orderPool(po).some((o) => o.k === ord.k) && ord.price >= SR.orderPrice(po, ord.k) * ord.n && ord.fame > 0, `預訂 ${ord.k}×${ord.n} 付 ${ord.price}、名聲 +${ord.fame}`);
+ok(!SR.fillOrder(po, ord.id), '東西不夠不能交');
+po.inv[ord.k] = ord.n; const rep0 = po.market.rep, got = SR.fillOrder(po, ord.id);
+ok((got.price || got) === ord.price && po.coins >= ord.price && !po.store.orders.length && po.store.sold[ord.k].n === ord.n, '交貨收錢、記在銷售裡');
+ok(po.market.rep === rep0 + ord.fame, `交貨加牧場名聲（${rep0} → ${po.market.rep}）`);
+for (let i = 0; i < 6; i++) SR.makeOrder(po, Date.now());
+ok(po.store.orders.length === SR.ORDER_MAX && new Set(po.store.orders.map((o) => o.k)).size === SR.ORDER_MAX, `最多同時 ${SR.ORDER_MAX} 張、不會重複要同一樣`);
+po.store.open = false; po.store.last = Date.now(); const ids = po.store.orders.map((o) => o.id); SR.tick(po, Date.now() + 13 * 3600e3);
+ok(!po.store.orders.some((o) => ids.includes(o.id)) && po.store.log.some((e) => e.e === 'lapsed'), '預訂過時就取消');
+{ const q = S.fresh(); q.owned.cat_grey = S.newPet('cat_grey', 'adult'); q.market = { rep: 0 }; WD.ensure(q); SR.ensure(q); q.store.last = Date.now(); SR.tick(q, Date.now() + 12 * 3600e3);
+  ok(q.store.orders.length > 0 && !q.store.open, `沒開店也會有人來預訂（12 小時 ${q.store.orders.length} 張）`); }
+{ const q = S.fresh(); q.store = { order: { who: 'berry', k: 'milk', n: 1, price: 60, until: Date.now() + 3600e3 } }; SR.ensure(q);
+  ok(q.store.orders.length === 1 && q.store.orders[0].id && !('order' in q.store), '舊存檔的單張預訂搬進清單'); }
 ok(Object.values(s.store.sold).reduce((t, v) => t + v.n, 0) > 0, '結帳的東西有記銷售');
 // ---------- 熟客 ----------
 const rg = S.fresh(); rg.owned.cat_grey = S.newPet('cat_grey', 'adult'); rg.coins = 0; SR.ensure(rg);

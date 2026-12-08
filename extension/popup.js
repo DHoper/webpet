@@ -84,13 +84,30 @@ function itemFacts(k) {
   if (it.kind === 'seed') { const c = WD.CROPS[it.crop]; f.push(`長 ${c.hours} 小時、澆 ${c.stages} 次水、收 ${c.yield[0]}～${c.yield[1]} 個${c.regrow ? `，收完還能再收 ${c.regrow} 次` : ''}`); }
   if (it.dish) f.push('可以當旅行的便當');
   const sell = it.sell ? WD.priceOf(st, k) : 0;
-  if (sell) f.push(`賣 ${sell} 小魚乾`);
+  if (sell && !st.inv[k]) f.push(`賣 ${sell} 小魚乾`);   // 背包有的話下面有「賣」那一列
   return f;
 }
 function showItem(k) {
   const it = ITEMS[k]; if (!it) return;
   sheet(`<div class="iv-head"><img src="${icon(k)}" alt=""><div><b>${it.name}</b><small>${KIND_NAME[it.dish ? 'food' : it.kind] ? (it.dish ? '料理' : KIND_NAME[it.kind]) : ''}${st.inv[k] ? `　有 ${st.inv[k]}` : ''}</small></div></div>
-    <p class="iv-desc">${it.desc || ''}</p>${itemFacts(k).map((x) => `<p class="iv-fact">${x}</p>`).join('')}`);
+    <p class="iv-desc">${it.desc || ''}</p>${itemFacts(k).map((x) => `<p class="iv-fact">${x}</p>`).join('')}${sellRow(k)}`);
+  wireSell(k);
+}
+// 物品卡上直接賣給市集（以前在「收購」頁）；預訂要的留下來
+function sellRow(k) {
+  const it = ITEMS[k], n = st.inv[k] || 0; if (!it?.sell || !n) return '';
+  const m = WD.market(st), p = WD.priceOf(st, k), up = p > it.sell, need = SR.ensure(st).orders.filter((o) => o.k === k).reduce((a, o) => a + o.n, 0), free = Math.max(0, n - need);
+  return `<div class="iv-sell"><span class="iv-p"><span class="price">${COIN}${p}</span>${p !== it.sell ? `<i class="chg ${up ? 'up' : 'dn'}">${up ? '漲' : '跌'} ${Math.abs(Math.round((p / it.sell - 1) * 100))}%</i>` : ''}${k === m.hot ? '<i class="rare r3">熱門</i>' : ''}${need ? `<i class="rare">預訂要 ${need}</i>` : ''}</span>`
+    + `<button class="btn px sm" data-sell="1">賣 1</button>${free > 1 ? `<button class="btn px sm primary" data-sell="${free}">${need ? `賣多的 ${free}` : `全部 ${free}`}</button>` : ''}</div>`;
+}
+function wireSell(k) {
+  const it = ITEMS[k], el = document.querySelector('.sheet .iv-sell'); if (!el) return;
+  const need = SR.ensure(st).orders.filter((o) => o.k === k).reduce((a, o) => a + o.n, 0);
+  for (const b of el.querySelectorAll('[data-sell]')) {
+    const q = +b.dataset.sell;
+    if ((st.inv[k] || 0) - q < need && q === 1) lock(b, true, '預訂要用');
+    b.addEventListener('click', () => { const got = WD.sell(st, k, q, hooks); if (!got) return; save(); render(); bumpCoins(); toast(`賣了 ${it.name} ×${q}，+${got} 小魚乾`); if (st.inv[k]) showItem(k); else document.querySelector('.sheet')?.close?.(); });
+  }
 }
 // ---------- 收到東西的卡片：收成、旅行回來、成就、每週目標、簽到；同時好幾張就排隊 ----------
 const rewardQ = [];
@@ -199,7 +216,7 @@ function render() {
 
 function renderPanel() {
   if (tab !== 'tank') stopTank();
-  ({ store: renderStore, pets: renderPets, shop: renderShop, market: renderMarket, todo: renderTodo, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
+  ({ store: renderStore, pets: renderPets, shop: renderShop, todo: renderTodo, bag: renderBag, farm: renderFarm, craft: renderCraft, fish: renderFish, tank: renderTank, dex: renderDex, focus: renderFocus, ach: renderAch, settings: renderSettings, explore: renderExplore })[tab]();
   renderRank();
 }
 
@@ -656,15 +673,15 @@ const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 // 背包：自己有的東西和收集／牧場：種、做／市集：買、賣給別人／小舖：自己開的店（沒有子分頁）／探索：出門拿東西回來／任務：待辦、專注、成就
 const GROUPS = {
   items: [['bag', '物品'], ['dex', '圖鑑']],
-  trade: [['shop', '商店'], ['market', '收購']],
   ranch: [['farm', '農場'], ['tank', '魚缸'], ['kitchen', '廚房'], ['craft', '工坊']],
   explore: [['fish', '釣魚'], ['dig', '挖掘'], ['trip', '旅行']],
   task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
 };
-const lastSub = { items: 'bag', trade: 'shop', ranch: 'farm', explore: 'fish', task: 'todo' };
+const lastSub = { items: 'bag', ranch: 'farm', explore: 'fish', task: 'todo' };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
+  if (name === 'market' || name === 'trade') name = 'shop';   // 收購併進小舖預訂、商店移到上面一層
   if (name === 'book') { dexCat = dexCat === 'fish' ? 'gem' : dexCat; name = 'dex'; }   // 舊的「寶物」頁併進圖鑑
   if (GROUPS[name]) name = lastSub[name];
   const gemMode = name === 'gem'; if (gemMode) name = 'dig';   // 敲原石是挖掘裡的一步，不是獨立分頁
@@ -894,7 +911,6 @@ function renderPets() {
 
 // ---------- 商店 ----------
 // 市集：訂單、賣東西；商店：買東西（分開，才不用一直往下捲）
-function renderMarket() { renderOrders(); renderSell(); }
 
 // ---------- 點點小舖 ----------
 const SR = globalThis.WEBPET_STORE;
@@ -1016,15 +1032,21 @@ function renderStore() {
     q('open').onclick = () => { const got = SR.openPack(st, hooks); if (got) { save(); render(); packSheet(got); } };
     q('album').onclick = () => albumSheet();
   }
-  // 預訂
-  const o = S.order, od = $('st-order');
-  od.hidden = !o;
-  if (o) {
-    const have = st.inv[o.k] || 0;
-    od.innerHTML = `<img class="st-who" src="sprites/folk/${o.who}.png" alt=""><span><b>預訂 <img src="${icon(o.k)}" alt="">${ITEMS[o.k].name} ×${o.n}</b><small>${cname(o.who)}・還有 ${fmtLeft(Math.max(0, o.until - now))}・有 ${have}</small></span><button class="btn px sm primary">交貨 <span class="price">${COIN}${o.price}</span></button>`;
-    const bt = od.querySelector('button');
-    lock(bt, have < o.n, `還差 ${o.n - have} 個`);
-    bt.addEventListener('click', () => { if (SR.fillOrder(st, hooks)) { save(); render(); bumpCoins(); toast('交貨了'); } });
+  // 預訂：點點族來訂的（開不開店都會來），從背包交貨；魚販每週收一種魚
+  {
+    const od = $('st-order'), fb = ST.buyer(st), fsp = FISH[fb.sp], fok = st.fish.bucket.filter((x) => ST.buyerWants(st, x)).sort((a, b) => a.cm - b.cm);
+    const rows = S.orders.map((o) => { const have = st.inv[o.k] || 0;
+      return `<div class="st-order"><img class="st-who" src="sprites/folk/${o.who}.png" alt="${cname(o.who)}" title="${cname(o.who)}"><span><b><img src="${icon(o.k)}" alt="">${ITEMS[o.k].name} ×${o.n}</b><small><i class="od-have ${have >= o.n ? 'ok' : ''}">有 ${have}</i>${ic('clock', 's')}${fmtLeft(Math.max(0, o.until - now))}<i class="od-fame">${ic('star', 's')}+${o.fame}</i></small></span><button class="btn px sm${have >= o.n ? ' primary' : ''}" data-fill="${o.id}"><span class="price">${COIN}${o.price}</span></button></div>`; });
+    if (fb.got < fb.want) rows.push(`<div class="st-order fishman"><img class="st-who" src="${fishIcon(fb.sp)}" alt=""><span><b>魚販收 ${fsp.name}</b><small><i class="od-have ${fok.length ? 'ok' : ''}">${fb.min} 公分以上・水桶有 ${fok.length}</i>本週還收 ${fb.want - fb.got}</small></span><button class="btn px sm${fok.length ? ' primary' : ''}" data-fishman>${fok.length ? `賣 ${fok[0].cm}cm` : '賣'}</button></div>`);
+    od.hidden = !rows.length;
+    od.innerHTML = rows.length ? `<div class="od-h"><b>預訂</b><small>${S.orders.length}/${SR.ORDER_MAX}</small></div>${rows.join('')}` : '';
+    for (const bt of od.querySelectorAll('[data-fill]')) {
+      const o = S.orders.find((x) => x.id === bt.dataset.fill), have = st.inv[o.k] || 0;
+      lock(bt, have < o.n, `還差 ${o.n - have} 個`);
+      bt.addEventListener('click', () => { const r = SR.fillOrder(st, o.id, hooks); if (r) { save(); render(); bumpCoins(); toast(r.lvUp ? `交貨了・牧場升到等級 ${r.lvUp}` : `交貨了・名聲 +${o.fame}`); } });
+    }
+    const fbt = od.querySelector('[data-fishman]');
+    if (fbt) { lock(fbt, !fok.length, `要 ${fb.min} 公分以上的${fsp.name}`); fbt.addEventListener('click', () => { const p = ST.sellToBuyer(st, fok[0].id, hooks); if (p) { save(); render(); bumpCoins(); toast(`魚販收走了，+${p} 小魚乾`); } }); }
   }
   // 最近發生的事
   const say = { dear: (e) => `${cname(e.who)}嫌${ITEMS[e.k]?.name}太貴`, left: (e) => `${cname(e.who)}等太久走了`, order: (e) => `${cname(e.who)}想訂${ITEMS[e.k]?.name}`, filled: (e) => `${cname(e.who)}拿到${ITEMS[e.k]?.name}`, lapsed: (e) => `${cname(e.who)}的預訂取消了`, soldout: () => '賣完了，先休息', gift: (e) => `${cname(e.who)}拆到${stickerOf(e.st).name}${e.shiny ? '（閃亮）' : ''}，送你`, lvup: (e) => `小舖升到 Lv${e.lv}` };
@@ -1388,75 +1410,6 @@ function renderRank() {
   const lv = WD.level(st), next = WD.nextLevelAt(st), rep = st.market?.rep || 0, prev = WD.LEVELS[lv - 1] || 0;
   for (const el of document.querySelectorAll('[data-rank]')) {
     el.innerHTML = `<b>牧場等級 ${lv}</b><div class="pbar"><span style="width:${next ? Math.min(100, ((rep - prev) / (next - prev)) * 100) : 100}%"></span></div><small>${next ? `名聲 ${rep} / ${next}` : `名聲 ${rep}`}</small>`;
-  }
-}
-
-// ---------- 市集：訂單、賣 ----------
-function renderOrders() {
-  const ul = $('orders');
-  ul.innerHTML = '';
-  // 魚販（每週）
-  const fb = ST.buyer(st), fsp = FISH[fb.sp], ok = st.fish.bucket.filter((x) => ST.buyerWants(st, x)).sort((a, b) => a.cm - b.cm);
-  const li0 = document.createElement('li');
-  if (fb.got >= fb.want) li0.className = 'done';
-  li0.innerHTML = `<img src="${fishIcon(fb.sp)}" alt=""><div><b>魚販收 ${fsp.name}　${fb.min} 公分以上</b><small>${fb.got >= fb.want ? '這週收滿了' : `<span class="${ok.length ? 'have' : 'lack'}">水桶有 ${ok.length}</span>　三倍價・還收 ${fb.want - fb.got} 條`}</small></div><div class="acts"></div>`;
-  if (fb.got < fb.want) {
-    const b = document.createElement('button');
-    b.className = 'btn px sm' + (ok.length ? ' primary' : ''); lock(b, !ok.length, `要 ${fb.min} 公分以上的${fsp.name}`);
-    b.textContent = ok.length ? `賣 ${ok[0].cm} 公分` : '賣';
-    b.addEventListener('click', () => { const p = ST.sellToBuyer(st, ok[0].id, hooks); if (p) { save(); render(); toast(`魚販收走了，+${p} 小魚乾`); } });
-    li0.querySelector('.acts').appendChild(b);
-  }
-  ul.appendChild(li0);
-  for (const o of WD.orders(st)) {
-    const it = ITEMS[o.item], have = WD.haveFor(st, o), ok = have >= o.qty;
-    const li = document.createElement('li');
-    if (o.done) li.className = 'done';
-    li.innerHTML = `<img src="${icon(o.item)}" alt=""><div><b>${o.who}要 ${o.item === 'fish' ? '魚' : it.name} ×${o.qty}</b>
-      <small>${o.done ? '已經交了，謝謝！' : `<span class="${ok ? 'have' : 'lack'}">你有 ${have}</span>　獎勵 ${o.reward} 小魚乾、名聲 +${o.rep}`}</small></div>
-      <div class="acts"></div>`;
-    if (!o.done) {
-      const b = document.createElement('button');
-      b.className = 'btn px sm' + (ok ? ' primary' : '');
-      b.textContent = '交貨'; lock(b, !ok, `還差 ${Math.max(0, o.qty - have)} 個`);
-      b.addEventListener('click', () => {
-        const r = WD.deliver(st, o.id, hooks); if (!r) return;
-        save(); render(); toast(r.levelUp ? `交貨完成！牧場升到等級 ${r.levelUp}` : `交貨完成，+${r.reward} 小魚乾`);
-      });
-      li.querySelector('.acts').appendChild(b);
-    }
-    ul.appendChild(li);
-  }
-}
-function renderSell() {
-  const m = WD.market(st), ul = $('sell');
-  const hotName = ITEMS[m.hot]?.name;
-  $('market-note').textContent = `今天的熱門：${hotName}（1.5 倍）${ST.skill(st) === 'cart' ? `，小馬載貨再多 ${Math.round((ST.skillBoost(st, 1.2) - 1) * 100)}%` : ''}`;
-  ul.innerHTML = '';
-  const keys = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.sell).sort((a, b) => WD.priceOf(st, b) - WD.priceOf(st, a));
-  $('sell-empty').hidden = keys.length > 0;
-  for (const k of keys) {
-    const it = ITEMS[k], n = st.inv[k], p = WD.priceOf(st, k), up = p > it.sell;
-    const li = document.createElement('li');
-    li.addEventListener('click', (e) => { if (!hitButton(e)) showItem(k); });
-    const need = WD.orders(st).filter((o) => !o.done && o.item === k).reduce((a, o) => a + o.qty, 0);
-    li.innerHTML = `<img src="${icon(k)}" alt=""><div><b>${it.name} ×${n}${k === m.hot ? '　<span class="rare r3">熱門</span>' : ''}${need ? `　<span class="rare">訂單要 ${need}</span>` : ''}</b><small>一個 ${p} 小魚乾${p !== it.sell ? `<span class="chg ${up ? 'up' : 'dn'}" title="平常 ${it.sell}">${up ? '漲' : '跌'} ${Math.abs(Math.round((p / it.sell - 1) * 100))}%</span>` : ''}</small></div><div class="acts"></div>`;
-    const acts = li.querySelector('.acts');
-    const add = (label, q) => {
-      const b = document.createElement('button'); b.innerHTML = label;
-      if (!q) lock(b, true, '今天的訂單要用');
-      b.addEventListener('click', () => { const got = WD.sell(st, k, q, hooks); if (got) { save(); render(); toast(`賣了 ${it.name} ×${q}，+${got} 小魚乾`); } });
-      acts.appendChild(b);
-    };
-    if (need && n <= need) add('留著交貨', 0);
-    else {
-      add(`賣 1`, 1);
-      if (need && n - need > 1) add(`賣多的 ${n - need}`, n - need);   // 訂單要的留下來
-      else if (!need && n > 1) add(`全部`, n);
-    }
-    acts.firstChild.className = 'main';
-    if (acts.children.length > 1) acts.append(acts.firstChild);   // 「賣 1」固定在最右邊，每列對齊
-    ul.appendChild(li);
   }
 }
 
