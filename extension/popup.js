@@ -2277,14 +2277,23 @@ function drawDig(now) {
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
   const sightR = EX.sight(st);
+  // 梯子的線索：最下面那排，梯子和它左右兩格會透出一點暖光（看得到的格子才看得出來）
+  const li = e.grid.findIndex((c) => c.t === 'ladder' && !c.open), lcol = li >= 0 ? li % C : -9;
+  const ladderIcon = (q) => { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); };
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
     const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
-    // 看不到的地方：一片黑，邊緣淡一點
+    // 看不到的地方：一片黑，邊緣淡一點（臘腸犬隔著黑也聞得到梯子）
     if (!EX.visible(st, i, sightR)) {
       g.fillStyle = '#15111C'; g.fillRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2);
       if (noise(i, 31) > 0.7) px(q.x + Math.floor(noise(i, 32) * (q.w - 2)), q.y + Math.floor(noise(i, 33) * (q.h - 2)), 1, 1, '#2A2236');
+      if (seeLadder && t.t === 'ladder' && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
       continue;
+    }
+    if (r === R - 1 && Math.abs(i % C - lcol) <= 1) {   // 暖光：從格子底下往上透，慢慢一明一暗
+      const a = 0.10 + 0.10 * (0.5 + 0.5 * Math.sin(now / 520 + (i % C)));
+      g.fillStyle = `rgba(255,214,120,${a.toFixed(3)})`; g.fillRect(q.x + 1, q.y + q.h * 0.45, q.w - 2, q.h * 0.55 - 1);
+      g.fillStyle = `rgba(255,232,160,${(a * 1.8).toFixed(3)})`; g.fillRect(q.x + 2, q.y + q.h - 3, q.w - 4, 1);
     }
     const dmg = Math.min(4, (t.h0 ?? EX.HP[r]) - t.hp);
     if (dmg > 0) {
@@ -2301,7 +2310,7 @@ function drawDig(now) {
       px(cx - 8, cy - 5, 16, 11, '#3E3A44'); px(cx - 7, cy - 6, 14, 13, '#3E3A44');
       px(cx - 7, cy - 5, 14, 10, '#8E8A96'); px(cx - 6, cy - 5, 8, 3, '#B4AEC0'); px(cx + 2, cy + 2, 4, 2, '#6E6A78');
     }
-    if (seeLadder && t.t === 'ladder' && !t.open && Math.floor(now / 400) % 3 === 0) { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); }
+    if (seeLadder && t.t === 'ladder' && !t.open && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
     if (dig && !t.open && EX.tooHard(st, t)) { g.fillStyle = 'rgba(30,24,40,.28)'; g.fillRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2); px(q.x + 3, q.y + 3, 2, 1, '#E8E0F0'); px(q.x + q.w - 5, q.y + q.h - 4, 2, 1, '#E8E0F0'); }   // 太硬挖不動：暗一點
     if (sniff && t.item && Math.floor(now / 300 + i) % 5 === 0) { const sx = q.x + 4 + Math.floor(noise(i, 11) * (q.w - 8)), sy = q.y + 4 + Math.floor(noise(i, 12) * (q.h - 8)); px(sx, sy - 1, 1, 3, '#FFF6B0'); px(sx - 1, sy, 3, 1, '#FFF6B0'); }   // 臘腸犬：只知道有東西，不知道是什麼
   }
