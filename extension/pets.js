@@ -78,7 +78,7 @@ globalThis.WEBPET_CATALOG = {
   },
   hen: {
     name: '母雞', group: 'farm', speed: 15, run: 56, lazy: 0.45, social: 0.4, food: 'greens', fav: 'corn', bird: true,
-    hates: [], fears: ['cursor'], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 500, grow: 670,
+    hates: [], fears: [], loves: ['grass', 'food'], special: 'eggs', traits: ['啄地', '下蛋'], price: 500, grow: 670,
     lines: { pet: ['咕咕', '咯咯咯'], hungry: ['咕？'], happy: ['咯咯！'], sleepy: ['咕…'], bath: ['咕！'] },
   },
   cockatiel: {
@@ -126,7 +126,7 @@ globalThis.WEBPET_CATALOG = {
   },
   redpanda: {
     name: '小熊貓', group: 'wild', speed: 18, run: 64, lazy: 0.55, social: 0.5, food: 'greens', fav: 'bamboo',
-    hates: [], fears: ['cursor', 'loud'], loves: ['night', 'cold'], special: 'bluff', traits: ['站起來', '抱尾巴'], price: 500, grow: 950,
+    hates: [], fears: ['loud'], loves: ['night', 'cold'], special: 'bluff', traits: ['站起來', '抱尾巴'], price: 500, grow: 950,
     lines: { pet: ['嘰', '我很可愛'], hungry: ['竹子！'], happy: ['嘰嘰'], sleepy: ['抱尾巴睡'], bath: ['嘰？'] },
   },
   alpaca: {
@@ -137,13 +137,13 @@ globalThis.WEBPET_CATALOG = {
   },
   rabbit: {
     name: '兔子', group: 'small', speed: 15, run: 72, lazy: 0.5, social: 0.45, food: 'greens', fav: 'carrot',
-    hates: ['bath'], fears: ['loud', 'cursor'], loves: ['grass'], special: 'stash', traits: ['扭身跳', '跺腳'], price: 500, grow: 730,
+    hates: ['bath'], fears: ['loud'], loves: ['grass'], special: 'stash', traits: ['扭身跳', '跺腳'], price: 500, grow: 730,
     colours: { white: '白兔', grey: '灰兔', brown: '咖啡', black: '黑兔' },
     lines: { pet: ['…', '蹦'], hungry: ['紅蘿蔔'], happy: ['蹦蹦！'], sleepy: ['眼睛睜著睡'], bath: ['（跺腳）'] },
   },
   hamster: {
     name: '倉鼠', group: 'small', speed: 13, run: 60, lazy: 0.4, social: 0.5, food: 'greens', fav: 'seeds', nocturnal: true,
-    hates: [], fears: ['loud', 'cursor'], loves: ['food', 'night'], special: 'hoard', traits: ['塞頰囊', '洗臉'], price: 500, grow: 670,
+    hates: [], fears: ['loud'], loves: ['food', 'night'], special: 'hoard', traits: ['塞頰囊', '洗臉'], price: 500, grow: 670,
     colours: { golden: '金黃', white: '白', grey: '灰', panda: '黑白' },
     lines: { pet: ['吱', '吱吱'], hungry: ['塞不滿'], happy: ['吱！'], sleepy: ['白天睡覺'], bath: ['吱？'] },
   },
