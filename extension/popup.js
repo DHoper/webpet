@@ -494,13 +494,49 @@ function setTool(t) {
 }
 for (const b of document.querySelectorAll('[data-hm]')) b.addEventListener('click', () => {
   const id = V(), a = b.dataset.hm;
-  if (a === 'play' || cardTool === a) { setTool(null); careDone(a, globalThis.WEBPET_HOME[a](st, id, hooks), id); if (a !== 'play') cardFx(a === 'feed' ? 'happy' : 'happy', 3); return; }
+  if (a === 'play') {   // 陪玩：撲、揮爪、開心跳，冒愛心、講一句
+    setTool(null);
+    if (!careDone(a, globalThis.WEBPET_HOME.play(st, id, hooks), id)) return;
+    const u = $('preview')._u?.frames || {}, sp = CATALOG[id] || {};
+    const seq = (sp.cat ? ['pounce', 'swipe', 'happy'] : sp.dog ? ['pounce', 'happy'] : ['happy', 'trait1']).filter((x) => u[x]);
+    let t = 0; for (const x of seq) { setTimeout(() => cardOnce(x), t); t += (u[x] || 4) * 100 + 120; }
+    cardFx(null, 4); cardSay(cardLine(id, 'happy') || '♪');
+    return;
+  }
+  if (cardTool === a) { setTool(null); if (careDone(a, globalThis.WEBPET_HOME[a](st, id, hooks), id)) { if (a === 'feed') cardOnce('eat'); else { cardOnce('shake'); cardDrops(); } } return; }
   setTool(a);
   toast(a === 'feed' ? '點一下牠就會吃' : '在牠身上來回刷');
 });
 // 卡片上的寵物：游標在牠身上變成手，來回搓＝摸摸（冒愛心）
 const cardHit = (e) => { const cv = $('preview'), h = cv._hit; if (!h) return false; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (cv.width / r.width), y = (e.clientY - r.top) * (cv.height / r.height); return x >= h.x - 4 && x <= h.x + h.w + 4 && y >= h.y - 4 && y <= h.y + h.h + 4; };
 let cardRub = { x: 0, dir: 0, rev: [], acc: 0, t: 0 }, cardAnimT = 0, scrub = 0;
+// 卡片上的寵物講一句、做一個動作（照動作的格數放完一次）
+function cardSay(text, ms = 1600) {
+  if (!text) return;
+  const room = $('room'); room.querySelector('.card-say')?.remove();
+  const el = document.createElement('div'); el.className = 'card-say'; el.textContent = text;
+  const cv = $('preview'), h = cv._hit, rr = room.getBoundingClientRect(), cr = cv.getBoundingClientRect(), k = cr.width / cv.width;
+  el.style.left = `${cr.left - rr.left + (h ? (h.x + h.w / 2) * k : cr.width / 2)}px`; el.style.top = `${Math.max(28, cr.top - rr.top + (h ? h.y * k : 20) - 4)}px`;
+  room.appendChild(el); setTimeout(() => el.remove(), ms);
+}
+function cardOnce(anim, ms) {
+  const cv = $('preview'), u = cv._u, n = u?.frames?.[anim];
+  if (!n) return 0;
+  cv._anim = anim; clearTimeout(cardAnimT);
+  const len = ms || n * 100 + 100;
+  cardAnimT = setTimeout(() => { cv._anim = null; }, len);
+  return len;
+}
+const cardLine = (id, kind) => { const p = st.owned[id], L = p?.stage === 'baby' ? globalThis.WEBPET_BABY_LINES?.[kind] : CATALOG[id]?.lines?.[kind]; return L?.length ? L[Math.floor(Math.random() * L.length)] : ''; };
+function cardDrops() {
+  const room = $('room'), cv = $('preview'), h = cv._hit, rr = room.getBoundingClientRect(), cr = cv.getBoundingClientRect(), k = cr.width / cv.width;
+  const cx = cr.left - rr.left + (h ? (h.x + h.w / 2) * k : cr.width / 2), cy = cr.top - rr.top + (h ? (h.y + h.h * 0.4) * k : 60);
+  for (let i = 0; i < 12; i++) {
+    const d = document.createElement('i'); d.className = 'card-drop'; d.style.left = `${cx}px`; d.style.top = `${cy}px`; room.appendChild(d);
+    const a = Math.random() * Math.PI - Math.PI, sp = 25 + Math.random() * 35;
+    d.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * sp}px,${Math.sin(a) * sp + 30}px)`, opacity: 0 }], { duration: 600 + Math.random() * 300, easing: 'cubic-bezier(.2,.6,.6,1)' }).finished.then(() => d.remove(), () => d.remove());
+  }
+}
 function cardFx(anim, hearts = 0, e) {
   const cv = $('preview'), room = $('room');
   if (anim) { cv._anim = anim; clearTimeout(cardAnimT); cardAnimT = setTimeout(() => { cv._anim = null; }, 900); }
@@ -528,11 +564,20 @@ $('room').addEventListener('pointermove', (e) => {
   cardRub.acc += Math.abs(dx);
   const id = V();
   if (cardTool === 'bath') {   // 海綿刷：刷夠了就洗好
+    if (!scrub) {   // 剛開始刷：討厭洗澡的先耍賴（嚇一跳／柴犬躺地），不討厭的乖乖站著
+      const hate = CATALOG[id]?.hates?.includes('bath');
+      if (hate) { cardSay(cardLine(id, 'bath') || '不要！'); cardOnce(CATALOG[id]?.special === 'stubborn' && $('preview')._u?.frames?.trait1 ? 'trait1' : 'startle'); }
+      else cardSay(cardLine(id, 'happy') || '♪');
+    }
     scrub += Math.abs(dx);
     let bar = room.querySelector('.scrub'); if (!bar) { bar = document.createElement('div'); bar.className = 'scrub'; bar.innerHTML = '<i></i>'; room.appendChild(bar); }
     bar.firstChild.style.width = `${Math.min(100, scrub / 6)}%`;
     if (cardRub.acc > 40) { cardRub.acc = 0; cardFx(null, 0); bubble(e); }
-    if (scrub >= 600) { const r = globalThis.WEBPET_HOME.bath(st, id, hooks); setTool(null); if (careDone('bath', r, id)) cardFx('happy', 3); }
+    if (scrub >= 600) {
+      const r = globalThis.WEBPET_HOME.bath(st, id, hooks), hate = CATALOG[id]?.hates?.includes('bath');
+      setTool(null);
+      if (careDone('bath', r, id)) { cardOnce('shake'); cardDrops(); setTimeout(cardDrops, 300); cardSay(hate ? '哼…是有比較香啦' : '香香的'); }
+    }
     return;
   }
   if (cardTool) return;
@@ -545,7 +590,7 @@ $('room').addEventListener('pointermove', (e) => {
 });
 function bubble(e) {
   const room = $('room'), rr = room.getBoundingClientRect();
-  const el = document.createElement('i'); el.className = 'card-bubble';
+  const el = document.createElement('img'); el.className = 'card-bubble'; el.src = icon('bubbles'); el.alt = '';
   el.style.left = `${e.clientX - rr.left + (Math.random() - 0.5) * 20}px`; el.style.top = `${e.clientY - rr.top}px`; room.appendChild(el);
   el.animate([{ transform: 'translate(-50%,0) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-24px) scale(1.1)', opacity: 0 }], { duration: 700 }).finished.then(() => el.remove(), () => el.remove());
 }
@@ -554,7 +599,7 @@ $('room').addEventListener('click', (e) => {
   if (!cardHit(e)) return setTool(null);
   const id = V(), r = globalThis.WEBPET_HOME.feed(st, id, hooks);
   setTool(null);
-  if (careDone('feed', r, id)) cardFx('eat', 2);
+  if (careDone('feed', r, id)) { cardOnce('eat', 1600); cardFx(null, r.fav ? 3 : 1); if (r.fav) cardSay('最喜歡這個！'); }
 });
 $('room').addEventListener('pointerleave', () => { if (!cardTool) $('room').style.cursor = ''; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardTool) setTool(null); });
