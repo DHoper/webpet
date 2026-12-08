@@ -58,15 +58,15 @@ async function syncPomo() {
 chrome.alarms.onAlarm.addListener(async (a) => {
   if (a.name === 'badge') return badge();
   if (a.name === 'pomo') {
-    const s = await S.load();
+    const { s, base } = await loadB();
     if (s.pomo.mode === 'idle') return;
     const was = S.pomoFinish(s);
     if (was === 'focus') {
       S.pomoStart(s, 'break');
-      s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s });
+      await commit(s, base);
       remind('focusEnd', 'pomo', '專心結束', `+${globalThis.WEBPET_EARN.pomodoro} 小魚乾，休息 ${s.pomo.brk} 分鐘`);
     } else {
-      s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s });
+      await commit(s, base);
       remind('breakEnd', 'pomo', '休息結束', '要再專心一輪嗎？');
     }
     return;
@@ -80,11 +80,24 @@ chrome.alarms.onAlarm.addListener(async (a) => {
 });
 
 // 工具列圖示上的小標記：有魚上鉤＝紅色「!」；其他在等你的事（收成、旅行回來、魚餓、東西做滿、週目標可領）＝件數
-async function badge() {
+// 背景寫回存檔前再讀一次：讀進來之後別處（小視窗按了休息、網頁上的動物）又寫過，就三方合併，不要用舊的蓋掉
+async function loadB() {
+  const raw = (await chrome.storage.local.get(S.KEY))[S.KEY], base = JSON.stringify(raw ?? null);
+  return { s: S.fromRaw(raw ? JSON.parse(base) : raw), base };
+}
+async function commit(s, base) {
+  const cur = (await chrome.storage.local.get(S.KEY))[S.KEY];
+  if (cur && base !== 'null' && JSON.stringify(cur) !== base) s = S.repair(S.merge3(JSON.parse(base), s, cur));
+  s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s });
+  return s;
+}
+let badgeQ = Promise.resolve();
+function badge() { return (badgeQ = badgeQ.then(badgeRun, badgeRun)); }   // 一次跑一個，不要兩份同時算
+async function badgeRun() {
   try {
-    const s = await S.load(), now = Date.now();
+    let { s, base } = await loadB(); const now = Date.now();
     // 點點小舖：關著小視窗時客人照樣上門，有新客人在櫃台就存回去，圖示上的件數也會算
-    if (s.store) { const o = globalThis.WEBPET_STORE.tick(s, now); if (o.changed) { s._w = 'bg'; await chrome.storage.local.set({ [S.KEY]: s }); } }
+    if (s.store) { const o = globalThis.WEBPET_STORE.tick(s, now); if (o.changed) s = await commit(s, base); }
     const al = S.alerts(s, now), bite = al.bite, n = S.badgeCount(al);
     await chrome.action.setBadgeBackgroundColor({ color: bite ? '#E0533F' : '#F2A93B' });
     await chrome.action.setBadgeText({ text: bite ? '!' : n ? String(n) : '' });
