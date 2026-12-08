@@ -925,7 +925,7 @@ function renderStore() {
     const pri = (m) => (m.soon ? 0 : m.sale ? 1 : m.hot ? 2 : m.cool ? 4 : m.short ? 5 : 3);
     const rows = Object.keys(SR.GOODS).filter((k) => SR.catOpen(st, SR.GOODS[k].cat) && SR.inSeason(k)).map((k) => ({ k, m: SR.mkt(k) }))
       .sort((x, y) => pri(x.m) - pri(y.m) || (S.wh[x.k]?.n || 0) - (S.wh[y.k]?.n || 0)).slice(0, 4);
-    $('st-news').innerHTML = `<div class="mk-h"><b>今日行情</b><span class="mk-cols"><i>進</i><i>賣</i></span><button type="button" class="btn px sm" id="mk-all">全部商品</button></div>`
+    $('st-news').innerHTML = `<div class="mk-h"><b>今日行情</b><span class="mk-cols">進 → 賣</span><button type="button" class="btn px sm" id="mk-all">全部商品</button></div>`
       + rows.map(({ k, m }) => { const g = SR.GOODS[k], c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
         return `<div class="mk-r"><img src="${icon(k)}" alt=""><span class="mk-n"><b>${g.name}</b>${mkTag(m)}</span><span class="mk-p">${c}<i>→</i>${m.price}</span><span class="mk-w">${have ? `存 ${have}` : ''}</span><button type="button" class="btn px sm" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button></div>`; }).join('');
     $('st-news').hidden = false;
@@ -944,7 +944,8 @@ function renderStore() {
   // 櫃台：店員站在櫃台後面，客人排在前面，頭上是要買的東西
   const ct = $('st-counter'), now = Date.now(), hot = SR.hotTag(now);
   const cname = (id) => SR.FOLK[id]?.name || '';
-  const desk = `<button class="st-desk" type="button" aria-label="店員">${sf ? `<img src="${petThumb(sf.id)}" alt="">` : '<i>？</i>'}<span>${sf ? `${esc(nameOf(sf.id))} Lv${sf.lv}` : '沒有店員'}</span></button>`;
+  const desk = sf ? `<button class="st-desk" type="button" aria-label="店員"><img src="${petThumb(sf.id)}" alt=""><span>${esc(nameOf(sf.id))} Lv${sf.lv}</span></button>`
+    : `<button class="st-desk none" type="button" aria-label="找店員"><img class="st-till" src="${icon('st_reg')}" alt=""><b class="st-hire">徵店員</b></button>`;
   const line = S.q.length ? S.q.map((c) => {
     const tired = now - c.at > SR.patience(st) * 0.7;
     const reg = SR.isRegular(st, c.who);
@@ -952,7 +953,7 @@ function renderStore() {
   }).join('') : `<p class="st-empty">${!S.open ? (S.shelf.some(Boolean) || S.case.some(Boolean) ? '休息中，開店才有客人' : '先把東西擺上架再開店') : !(S.shelf.some(Boolean) || S.case.some(Boolean)) ? '先把東西擺上架' : b.v >= SR.dayCap(st) ? '今天的客人都來過了<button class="btn px sm st-rest">休息省店租</button>' : '等客人上門…'}</p>`;
   // 還沒做過生意：三步驟（進貨 → 上架 → 開店），做到的打勾，點了直接去
   const stocked = S.shelf.some(Boolean) || S.case.some(Boolean), haveGoods = stocked || SR.stockable(st, 'shelf').length || SR.stockable(st, 'case').length;
-  const steps = !S.served && !S.q.length && !(haveGoods && stocked && S.open) ? `<ol class="st-steps">${[[haveGoods, '進貨', 'supply'], [stocked, '擺上貨架', 'stock'], [S.open, '開店', 'open']].map(([ok, t, go]) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-step="${go}">${t}</button></li>`).join('')}</ol>` : '';
+  const steps = !S.served && !S.q.length && !(haveGoods && stocked && S.open) ? `<ol class="st-steps">${[[haveGoods, '進貨', 'supply', 'box'], [stocked, '上架', 'stock', 'st_shelf'], [S.open, '開店', 'open', 'st_sign']].map(([ok, t, go, im], i, a) => { const cur = !ok && a.slice(0, i).every((x) => x[0]); return `<li class="${ok ? 'ok' : cur ? 'cur' : ''}"><button type="button" data-step="${go}"><img src="${icon(im)}" alt=""><b>${t}</b>${ok ? `<i class="st-chk">${ic('check', 's')}</i>` : ''}</button></li>`; }).join('')}</ol>` : '';
   // 牆上的貨架：架上有什麼一眼看到，賣掉就空；擴充後格子變多
   const wall = `<div class="st-wall" aria-hidden="true">${[...S.shelf, ...S.case].map((x, i) => `<span class="${i >= S.shelf.length ? 'cs' : ''}">${x ? `<img src="${icon(x.k)}" alt="">${x.n > 1 ? `<i>${x.n}</i>` : ''}` : ''}</span>`).join('')}</div>`;
   ct.className = `st-counter px decor-${S.decor || 'plain'}`;

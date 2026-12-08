@@ -944,7 +944,10 @@
       if (it.surface) {
         const r = it.surface.getBoundingClientRect();
         if (!it.surface.isConnected || r.top < 0 || r.top > innerHeight || it.x < r.left || it.x > r.right) {
-          it.lift = Math.max(0, floorY(it.x) - r.top); it.surface = null; it.vy = 0;
+          // 平台被捲出畫面或不見了：直接回到地上（以前從原本平台的位置掉，會先跑到畫面最上面再掉下來）
+          const gone = !it.surface.isConnected || r.top < 0 || r.top > innerHeight;
+          it.lift = gone ? 0 : Math.max(0, Math.min(floorY(it.x) - r.top, floorY(it.x) - 40)); it.surface = null; it.vy = 0;
+          if (gone) { it.placed.x = it.x / VW(); save(); }
         }
       }
       // 空中：往下掉，落地小彈一下
@@ -1001,7 +1004,8 @@
       const kick = (spec.dog ? 1 : 0.7) * (240 + Math.random() * 260) * me.dir;
       once(spec.cat ? 'pounce' : 'swipe', () => {
         it.vx = kick;
-        N().mood = clamp(N().mood + 5); love(1); save();
+        N().mood = clamp(N().mood + 5); love(1); save(); hearts(1);
+        if (Math.random() < 0.5) say(pick('happy') || '♪', 1200);
         if (ITEMS[pl.item]?.fetch && spec.dog) bump('fetches');
         if (Math.random() < 0.6) later(() => { if (free()) walkTo(Math.max(40, Math.min(VW() - 40, it.x)), () => once('happy'), true); }, 500);
       });

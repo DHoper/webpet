@@ -61,6 +61,12 @@
   // 壞掉的存檔（匯入的、舊版的、寫到一半的）：數字不是數字就補回合理的值，不要讓整個擴充功能壞掉
   function repair(s, base = fresh()) {
     const num = (v, d) => (Number.isFinite(v) ? v : d);
+    // 舊存檔：玩具、小窩以前可以買很多個，現在一種一個就夠（可以一直用）；多的照當初的價錢退回
+    { const OLD = { ball: 60, yarn: 60, frisbee: 90, mousetoy: 50, duck: 70, pompom: 40, bed: 200, cushion: 120, box: 60, hammock: 280, mat: 100, onsen: 300, pool: 260 };
+      for (const [k, p0] of Object.entries(OLD)) {
+        const n = (s.inv?.[k] || 0) + ((s.placed || []).some((x) => x.item === k) ? 1 : 0);
+        if (n > 1) { const extra = Math.min(s.inv[k], n - 1); s.inv[k] -= extra; if (!s.inv[k]) delete s.inv[k]; s.coins = (s.coins || 0) + extra * p0; }
+      } }
     // 舊存檔沒有幫手：帶在身上那隻本來就有釣魚／挖礦技能的，直接派牠
     if (!s.helpers || typeof s.helpers !== 'object') {
       s.helpers = {};
@@ -238,7 +244,7 @@
   function buy(s, item, qty = 1) {
     const it = ITEMS[item];
     if (!it || !it.price) return false;
-    if (it.once && s.inv[item] > 0) return false; // 魚缸這類只要一個
+    if (it.once && (s.inv[item] > 0 || s.placed?.some((x) => x.item === item))) return false; // 魚缸、玩具、小窩：一種只要一個（可以一直用）
     if (it.kind === 'gear') {   // 裝備的第一階：買了就一直有
       const W = globalThis.WEBPET_WORLD;
       if (W?.hasGear(s, item) || (it.lv && W.level(s) < it.lv)) return false;
