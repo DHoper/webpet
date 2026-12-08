@@ -46,6 +46,8 @@
     g_mooncake: { name: '月餅', cat: 'season', c: 25, p: 56, box: 8, d: 5, m: [8, 9] },
     g_melon: { name: '西瓜', cat: 'season', c: 20, p: 44, box: 6, d: 3, m: [6, 7, 8] },
   };
+  // 基本利潤壓低：參考賣價只比進價高三成多（以前寫死兩倍，擺上去就賺一倍）；要賺多靠時機：紅之前囤、退燒前賣
+  for (const g of Object.values(GOODS)) g.p = Math.max(g.c + 3, Math.round(g.c * 1.6));
   // 季節限定：只有那幾個月批發商才有貨；過季還擺著的沒人要（客人願意付的價錢打五折）
   const inSeason = (k, now = Date.now()) => !GOODS[k]?.m || GOODS[k].m.includes(new Date(now).getMonth() + 1);
   for (const [k, g] of Object.entries(GOODS)) if (!ITEMS[k]) ITEMS[k] = { name: g.name, kind: 'retail', cat: g.cat, desc: `${CATS[g.cat]}・跟批發商進貨` };
@@ -131,7 +133,16 @@
   function trendAt(d) {
     const cyc = Math.floor(d / 6), ph = d - cyc * 6, keys = Object.keys(GOODS);
     const k = keys[Math.floor(seeded('tr' + cyc) * keys.length)];
-    return { k, ph, mult: ph >= 1 && ph <= 3 ? 1.5 : ph >= 4 ? 0.8 : 1, hot: ph >= 1 && ph <= 3, soon: ph === 0, cool: ph >= 4 };
+    // 一輪 6 天：0 傳聞、1～3 正紅、4～5 退燒。紅的時候賣價漲，進價也漲（大家都在搶貨）；退燒時兩邊都掉
+    const PM = [1, 1.45, 1.65, 1.5, 0.8, 0.85], CM = [1, 1.2, 1.4, 1.45, 0.85, 0.9];
+    return { k, ph, mult: PM[ph], cmult: CM[ph], hot: ph >= 1 && ph <= 3, soon: ph === 0, cool: ph >= 4 };
+  }
+  // 傳聞不一定準：傳聞那天，有三分之二是真的要紅的那樣，其他時候是假消息
+  function rumorAt(d) {
+    const t = trendAt(d); if (!t.soon) return null;
+    if (seeded('rm' + d) < 0.66) return t.k;
+    const keys = Object.keys(GOODS).filter((k) => k !== t.k);
+    return keys[Math.floor(seeded('rm2' + d) * keys.length)];
   }
   // ---------- 今天店裡的事（照日期算，同一天大家一樣；不用操作，只是讓每天不一樣）----------
   //   rain 下雨：雨傘、熱飲好賣，客人少一點・trip 學校遠足：白天一群小孩搶零食和玩具
@@ -178,13 +189,13 @@
   }
   function mkt(k, now = Date.now()) {
     const g = GOODS[k]; if (!g) return null;
-    const d = dayNo(now), t = trendAt(d), tm = t.k === k ? t.mult : 1;
+    const d = dayNo(now), t = trendAt(d), tm = t.k === k ? t.mult : 1, cm = t.k === k ? t.cmult : 1, rm = rumorAt(d);
     const r = seeded('sale' + d), keys = Object.keys(GOODS);
     const sale = [keys[Math.floor(r * keys.length)], keys[Math.floor(seeded('sale2' + d) * keys.length)]];
     const short = seeded('short' + d) < 0.2 ? keys[Math.floor(seeded('short3' + d) * keys.length)] : null;
     const price = Math.max(1, Math.round(g.p * drift(k, d) * seasonK(k, now) * tm));
-    const cost = Math.max(1, Math.round(g.c * (0.92 + seeded('c' + k + d) * 0.16) * (sale.includes(k) ? 0.75 : 1) * (short === k ? 1.3 : 1)));
-    return { price, cost, sale: sale.includes(k), short: short === k, hot: t.k === k && t.hot, cool: t.k === k && t.cool, soon: t.k === k && t.soon };
+    const cost = Math.max(1, Math.round(g.c * (0.92 + seeded('c' + k + d) * 0.16) * (sale.includes(k) ? 0.75 : 1) * (short === k ? 1.3 : 1) * cm));
+    return { price, cost, sale: sale.includes(k), short: short === k, hot: t.k === k && t.hot, cool: t.k === k && t.cool, soon: rm === k };
   }
   // 跟批發商的交情：同一樣賣越多，進價越便宜（最多 85 折）
   const loyalK = (s, k) => 1 - Math.min(0.15, (ensure(s).sold[k]?.n || 0) / 2000);
@@ -194,7 +205,8 @@
     const d = dayNo(now), t = trendAt(d), n = [];
     const nm = (k) => GOODS[k].name;
     // «» 夾住的是每天會換的部分（商品、類別），畫面上會用顏色標出來
-    if (t.soon) n.push({ e: 'soon', k: t.k, t: `«${nm(t.k)}»明天會變熱門` });
+    const rm = rumorAt(d);
+    if (rm) n.push({ e: 'soon', k: rm, t: `聽說«${nm(rm)}»明天會紅（不一定準）` });
     if (t.hot) n.push({ e: 'hot', k: t.k, t: `«${nm(t.k)}»現在最好賣` });
     if (t.cool) n.push({ e: 'cool', k: t.k, t: `«${nm(t.k)}»開始退燒，價錢會往下掉` });
     for (const k of Object.keys(GOODS)) { const m = mkt(k, now); if (m.sale) n.push({ e: 'sale', k, t: `«${nm(k)}»今天進價便宜` }); if (m.short) n.push({ e: 'short', k, t: `«${nm(k)}»缺貨，進價變貴` }); }
@@ -261,7 +273,7 @@
   }
 
   // ---------- 營業成本：店租（店越大越貴）＋店員薪水（親密度越高越貴），營業中每小時扣 ----------
-  function rentPerDay(s) { const S = ensure(s); return 80 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign + 20 * S.up.light + 30 * S.up.seat; }
+  function rentPerDay(s) { const S = ensure(s); return 50 + 25 * (S.shelf.length - 4) + 30 * S.case.length + 40 * S.up.sign + 20 * S.up.light + 30 * S.up.seat; }
   function wagePerDay(s) { const f = staffOf(s); return f ? 30 + 10 * f.lv : 0; }
 
   // ---------- 帳本：每天一頁 ----------
@@ -293,6 +305,13 @@
     return Math.max(1, p);
   }
   const priceRange = (s, k) => { const r = ref(s, k); return [Math.max(1, Math.round(r * 0.5)), Math.round(r * 2)]; };
+  // 同一樣今天賣越多，後面的客人越不想買（賣到第 8 個左右，想買的人少一半）
+  function satK(s, k, now = Date.now()) {
+    const S = ensure(s), d = ST().today(now);
+    if (S.dsold?.d !== d) S.dsold = { d, m: {} };
+    return 1 / (1 + (S.dsold.m[k] || 0) / 12);
+  }
+  function satAdd(s, k, now = Date.now()) { satK(s, k, now); const m = ensure(s).dsold.m; m[k] = (m[k] || 0) + 1; }
   // 客人願不願意買：定價 ÷ 建議價
   function buyChance(price, r) {
     const x = price / r;
@@ -460,7 +479,8 @@
     let dear = null;
     for (const [w, i] of offer.slice(0, want)) {
       const sl = slots(s, w)[i], r = wantRef(s, sl.k, who, now);
-      if (Math.random() > buyChance(sl.price, r)) { if (sl.price > r) { dear = sl.k; sl.no = (sl.no || 0) + 1; } continue; }
+      if (Math.random() > buyChance(sl.price, r) * satK(s, sl.k, now)) { if (sl.price > r) { dear = sl.k; sl.no = (sl.no || 0) + 1; } continue; }
+      satAdd(s, sl.k, now);
       got.push({ k: sl.k, price: sl.price, w, cost: sl.cost ?? costOf(s, sl.k), exp: sl.exp || 0, fav: likes(who).includes(tagOf(sl.k)) });
       repAdd(s, Math.max(-0.5, Math.min(1, (1 - sl.price / r) * 3)));   // 划算：口碑變好；偏貴：小扣
       sl.n -= 1;
@@ -665,7 +685,7 @@
 
   globalThis.WEBPET_STORE = {
     ensure, kindOf, ref, priceRange, est, costOf, addCost, inputCost, SUPPLY, supplyPrice, buySupply, rentPerDay, wagePerDay, book, profit, SPOIL, dayCap,
-    CAT_LIC, EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
+    rumorAt, satK, CAT_LIC, EVENTS, eventAt, eventNow, bulkCheck, fillBulk, DECOR, buyDecor, setFeature, inSeason, SHELF, SELF_WAITS, setOpen: (s, on) => { ensure(s).open = !!on; }, TAG_NAME, tagOf, likes, FOLK, REGULAR, folkOf, isRegular, tipOf, hotTag, wantRef, makeOrder, fillOrder, orderPool, ORDER_H, buyChance, stock, unstock, setPrice, tick, checkout, checkoutAll, total, upgrade, nextCost, setStaff, staffOf, staffLv, STAFF_XP, STAFF_WAIT, LV_XP, storeLv, lvNext, addXp, LICENSE, hasLic, buyLicense, UP_LV, upLv, snapshot, away, CATS, GOODS, isGoods, catOpen, handmade, mkt, wholesale, news, buyBox, seasonK, trendAt, dayNo, loyalK, PACK_BOX, PACK_COST, PACK_PRICE, SETS, RARE_NAME, stickers, buyPackBox, rackPacks, openPack, albumProgress, claimSet, SET_PRIZE, sellDupes, DUP_PRICE, patience, helps, rate, hourRate, peakNow, PEAKS, stockable,
     SLOT_MAX, SHELF, CASE, SIGN_COST, QUEUE_MAX, PATIENCE, EVERY,
   };
 })();

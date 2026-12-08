@@ -1167,7 +1167,7 @@ function drawSlots(where) {
       li.firstChild.addEventListener('click', () => stockSheet(where, i));
     } else {
       const r = SR.ref(st, sl.k), x = sl.price / r, tag = x <= 0.85 ? 'cheap' : x >= 1.3 ? 'dear' : '', cost = sl.cost ?? SR.costOf(st, sl.k);
-      li.innerHTML = `<img src="${icon(sl.k)}" alt=""><b>${ITEMS[sl.k].name}<small>×${sl.n}</small>${SR.isGoods(sl.k) ? mkTag(SR.mkt(sl.k)) : ''}</b>
+      li.innerHTML = `<img src="${icon(sl.k)}" alt=""><b>${ITEMS[sl.k].name}<small>×${sl.n}</small>${SR.isGoods(sl.k) ? mkTag(SR.mkt(sl.k)) : ''}${SR.satK(st, sl.k) < 0.65 ? '<em class="mk cool" title="今天賣太多了，客人比較不想買">賣膩了</em>' : ''}</b>
         <span class="st-price ${tag}"><button data-d="-1" aria-label="便宜一點">−</button><span><span class="price">${COIN}${sl.price}</span></span><button data-d="1" aria-label="貴一點">＋</button></span>
         <small class="st-m ${sl.price - cost < 0 ? 'neg' : ''}">${sl.no ? `<em>嫌貴 ${sl.no}</em>・` : ''}<button class="st-mk" title="照行情定價"${sl.price === r ? ' disabled' : ''}>行情 ${r}</button>・${SR.isGoods(sl.k) ? `賺 ${sl.price - cost}` : '手作'}${sl.exp ? `・${Math.max(1, Math.ceil((sl.exp - Date.now()) / 3600e3))} 小時壞` : ''}</small>`;
       li.querySelector('.st-mk').addEventListener('click', () => { SR.setPrice(st, where, i, r); save(); drawSlots(where); });
@@ -1192,7 +1192,7 @@ function bookSheet() {
 // 進貨：批發商的原料，買回來在工坊加工
 // 進貨：批發商品一箱一箱進（分類），加上鹽、糖、銀鍊這些材料
 let supplyCat = 'snack';
-function mkTag(m) { return m.hot ? '<em class="mk hot">正紅</em>' : m.soon ? '<em class="mk soon">要紅</em>' : m.cool ? '<em class="mk cool">退燒</em>' : m.sale ? '<em class="mk sale">特價</em>' : m.short ? '<em class="mk short">缺貨</em>' : ''; }
+function mkTag(m) { return m.hot ? '<em class="mk hot">正紅</em>' : m.soon ? '<em class="mk soon">傳聞</em>' : m.cool ? '<em class="mk cool">退燒</em>' : m.sale ? '<em class="mk sale">特價</em>' : m.short ? '<em class="mk short">缺貨</em>' : ''; }
 function supplySheet() {
   const lv = WD.level(st), S = SR.ensure(st);
   const el = sheet(`<div class="iv-head"><div><b>進貨</b></div></div><ul class="news" id="sp-news"></ul><div class="psel sp-tabs" role="radiogroup"></div><ul class="list sp-list"></ul>`);

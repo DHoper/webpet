@@ -78,6 +78,14 @@ ok((oc.closed && !y.store.open || y.store.served > 0) && y.coins >= 0, '付不�
   ok(SR.upgrade(u, 'reg') && u.store.up.reg === 1, '買收銀機');
   { const c0 = u.coins; SR.buyDecor(u, 'wood'); SR.buyDecor(u, 'plain'); SR.buyDecor(u, 'wood'); ok(u.store.decor === 'wood' && u.coins === c0 - SR.DECOR.wood.cost, '裝潢買過可以換回來，不用再付錢'); }
   const z2 = S.fresh(); z2.coins = 1e5; SR.ensure(z2); ok(!SR.buyDecor(z2, 'gem'), '等級不夠不能換水晶藝廊'); }
+// 小舖難度：利潤不再寫死兩倍、紅的時候進價也漲、傳聞不一定準、同一樣賣多會膩
+{ const g = SR.GOODS.g_candy; ok(g.p / g.c < 1.8, `水果糖參考價 ${g.p}、進價 ${g.c}（不再是兩倍）`);
+  let real = 0, n = 0, hotC = 0, hotN = 0;
+  for (let d = 0; d < 600; d++) { const r = SR.rumorAt(d); if (r) { n++; if (r === SR.trendAt(d).k) real++; } const t = SR.trendAt(d); if (t.hot) { hotC += t.cmult; hotN++; } }
+  ok(real / n > 0.55 && real / n < 0.8, `傳聞成真 ${Math.round(real / n * 100)}%`);
+  ok(hotC / hotN > 1.2, '正紅時進價也比較貴');
+  const z = S.fresh(); SR.ensure(z); const k0 = SR.satK(z, 'g_candy'); for (let i = 0; i < 12; i++) z.store.dsold.m.g_candy = (z.store.dsold.m.g_candy || 0) + 1;
+  ok(k0 === 1 && SR.satK(z, 'g_candy') < 0.6, '同一樣今天賣了 12 個，想買的人少一半以上'); }
 // 口碑：定太貴客人嫌貴走掉，口碑下降
 const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active = 'cat_grey'; x.coins = 5000; x.inv = { cheese: 10 }; SR.ensure(x); SR.stock(x, 'shelf', 0, 'cheese', 10); SR.setOpen(x, true);
 SR.setPrice(x, 'shelf', 0, 9999); const t2 = new Date().setHours(9, 0, 0, 0); x.store.last = t2; SR.tick(x, t2 + 12 * 3600e3);
