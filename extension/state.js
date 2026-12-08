@@ -278,7 +278,7 @@
   }
   const skillAt = (s, role) => { const id = helper(s, role); return id ? globalThis.WEBPET_SKILLS?.[id]?.id || null : null; };
   // 技能等級 1～5：花小魚乾升級。每升一級，技能的加成多 10%（5 級＝加成 ×1.4）；生產型的在家做得快 10%
-  const SKILL_UP = [300, 800, 2000, 5000];   // 1→2、2→3、3→4、4→5
+  const SKILL_UP = [800, 2000, 5000, 12000];   // 1→2、2→3、3→4、4→5
   const SKILL_MAX = SKILL_UP.length + 1;
   const skillLv = (s, id = s.active) => Math.max(1, Math.min(SKILL_MAX, s?.owned?.[id]?.skillLv || 1));
   const skillK = (s, id = s.active) => 1 + 0.1 * (skillLv(s, id) - 1);
@@ -296,7 +296,7 @@
   }
   // 分享圖的裝飾：預設送幾樣，其他用小魚乾解鎖（s.shareOwn = { bg: [], frame: [], st: [] }）
   const DECO_FREE = { bg: ['meadow', 'room'], frame: ['ink', 'wood'], st: ['heart', 'star', 'paw'] };
-  const DECO_PRICE = { bg: 800, frame: 500, st: 300 };
+  const DECO_PRICE = { bg: 2000, frame: 1200, st: 800 };
   function shareOwn(s) {
     if (!s.shareOwn) {   // 舊存檔：已經在用的裝飾算你的
       const d = s.shareDeco || {};
@@ -311,7 +311,7 @@
     return true;
   }
   // 花色：每隻有自己現在的花色，第一次換免費，之後每個花色 400 解鎖（p.colours＝解鎖的、p.colourFree＝還有一次免費）
-  const COLOUR_PRICE = 400;
+  const COLOUR_PRICE = 1500;
   function colourInfo(p) {
     if (!p.colours) { p.colours = p.colour ? [p.colour] : []; p.colourFree = true; }
     return p;

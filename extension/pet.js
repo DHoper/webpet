@@ -536,7 +536,8 @@
   function placeItem(it) {
     const base = it.surface ? it.surface.getBoundingClientRect().top : floorY(it.x);
     if (it.carried) { it.x = me.x + me.dir * ((unit?.mouth ?? 22) - 2) * S; it.lift = (isBaby() ? 8 : 12) * S; }
-    css(it.el, 'transform', `translate(${Math.round((it.x - it.size / 2) * 10) / 10}px, ${Math.round((base - (it.h || it.size) + 2 - (it.lift || 0)) * 10) / 10}px)`);
+    // 滾動的旋轉要接在位移後面（用 CSS 的 rotate 屬性會繞著畫面左上角轉，球就飛到畫面最上面）
+    css(it.el, 'transform', `translate(${Math.round((it.x - it.size / 2) * 10) / 10}px, ${Math.round((base - (it.h || it.size) + 2 - (it.lift || 0)) * 10) / 10}px)${it.rot ? ` rotate(${Math.round(it.rot)}deg)` : ''}`);
   }
   function removeItem(it, sparkle) {
     items.delete(it);
@@ -963,7 +964,7 @@
       it.x += it.vx * dt;
       it.vx *= Math.pow(0.25, dt);
       if (it.x < 20 || it.x > VW() - 20) { it.x = Math.max(20, Math.min(VW() - 20, it.x)); it.vx = -it.vx * 0.5; }
-      it.el.style.rotate = `${(it.x / (it.size * 0.5)) * 57}deg`;
+      it.rot = ((it.x / (it.size * 0.5)) * 57) % 360;
       if (Math.abs(it.vx) < 8) { it.vx = 0; it.placed.x = it.x / VW(); save(); }
     }
   }
@@ -2968,6 +2969,7 @@
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
     if (msg?.type === 'toast') { toast(msg.html || '測試通知', msg.act); return; }   // 測試用：跳一則通知
     if (msg?.type === 'scare') { scared(performance.now()); return; }   // 測試用：嚇牠一下
+    if (msg?.type === 'toys') return void reply([...placedEls.values()].map((it) => ({ x: Math.round(it.x), lift: Math.round(it.lift || 0), vx: Math.round(it.vx || 0), vy: Math.round(it.vy || 0), surf: !!it.surface, base: Math.round(baseOf(it)), drag: !!it.dragging })));   // 測試用：網頁上的東西在哪
     // </測試>
     if (msg?.type === 'where') {   // 拍照用：寵物在畫面上的位置
       if (!settings.enabled || me.mode === 'hidden' || !unit || document.visibilityState !== 'visible') return void reply(null);

@@ -36,7 +36,7 @@ globalThis.WEBPET_ITEMS = {
   box: { name: '紙箱', kind: 'home', use: 'bed', price: 400, once: true, desc: '鑽進去睡最安心' },
   hammock: { name: '小吊床', kind: 'home', use: 'bed', price: 2000, once: true, desc: '搖啊搖，睡得更香' },
   mat: { name: '野餐墊', kind: 'home', use: 'seat', price: 600, once: true, desc: '坐在上面曬太陽' },
-  tank: { name: '魚缸', kind: 'tool', price: 200, once: true, desc: '養釣到的魚，在牧場打開' },
+  tank: { name: '魚缸', kind: 'tool', price: 1500, once: true, desc: '養釣到的魚，在牧場打開' },
   onsen: { name: '溫泉桶', kind: 'home', use: 'bath', price: 2500, once: true, desc: '水豚泡湯專用，其他動物也會去泡' },
   pool: { name: '小泳池', kind: 'home', use: 'bath', price: 1800, once: true, desc: '企鵝、水豚最愛，大家都能泡' },
   // 收集品（賣掉換小魚乾）
@@ -251,20 +251,20 @@ globalThis.WEBPET_WATERS = {
 };
 // 魚缸裝飾：買了放進魚缸，加觀賞值；bub＝會冒泡泡
 globalThis.WEBPET_DECOR = {
-  shells: { name: '海星貝殼', price: 120, pt: 1 },
-  coral: { name: '粉珊瑚', price: 200, pt: 2 },
-  arch: { name: '石拱門', price: 250, pt: 2 },
-  helmet: { name: '潛水頭盔', price: 300, pt: 2, bub: true },
-  chest: { name: '寶箱', price: 350, pt: 2, bub: true },
-  castle: { name: '小城堡', price: 400, pt: 3 },
-  ship: { name: '沉船', price: 500, pt: 3 },
-  weed: { name: '水草', price: 80, pt: 1 },
-  airstone: { name: '玻璃罐', price: 150, pt: 1, bub: true },
-  clam: { name: '大貝殼', price: 220, pt: 2, bub: true },
-  anchor: { name: '船錨', price: 260, pt: 2 },
-  turtle: { name: '海龜石像', price: 320, pt: 2 },
-  torii: { name: '海葵', price: 380, pt: 2 },   // key 沿用（1.0.49 叫小鳥居）
-  lighthouse: { name: '小潛水艇', price: 450, pt: 3, bub: true },   // key 沿用（1.0.49 叫燈塔）
-  crystal: { name: '水晶洞', price: 550, pt: 3, bub: true },
+  shells: { name: '海星貝殼', price: 480, pt: 1 },
+  coral: { name: '粉珊瑚', price: 800, pt: 2 },
+  arch: { name: '石拱門', price: 1000, pt: 2 },
+  helmet: { name: '潛水頭盔', price: 1200, pt: 2, bub: true },
+  chest: { name: '寶箱', price: 1400, pt: 2, bub: true },
+  castle: { name: '小城堡', price: 1600, pt: 3 },
+  ship: { name: '沉船', price: 2000, pt: 3 },
+  weed: { name: '水草', price: 320, pt: 1 },
+  airstone: { name: '玻璃罐', price: 600, pt: 1, bub: true },
+  clam: { name: '大貝殼', price: 880, pt: 2, bub: true },
+  anchor: { name: '船錨', price: 1040, pt: 2 },
+  turtle: { name: '海龜石像', price: 1280, pt: 2 },
+  torii: { name: '海葵', price: 1520, pt: 2 },   // key 沿用（1.0.49 叫小鳥居）
+  lighthouse: { name: '小潛水艇', price: 1800, pt: 3, bub: true },   // key 沿用（1.0.49 叫燈塔）
+  crystal: { name: '水晶洞', price: 2200, pt: 3, bub: true },
 };
 globalThis.WEBPET_RARE = { 1: { w: 50, name: '常見' }, 2: { w: 18, name: '少見' }, 3: { w: 5, name: '稀有' }, 4: { w: 0.8, name: '傳說' } };
