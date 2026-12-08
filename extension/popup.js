@@ -922,7 +922,7 @@ function storeLvCheck() {
 }
 function storeTick() {
   const o = SR.tick(st, Date.now(), hooks);
-  if (o.staffPaid) toast(`${SR.staffOf(st) ? `${nameOf(SR.staffOf(st).id)}幫你結了` : '自己投錢的客人'} ${o.staffPaid} 位 <span class="price">${COIN}${o.staffSum}</span>`);
+  if (o.staffPaid) toast(`${SR.staffOf(st) ? `${nameOf(SR.staffOf(st).id)}幫你結了` : '自己投錢的客人'} ${o.staffPaid} 位，+${o.staffSum} 小魚乾`);   // toast 只放純文字
   if (o.soldOut && !o.came) toast('架上賣完了，小舖先休息');
   if (o.changed) save();
 }

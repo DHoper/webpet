@@ -95,6 +95,10 @@
       for (const k of Object.keys(d.needs)) p.needs[k] = clamp(num(p.needs[k], d.needs[k]));
       p.love = Math.max(0, num(p.love, 0)); p.growth = Math.max(0, num(p.growth, 0));
     }
+    // 名字只留純文字（匯入的存檔也一樣）：拿掉 <>&"，最多 8 個字
+    const clean = (v) => (typeof v === 'string' ? v.replace(/[<>&"]/g, '').slice(0, 8) : '');
+    for (const p of Object.values(s.owned)) p.nick = clean(p.nick);
+    for (const l of [s.fish?.bucket, s.fish?.tank]) if (Array.isArray(l)) for (const f of l) if (f && 'nick' in f) f.nick = clean(f.nick);
     if (!Number.isFinite(s.last)) s.last = Date.now();
     return s;
   }
