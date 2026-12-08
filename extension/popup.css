@@ -1032,3 +1032,10 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-log .lg-who { width: 22px; height: 22px; image-rendering: pixelated; }
 .st-log .lg-it { width: 18px; height: 18px; image-rendering: pixelated; }
 .st-log .lg-dot { width: 22px; height: 6px; background: var(--wp-line); }
+/* 卡片上的寵物：摸、餵、洗 */
+.room .card-heart { position: absolute; width: 16px; height: 16px; image-rendering: pixelated; pointer-events: none; z-index: 3; }
+.room .card-bubble { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: inset -1px -1px 0 #9fd3ff; pointer-events: none; z-index: 3; }
+.room .scrub { position: absolute; left: 50%; bottom: 8px; width: 90px; height: 6px; transform: translateX(-50%); background: rgba(255,255,255,.8); box-shadow: 0 0 0 2px var(--wp-ink); z-index: 3; }
+.room .scrub i { display: block; height: 100%; width: 0; background: #6cb8f0; }
+.room.holding #preview { cursor: inherit; }
+[data-hm][aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-goldSoft, #fff3c8); }

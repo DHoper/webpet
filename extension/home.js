@@ -139,6 +139,18 @@
     ST().bump(s, 'baths', 1, hooks); ST().grow(s, 4, hooks, id);
     return { hated: !!CAT[id]?.hates?.includes('bath') };
   }
+  // 摸摸（小視窗裡用滑鼠搓）：跟網頁上共用一天的上限，到上限後只剩愛心
+  function rub(s, id, hooks) {
+    const p = s.owned[id]; if (!p) return null;
+    const d = ST().today();
+    if (s.daily?.d !== d) s.daily = { d, rub: 0, min: 0, acc: s.daily?.acc || 0 };
+    p.needs.mood = clamp(p.needs.mood + 1);
+    if (s.daily.rub >= (globalThis.WEBPET_EARN?.rubDay || 40)) return { cap: true };
+    s.daily.rub++;
+    p.love = (p.love || 0) + 1;
+    ST().grow(s, 1, hooks, id);
+    return { ok: true };
+  }
   // 陪玩：心情加，消耗一點精神；同一隻 20 分鐘一次
   function play(s, id, hooks) {
     const p = s.owned[id]; if (!p) return null;
@@ -192,5 +204,5 @@
     return n;
   }
 
-  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, careAll, needs, usable, whyNot, useOn };
+  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, careAll, needs, usable, whyNot, useOn };
 })();

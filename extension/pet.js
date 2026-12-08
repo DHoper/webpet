@@ -404,7 +404,8 @@
     const T = globalThis.WEBPET_TALK, def = T?.TOPICS[topic];
     if (!def || !P() || !unit) return false;
     const mem = def.keep ? (st.talk ||= {}) : talkMem;
-    const text = T.choose(topic, { spec, id: st.active, baby: isBaby(), name: P().nick || spec.name, hour: new Date().getHours() }, mem);
+    const bt = isBaby() && globalThis.WEBPET_BABY_TOPIC?.[topic];   // 寶寶講短的
+    const text = bt ? pickFresh(bt) : T.choose(topic, { spec, id: st.active, baby: isBaby(), name: P().nick || spec.name, hour: new Date().getHours() }, mem);
     if (!text) return false;
     if (def.keep) save();
     const now = performance.now();
@@ -1377,7 +1378,12 @@
     recentLines.push(x); if (recentLines.length > 8) recentLines.shift();
     return x;
   }
-  function pick(kind) { return pickFresh(spec.lines?.[kind]); }
+  // 寶寶話少：用寶寶的那一套（叫聲、單字）；長大才講自己的台詞
+  function pick(kind) { return isBaby() ? pickFresh(globalThis.WEBPET_BABY_LINES?.[kind]) || babyChat() : pickFresh(spec.lines?.[kind]); }
+  function babyChat() {
+    const B = globalThis.WEBPET_BABY_CHAT || {};
+    return pickFresh(B[st.active] || (spec.cat ? B.cat : spec.dog ? B.dog : null) || B.any || ['嗯？']);
+  }
   // 點一下：只是打招呼（看你一眼）；真正的摸摸是用滑鼠在牠身上來回搓
   let pokes = [];
   function poke() {
@@ -3003,6 +3009,7 @@
     return (globalThis.WEBPET_SITES || []).find((x) => x.re.test(h)) || null;
   }
   function cheerLine() {
+    if (isBaby()) return Math.random() < 0.75 ? babyChat() : pickFresh(globalThis.WEBPET_BABY_CHAT?.any || ['嗯？']);   // 寶寶還不會講鼓勵的話
     const C = globalThis.WEBPET_CHEER, d = new Date(), h = d.getHours(), wd = d.getDay();
     const slot = h >= 23 || h < 5 ? 'late' : h < 11 ? 'morning' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : 'evening';
     const who = C[settings.who] || null, pool = [...C.any[slot], ...C.any[slot], ...C.any.all];

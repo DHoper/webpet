@@ -240,14 +240,18 @@ function animate(cv, id, p, size) {
     return;
   }
   img.src = src;
-  const row = atlas.anims.indexOf(p?.sleeping ? 'sleeploop' : 'idle');
-  const n = u.frames[atlas.anims[row]] || 1;
+  const baseRow = atlas.anims.indexOf(p?.sleeping ? 'sleeploop' : 'idle');
+  let row = baseRow, n = u.frames[atlas.anims[row]] || 1, curAnim = null;
+  cv._u = u;
   // 每種動物照實際大小比例畫（倉鼠小、長頸鹿高）；寶寶用成年的倍率，才看得出長大
   const adultH = atlas.units[id]?.h || 36, real = globalThis.WEBPET_SIZE?.[id] || 36;
   const adultK = (cv.height * 0.86 * Math.sqrt(real / 80)) / adultH;
   let fit = null, f = 1, t = 0, last = performance.now();
   const tick = (now) => {
     t += now - last; last = now;
+    // 小視窗裡被摸、被餵：換成那個動作（沒有那個動作就維持原樣）
+    const want = cv._anim && u.frames[cv._anim] ? cv._anim : null;
+    if (want !== curAnim) { curAnim = want; row = want ? atlas.anims.indexOf(want) : baseRow; n = u.frames[atlas.anims[row]] || 1; f = 1; t = 0; }
     if (t > 100) { t = 0; f = f + 1 >= n ? 1 : f + 1; }
     if (img.complete && img.naturalWidth) {
       if (!fit) {
@@ -264,11 +268,13 @@ function animate(cv, id, p, size) {
           k = best;
         }
         fit = { b, k, dx: Math.round((W - w * k) / 2), dy: Math.round(H - H * 0.04 - h * k) };
+        cv._hit = { x: fit.dx, y: fit.dy, w: w * k, h: h * k };   // 寵物在畫布上的範圍（摸、餵用）
       }
       const { b, k, dx, dy } = fit;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(img, f * 68 + b.x0, row * 68 + b.y0, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1, dx, dy, Math.round((b.x1 - b.x0 + 1) * k), Math.round((b.y1 - b.y0 + 1) * k));
+      // 整格畫（換動作時位置不跳）：用待機那格的框對齊
+      ctx.drawImage(img, f * 68, row * 68, 68, 68, dx - b.x0 * k, dy - b.y0 * k, 68 * k, 68 * k);
     }
     loops.set(cv, requestAnimationFrame(tick));
   };
@@ -464,16 +470,94 @@ async function care(action, food) {
   }
   save(); render();
 }
-// 照顧：小視窗裡直接處理，簡單就好（網頁上還是可以用右鍵選單拿碗、海綿）
-for (const b of document.querySelectorAll('[data-hm]')) b.addEventListener('click', () => {
-  const id = V(), a = b.dataset.hm, r = globalThis.WEBPET_HOME[a](st, id, hooks), nm = nameOf(id);
-  if (!r) return;
-  if (r.full) return toast(`${nm}吃不下了`);
-  if (r.clean) return toast(`${nm}已經很乾淨`);
-  if (r.tired) return toast(`${nm}剛玩過，${fmtLeft(r.left)}後再玩`);
+// 照顧：餵食、洗澡拿起碗或海綿，到卡片上的寵物身上用（跟網頁上一樣）；陪玩直接玩
+// 拿著東西時再按一次同一顆按鈕＝直接用（鍵盤也能操作）
+let cardTool = null;
+function careDone(a, r, id) {
+  const nm = nameOf(id);
+  if (!r) return false;
+  if (r.full) { toast(`${nm}吃不下了`); return false; }
+  if (r.clean) { toast(`${nm}已經很乾淨`); return false; }
+  if (r.tired) { toast(`${nm}剛玩過，${fmtLeft(r.left)}後再玩`); return false; }
   save(); render();
   toast(a === 'feed' ? `${nm}吃了${ITEMS[r.food]?.name || '飼料'}${r.fav ? '，最愛的！' : ''}` : a === 'bath' ? `${nm}洗好了` : `陪${nm}玩了一下`);
+  return true;
+}
+function setTool(t) {
+  cardTool = t;
+  const room = $('room'), id = V();
+  room.classList.toggle('holding', !!t);
+  const img = t === 'feed' ? $('feed-icon').getAttribute('src') : t === 'bath' ? icon('sponge') : '';
+  room.style.cursor = t ? `url(${img}) 16 16, pointer` : '';
+  for (const b of document.querySelectorAll('[data-hm]')) b.setAttribute('aria-pressed', String(b.dataset.hm === t));
+  if (t !== 'bath') { scrub = 0; $('room').querySelector('.scrub')?.remove(); }
+}
+for (const b of document.querySelectorAll('[data-hm]')) b.addEventListener('click', () => {
+  const id = V(), a = b.dataset.hm;
+  if (a === 'play' || cardTool === a) { setTool(null); careDone(a, globalThis.WEBPET_HOME[a](st, id, hooks), id); if (a !== 'play') cardFx(a === 'feed' ? 'happy' : 'happy', 3); return; }
+  setTool(a);
+  toast(a === 'feed' ? '點一下牠就會吃' : '在牠身上來回刷');
 });
+// 卡片上的寵物：游標在牠身上變成手，來回搓＝摸摸（冒愛心）
+const cardHit = (e) => { const cv = $('preview'), h = cv._hit; if (!h) return false; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (cv.width / r.width), y = (e.clientY - r.top) * (cv.height / r.height); return x >= h.x - 4 && x <= h.x + h.w + 4 && y >= h.y - 4 && y <= h.y + h.h + 4; };
+let cardRub = { x: 0, dir: 0, rev: [], acc: 0, t: 0 }, cardAnimT = 0, scrub = 0;
+function cardFx(anim, hearts = 0, e) {
+  const cv = $('preview'), room = $('room');
+  if (anim) { cv._anim = anim; clearTimeout(cardAnimT); cardAnimT = setTimeout(() => { cv._anim = null; }, 900); }
+  const rr = room.getBoundingClientRect(), cr = cv.getBoundingClientRect(), h = cv._hit;
+  const k = cr.width / cv.width, hx = cr.left - rr.left + (h ? (h.x + h.w / 2) * k : cr.width / 2), hy = cr.top - rr.top + (h ? h.y * k : 20);
+  for (let i = 0; i < hearts; i++) setTimeout(() => {
+    const el = document.createElement('img'); el.src = icon('heart'); el.className = 'card-heart'; el.alt = '';
+    const x = (e ? e.clientX - rr.left : hx) + (Math.random() - 0.5) * 24, y = (e ? Math.min(e.clientY - rr.top, hy + 10) : hy) - 6;
+    el.style.left = `${x}px`; el.style.top = `${y}px`; room.appendChild(el);
+    el.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 1 }, { transform: `translate(calc(-50% + ${(Math.random() - 0.5) * 30}px),-34px) scale(1)`, opacity: 1, offset: 0.6 }, { transform: 'translate(-50%,-46px) scale(.9)', opacity: 0 }], { duration: 1000, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(() => el.remove(), () => el.remove());
+  }, i * 120);
+}
+$('room').addEventListener('pointermove', (e) => {
+  const on = cardHit(e), room = $('room');
+  if (!cardTool) room.style.cursor = on ? 'grab' : '';
+  if (!on) return;
+  const now = performance.now(), dx = e.clientX - cardRub.x;
+  if (now - cardRub.t > 400) cardRub = { x: e.clientX, dir: 0, rev: [], acc: 0, t: now };
+  cardRub.t = now; cardRub.x = e.clientX;
+  if (Math.abs(dx) < 1) return;
+  const d = Math.sign(dx);
+  if (d !== cardRub.dir) { cardRub.rev.push(now); cardRub.dir = d; }
+  cardRub.rev = cardRub.rev.filter((t) => now - t < 900);
+  if (cardRub.rev.length < 2) return;
+  cardRub.acc += Math.abs(dx);
+  const id = V();
+  if (cardTool === 'bath') {   // 海綿刷：刷夠了就洗好
+    scrub += Math.abs(dx);
+    let bar = room.querySelector('.scrub'); if (!bar) { bar = document.createElement('div'); bar.className = 'scrub'; bar.innerHTML = '<i></i>'; room.appendChild(bar); }
+    bar.firstChild.style.width = `${Math.min(100, scrub / 6)}%`;
+    if (cardRub.acc > 40) { cardRub.acc = 0; cardFx(null, 0); bubble(e); }
+    if (scrub >= 600) { const r = globalThis.WEBPET_HOME.bath(st, id, hooks); setTool(null); if (careDone('bath', r, id)) cardFx('happy', 3); }
+    return;
+  }
+  if (cardTool) return;
+  if (cardRub.acc > 36) {
+    cardRub.acc = 0;
+    const r = globalThis.WEBPET_HOME.rub(st, id, hooks);
+    cardFx('pet', 1, e);
+    if (r?.ok) { save(); renderSoon(); }
+  }
+});
+function bubble(e) {
+  const room = $('room'), rr = room.getBoundingClientRect();
+  const el = document.createElement('i'); el.className = 'card-bubble';
+  el.style.left = `${e.clientX - rr.left + (Math.random() - 0.5) * 20}px`; el.style.top = `${e.clientY - rr.top}px`; room.appendChild(el);
+  el.animate([{ transform: 'translate(-50%,0) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-24px) scale(1.1)', opacity: 0 }], { duration: 700 }).finished.then(() => el.remove(), () => el.remove());
+}
+$('room').addEventListener('click', (e) => {
+  if (cardTool !== 'feed') return;
+  if (!cardHit(e)) return setTool(null);
+  const id = V(), r = globalThis.WEBPET_HOME.feed(st, id, hooks);
+  setTool(null);
+  if (careDone('feed', r, id)) cardFx('eat', 2);
+});
+$('room').addEventListener('pointerleave', () => { if (!cardTool) $('room').style.cursor = ''; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardTool) setTool(null); });
 $('out-btn').addEventListener('click', async () => {
   const id = V();
   // 躲起來＝關掉「顯示寵物」（和最上面的開關同一件事）
