@@ -435,11 +435,19 @@
     else if (performance.now() > V.msgUntil) V.msg.hidden = true;
     // 提示框的位置：有魚、收線時在浮標上方；平常在竿尖旁邊
     if (!V.msg.hidden) {
-      const atBob = bite || V.R || V.anim?.kind === 'reel', ax = atBob ? wx : tip0[0] - 12, ay = atBob ? wy - bs * 2 - 30 : tip0[1] + 10;
+      // 上鉤、收線時放在浮標「離竿子遠的那一側」，不要蓋住竿子（竿子要拿來點、拖）
+      const atBob = bite || V.R || V.anim?.kind === 'reel';
       const mk = V.msg.className + V.msg.textContent.length;
       if (V.msgKey !== mk) { V.msgKey = mk; V.msgWH = [V.msg.offsetWidth, V.msg.offsetHeight]; }   // 內容變了才量（每格量會逼瀏覽器重排）
       const [mw, mh] = V.msgWH;
-      V.msg.style.transform = `translate(${Math.round(Math.max(8, Math.min(VW() - mw - 8, ax - (atBob ? mw / 2 : mw))))}px,${Math.round(Math.max(8, ay - mh))}px)`;
+      let left, top;
+      if (atBob) {
+        const away = tip0[0] <= wx ? 1 : -1;   // 竿尖在浮標左邊 → 提示放右邊
+        left = away > 0 ? wx + bs * 2 + 6 : wx - bs * 2 - 6 - mw;
+        top = wy - bs * 2 - mh - 4;
+        if (left < 8 || left + mw > VW() - 8) { left = away > 0 ? VW() - mw - 8 : 8; top = wy - bs * 2 - mh - 34; }   // 旁邊放不下：貼著畫面邊、浮標上方高一點
+      } else { left = tip0[0] - 12 - mw; top = tip0[1] + 10 - mh; }
+      V.msg.style.transform = `translate(${Math.round(Math.max(8, Math.min(VW() - mw - 8, left)))}px,${Math.round(Math.max(8, Math.min(innerHeight - mh - 4, top)))}px)`;
     }
   }
   // 魚簍在牌子上的位置
