@@ -105,7 +105,18 @@
     globalThis.WEBPET_WORLD?.ensure(s); // 農場、市集、工具
     clearTimeout(saveT);
     pending = true;
-    const go = () => { pending = false; synced = JSON.stringify(s); return chrome.storage.local.set({ [KEY]: s }); };
+    const go = async () => {
+      pending = false;
+      // 寫出去前再看一次：別處（背景、其他分頁、小視窗）在這之間寫過，就把兩邊的變更合併，不要用這份蓋掉
+      const cur = (await chrome.storage.local.get(KEY))[KEY];
+      if (cur && synced && JSON.stringify(cur) !== synced) {
+        const w = s._w, m = repair(merge3(JSON.parse(synced), JSON.parse(JSON.stringify(s)), cur));
+        for (const k of Object.keys(s)) if (!(k in m)) delete s[k];
+        Object.assign(s, m); s._w = w;
+      }
+      synced = JSON.stringify(s);
+      return chrome.storage.local.set({ [KEY]: s });
+    };
     if (now) return go();
     saveT = setTimeout(go, 250);
   }

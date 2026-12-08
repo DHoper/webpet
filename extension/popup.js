@@ -2792,7 +2792,7 @@ $('site-on').addEventListener('change', (e) => {
 chrome.storage.onChanged.addListener((ch, area) => {
   if (area === 'local' && ch[ST.KEY]?.newValue && ch[ST.KEY].newValue._w !== 'popup') {
     const before = st?.coins;
-    st = ch[ST.KEY].newValue;
+    st = ST.incoming(st, ch[ST.KEY].newValue).s;   // 記下這份是最新的，之後寫回才知道有沒有被別處改過
     if (before !== undefined && st.coins > before) bumpCoins();
     renderSoon();
   }
