@@ -756,7 +756,7 @@ function storeLvCheck() {
 }
 function storeTick() {
   const o = SR.tick(st, Date.now(), hooks);
-  if (o.staffPaid) toast(`${nameOf(SR.staffOf(st).id)}幫你結了 ${o.staffPaid} 位客人 <span class="price">${COIN}${o.staffSum}</span>`);
+  if (o.staffPaid) toast(`${SR.staffOf(st) ? `${nameOf(SR.staffOf(st).id)}幫你結了` : '自己投錢的客人'} ${o.staffPaid} 位 <span class="price">${COIN}${o.staffSum}</span>`);
   if (o.soldOut && !o.came) toast('架上賣完了，小舖先休息');
   if (o.changed) save();
 }
@@ -765,7 +765,7 @@ function renderStore() {
   const S = SR.ensure(st), sf = SR.staffOf(st), b = SR.book(st), pf = Math.round(SR.profit(b));
   $('st-open').checked = S.open;
   $('st-open').parentNode.querySelector('b').textContent = S.open ? '營業中' : '休息中';
-  $('st-cost').textContent = `開著每天 ${Math.round(SR.rentPerDay(st) + SR.wagePerDay(st))} 小魚乾`;
+  $('st-cost').textContent = `店租${SR.wagePerDay(st) ? '＋薪水' : ''} ${Math.round(SR.rentPerDay(st) + SR.wagePerDay(st))}／天（開店才算）`;
   $('st-open').onchange = () => { SR.setOpen(st, $('st-open').checked); if (S.open) S.last = Date.now(); save(); render(); };
   $('st-book').innerHTML = `<small>今天</small><b class="${pf < 0 ? 'neg' : ''}">${pf < 0 ? '−' : '+'}<span class="price">${COIN}${Math.abs(pf)}</span></b><small>客人 ${b.v}/${SR.dayCap(st)}</small>`;
   $('st-book').onclick = bookSheet;
@@ -787,7 +787,8 @@ function renderStore() {
   $('st-rep').querySelector('.pbar span').style.width = `${S.rep}%`;
   $('st-rep').querySelector('b').textContent = Math.round(S.rep);
   $('st-rep').title = '口碑越好，一天來的客人越多；客人等太久走掉會扣';
-  $('st-supply').onclick = supplySheet;
+  { const n = Object.values(S.wh).reduce((t, x) => t + x.n, 0); $('st-supply').querySelector('span').textContent = n ? `倉庫 ${n}` : '倉庫'; }
+  $('st-supply').onclick = whSheet;
   // 今日行情：進貨價、賣價每天在變；有消息的排前面，直接在這裡進一箱
   {
     const pri = (m) => (m.soon ? 0 : m.sale ? 1 : m.hot ? 2 : m.cool ? 4 : m.short ? 5 : 3);
@@ -1001,6 +1002,25 @@ function supplySheet() {
       b.onclick = () => { if (SR.buyBox(st, k)) { save(); render(); draw(); toast(`進了一箱${SR.GOODS[k].name}`); } };
     }
   };
+  draw();
+}
+// 倉庫：進來的貨放這裡，點一樣直接上架到空的那格（或補同一樣那格）
+function whSheet() {
+  const S = SR.ensure(st);
+  const el = sheet(`<div class="iv-head"><div><b>倉庫</b></div><button class="btn px sm" id="wh-buy" style="margin-left:auto;margin-right:28px">進貨</button></div><ul class="list wh-list"></ul>`);
+  el.querySelector('#wh-buy').onclick = () => { el.close(); supplySheet(); };
+  const draw = () => {
+    const ks = Object.keys(S.wh).filter((k) => S.wh[k].n > 0), ul = el.querySelector('.wh-list');
+    if (!ks.length) { ul.innerHTML = '<li class="sp-lock"><div><b>倉庫是空的</b><small>按「進貨」跟批發商叫貨</small></div></li>'; return; }
+    ul.innerHTML = ks.map((k) => { const x = S.wh[k], m = SR.mkt(k), g = SR.GOODS[k];
+      return `<li><img src="${icon(k)}" alt=""><div><b>${g.name} ×${x.n}${mkTag(m)}</b><small>平均進價 ${x.c}・今天行情 ${m.price}${g.d ? `・${g.d} 天會壞` : ''}</small></div><div class="acts"><button class="main" data-up="${k}">上架</button></div></li>`; }).join('');
+    for (const b of ul.querySelectorAll('[data-up]')) {
+      const k = b.dataset.up, i = S.shelf.findIndex((x) => x && x.k === k && x.n < SR.SLOT_MAX), j = i >= 0 ? i : S.shelf.findIndex((x) => !x);
+      lock(b, j < 0, '貨架滿了');
+      b.onclick = () => { if (SR.stock(st, 'shelf', j, k, SR.SLOT_MAX)) { save(); render(); draw(); toast(`${g0(k)}上架了`); } };
+    }
+  };
+  const g0 = (k) => SR.GOODS[k].name;
   draw();
 }
 // 上架：挑背包裡能擺的東西

@@ -152,7 +152,10 @@ ${scope} {
 // 每更新一次就多一份在背景空轉，網頁會越來越卡。這裡統一登記，失效時全部收掉；
 // 新版一載入就廣播 webpet:bye，舊的幾份馬上退場，不用等它們自己發現。
 (() => {
-  if (globalThis.WEBPET_LIFE) return;
+  // 同一個版本已經有一份在跑：不重來。舊版留下的（已經失效）：收掉，連用到才載入的魚缸、農場一起清掉，讓新版重新載入
+  const prev = globalThis.WEBPET_LIFE;
+  if (prev && prev.alive()) return;
+  if (prev) { prev.die(); for (const k of ['WEBPET_ANGLE', 'WEBPET_FISHING', 'WEBPET_FARMSCENE', 'WEBPET_FARM']) delete globalThis[k]; }
   const ivs = new Set(), ls = new Set(), cbs = [];
   let dead = false;
   function die() {

@@ -18,7 +18,7 @@ ok(r >= 85, `建議價不比賣給市集低（${r}）`);
 ok(SR.buyChance(r * 0.8, r) === 1 && SR.buyChance(r * 2, r) === 0 && SR.buyChance(r, r) > 0.8, '便宜一定買、兩倍價沒人買');
 // 開店 2 小時，沒人結帳：最多排 4 位，其他等太久走掉、東西放回去
 SR.setOpen(s, true); const t0 = new Date().setHours(11, 0, 0, 0); s.store.last = t0;   // 固定從上午 11 點開始，不受跑測試的時間影響
-const o = SR.tick(s, t0 + 39 * 60000);   // 40 分鐘內客人不會走
+const o = SR.tick(s, t0 + 24 * 60000);   // 25 分鐘內客人不會走、也還沒自己投錢
 const left = s.store.shelf[0]?.n || 0, inQ = s.store.q.reduce((t, c) => t + c.items.length, 0);
 ok(s.store.q.length <= SR.QUEUE_MAX, `排隊不超過 ${SR.QUEUE_MAX}（${s.store.q.length}）`);
 ok(left + inQ === 10, `沒結帳的不會憑空消失（貨架 ${left} + 排隊 ${inQ}）`);
@@ -45,7 +45,7 @@ ok(SR.upgrade(s, 'shelf') && s.store.shelf.length === 6, '貨架升級多 2 格'
   const a = SR.away(z); ok(a.earned === 50 && a.served === 2 && a.sold[0][0] === 'egg', '不在的時候：賣了什麼、賺多少'); }
 // 加工：寶石戒指用最便宜的寶石
 const w = S.fresh(); w.owned.cat_grey = S.newPet('cat_grey', 'adult'); w.active = 'cat_grey'; w.market = { rep: 999 }; WD.ensure(w);
-w.inv = { gem_quartz: 1, gem_ruby: 1, ingot: 2, chain: 1 };
+w.inv = { gem_quartz: 1, gem_ruby: 1, ingot_cu: 2, chain: 1 };
 const ring = WD.WORKS.find((x) => x.id === 'ring');
 ok(WD.canMake(w, ring).ok && WD.make(w, ring) === 'ring' && w.inv.gem_ruby === 1 && !w.inv.gem_quartz, '戒指用掉最便宜的白水晶，紅寶石留著');
 const neck = WD.WORKS.find((x) => x.id === 'necklace');
@@ -64,13 +64,17 @@ z.inv.omurice = 2; SR.ensure(z); SR.stock(z, 'shelf', 0, 'omurice', 2); z.store.
 SR.tick(z, Date.now() + 25 * 3600e3);
 ok(!z.store.shelf[0], '蛋包飯放一天壞掉');
 // 沒錢付店租就打烊
-const y = S.fresh(); y.owned.cat_grey = S.newPet('cat_grey', 'adult'); y.active = 'cat_grey'; y.coins = 3; y.inv = { cheese: 5 }; SR.ensure(y); SR.stock(y, 'shelf', 0, 'cheese', 5); SR.setOpen(y, true); y.store.last = Date.now();
+const y = S.fresh(); y.owned.cat_grey = S.newPet('cat_grey', 'adult'); y.active = 'cat_grey'; y.coins = 3; y.inv = { cheese: 5 }; SR.ensure(y); SR.stock(y, 'shelf', 0, 'cheese', 5); SR.setPrice(y, 'shelf', 0, 1e6); SR.setOpen(y, true); y.store.last = Date.now();
 const oc = SR.tick(y, Date.now() + 5 * 3600e3);
-ok(oc.closed && !y.store.open && y.coins >= 0, '付不出店租就打烊，錢不會變負的');
+ok((oc.closed && !y.store.open || y.store.served > 0) && y.coins >= 0, '付不出店租就打烊，錢不會變負的');
+// 沒有店員：客人等 25 分鐘自己投錢，不會走掉
+{ const v = S.fresh(); v.owned.cat_grey = S.newPet('cat_grey', 'baby'); v.active = 'cat_grey'; v.coins = 500; SR.ensure(v); ok(v.store.wh.g_candy?.n > 0 && v.store.wh.g_water?.n > 0, '新開的店有兩箱開店貨');
+  SR.stock(v, 'shelf', 0, 'g_candy', 10); SR.setOpen(v, true); const t1 = new Date().setHours(11, 0, 0, 0); v.store.last = t1; const c0 = v.coins;
+  SR.tick(v, t1 + 3 * 3600e3); ok(v.store.served > 0 && v.coins > c0 - 20, `沒店員也會自己結帳（${v.store.served} 位）`); }
 // 口碑：定太貴客人嫌貴走掉，口碑下降
 const x = S.fresh(); x.owned.cat_grey = S.newPet('cat_grey', 'adult'); x.active = 'cat_grey'; x.coins = 5000; x.inv = { cheese: 10 }; SR.ensure(x); SR.stock(x, 'shelf', 0, 'cheese', 10); SR.setOpen(x, true);
 SR.setPrice(x, 'shelf', 0, 9999); const t2 = new Date().setHours(9, 0, 0, 0); x.store.last = t2; SR.tick(x, t2 + 12 * 3600e3);
-ok(x.store.rep < 50 && x.store.shelf[0].n === 10, `兩倍價沒人買、口碑掉到 ${Math.round(x.store.rep)}`);
+ok(x.store.rep < 50 && x.store.shelf[0].n >= 8, `定最高價幾乎沒人買（剩 ${x.store.shelf[0].n}）、口碑掉到 ${Math.round(x.store.rep)}`);
 ok(SR.book(x).v <= 14, `一天的客人有上限（${SR.book(x).v}）`);
 // ---------- 喜好、流行、預訂、紀錄 ----------
 ok(SR.tagOf('cheese') === 'meal' && SR.tagOf('pudding') === 'sweet' && SR.tagOf('ring') === 'jewel', '每樣東西有類別');

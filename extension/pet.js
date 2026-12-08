@@ -5,8 +5,8 @@
 // 照顧：餵食、洗澡、清便便、睡覺；親密度升級和成就
 // 全部畫在 Shadow DOM 裡，不受網站樣式影響；除了寵物本身和便便，其他地方的點擊都會穿透到網頁。
 (() => {
-  if (window.top !== window || window.__webpet2) return;
-  window.__webpet2 = true;
+  if (window.top !== window || window.__webpet2 === globalThis.WEBPET_LIFE) return;   // 舊版留下的標記不算：新版要能重新放上來
+  window.__webpet2 = globalThis.WEBPET_LIFE;
   // 計時器和 window／document 上的事件都經過 WEBPET_LIFE 登記：擴充功能更新後舊的這份會整個收掉（theme.js）
   const LIFE = globalThis.WEBPET_LIFE;
   const setInterval = (f, ms) => LIFE.every(f, ms);

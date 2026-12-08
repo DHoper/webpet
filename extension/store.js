@@ -206,12 +206,14 @@
   function ensure(s) {
     const d0 = { shelf: [], case: [], q: [], up: { shelf: 0, case: 0, sign: 0 }, staff: null, last: Date.now(), acc: 0, day: '', today: 0, served: 0, earned: 0,
       open: false, rep: 50, cost: {}, book: null, prev: null, owe: 0, log: [], sold: {}, order: null, folk: {}, price: {}, xp: {}, lvxp: 0, lic: {}, seen: null, packs: 0, rack: 0, album: {}, albumDone: {}, opened: 0, wh: {} };
+    const born = !s.store;
     const S = s.store || (s.store = {});   // 原地補欄位（不要換成新物件，別人手上拿著的參照才不會失效）
     if (!('lvxp' in S) && S.served) S.lvxp = Math.round(S.served + (S.earned || 0) / 40);   // 舊存檔：照以前賣過的補經驗
     for (const k in d0) if (!(k in S)) S[k] = d0[k];
     for (const k in d0.up) if (!(k in S.up)) S.up[k] = 0;
     while (S.shelf.length < SHELF[S.up.shelf]) S.shelf.push(null);
     while (S.case.length < CASE[S.up.case]) S.case.push(null);
+    if (born) { S.wh.g_candy = { n: GOODS.g_candy.box, c: GOODS.g_candy.c }; S.wh.g_water = { n: GOODS.g_water.box, c: GOODS.g_water.c }; S.gift0 = true; }   // 開店貨：批發商先送兩箱
     return S;
   }
 
@@ -246,8 +248,8 @@
 
   // 有店員就會幫你結帳（不用一直開著小視窗）；Lv3 起連小費也收得到。自己結帳一定有小費
   const helps = (s) => !!staffOf(s);
-  const STAFF_WAIT = 10 * MIN;
-  const staffWait = (s) => STAFF_WAIT;
+  const STAFF_WAIT = 10 * MIN, SELF_WAIT = 25 * MIN;   // 有店員 10 分鐘幫你結；沒店員客人等 25 分鐘就自己投錢（沒小費）
+  const staffWait = (s) => (helps(s) ? STAFF_WAIT : SELF_WAIT);
   const patience = () => PATIENCE;
   // 時段：早上、中午、傍晚人多，半夜幾乎沒人（客人一天有上限，所以挑尖峰開店最省店租）
   const PEAKS = [[7, 9, 1.5, '早上'], [11.5, 13.5, 1.8, '中午'], [17.5, 20, 1.6, '傍晚']];
@@ -409,7 +411,7 @@
       S0.rack -= 1; c.pack = 1; c.items.push({ k: 'stickerpack', price: PACK_PRICE, cost: PACK_COST, w: 'rack' });
       if (Math.random() < (isRegular(s, c.who) ? 0.4 : 0.2)) { const g = pull(); addSticker(s, g); logAdd(s, { t: Date.now(), who: c.who, e: 'gift', st: g.id, shiny: g.shiny }); }
     }
-    const S = S0, sum = total(c) + (byStaff && (staffOf(s)?.lv || 0) < 3 ? 0 : tipOf(s, c));
+    const S = S0, sum = total(c) + (byStaff && (!staffOf(s) || (staffOf(s)?.lv || 0) < 3) ? 0 : tipOf(s, c));
     const f = folkOf(s, c.who); f.fav += c.items.filter((x) => x.fav).length;
     const sf = staffOf(s); if (sf) S.xp[sf.id] = (S.xp[sf.id] || 0) + 1;
     S.q = S.q.filter((x) => x !== c);
@@ -471,7 +473,7 @@
         b.rent += n * rent / all; b.wage += n * (all - rent) / all;
       }
       for (const c of [...S.q]) {
-        if (helps(s) && t - c.at >= staffWait(s)) { out.staffSum += pay(s, c, hooks, true); out.staffPaid++; continue; }
+        if (t - c.at >= staffWait(s)) { out.staffSum += pay(s, c, hooks, true); out.staffPaid++; continue; }
         if (t - c.at >= patience(s)) { leave(s, c, t); out.left++; }
       }
       const any = S.shelf.some(Boolean) || S.case.some(Boolean);
