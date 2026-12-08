@@ -23,7 +23,7 @@ with sync_playwright() as p:
             s = pg.evaluate("document.querySelector('body > div:last-child').dataset.say || ''"); said.add(s)
             pg.wait_for_timeout(100)
         print(stage, speed, sorted(seen), [s for s in said if s][:3])
-        hit = ('trait1' in seen or 'trait2' in seen) if stage == 'adult' else ('startle' in seen or any('嗚' in s for s in said))
+        hit = ('trait1' in seen or 'trait2' in seen) if stage == 'adult' else ('startle' in seen or any('嚇' in s for s in said))
         if not hit and not (stage == 'adult' and speed == 'slow' and 'pet' in seen): errs.append(f'{stage} {speed}: no reaction to wiggling cursor')   # 成年體型大，慢慢晃會碰到身上，變成摸摸也算對
         pg.close()
     print(errs)

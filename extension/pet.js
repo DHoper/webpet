@@ -58,6 +58,7 @@
     .item.poop:hover { filter: brightness(1.08) drop-shadow(0 0 3px #fff6); }
     .fx { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
     .drop { position: fixed; left: 0; top: 0; width: 4px; height: 4px; background: #9fd3ff; border-radius: 1px; pointer-events: none; }
+    .scare { position: fixed; left: 0; top: 0; pointer-events: none; font-family: var(--wp-px); font-weight: 400; line-height: 1; color: #e2504a; text-shadow: 1px 0 #fff, -1px 0 #fff, 0 1px #fff, 0 -1px #fff, 1px 1px #fff, -1px -1px #fff; transform-origin: 50% 100%; }
     .say { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); padding: 4px 8px 3px;
            border: 6px solid transparent; border-image: var(--wp-f-ink) 3 fill / 6px / 0 stretch;
            color: var(--wp-ink); font: 11px/1.45 var(--wp-px); -webkit-font-smoothing: none; white-space: nowrap; pointer-events: none;
@@ -471,6 +472,20 @@
         (x, y) => [{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 1 },
                    { transform: `translate(${x + dx}px,${y - 46 * S * 0.6}px) scale(1)`, opacity: 1, offset: 0.6 },
                    { transform: `translate(${x + dx * 1.2}px,${y - 60 * S * 0.6}px) scale(.9)`, opacity: 0 }], 1100), i * 140);
+    }
+  }
+  // 嚇到：身體抖一下、頭上跳出驚嘆號、噴兩滴冷汗（寶寶沒有發抖的動作，靠這個看得出來）
+  function scareFx() {
+    const headY = me.foot - bodyPx() * 0.9;
+    petEl.animate([{ translate: '0 0' }, { translate: `${-2 * S}px 0` }, { translate: `${2 * S}px 0` }, { translate: `${-2 * S}px 0` }, { translate: `${2 * S}px 0` }, { translate: '0 0' }], { duration: 420, easing: 'steps(6)' });
+    const m = document.createElement('div'); m.className = 'scare'; m.textContent = '!';
+    m.style.fontSize = `${Math.max(18, Math.round(14 * S))}px`; layer.appendChild(m);
+    const x = me.x - me.dir * bodyPx() * 0.55;   // 頭的後面那側，不被對話框蓋到
+    m.animate([{ transform: `translate(${x}px,${headY}px) scale(.3)`, opacity: 1 }, { transform: `translate(${x}px,${headY - 10 * S}px) scale(1.15)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x}px,${headY - 9 * S}px) scale(1)`, opacity: 1, offset: 0.8 }, { transform: `translate(${x}px,${headY - 9 * S}px) scale(1)`, opacity: 0 }], { duration: 900, fill: 'forwards' }).finished.then(() => m.remove(), () => m.remove());
+    for (const side of [-1, 1]) {
+      const d = document.createElement('div'); d.className = 'drop'; layer.appendChild(d);
+      const x0 = me.x + side * bodyPx() * 0.3, y0 = headY + 4 * S;
+      d.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 1 }, { transform: `translate(${x0 + side * 14 * S}px,${y0 + 10 * S}px)`, opacity: 0 }], { duration: 500, easing: 'cubic-bezier(.2,.6,.6,1)', fill: 'forwards' }).finished.then(() => d.remove(), () => d.remove());
     }
   }
   function droplets() {
@@ -2447,12 +2462,13 @@
     lastFear = now;
     stopPlan();
     me.dir = mouse.x > me.x ? 1 : -1;
+    scareFx();
     if (spec.special === 'brave' && !isBaby() && has('trait1')) {
       return once('trait1', () => { if (has('trait2')) { say('汪汪！', 1400); once('trait2'); } });
     }
     if (spec.special === 'bluff' && !isBaby() && has('trait1')) { say('哼！', 1200); return once('trait1'); } // 小熊貓：站起來虛張聲勢
     if (spec.special === 'stash' && !isBaby() && has('trait2')) return once('trait2'); // 兔子：跺腳
-    say(isBaby() ? '嗚…！' : '！', 900);   // 寶寶沒有發抖的動作：嚇一跳、叫一聲，一半機會跑開
+    say(isBaby() ? '嚇！' : '嚇一跳！', 1100);   // 寶寶沒有發抖的動作：嚇一跳、叫一聲，一半機會跑開
     once('startle', () => { if (Math.random() < 0.5) walkTo(Math.max(W(), Math.min(VW() - W(), me.x - me.dir * W() * 1.5)), null, true); });
   }
   // 逗貓棒：記游標左右來回的次數
@@ -2941,6 +2957,7 @@
     // <測試> 只給 tests/ 用的訊息；scripts/pack.sh 打包時整段拿掉
     if (msg?.type === 'cheer') { say(cheerLine(), 2600); return; }   // 測試用：馬上講一句
     if (msg?.type === 'toast') { toast(msg.html || '測試通知', msg.act); return; }   // 測試用：跳一則通知
+    if (msg?.type === 'scare') { scared(performance.now()); return; }   // 測試用：嚇牠一下
     // </測試>
     if (msg?.type === 'where') {   // 拍照用：寵物在畫面上的位置
       if (!settings.enabled || me.mode === 'hidden' || !unit || document.visibilityState !== 'visible') return void reply(null);
