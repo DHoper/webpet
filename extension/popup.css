@@ -1083,3 +1083,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .an-chip.act { color: #4b4a86; background: #e8e7fb; box-shadow: none; }
 .an-skill .tt { font-style: normal; font: 10px/1 var(--wp-px); padding: 3px 4px 2px; }
 .an-tile .ftag { font: 11px/1 var(--wp-px); font-style: normal; padding: 3px 5px 2px; color: #fff; background: var(--wp-goldDeep); } .an-tile .ftag.ft-meat { background: #C4635A; } .an-tile .ftag.ft-plant { background: #5E9E4E; } .an-tile .ftag.ft-any { background: #8a86a8; }
+/* 有分頁的卡片（進貨、貼紙冊）：高度固定，切分頁時不會上下跳；清單在裡面捲 */
+.sheet-card.tall { height: min(520px, calc(100vh - 40px)); display: flex; flex-direction: column; gap: 8px; }
+.sheet-card.tall > .sp-list, .sheet-card.tall > .album { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; margin: 0; }
+.sheet-card.tall > .iv-head, .sheet-card.tall > .psel, .sheet-card.tall > .news, .sheet-card.tall > .stk-act { flex: none; }
+.sheet-card.tall > .sp-list, .sheet-card.tall > .album { align-content: start; }

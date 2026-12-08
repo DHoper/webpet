@@ -105,11 +105,11 @@ function nextReward() { rewardQ.shift(); if (rewardQ.length) sheet(rewardQ[0], {
 // 共用的小卡片（蓋在小視窗上，點外面、按 × 或「好」關掉）
 // Esc 關掉最上面那張卡（掛在 document：卡片內容重畫、焦點掉到 body 也關得掉）
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.sheet')?.close?.(); });
-function sheet(html, { ok = false, onClose } = {}) {
+function sheet(html, { ok = false, onClose, tall = false } = {}) {
   document.querySelector('.sheet')?.remove();
   const el = document.createElement('div');
   el.className = 'sheet'; el.setAttribute('role', 'dialog');
-  el.innerHTML = `<div class="sheet-card px">${html}${ok ? '<button class="btn px primary sheet-ok">好</button>' : ''}<button class="sheet-x" title="關閉" aria-label="關閉"><i class="ic s" data-ic="x"></i></button></div>`;
+  el.innerHTML = `<div class="sheet-card px${tall ? ' tall' : ''}">${html}${ok ? '<button class="btn px primary sheet-ok">好</button>' : ''}<button class="sheet-x" title="關閉" aria-label="關閉"><i class="ic s" data-ic="x"></i></button></div>`;
   const close = () => { el.remove(); onClose?.(); };
   el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.sheet-x, .sheet-ok')) close(); });
   document.body.appendChild(el); paintIcons(el);
@@ -1137,7 +1137,7 @@ function albumSheet() {
   const grid = list.map((t) => { const n = A[t.id] || 0, sh = A[t.id + '*'] || 0; if (!n && !sh) return `<span class="stk none r${t.r}"><span class="stk-f">？</span></span>`; return stickerCard({ ...t, shiny: !!sh }).replace('</span></button>', `${n + sh > 1 ? `<i>×${n + sh}</i>` : ''}</span></button>`); }).join('');
   const p = SR.albumProgress(st, albumSet), full = p.have >= p.all;
   let dupes = 0; for (const t of SR.stickers()) for (const s2 of ['', '*']) dupes += Math.max(0, (A[t.id + s2] || 0) - 1) * SR.DUP_PRICE[t.r] * (s2 ? 5 : 1);
-  const el = sheet(`<div class="iv-head"><div><b>貼紙冊</b><small>收滿一本送 ${SR.SET_PRIZE[albumSet]} 小魚乾</small></div></div><div class="psel album-tabs" role="radiogroup">${tabs}</div><div class="album">${grid}</div><div class="stk-act">${full && !done[albumSet] ? `<button class="btn px sm primary" data-claim>領收滿獎勵</button>` : ''}<button class="btn px sm" data-dupe>重複的賣給收集家 <span class="price">${COIN}${dupes}</span></button></div>`);
+  const el = sheet(`<div class="iv-head"><div><b>貼紙冊</b><small>收滿一本送 ${SR.SET_PRIZE[albumSet]} 小魚乾</small></div></div><div class="psel album-tabs" role="radiogroup">${tabs}</div><div class="album">${grid}</div><div class="stk-act">${full && !done[albumSet] ? `<button class="btn px sm primary" data-claim>領收滿獎勵</button>` : ''}<button class="btn px sm" data-dupe>重複的賣給收集家 <span class="price">${COIN}${dupes}</span></button></div>`, { tall: true });
   for (const b of el.querySelectorAll('[data-set]')) b.addEventListener('click', () => { albumSet = b.dataset.set; el.remove(); albumSheet(); });
   lock(el.querySelector('[data-dupe]'), !dupes, '沒有重複的');
   el.querySelector('[data-dupe]').addEventListener('click', () => { const r = SR.sellDupes(st); if (r.sum) { save(); render(); el.remove(); albumSheet(); toast(`賣了 ${r.n} 張，+${r.sum} 小魚乾`); } });
@@ -1195,7 +1195,7 @@ let supplyCat = 'snack';
 function mkTag(m) { return m.hot ? '<em class="mk hot">正紅</em>' : m.soon ? '<em class="mk soon">傳聞</em>' : m.cool ? '<em class="mk cool">退燒</em>' : m.sale ? '<em class="mk sale">特價</em>' : m.short ? '<em class="mk short">缺貨</em>' : ''; }
 function supplySheet() {
   const lv = WD.level(st), S = SR.ensure(st);
-  const el = sheet(`<div class="iv-head"><div><b>進貨</b></div></div><ul class="news" id="sp-news"></ul><div class="psel sp-tabs" role="radiogroup"></div><ul class="list sp-list"></ul>`);
+  const el = sheet(`<div class="iv-head"><div><b>進貨</b></div></div><ul class="news" id="sp-news"></ul><div class="psel sp-tabs" role="radiogroup"></div><ul class="list sp-list"></ul>`, { tall: true });
   const draw = () => {
     el.querySelector('#sp-news').innerHTML = SR.news(st).filter((n) => n.e !== 'sale').slice(0, 3).map((n) => `<li class="${n.e}">${esc(n.t).replace(/«(.+?)»/g, '<b class="hl">$1</b>')}</li>`).join('');
     el.querySelector('.sp-tabs').innerHTML = [...Object.entries(SR.CATS), ['mat', '材料']].map(([k, n]) => `<button type="button" role="radio" data-cat="${k}" aria-checked="${k === supplyCat}">${n}</button>`).join('');
