@@ -116,11 +116,11 @@
   // ---------- 照顧（小視窗用，簡單版） ----------
   const baseFood = (id) => (CAT[id]?.food === 'greens' ? 'greens' : 'kibble');
   // 餵：背包有牠最愛的就用最愛的，沒有就用基本飼料（免費）
-  function feed(s, id, hooks) {
+  function feed(s, id, hooks, plain = false) {   // plain：就給飼料（不自動拿背包裡的最愛）
     const p = s.owned[id], spec = CAT[id];
     if (!p) return null;
     if (p.needs.hunger >= 95) return { full: true };
-    const fav = s.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : null;
+    const fav = !plain && s.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : null;
     const food = fav || baseFood(id), it = ITEMS[food];
     if (fav) { s.inv[fav]--; if (!s.inv[fav]) delete s.inv[fav]; }
     p.needs.hunger = clamp(p.needs.hunger + (it?.hunger || 40));
@@ -204,5 +204,5 @@
     return n;
   }
 
-  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, careAll, needs, usable, whyNot, useOn };
+  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, baseFood, careAll, needs, usable, whyNot, useOn };
 })();

@@ -122,15 +122,17 @@ const LIKE = { animal: '其他動物', night: '晚上', music: '音樂', water: 
 const FEAR = { cursor: '游標靠太近', loud: '大聲', cold: '冷' };
 function animalSheet(id, { adopt = false } = {}) {
   const c = CATALOG[id], sk = globalThis.WEBPET_SKILLS?.[id], price = ST.adoptPrice(st);
-  const days = Math.ceil((c.grow || 840) / (EARN.growDay || 250));
-  const facts = [
-    sk && `<p class="iv-fact"><b>${sk.name}</b>　${sk.desc}</p>`,
-    `<p class="iv-fact">最愛 ${ITEMS[c.fav]?.name || '—'}・${FT[WEBPET_FOODTYPE(c.food)]?.[0] || ''}</p>`,
-    (c.loves || []).length && `<p class="iv-fact">喜歡 ${c.loves.map((x) => LIKE[x] || x).join('、')}</p>`,
-    (c.fears || []).length && `<p class="iv-fact">怕 ${c.fears.map((x) => FEAR[x] || x).join('、')}</p>`,
-    (c.traits || []).length && `<p class="iv-fact">會 ${c.traits.join('、')}</p>`,
-    `<p class="iv-fact">寶寶大約 ${days} 天長大</p>`,
-  ].filter(Boolean).join('');
+  const TT = { make: '生產', boost: '加成', util: '功能', fun: '娛樂' };
+  const chips = (list, cls) => list.map((x) => `<i class="an-chip ${cls}">${x}</i>`).join('');
+  const eM = WEBPET_EATS(id, 'fish'), eP = WEBPET_EATS(id, 'carrot'), ft = eM && eP ? 'any' : eM ? 'meat' : 'plant', ftn = FT[ft]?.[0];   // 牠吃什麼類型（不是飼料的類型）
+  const facts = `${sk ? `<div class="an-skill"><span class="tt tt-${sk.type}">${TT[sk.type] || ''}</span><b>${sk.name}</b><small>${sk.where ? `${sk.where}・` : ''}${sk.desc.replace(/^陪你時，/, '')}</small></div>` : ''}
+    <div class="an-grid">
+      <div class="an-tile"><small>最愛</small><span class="an-fav">${c.fav ? `<img src="${icon(c.fav)}" alt="">${ITEMS[c.fav]?.name || ''}` : '—'}</span></div>
+      <div class="an-tile"><small>吃</small><span>${ftn ? `<i class="ftag ft-${ft}">${ftn}</i>` : '—'}</span></div>
+      ${(c.loves || []).length ? `<div class="an-tile"><small>喜歡</small><span>${chips(c.loves.map((x) => LIKE[x] || x), 'like')}</span></div>` : ''}
+      ${(c.fears || []).length ? `<div class="an-tile"><small>怕</small><span>${chips(c.fears.map((x) => FEAR[x] || x), 'fear')}</span></div>` : ''}
+      ${(c.traits || []).length ? `<div class="an-tile wide"><small>會</small><span>${chips(c.traits, 'act')}</span></div>` : ''}
+    </div>`;
   const el = sheet(`<div class="iv-head"><img src="${petThumb(id)}" alt=""><div><b>${c.name}</b></div></div>${facts}
     ${adopt ? `<button class="btn px primary sheet-act">領養 <span class="price">${COIN}${price}</span></button>` : ''}`);
   const b = el.querySelector('.sheet-act');
@@ -487,7 +489,7 @@ function setTool(t) {
   cardTool = t;
   const room = $('room'), id = V();
   room.classList.toggle('holding', !!t);
-  const img = t === 'feed' ? $('feed-icon').getAttribute('src') : t === 'bath' ? icon('sponge') : '';
+  const img = t === 'feed' ? icon(cardFood || 'kibble') : t === 'bath' ? icon('sponge') : '';
   room.style.cursor = t ? `url(${img}) 16 16, pointer` : '';
   for (const b of document.querySelectorAll('[data-hm]')) b.setAttribute('aria-pressed', String(b.dataset.hm === t));
   if (t !== 'bath') { scrub = 0; $('room').querySelector('.scrub')?.remove(); }
@@ -503,10 +505,23 @@ for (const b of document.querySelectorAll('[data-hm]')) b.addEventListener('clic
     cardFx(null, 4); cardSay(cardLine(id, 'happy') || '♪');
     return;
   }
-  if (cardTool === a) { setTool(null); if (careDone(a, globalThis.WEBPET_HOME[a](st, id, hooks), id)) { if (a === 'feed') cardOnce('eat'); else { cardOnce('shake'); cardDrops(); } } return; }
+  if (cardTool === a && a === 'bath') { setTool(null); if (careDone(a, globalThis.WEBPET_HOME.bath(st, id, hooks), id)) { cardOnce('shake'); cardDrops(); } return; }
+  if (cardTool === a) { setTool(null); return; }
+  if (a === 'feed') return foodPick(id);
   setTool(a);
-  toast(a === 'feed' ? '點一下牠就會吃' : '在牠身上來回刷');
+  toast('在牠身上來回刷');
 });
+// 餵食：先挑要給什麼（飼料、背包裡牠吃得下的東西），拿在手上，點牠就吃
+let cardFood = null;
+function foodPick(id) {
+  const base = globalThis.WEBPET_HOME.baseFood(id);
+  const ks = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && HM.usable(k) && k !== 'kibble' && k !== 'greens' && !HM.whyNot(st, id, k));
+  const fav = CATALOG[id]?.fav;
+  ks.sort((a, b) => (b === fav) - (a === fav) || (ITEMS[b].growth || 0) - (ITEMS[a].growth || 0));
+  const cell = (k, n) => `<li><button data-k="${k}" title="${ITEMS[k].name}"><img src="${icon(k)}" alt=""><b>${ITEMS[k].name}</b>${k === fav ? '<em class="gv-fav">最愛</em>' : ''}<small>${n}</small></button></li>`;
+  const el = sheet(`<div class="iv-head"><div><b>給${esc(nameOf(id))}吃什麼</b></div></div><ul class="food-pick">${cell(base, '吃不完')}${ks.map((k) => cell(k, `×${st.inv[k]}`)).join('')}</ul>`);
+  for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { cardFood = b.dataset.k; el.close(); setTool('feed'); });
+}
 // 卡片上的寵物：游標在牠身上變成手，來回搓＝摸摸（冒愛心）
 const cardHit = (e) => { const cv = $('preview'), h = cv._hit; if (!h) return false; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (cv.width / r.width), y = (e.clientY - r.top) * (cv.height / r.height); return x >= h.x - 4 && x <= h.x + h.w + 4 && y >= h.y - 4 && y <= h.y + h.h + 4; };
 let cardRub = { x: 0, dir: 0, rev: [], acc: 0, t: 0 }, cardAnimT = 0, scrub = 0;
@@ -597,8 +612,12 @@ function bubble(e) {
 $('room').addEventListener('click', (e) => {
   if (cardTool !== 'feed') return;
   if (!cardHit(e)) return setTool(null);
-  const id = V(), r = globalThis.WEBPET_HOME.feed(st, id, hooks);
+  const id = V(), k = cardFood, base = !k || k === 'kibble' || k === 'greens';
+  let r = base ? globalThis.WEBPET_HOME.feed(st, id, hooks, true) : HM.useOn(st, id, k, hooks);
+  if (r?.why) { toast(`${nameOf(id)}${r.why}`); setTool(null); return; }
+  if (r && !base) r = { ...r, food: k };
   setTool(null);
+  if (r?.grew) { save(); render(); toast(`${nameOf(id)}長大了一點`); cardOnce('happy'); cardFx(null, 2); return; }
   if (careDone('feed', r, id)) { cardOnce('eat', 1600); cardFx(null, r.fav ? 3 : 1); if (r.fav) cardSay('最喜歡這個！'); }
 });
 $('room').addEventListener('pointerleave', () => { if (!cardTool) $('room').style.cursor = ''; });
@@ -1176,9 +1195,9 @@ let supplyCat = 'snack';
 function mkTag(m) { return m.hot ? '<em class="mk hot">正紅</em>' : m.soon ? '<em class="mk soon">要紅</em>' : m.cool ? '<em class="mk cool">退燒</em>' : m.sale ? '<em class="mk sale">特價</em>' : m.short ? '<em class="mk short">缺貨</em>' : ''; }
 function supplySheet() {
   const lv = WD.level(st), S = SR.ensure(st);
-  const el = sheet(`<div class="iv-head"><div><b>進貨</b><small>批發商・一箱一箱進，放倉庫</small></div></div><ul class="news" id="sp-news"></ul><div class="psel sp-tabs" role="radiogroup"></div><ul class="list sp-list"></ul>`);
+  const el = sheet(`<div class="iv-head"><div><b>進貨</b></div></div><ul class="news" id="sp-news"></ul><div class="psel sp-tabs" role="radiogroup"></div><ul class="list sp-list"></ul>`);
   const draw = () => {
-    el.querySelector('#sp-news').innerHTML = SR.news(st).filter((n) => n.e !== 'sale').slice(0, 3).map((n) => `<li class="${n.e}">${n.t}</li>`).join('');
+    el.querySelector('#sp-news').innerHTML = SR.news(st).filter((n) => n.e !== 'sale').slice(0, 3).map((n) => `<li class="${n.e}">${esc(n.t).replace(/«(.+?)»/g, '<b class="hl">$1</b>')}</li>`).join('');
     el.querySelector('.sp-tabs').innerHTML = [...Object.entries(SR.CATS), ['mat', '材料']].map(([k, n]) => `<button type="button" role="radio" data-cat="${k}" aria-checked="${k === supplyCat}">${n}</button>`).join('');
     for (const b of el.querySelectorAll('[data-cat]')) b.onclick = () => { supplyCat = b.dataset.cat; draw(); };
     const ul = el.querySelector('.sp-list');
@@ -1514,10 +1533,7 @@ function renderBag() {
     if (r.placed) {
       add('收回', () => { ST.pickup(st, r.placed.id); save(); render(); });
     } else if (HM.usable(r.k) && r.k !== 'kibble' && r.k !== 'greens') {
-      // 食物、料理、牛奶、成長奶瓶：挑一隻給牠（不用先帶出門）
-      const any = Object.keys(st.owned).some((id) => !HM.whyNot(st, id, r.k));
-      add(it.kind === 'boost' || it.feed ? '給牠喝' : '給牠吃', () => giveSheet(r.k));
-      if (!any) lock(acts.lastChild, true, it.kind === 'boost' ? '沒有寶寶' : '現在沒有誰能吃');
+      // 食物、料理、牛奶、成長奶瓶：在動物頁按「餵食」挑，或在網頁上餵（背包只負責看和賣）
       if (it.kind === 'food' && WEBPET_FOODTYPE(r.k) !== 'any') { const [n, tip] = FT[WEBPET_FOODTYPE(r.k)]; acts.insertAdjacentHTML('afterbegin', `<span class="ftag ft-${WEBPET_FOODTYPE(r.k)}" title="${tip}">${n}</span>`); }
       if (it.sell) add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
       if (it.sell) acts.lastChild.classList.add('sell');

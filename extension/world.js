@@ -59,28 +59,28 @@
     necklace: { name: '寶石項鍊', kind: 'jewel', sell: 300, desc: '鐵錠加一顆三級以上的寶石' },
     goldcharm: { name: '金招財貓', kind: 'jewel', sell: 400, desc: '金塊打的，最高級的商品' },
     // 工具：做出來就一直有效
-    // 每一條的第一階在商店買，之後在工坊鍛造升級（GEAR 那張表）
-    rod1: { name: '竹釣竿', kind: 'gear', price: 800, desc: '大魚比較不會跑掉' },
+    // 全部在工坊鍛造（第一階用樹枝、竹子、銅這類一開始就拿得到的材料），之後一階一階升級（GEAR 那張表）
+    rod1: { name: '竹釣竿', kind: 'gear', desc: '大魚比較不會跑掉' },
     rod2: { name: '好釣竿', kind: 'gear', desc: '大魚更不容易跑掉' },
     rod3: { name: '金釣竿', kind: 'gear', desc: '大魚幾乎跑不掉，稀有的魚多一點' },
-    reel1: { name: '木捲線器', kind: 'gear', price: 600, desc: '上鉤的魚多等你一半時間' },
+    reel1: { name: '木捲線器', kind: 'gear', desc: '上鉤的魚多等你一半時間' },
     reel2: { name: '鐵捲線器', kind: 'gear', desc: '上鉤的魚等你久一倍' },
     reel3: { name: '金捲線器', kind: 'gear', desc: '上鉤的魚等你三倍久' },
-    float1: { name: '紅白浮標', kind: 'gear', price: 300, desc: '魚咬得勤一點' },
-    float2: { name: '羽毛浮標', kind: 'gear', price: 1200, lv: 2, desc: '魚咬得更勤' },
+    float1: { name: '紅白浮標', kind: 'gear', desc: '魚咬得勤一點' },
+    float2: { name: '羽毛浮標', kind: 'gear', lv: 2, desc: '魚咬得更勤' },
     float3: { name: '夜光浮標', kind: 'gear', desc: '魚咬得最勤，晚上稀有的魚多一點' },
-    hammer1: { name: '鐵槌', kind: 'gear', price: 900, desc: '敲原石偶爾敲出好一級的寶石' },
+    hammer1: { name: '鐵槌', kind: 'gear', desc: '敲原石偶爾敲出好一級的寶石' },
     hammer2: { name: '鋼槌', kind: 'gear', desc: '更常敲出好寶石' },
     hammer3: { name: '金槌', kind: 'gear', desc: '一半機會敲出好寶石' },
-    can2: { name: '大澆水壺', kind: 'gear', price: 1600, lv: 2, desc: '一次澆完所有田地' },
+    can2: { name: '大澆水壺', kind: 'gear', lv: 2, desc: '一次澆完所有田地' },
     can3: { name: '金澆水壺', kind: 'gear', desc: '一次澆完，土濕得久一半' },
-    sprinkler: { name: '灑水器', kind: 'gear', price: 3000, lv: 3, desc: '前六塊田土乾了會自己澆水' },
+    sprinkler: { name: '灑水器', kind: 'gear', lv: 3, desc: '前六塊田土乾了會自己澆水' },
     sprinkler2: { name: '大灑水器', kind: 'gear', desc: '所有田地土乾了都會自己澆水' },
-    hoe: { name: '鋤頭', kind: 'gear', price: 1000, desc: '可以開墾第 7～9 塊田' },
+    hoe: { name: '鋤頭', kind: 'gear', desc: '可以開墾第 7～9 塊田' },
     hoe2: { name: '鐵鋤頭', kind: 'gear', desc: '可以開墾到第 12 塊田' },
-    shears2: { name: '好剪刀', kind: 'gear', price: 1200, lv: 2, desc: '剪羊毛、羊駝毛一次多一份' },
+    shears2: { name: '好剪刀', kind: 'gear', lv: 2, desc: '剪羊毛、羊駝毛一次多一份' },
     shears3: { name: '金剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多兩份' },
-    pot: { name: '鐵鍋', kind: 'gear', price: 1400, lv: 2, desc: '可以做更多料理' },
+    pot: { name: '鐵鍋', kind: 'gear', lv: 2, desc: '可以做更多料理' },
     pot2: { name: '鑄鐵鍋', kind: 'gear', desc: '做料理四分之一機會多做一份' },
     // 料理：餵動物有大加成，也很好賣、可以交訂單
     omurice: { name: '蛋包飯', kind: 'food', dish: true, price: 0, sell: 90, hunger: 70, mood: 25, growth: 20, desc: '飽足和心情大加' },
@@ -268,7 +268,17 @@
   ];
   const FORGE = [
     { id: 'ingot', need: { ore: 2, twig: 1 }, repeat: true },   // 樹枝當柴火
-    // 裝備升級：要先有上一階（GEAR 表），第一階在商店買
+    // 裝備：第一階用樹枝、竹子、銅礦就做得出來；之後要先有上一階（GEAR 表）
+    { id: 'rod1', need: { bamboo: 2, twig: 2 } },
+    { id: 'reel1', need: { twig: 3, ore_cu: 1 } },
+    { id: 'float1', need: { twig: 2 } },
+    { id: 'float2', need: { twig: 1, ingot_cu: 1 }, lv: 2 },
+    { id: 'hammer1', need: { twig: 2, ore_cu: 2 } },
+    { id: 'hoe', need: { twig: 3, ore_cu: 2 } },
+    { id: 'can2', need: { ingot_cu: 2 }, lv: 2 },
+    { id: 'shears2', need: { ingot_cu: 2 }, lv: 2 },
+    { id: 'pot', need: { ingot_cu: 3 }, lv: 2 },
+    { id: 'sprinkler', need: { ingot_cu: 2, ingot: 2 }, lv: 3 },
     { id: 'rod2', need: { ingot_cu: 2, bamboo: 2 }, lv: 2 },
     { id: 'rod3', need: { ingot_ag: 2, ingot_au: 1, bamboo: 2 }, lv: 4 },
     { id: 'reel2', need: { ingot_cu: 2, twig: 1 }, lv: 2 },
@@ -336,7 +346,6 @@
     boots: { name: '礦工靴', tiers: ['boots1', 'boots2', 'boots3'] },
   };
   // 商店賣每一條的第一階（羽毛浮標沒有適合的鍛造材料，也放商店）
-  globalThis.WEBPET_SHOP.push('rod1', 'reel1', 'float1', 'float2', 'hammer1', 'hoe', 'can2', 'shears2', 'pot', 'sprinkler');
   const CHAIN_OF = {}; for (const [c, g] of Object.entries(GEAR)) g.tiers.forEach((id, i) => { CHAIN_OF[id] = [c, i + 1]; });
   // 這一條現在是第幾階（有更高階就算更高階，舊存檔只有高階沒有低階也沒關係）
   const tier = (s, c) => { const t = GEAR[c]?.tiers || []; for (let i = t.length - 1; i >= 0; i--) if (s.gear?.[t[i]]) return i + 1; return 0; };

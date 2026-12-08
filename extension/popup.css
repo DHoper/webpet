@@ -1056,3 +1056,30 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-steps li:not(.ok):not(.cur) button { opacity: .5; }
 .st-chk { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 14px; height: 14px; background: #5aa469; color: #fff; font-style: normal; }
 .st-steps button:hover, .st-steps button:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+.news .hl { font-weight: 400; color: #b5532f; background: #fdeee2; padding: 0 3px; }
+.news .soon .hl, .news .hot .hl { color: #b5532f; background: #fde4dc; }
+.news .cool .hl, .news .season .hl { color: #3a6c9b; background: #e4effa; }
+.news .short .hl { color: #8a5a00; background: #fbf0d0; }
+.food-pick { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.food-pick button { all: unset; box-sizing: border-box; cursor: pointer; position: relative; width: 100%; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 6px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.food-pick img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
+.food-pick b { font: 11px/1.2 var(--wp-px); font-weight: 400; text-align: center; }
+.food-pick small { font: 10px/1 var(--wp-px); color: var(--wp-sub); }
+.food-pick .gv-fav { position: absolute; top: 3px; right: 3px; }
+.food-pick button:hover, .food-pick button:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
+/* 動物說明卡：技能一張小卡＋資料格子 */
+.an-skill { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; row-gap: 3px; align-items: center; margin: 8px 0; padding: 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
+.an-skill b { font: 13px/1.2 var(--wp-px); font-weight: 400; }
+.an-skill small { grid-column: 1 / -1; font-size: 11px; color: var(--wp-sub); }
+.an-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.an-tile { display: grid; gap: 4px; padding: 6px 8px; background: var(--wp-well); min-width: 0; }
+.an-tile.wide { grid-column: 1 / -1; }
+.an-tile > small { font: 10px/1 var(--wp-px); color: var(--wp-sub); }
+.an-tile > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 12px/1.3 var(--wp-px); }
+.an-fav img { width: 22px; height: 22px; image-rendering: pixelated; }
+.an-chip { font: 11px/1 var(--wp-px); font-style: normal; padding: 3px 5px 2px; background: #fff; box-shadow: inset 0 0 0 1px var(--wp-line); }
+.an-chip.like { color: #2f6b3f; background: #e3f4e6; box-shadow: none; }
+.an-chip.fear { color: #a2402e; background: #fbe4dd; box-shadow: none; }
+.an-chip.act { color: #4b4a86; background: #e8e7fb; box-shadow: none; }
+.an-skill .tt { font-style: normal; font: 10px/1 var(--wp-px); padding: 3px 4px 2px; }
+.an-tile .ftag { font: 11px/1 var(--wp-px); font-style: normal; padding: 3px 5px 2px; color: #fff; background: var(--wp-goldDeep); } .an-tile .ftag.ft-meat { background: #C4635A; } .an-tile .ftag.ft-plant { background: #5E9E4E; } .an-tile .ftag.ft-any { background: #8a86a8; }

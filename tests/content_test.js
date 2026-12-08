@@ -40,7 +40,7 @@ for (const [k, it] of Object.entries(I)) if (it.kind === 'gear') { const ch = WD
 for (const [c, g] of Object.entries(WD.GEAR)) g.tiers.forEach((id, i) => {
   if (!I[id]) return fail(`裝備 ${c} 第 ${i + 1} 階 ${id} 不存在`);
   const inShop = WEBPET_SHOP.includes(id) && I[id].price > 0, forged = WD.FORGE.some((r) => r.id === id);
-  if (i === 0 && !inShop) fail(`${g.name}第一階 ${I[id].name} 商店沒賣`);
+  if (i === 0 && !WEBPET_WORLD.FORGE.some((r) => r.id === id)) fail(`${g.name}第一階 ${I[id].name} 沒有鍛造配方`);
   if (i > 0 && !forged && !inShop) fail(`${g.name}第 ${i + 1} 階 ${I[id].name} 拿不到`);
 });
 console.log('PROBLEMS', bad);

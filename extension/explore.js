@@ -51,12 +51,12 @@
     nugget: { name: '金塊', kind: 'loot', sell: 220, desc: '地底最深處才有' },
     charm: { name: '幸運福袋', kind: 'tool', price: 80, desc: '下次敲原石，好寶石的機會變高', lv: 2 },
     stamina: { name: '能量飲', kind: 'tool', price: 30, desc: '挖掘體力 +4' },
-    scraper: { name: '鐵鏟', kind: 'gear', price: 1200, desc: '挖一下等於兩下' },
+    scraper: { name: '鐵鏟', kind: 'gear', desc: '挖一下等於兩下' },
     drill: { name: '鑽頭', kind: 'gear', desc: '挖一下等於三下' },
     drill2: { name: '金鑽頭', kind: 'gear', desc: '挖一下等於四下' },
-    lamp: { name: '礦燈', kind: 'gear', price: 1200, lv: 2, desc: '暗的地方看得更遠，視野 +1' },
+    lamp: { name: '礦燈', kind: 'gear', lv: 2, desc: '暗的地方看得更遠，視野 +1' },
     lamp2: { name: '寶石礦燈', kind: 'gear', desc: '暗的地方看得更遠，視野 +2' },
-    boots1: { name: '礦工靴', kind: 'gear', price: 1000, lv: 2, desc: '挖掘體力上限 +2' },
+    boots1: { name: '礦工靴', kind: 'gear', lv: 2, desc: '挖掘體力上限 +2' },
     boots2: { name: '鐵頭礦工靴', kind: 'gear', desc: '挖掘體力上限 +4' },
     boots3: { name: '金邊礦工靴', kind: 'gear', desc: '挖掘體力上限 +6' },
     bomb: { name: '炸藥', kind: 'tool', price: 45, lv: 3, desc: '一次炸開九格（花 1 體力）' },
@@ -115,7 +115,7 @@
   ITEMS.boots3.name = '隔熱靴'; ITEMS.boots3.desc = '挖掘體力上限 +6，熔岩層不會多耗體力';
   WD.GEAR.shovel.tiers.push('drill3', 'drill4'); WD.GEAR.lamp.tiers.push('lamp3');
   WD.GEAR.shovel.tiers.forEach((id, i) => { WD.CHAIN_OF[id] = ['shovel', i + 1]; }); WD.CHAIN_OF.lamp3 = ['lamp', 3];
-  globalThis.WEBPET_SHOP.push('scraper', 'lamp', 'boots1', 'stamina', 'charm', 'bomb');
+  globalThis.WEBPET_SHOP.push('stamina', 'charm', 'bomb');
   // 熔爐：礦 → 錠（燃料：樹枝或煤炭，越好的礦要煤炭）
   const smelt = [
     { id: 'ingot_cu', need: { ore_cu: 2, '@fuel': 1 }, repeat: true },
@@ -128,6 +128,7 @@
   WD.FORGE.splice(WD.FORGE.findIndex((r) => r.id === 'ingot') + 1, 0, ...smelt);
   // 挖礦工具：每一階用那個地層的錠
   WD.FORGE.splice(WD.FORGE.findIndex((r) => r.id === 'yarn'), 0,
+    { id: 'scraper', need: { ingot_cu: 2, twig: 1 } }, { id: 'lamp', need: { ingot_cu: 2, '@gem:1': 1 }, lv: 2 }, { id: 'boots1', need: { twig: 2, ingot_cu: 1 }, lv: 2 },
     { id: 'drill', need: { ingot_cu: 3, ingot: 2 } }, { id: 'drill2', need: { ingot: 2, ingot_ag: 3 } }, { id: 'drill3', need: { ingot_ag: 2, ingot_au: 3 } }, { id: 'drill4', need: { ingot_au: 2, ingot_mi: 3 } },
     { id: 'lamp2', need: { ingot_ag: 2, '@gem:3': 1 } }, { id: 'lamp3', need: { ingot_mi: 2, '@gem:4': 1 } },
     { id: 'boots2', need: { ingot: 3, wool: 2 } }, { id: 'boots3', need: { ingot_au: 2, vo_obsidian: 2, fleece: 1 } },
@@ -378,8 +379,8 @@
   const bentos = (s) => Object.keys(s.inv).filter((k) => s.inv[k] > 0 && ITEMS[k]?.dish).sort((a, b) => ITEMS[a].sell - ITEMS[b].sell);
   const travelers = (s) => Object.keys(s.owned).filter((id) => id !== s.active && s.owned[id].stage !== 'baby');
   // 旅行專長：帶誰出門有不同好處
-  const TRIP_PERK = { husky: { text: '雪橇犬：旅行時間少四成' }, giraffe: { text: '看得遠：常多帶回一樣紀念品' } };
-  const tripHours = (s, t, pet) => t.hours * (pet === 'husky' ? 0.6 : 1);
+  const TRIP_PERK = { husky: { text: '雪橇犬：旅行時間少一成半' }, giraffe: { text: '看得遠：常多帶回一樣紀念品' } };
+  const tripHours = (s, t, pet) => t.hours * (pet === 'husky' ? 0.85 : 1);
   function canGo(s, id, pet) {
     const t = TRIPS.find((x) => x.id === id), e = ensure(s);
     if (!t) return { ok: false, why: '' };
