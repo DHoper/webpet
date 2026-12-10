@@ -2280,8 +2280,10 @@ function drawDig(now) {
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
   const sightR = EX.sight(st);
-  // 梯子的線索：最下面那排，梯子和它左右兩格會透出一點暖光（看得到的格子才看得出來）
-  const li = e.grid.findIndex((c) => c.t === 'ladder' && !c.open), lcol = li >= 0 ? li % C : -9;
+  // 梯子的線索：要挖到梯子旁邊（左、右或上面那格挖開）才看得到，從貼著洞的那一邊縫隙透出一點暖光
+  const li = e.grid.findIndex((c) => c.t === 'ladder' && !c.open);
+  const ladderSide = li < 0 ? null : { l: li % C > 0 && open(li - 1), r: li % C < C - 1 && open(li + 1), t: li >= C && open(li - C) };
+  const ladderNear = !!ladderSide && (ladderSide.l || ladderSide.r || ladderSide.t);
   const ladderIcon = (q) => { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); };
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
@@ -2293,10 +2295,14 @@ function drawDig(now) {
       if (seeLadder && t.t === 'ladder' && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
       continue;
     }
-    if (r === R - 1 && Math.abs(i % C - lcol) <= 1) {   // 暖光：從格子底下往上透，慢慢一明一暗
-      const a = 0.10 + 0.10 * (0.5 + 0.5 * Math.sin(now / 520 + (i % C)));
-      g.fillStyle = `rgba(255,214,120,${a.toFixed(3)})`; g.fillRect(q.x + 1, q.y + q.h * 0.45, q.w - 2, q.h * 0.55 - 1);
-      g.fillStyle = `rgba(255,232,160,${(a * 1.8).toFixed(3)})`; g.fillRect(q.x + 2, q.y + q.h - 3, q.w - 4, 1);
+    if (i === li && ladderNear) {   // 縫隙透光：只畫在貼著洞的那一邊，幾個斷續的亮點，慢慢一明一暗
+      const a = 0.45 + 0.35 * Math.sin(now / 480);
+      g.fillStyle = `rgba(255,214,120,${a.toFixed(3)})`;
+      for (let k = 2; k < q.h - 2; k += 3) if (noise(i, k + 200) > 0.45) {
+        if (ladderSide.l) g.fillRect(q.x + 1, q.y + k, 1, 2);
+        if (ladderSide.r) g.fillRect(q.x + q.w - 2, q.y + k, 1, 2);
+      }
+      if (ladderSide.t) for (let k = 3; k < q.w - 3; k += 3) if (noise(i, k + 260) > 0.45) g.fillRect(q.x + k, q.y + 1, 2, 1);
     }
     const dmg = Math.min(4, (t.h0 ?? EX.HP[r]) - t.hp);
     if (dmg > 0) {
