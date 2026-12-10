@@ -2295,14 +2295,18 @@ function drawDig(now) {
       if (seeLadder && t.t === 'ladder' && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
       continue;
     }
-    if (i === li && ladderNear) {   // 縫隙透光：只畫在貼著洞的那一邊，幾個斷續的亮點，慢慢一明一暗
-      const a = 0.45 + 0.35 * Math.sin(now / 480);
-      g.fillStyle = `rgba(255,214,120,${a.toFixed(3)})`;
-      for (let k = 2; k < q.h - 2; k += 3) if (noise(i, k + 200) > 0.45) {
-        if (ladderSide.l) g.fillRect(q.x + 1, q.y + k, 1, 2);
-        if (ladderSide.r) g.fillRect(q.x + q.w - 2, q.y + k, 1, 2);
+    if (i === li && ladderNear) {   // 縫隙透光：貼著洞的那一邊有一圈暖光，牆縫裡透出亮點，慢慢一明一暗
+      const a = 0.8 + 0.2 * Math.sin(now / 480), sd = ladderSide;
+      const glow = (x, y, w, h) => { for (let k = 0; k < 5; k++) { g.fillStyle = `rgba(255,196,90,${(a * 0.5 * (1 - k / 5)).toFixed(3)})`; g.fillRect(x(k), y(k), w(k), h(k)); } };
+      if (sd.l) glow((k) => q.x + k * 2, () => q.y + 2, () => 2, () => q.h - 4);
+      if (sd.r) glow((k) => q.x + q.w - 2 - k * 2, () => q.y + 2, () => 2, () => q.h - 4);
+      if (sd.t) glow(() => q.x + 2, (k) => q.y + k * 2, () => q.w - 4, () => 2);
+      g.fillStyle = `rgba(255,240,170,${a.toFixed(3)})`;
+      for (let k = 2; k < q.h - 2; k += 2) if (noise(i, k + 200) > 0.3) {
+        if (sd.l) g.fillRect(q.x + 1 + (noise(i, k + 300) > 0.6 ? 1 : 0), q.y + k, 1, 2);
+        if (sd.r) g.fillRect(q.x + q.w - 2 - (noise(i, k + 300) > 0.6 ? 1 : 0), q.y + k, 1, 2);
       }
-      if (ladderSide.t) for (let k = 3; k < q.w - 3; k += 3) if (noise(i, k + 260) > 0.45) g.fillRect(q.x + k, q.y + 1, 2, 1);
+      if (sd.t) for (let k = 2; k < q.w - 2; k += 2) if (noise(i, k + 260) > 0.3) g.fillRect(q.x + k, q.y + 1 + (noise(i, k + 330) > 0.6 ? 1 : 0), 2, 1);
     }
     const dmg = Math.min(4, (t.h0 ?? EX.HP[r]) - t.hp);
     if (dmg > 0) {
