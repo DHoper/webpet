@@ -2119,8 +2119,10 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
   cv.addEventListener('click', (e) => digAt(at(e)));
   function digAt(i) {
     if (i < 0) return;
+    const near0 = !!ladderNear(EX.ensure(st));
     const r = digBomb ? EX.blast(st, i) : EX.dig(st, i, hooks);
     if (!r.ok) return toast(r.why);
+    if (!near0 && ladderNear(EX.ensure(st))) setTimeout(() => { digFx.alert = performance.now(); toast(`${nameOf(digWho())}歪著頭聽了聽：這下面好像是空的…`); }, 900);   // 挖到梯子旁邊：動物先發現土是鬆的
     if (r.blast) {   // 炸開九格
       digBomb = false;
       const q0 = digRect(i);
@@ -2168,6 +2170,12 @@ function helperSheet(role) {
   el.querySelector('.sheet-act')?.addEventListener('click', () => { ST.setHelper(st, role, null); save(); el.close(); render(); });
 }
 const digWho = () => EX.digger(st) || st.active;   // 派去挖礦的那隻；沒派就是你帶著的那隻在旁邊看
+// 還沒挖到的梯子：旁邊（左、右、上面）哪幾邊已經挖開。梯子那格底下是空的，挖到旁邊才看得出那格土是鬆的
+function ladderNear(e) {
+  const C = EX.COLS, i = e.grid.findIndex((c) => c.t === 'ladder' && !c.open); if (i < 0) return null;
+  const o = (k) => !!e.grid[k]?.open, s = { i, l: i % C > 0 && o(i - 1), r: i % C < C - 1 && o(i + 1), t: i >= C && o(i - C) };
+  return s.l || s.r || s.t ? s : null;
+}
 const digPet = { x: 88, tx: 88, dir: 1, f: 0, ft: 0, anim: 'idle', digUntil: 0, digNext: false, img: null, key: '' };
 function digAnimOf() {
   const w = digWho(), u = unitFor(w, st.owned[w]).u; if (!u) return 'idle';
@@ -2195,7 +2203,8 @@ function drawDigPet(g, now) {
   if (now - digPet.ft > 1000 / fps) { digPet.f = (digPet.f + 1) % n; digPet.ft = now; }
   const row = atlas.anims.indexOf(anim), k = 0.5, sz = 68 * k;
   g.save();
-  g.translate(Math.round(digPet.x), Math.round(DG.top + 1 - u.ground * k));
+  digPet.top = Math.round(DG.top + 1 - u.ground * k);
+  g.translate(Math.round(digPet.x), digPet.top);
   if (digPet.dir < 0) g.scale(-1, 1);
   g.drawImage(im, digPet.f * 68, row * 68, 68, 68, -sz / 2, 0, sz, sz);
   g.restore();
@@ -2280,10 +2289,8 @@ function drawDig(now) {
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
   const sightR = EX.sight(st);
-  // 梯子的線索：要挖到梯子旁邊（左、右或上面那格挖開）才看得到，從貼著洞的那一邊縫隙透出一點暖光
-  const li = e.grid.findIndex((c) => c.t === 'ladder' && !c.open);
-  const ladderSide = li < 0 ? null : { l: li % C > 0 && open(li - 1), r: li % C < C - 1 && open(li + 1), t: li >= C && open(li - C) };
-  const ladderNear = !!ladderSide && (ladderSide.l || ladderSide.r || ladderSide.t);
+  // 梯子的線索：挖到梯子旁邊，那格土會變鬆（裂紋、粗土粒），貼著洞的那一面不時有細土掉下來
+  const ln = ladderNear(e), li = ln ? ln.i : -1;
   const ladderIcon = (q) => { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); };
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
@@ -2295,18 +2302,27 @@ function drawDig(now) {
       if (seeLadder && t.t === 'ladder' && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
       continue;
     }
-    if (i === li && ladderNear) {   // 縫隙透光：貼著洞的那一邊有一圈暖光，牆縫裡透出亮點，慢慢一明一暗
-      const a = 0.8 + 0.2 * Math.sin(now / 480), sd = ladderSide;
-      const glow = (x, y, w, h) => { for (let k = 0; k < 5; k++) { g.fillStyle = `rgba(255,196,90,${(a * 0.5 * (1 - k / 5)).toFixed(3)})`; g.fillRect(x(k), y(k), w(k), h(k)); } };
-      if (sd.l) glow((k) => q.x + k * 2, () => q.y + 2, () => 2, () => q.h - 4);
-      if (sd.r) glow((k) => q.x + q.w - 2 - k * 2, () => q.y + 2, () => 2, () => q.h - 4);
-      if (sd.t) glow(() => q.x + 2, (k) => q.y + k * 2, () => q.w - 4, () => 2);
-      g.fillStyle = `rgba(255,240,170,${a.toFixed(3)})`;
-      for (let k = 2; k < q.h - 2; k += 2) if (noise(i, k + 200) > 0.3) {
-        if (sd.l) g.fillRect(q.x + 1 + (noise(i, k + 300) > 0.6 ? 1 : 0), q.y + k, 1, 2);
-        if (sd.r) g.fillRect(q.x + q.w - 2 - (noise(i, k + 300) > 0.6 ? 1 : 0), q.y + k, 1, 2);
+    if (i === li) {   // 鬆土：幾道細裂紋、幾顆比較粗的土塊，靠洞的那邊比較多
+      const dk = '#3E272B', lt = STRATA[r][2], near = (x, y) => (ln.l && x < q.w / 2) || (ln.r && x >= q.w / 2) || (ln.t && y < q.h / 2);
+      for (let k = 0; k < 18; k++) {
+        const x = 2 + Math.floor(noise(i, k + 400) * (q.w - 4)), y = 2 + Math.floor(noise(i, k + 420) * (q.h - 4));
+        if (!near(x, y) && k % 3) continue;
+        px(q.x + x, q.y + y, 2, 1, STRATA[r][1]); px(q.x + x, q.y + y + 1, 2, 1, dk);   // 土塊和它的影子
+        if (k % 4 === 0) px(q.x + x, q.y + y - 1, 1, 1, lt);
       }
-      if (sd.t) for (let k = 2; k < q.w - 2; k += 2) if (noise(i, k + 260) > 0.3) g.fillRect(q.x + k, q.y + 1 + (noise(i, k + 330) > 0.6 ? 1 : 0), 2, 1);
+      const crack = (x, y, dx, dy, n) => { for (let k = 0; k < n; k++) { px(q.x + x, q.y + y, 1, 1, dk); x += dx; y += dy; if (noise(i, k + x * 7 + y) > 0.5) { if (dx) y += noise(i, k + 500) > 0.5 ? 1 : -1; else x += noise(i, k + 510) > 0.5 ? 1 : -1; } } };
+      if (ln.l) { crack(1, Math.floor(q.h * 0.3), 1, 0, 7); crack(1, Math.floor(q.h * 0.7), 1, 0, 5); }
+      if (ln.r) { crack(q.w - 2, Math.floor(q.h * 0.35), -1, 0, 7); crack(q.w - 2, Math.floor(q.h * 0.72), -1, 0, 5); }
+      if (ln.t) { crack(Math.floor(q.w * 0.3), 1, 0, 1, 6); crack(Math.floor(q.w * 0.68), 1, 0, 1, 5); }
+      // 細土掉下來：一陣一陣的，掉進旁邊的洞（上面挖開的話就是往下陷進去）
+      if (Math.random() < 0.035) {
+        const n = 1 + Math.floor(Math.random() * 3), side = ln.l && ln.r ? (Math.random() < .5 ? 'l' : 'r') : ln.l ? 'l' : ln.r ? 'r' : 't';
+        for (let k = 0; k < n; k++) {
+          const c = STRATA[r][Math.floor(Math.random() * 3)];
+          if (side === 't') digFx.push({ x: q.x + 3 + Math.random() * (q.w - 6), y: q.y - 1, vx: 0, vy: 0.2, life: 14, c });
+          else digFx.push({ x: side === 'l' ? q.x - 1 : q.x + q.w, y: q.y + 3 + Math.random() * (q.h - 8), vx: (side === 'l' ? -1 : 1) * (0.1 + Math.random() * 0.3), vy: 0, life: k * 2, c });
+        }
+      }
     }
     const dmg = Math.min(4, (t.h0 ?? EX.HP[r]) - t.hp);
     if (dmg > 0) {
@@ -2329,6 +2345,10 @@ function drawDig(now) {
   }
   g.restore();
   drawDigPet(g, now);
+  if (digFx.alert && now - digFx.alert < 1800 && digPet.top != null) {   // 動物頭上冒「！」
+    const t = now - digFx.alert, x = Math.round(digPet.x) - 3, y = digPet.top + 2 - (t < 160 ? Math.round((160 - t) / 40) : 0);
+    px(x - 1, y - 1, 9, 13, '#3E272B'); px(x, y, 7, 11, '#FFF8E6'); px(x + 3, y + 2, 2, 5, '#3E272B'); px(x + 3, y + 8, 2, 2, '#3E272B');
+  }
   // 游標
   if (digHover >= 0 && (!e.grid[digHover].open || document.activeElement === cv)) {
     const q = digRect(digHover), ok = !e.grid[digHover].open && EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
