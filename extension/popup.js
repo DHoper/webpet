@@ -2245,6 +2245,42 @@ function drawDigPet(g, now) {
   // 挖的時候噴土
   if (anim !== 'walk' && anim !== 'idle' && Math.random() < 0.35) digFx.push({ x: digPet.x + (Math.random() - .5) * 8, y: DG.top - 1, vx: (Math.random() - .5) * 1.6, vy: -1 - Math.random() * 1.4, life: 8, c: STRATA[0][Math.floor(Math.random() * 3)] });
 }
+// 不規則的一團（岩盤、礦石）：每一列左右邊緣用雜訊咬進去，左上亮、右下暗、外面一圈深色描邊
+// look = [亮, 中, 暗, 描邊]
+const ROCK_LOOK = ['#A6A1AE', '#7C7884', '#5A5662', '#2E2836'];
+// 礦粒的形狀（第一格是亮點）
+const ORE_SHAPES = [[[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]], [[0, 0], [1, 0], [0, 1], [1, 1], [1, 2]], [[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]]];
+function blobRows(cx, cy, rx, ry, seed, rough) {
+  const rows = [];
+  for (let y = Math.ceil(cy - ry); y <= Math.floor(cy + ry); y++) {
+    const t = (y + 0.5 - cy) / ry; if (Math.abs(t) > 1) continue;
+    const half = rx * Math.sqrt(1 - t * t) * (1 - rough * noise(seed, y * 7 + 3));
+    const l = Math.round(cx - half + rough * 2 * (noise(seed, y * 7 + 5) - 0.5)), r = Math.round(cx + half);
+    if (r - l >= 1) rows.push([y, l, r]);
+  }
+  return rows;
+}
+function blobOn(g, cx, cy, rx, ry, seed, look, rough) {
+  const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const rows = blobRows(cx, cy, rx, ry, seed, rough), [hi, mid, lo, out] = look;
+  rows.forEach(([y, l, r], k) => px(l - 1, y, r - l + 2, 1, out));
+  if (rows.length) { const f = rows[0], z = rows[rows.length - 1]; px(f[1], f[0] - 1, f[2] - f[1], 1, out); px(z[1], z[0] + 1, z[2] - z[1], 1, out); }
+  rows.forEach(([y, l, r], k) => {
+    const n = rows.length, w = r - l;
+    px(l, y, w, 1, k < n * 0.3 ? hi : k > n * 0.7 ? lo : mid);
+    px(l, y, 1, 1, hi); px(r - 1, y, 1, 1, lo);
+    if (k >= n * 0.3 && k <= n * 0.7) px(l + Math.floor(w * 0.6), y, Math.ceil(w * 0.4), 1, k > n * 0.5 ? lo : mid);
+  });
+}
+// 牆裡看得到的礦：[亮, 中, 暗]
+const ORE_LOOK = {
+  ore_cu: ['#FFC08A', '#D9733A', '#8E4020'],   // 銅
+  ore: ['#E8DCD6', '#A98478', '#6A4038'],      // 鐵（帶鏽）
+  ore_ag: ['#FFFFFF', '#CFDAE8', '#8794AC'],   // 銀
+  ore_au: ['#FFF4A8', '#F0BE2C', '#A8701A'],   // 金
+  ore_mi: ['#E8FFFF', '#62E0DA', '#2E86A8'],   // 秘銀
+  coal: ['#8A8498', '#2A2530', '#141018'],     // 煤
+};
 function drawDig(now) {
   digRaf = 0;
   const cv = $('dig-cv');
@@ -2253,6 +2289,7 @@ function drawDig(now) {
   const g = cv.getContext('2d'), e = EX.ensure(st), sniff = EX.digger(st) === 'dachshund', seeLadder = sniff;
   g.setTransform(cv.width / DG.L, 0, 0, cv.height / DG.H, 0, 0); g.imageSmoothingEnabled = false;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const blob = (cx, cy, rx, ry, seed, look, rough) => blobOn(g, cx, cy, rx, ry, seed, look, rough);
   const shake = digFx.shake && now - digFx.shake < 120 ? (Math.floor(now / 30) % 2 ? 1 : -1) : 0;
   const R = EX.ROWS, C = EX.COLS, X1 = DG.x0 + C * DG.tw, fl = e.floor || 1;
   STRATA = strataFor(fl, R);
@@ -2368,10 +2405,27 @@ function drawDig(now) {
       for (let x = 2; x < q.w - 2; x += 4) px(q.x + x, q.y + (x % 8 ? 5 : 11), 2, 1, STRATA[r][1]);
       if (Math.floor(now / 700 + i) % 5 === 0) px(q.x + q.w / 2, q.y + q.h / 2, 1, 1, '#FFE89A');
     }
-    if (t.t === 'rock') {   // 硬石：一塊灰色大石頭
-      const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
-      px(cx - 8, cy - 5, 16, 11, '#3E3A44'); px(cx - 7, cy - 6, 14, 13, '#3E3A44');
-      px(cx - 7, cy - 5, 14, 10, '#8E8A96'); px(cx - 6, cy - 5, 8, 3, '#B4AEC0'); px(cx + 2, cy + 2, 4, 2, '#6E6A78');
+    if (t.t === 'rock') {   // 硬石：一整塊凹凸不平的岩盤嵌在土裡（形狀每格不同），不是一個方塊
+      blob(q.x + q.w / 2, q.y + q.h / 2, q.w / 2 - 0.5, q.h / 2 - 0.5, i, ROCK_LOOK, 0.28);
+      // 裂縫
+      const cx = q.x + 6 + Math.floor(noise(i, 61) * (q.w - 12)), cy = q.y + 4;
+      for (let k = 0, x = cx; k < q.h - 8; k++) { px(x, cy + k, 1, 1, ROCK_LOOK[3]); if (noise(i, 62 + k) > 0.6) x += noise(i, 90 + k) > 0.5 ? 1 : -1; }
+    }
+    const ore = ORE_LOOK[t.item];
+    if (ore) {   // 礦脈：金屬碎粒直接長在這格的土／石裡（整格散開，像礦石方塊），看得到的格子才看得到
+      const [hi, mid, lo] = ore;
+      for (let k = 0; k < 6; k++) {
+        const gx = k % 3, gy = Math.floor(k / 3);   // 3×2 的格子再加抖動，散滿整格又不擠在一起
+        const nx = q.x + 2 + Math.floor((gx + 0.15 + noise(i, 73 + k) * 0.7) * (q.w - 6) / 3), ny = q.y + 2 + Math.floor((gy + 0.15 + noise(i, 83 + k) * 0.7) * (q.h - 6) / 2);
+        const sh = ORE_SHAPES[Math.floor(noise(i, 93 + k) * ORE_SHAPES.length)];
+        for (const [dx, dy] of sh) { px(nx + dx, ny + dy + 1, 1, 1, lo); px(nx + dx + 1, ny + dy, 1, 1, lo); }   // 下面和右邊的暗邊（嵌進去的感覺）
+        for (const [dx, dy] of sh) px(nx + dx, ny + dy, 1, 1, mid);
+        px(nx + sh[0][0], ny + sh[0][1], 1, 1, hi);                          // 一顆亮點
+      }
+      if (t.item !== 'coal' && t.item !== 'ore' && t.item !== 'ore_cu') {    // 貴金屬偶爾閃一下
+        const f = Math.floor(now / 240 + i * 5) % 16;
+        if (f < 2) { const sx = q.x + 4 + Math.floor(noise(i, 73) * (q.w - 10)), sy = q.y + 3 + Math.floor(noise(i, 83) * (q.h - 8)); px(sx, sy - 2, 1, 5, '#FFFFFF'); px(sx - 2, sy, 5, 1, '#FFFFFF'); }
+      }
     }
     if (seeLadder && t.t === 'ladder' && !t.open && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
     if (dig && !t.open && EX.tooHard(st, t)) { g.fillStyle = 'rgba(30,24,40,.28)'; g.fillRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2); px(q.x + 3, q.y + 3, 2, 1, '#E8E0F0'); px(q.x + q.w - 5, q.y + q.h - 4, 2, 1, '#E8E0F0'); }   // 太硬挖不動：暗一點
