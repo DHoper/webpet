@@ -18,7 +18,7 @@ with sync_playwright() as p:
             elif tab in ('pets', 'store', 'shop'): pg.click(f'.tabs [data-tab="{tab}"]')
             else:   # 子分頁：先點大分類再點子分頁，跟使用者一樣
                 pg.click(f'.tabs [data-tab="{G[tab]}"]'); pg.wait_for_timeout(150)
-                pg.click(f'#subtabs [data-sub="{tab}"]')
+                pg.click(f'#subtabs [data-sub="{tab}"]', force=True)   # 鎖住的（新手的旅行）也點，會跳說明、留在原頁
             pg.wait_for_timeout(500)
             pg.screenshot(path=f'out/pa_{label}_{tab}.png', full_page=True)
             if tab == 'craft':

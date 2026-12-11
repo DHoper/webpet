@@ -120,6 +120,7 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .subtabs button { all: unset; cursor: pointer; padding: 4px 10px; font: 12px/1.3 var(--wp-px); color: var(--wp-sub); }
 .subtabs button:hover { color: var(--wp-ink); }
 .subtabs button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: -2px; }
+.subtabs button[aria-disabled="true"] { opacity: .45; }
 .subtabs button[aria-selected="true"] { background: var(--wp-ink); color: var(--wp-paper); }
 .tabs button { display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; border: 0; background: none; cursor: pointer; font-size: 11px; color: var(--wp-sub);
                margin-bottom: -2px; border-bottom: 2px solid transparent; }
@@ -772,6 +773,16 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .gv.sp b small { margin-left: 4px; font-size: 10.5px; color: var(--wp-sub); }
 
 /* 鍛造：我的裝備一排 */
+.workq { margin: 0 0 8px; padding: 6px; background: var(--wp-well); display: grid; gap: 4px; }
+.workq-h { display: flex; justify-content: space-between; align-items: baseline; font: 12px/1.3 var(--wp-px); color: var(--wp-ink); }
+.workq-h small { font-size: 10px; color: var(--wp-sub); }
+.workq ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.workq li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: center; }
+.workq li img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
+.workq li span { font: 11px/1.2 var(--wp-px); color: var(--wp-ink); display: grid; gap: 2px; }
+.workq li small { font-size: 10px; color: var(--wp-sub); white-space: nowrap; }
+.workq li.wait img { filter: grayscale(1) opacity(.5); }
+.workq li.empty span { color: var(--wp-sub); }
 .gear-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; }
 .gear-strip button { all: unset; cursor: pointer; display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 4px; align-items: center; padding: 3px 4px; background: var(--wp-well); }
 .gear-strip img { grid-row: 1 / 3; width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
@@ -985,6 +996,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .helper-sq b { font: 20px/1 var(--wp-px); font-weight: 400; color: var(--wp-sub); }
 .helper-sq.empty { box-shadow: inset 0 0 0 2px var(--wp-line); background: rgba(255,255,255,.75); }
 .helper-sq.fits small { color: var(--wp-ink); }
+.helper-sq.locked { opacity: .5; }
 .helper-sq:hover, .helper-sq:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
 /* 小舖：裝潢風格（牆色＋地板色） */
 .decor-wood .st-scene { background: linear-gradient(#e9dcc6 0 calc(100% - 30px), #8a5f3c calc(100% - 30px) calc(100% - 28px), #b07d50 calc(100% - 28px)); }

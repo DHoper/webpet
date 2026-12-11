@@ -245,7 +245,7 @@
       const s = st(), n = s.farm.plots.length;
       if (i >= n) {
         if (i !== n) return '還沒開墾';
-        const need = WD.plotNeeds(n), lack = need && ((need.gear && !s.gear?.[need.gear] && `要先有${ITEMS[need.gear].name}`) || (need.lv && WD.level(s) < need.lv && `牧場等級 ${need.lv} 才能開`));
+        const need = WD.plotNeeds(n), lack = need && ((need.gear && !s.gear?.[need.gear] && `要先有${ITEMS[need.gear].name}（工坊鍛造）`) || (need.lv && WD.level(s) < need.lv && `牧場等級 ${need.lv} 才能開`));
         return lack || `開墾這塊田 ${WD.plotCost(n)} 小魚乾`;
       }
       const f = WD.plotInfo(s, i);

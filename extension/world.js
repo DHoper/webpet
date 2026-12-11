@@ -497,7 +497,7 @@
     const n = s.farm.plots.length;
     if (n >= PLOTS_MAX) return { ok: false, why: '田地已經最多了' };
     const need = plotNeeds(n);
-    if (need?.gear && !hasGear(s, need.gear)) return { ok: false, why: `要先有${ITEMS[need.gear].name}` };
+    if (need?.gear && !hasGear(s, need.gear)) return { ok: false, why: `第 ${n + 1} 塊田土比較硬，要先有${ITEMS[need.gear].name}（到工坊鍛造）` };
     if (need?.lv && level(s) < need.lv) return { ok: false, why: `牧場等級 ${need.lv} 才能開墾` };
     if (!ST().spend(s, plotCost(n))) return { ok: false, why: '小魚乾不夠' };
     s.farm.plots.push(emptyPlot());
@@ -513,12 +513,17 @@
     const ci = CHAIN_OF[r.id];
     if (ci && ci[1] > 1 && tier(s, ci[0]) < ci[1] - 1) return { ok: false, why: `要先有${ITEMS[GEAR[ci[0]].tiers[ci[1] - 2]].name}` };
     if (ITEMS[r.id]?.once && s.inv[r.id] > 0) return { ok: false, why: '已經有了', done: true };
+    if ((!r.repeat && ITEMS[r.id]?.kind === 'gear' || ITEMS[r.id]?.once) && jobs(s).some((j) => j.id === r.id)) return { ok: false, why: '正在做了', done: true };
     const miss = Object.entries(r.need).filter(([k, n]) => !has(s, k, n)).map(([k, n]) => `${ANY_NAME[k]?.[0] || ITEMS[k]?.name || k} ×${anyOf(s, k) ? n : n - (s.inv[k] || 0)}`);
     if (r.fish && fishFor(s, r).length < r.fish) miss.push(r.minRare ? '稀有一點的魚（水桶裡）' : '水桶裡的魚');
     return miss.length ? { ok: false, why: `還缺 ${miss.join('、')}`, miss } : { ok: true };
   }
   function make(s, r, hooks) {
     if (!canMake(s, r).ok) return null;
+    return finish(s, r, start(s, r), hooks);
+  }
+  // 扣材料（倉鼠省材料也在這時候算）；回傳小舖算成本用的原料錢
+  function start(s, r) {
     const inCost = globalThis.WEBPET_STORE?.inputCost?.(s, r);   // 小舖算成本用：原料花了多少
     for (const [k, n] of Object.entries(r.need)) take(s, k, n);
     // 倉鼠精打細算：有機會省下一份材料（寶石不算）
@@ -527,6 +532,10 @@
       if (back.length) { const k = back[Math.floor(Math.random() * back.length)]; give(s, k); s.lastThrift = k; }
     } else delete s.lastThrift;
     if (r.fish) for (const f of fishFor(s, r).sort((a, b) => a.cm - b.cm).slice(0, r.fish)) s.fish.bucket = s.fish.bucket.filter((x) => x !== f);
+    return inCost;
+  }
+  // 做好：東西進背包（裝備馬上有效）、記次數、第一次做名聲 +5
+  function finish(s, r, inCost, hooks) {
     if (ITEMS[r.id]?.kind === 'gear') s.gear[r.id] = Date.now();
     else if (RECIPES.includes(r) && tier(s, 'pot') >= 2 && Math.random() < 0.25) { give(s, r.id); give(s, r.id); if (inCost != null) globalThis.WEBPET_STORE.addCost(s, r.id, 2, inCost / 2); }   // 鑄鐵鍋：多做一份
     else { give(s, r.id); if (inCost != null) globalThis.WEBPET_STORE.addCost(s, r.id, 1, inCost); }
@@ -536,6 +545,44 @@
     s.market.made = s.market.made || {};
     if (!s.market.made[r.id]) { s.market.made[r.id] = Date.now(); s.market.rep += 5; }
     return r.id;
+  }
+
+  // ---------- 工坊排程：鍛造、加工要花時間，一次做一樣，其他的排隊 ----------
+  //   可以排幾樣看牧場等級：1 級 2 樣、3 級 3 樣、5 級 4 樣
+  //   做多久：鐵錠、毛線球 1 分；加工 2～15 分；裝備 3～30 分（越高級越久）
+  const MIN = 60000;
+  const queueCap = (s) => { const lv = level(s); return lv >= 5 ? 4 : lv >= 3 ? 3 : 2; };
+  const nextCapLv = (s) => { const lv = level(s); return lv < 3 ? 3 : lv < 5 ? 5 : 0; };
+  function workTime(r) {
+    const lv = r.lv || 1;
+    if (r.id === 'ingot' || r.id === 'yarn') return MIN;
+    if (ITEMS[r.id]?.kind === 'gear') return [3, 8, 15, 30][Math.min(3, lv - 1)] * MIN;
+    return [2, 4, 8, 15][Math.min(3, lv - 1)] * MIN;
+  }
+  // 存成 { 編號: 工作 }，不用陣列：兩邊（小視窗、網頁）同時寫存檔時，合併才不會整串被另一邊蓋掉
+  const jobs = (s) => Object.values(s.workq || {}).sort((a, b) => a.start - b.start);
+  const recipeOf = (id) => FORGE.find((r) => r.id === id) || WORKS.find((r) => r.id === id) || RECIPES.find((r) => r.id === id);
+  function queue(s, r, now = Date.now()) {
+    const c = canMake(s, r);
+    if (!c.ok) return c;
+    if (!s.workq || Array.isArray(s.workq)) s.workq = {};
+    const q = jobs(s);
+    if (q.length >= queueCap(s)) return { ok: false, full: true, why: `工坊排滿了（最多 ${queueCap(s)} 樣${nextCapLv(s) ? `，牧場 ${nextCapLv(s)} 級可以多排一樣` : ''}）` };
+    const cost = start(s, r), begin = Math.max(now, q.length ? q[q.length - 1].done : now);
+    s.workq[`${begin.toString(36)}${Math.random().toString(36).slice(2, 6)}`] = { id: r.id, start: begin, done: begin + workTime(r), cost: cost ?? null };
+    return { ok: true, done: begin + workTime(r) };
+  }
+  // 時間到的就做好；回傳做好的東西 id（小視窗拿來跳提示）
+  function workTick(s, now = Date.now(), hooks) {
+    if (!s.workq || typeof s.workq !== 'object') return [];
+    const out = [];
+    for (const [k, j] of Object.entries(s.workq).sort((a, b) => a[1].start - b[1].start)) {
+      if (j.done > now) break;
+      delete s.workq[k]; const r = recipeOf(j.id); if (r) out.push(finish(s, r, j.cost ?? undefined, hooks));
+    }
+    if (!Object.keys(s.workq).length) delete s.workq;
+    if (out.length) s.workNew = [...(s.workNew || []), ...out].slice(-12);   // 小視窗打開時再告訴你做好了什麼
+    return out;
   }
 
   // ---------- 市集 ----------
@@ -619,7 +666,7 @@
   globalThis.WEBPET_WORLD = {
     CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
     ensure, tick, plotInfo, plant, water, fertilize, harvest, buyPlot,
-    ORDER_POOL, canMake, make, has, take, GEAR, CHAIN_OF, tier, hasGear, nextGear, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
+    ORDER_POOL, canMake, make, queue, jobs, workTick, workTime, queueCap, nextCapLv, has, take, GEAR, CHAIN_OF, tier, hasGear, nextGear, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
     poopToFertilizer, digLoot, randomSeed, catOf,
   };
 })();

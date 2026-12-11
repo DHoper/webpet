@@ -34,7 +34,7 @@ function fmtAgo(ms) { const m = Math.floor(ms / 60000); return m < 1 ? '剛剛' 
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分`; }
 const COIN = '<img src="sprites/items/coin.png" alt="小魚乾">';
 const FT = { meat: ['肉類', '貓、狗、企鵝會吃'], plant: ['蔬果', '雞、鳥、牛羊馬、水豚、兔子、倉鼠這些會吃'], any: ['都能吃', '每一隻都會吃'] };   // 食物類型的標籤
-const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['gear', '工具'], ['tool', '道具']];
+const FILTERS = [['all', '全部'], ['seed', '種子'], ['food', '食物'], ['toy', '玩具'], ['home', '小窩'], ['tool', '道具']];   // 工具都在工坊鍛造，商店不賣
 const FILTER_KINDS = { tool: ['tool', 'bait'] };
 const WD = globalThis.WEBPET_WORLD;
 let craftMode = 'cook';
@@ -196,6 +196,7 @@ async function load() {
   for (const a of ann) reward(`${nameOf(a.id)}來家裡 ${a.text}了`, { coins: 50 });
   if (back) reward('上週沒領的獎勵', { coins: back });
   if (fry) toast(`魚缸裡生了${fry > 1 ? ` ${fry} 條` : ''}魚苗！`);
+  workNews();
 }
 
 // 分頁那邊存檔很頻繁（每隻動物、每個分頁都會寫），同一格畫面內收到幾次都只重畫一次
@@ -676,12 +677,17 @@ const GROUPS = {
   task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
 };
 const lastSub = { items: 'bag', ranch: 'farm', explore: 'fish', task: 'todo' };
+// 要長大的動物才能做的：還沒有就先鎖著，點了告訴你差什麼
+const adults = () => Object.values(st?.owned || {}).filter((p) => p.stage !== 'baby').length;
+const SUB_LOCK = { trip: () => (adults() < 2 ? '要有兩隻長大的動物才能旅行：一隻陪你，一隻出門' : '') };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
   if (name === 'market' || name === 'trade') name = 'shop';   // 收購併進小舖預訂、商店移到上面一層
   if (name === 'book') { dexCat = dexCat === 'fish' ? 'gem' : dexCat; name = 'dex'; }   // 舊的「寶物」頁併進圖鑑
   if (GROUPS[name]) name = lastSub[name];
+  const why = SUB_LOCK[name]?.();
+  if (why) { if (topTab === groupOf(name)) return toast(why); name = GROUPS[groupOf(name)][0][0]; }
   const gemMode = name === 'gem'; if (gemMode) name = 'dig';   // 敲原石是挖掘裡的一步，不是獨立分頁
   const grp = groupOf(name);
   topTab = grp;
@@ -694,7 +700,7 @@ function goTab(name) {
   const sub = $('subtabs');
   sub.hidden = !GROUPS[grp];
   if (GROUPS[grp]) {
-    sub.innerHTML = GROUPS[grp].map(([k, label]) => `<button role="tab" data-sub="${k}" aria-selected="${k === name}">${label}</button>`).join('');
+    sub.innerHTML = GROUPS[grp].map(([k, label]) => { const lk = SUB_LOCK[k]?.(); return `<button role="tab" data-sub="${k}" aria-selected="${k === name}"${lk ? ` aria-disabled="true" title="${lk}" data-why="${lk}"` : ''}>${label}</button>`; }).join('');
     for (const b of sub.children) b.addEventListener('click', () => goTab(b.dataset.sub));
     applySubDots();
   }
@@ -1430,9 +1436,35 @@ function gearSheet(c) {
   }).join('');
   const nx = g.tiers[t], forgeNext = nx && WD.FORGE.some((x) => x.id === nx);
   const el = sheet(`<div class="iv-head"><div><b>${g.name}</b><small>第 ${t}/${g.tiers.length} 階</small></div></div><ul class="gr-tiers">${rows}</ul>${nx ? `<button class="btn px primary" data-go>${forgeNext ? '去鍛造' : '去商店'}</button>` : ''}`);
-  el.querySelector('[data-go]')?.addEventListener('click', () => { el.close(); if (forgeNext) { craftMode = 'forge'; renderCraft(); } else { shopFilter = 'gear'; goTab('shop'); } });
+  el.querySelector('[data-go]')?.addEventListener('click', () => { el.close(); if (forgeNext) { craftMode = 'forge'; renderCraft(); } else goTab('shop'); });
 }
+// 工坊排程：正在做的、排隊的；空的格子也畫出來，看得出還能排幾樣
+function fmtSec(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return t >= 60 ? fmtLeft(ms) : `${t} 秒`; }
+function renderWorkq() {
+  const box = $('workq'); if (!box) return;
+  box.hidden = tab !== 'craft' || craftMode === 'cook';
+  if (box.hidden) return;
+  const q = WD.jobs(st), cap = WD.queueCap(st), nx = WD.nextCapLv(st), now = Date.now();
+  const rows = q.map((j, i) => {
+    const run = i === 0 || j.start <= now, k = run ? Math.min(100, Math.max(0, (now - j.start) / (j.done - j.start) * 100)) : 0;
+    return `<li class="${run ? '' : 'wait'}"><img src="${icon(j.id)}" alt=""><span>${ITEMS[j.id]?.name || j.id}${run ? `<div class="pbar sm gold"><span style="width:${k.toFixed(1)}%"></span></div>` : ''}</span><small>${run ? `還要 ${fmtSec(j.done - now)}` : '排隊中'}</small></li>`;
+  });
+  for (let i = q.length; i < cap; i++) rows.push('<li class="empty"><i></i><span>空著</span><small></small></li>');
+  box.innerHTML = `<div class="workq-h"><b>工坊・一次做一樣</b><small>${q.length}/${cap}${nx ? `・牧場 ${nx} 級多一格` : ''}</small></div><ol>${rows.join('')}</ol>`;
+}
+function workNews() {
+  if (!st?.workNew?.length) return;
+  const names = st.workNew.map((k) => ITEMS[k]?.name).filter(Boolean);
+  delete st.workNew; save();
+  if (names.length) toast(`工坊做好了：${names.join('、')}`);
+}
+setInterval(() => {
+  if (!st?.workq) return;
+  if (WD.workTick(st, Date.now(), hooks).length) { save(); render(); workNews(); }
+  else if (tab === 'craft') renderWorkq();
+}, 1000);
 function renderCraft() {
+  renderWorkq();
   for (const b of $('craft-seg').children) { b.setAttribute('aria-checked', String(b.dataset.mode === craftMode)); b.hidden = b.dataset.mode === 'cook'; }
   $('craft-seg').hidden = craftMode === 'cook';
   const ul = $('recipes');
@@ -1471,10 +1503,15 @@ function renderCraft() {
     li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
     const b = document.createElement('button');
     b.className = 'btn px sm' + (c.ok ? ' primary' : '');
-    b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
+    b.textContent = c.done ? (c.why === '正在做了' ? '做著了' : '已經有了') : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : `做・${fmtSec(WD.workTime(r))}`;
     if (craftMode === 'work' && WEBPET_STORE.kindOf(r.id)) li.querySelector('small').textContent = `店裡約 ${WEBPET_STORE.ref(st, r.id)}`;
     lock(b, !c.ok, c.why);
-    b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}${st.lastThrift ? `，${nameOf(st.active)}省下一份${ITEMS[st.lastThrift]?.name}` : ''}`); });
+    b.addEventListener('click', () => {
+      const thrift = () => (st.lastThrift ? `，${nameOf(st.active)}省下一份${ITEMS[st.lastThrift]?.name}` : '');
+      if (craftMode === 'cook') { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了，在背包裡${thrift()}`); return; }
+      const q = WD.queue(st, r); if (!q.ok) return toast(q.why);
+      save(); render(); toast(`開始做${it.name}，${(WD.jobs(st).length > 1 ? '排在第 ' + WD.jobs(st).length + ' 個，' : '')}大約 ${fmtSec(q.done - Date.now())}後好${thrift()}`);
+    });
     li.querySelector('.acts').appendChild(b);
     for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => { if (g.dataset.src === 'supply') { goTab('store'); supplySheet(); } else goTab(g.dataset.src); });
     ul.appendChild(li);
@@ -2152,7 +2189,8 @@ function helperRow(role) {
   const fits = sk && sk.where === ROLE_NAME[role];
   el.classList.toggle('empty', !id); el.classList.toggle('fits', !!fits);
   el.innerHTML = id ? `<img src="${petThumb(id)}" alt=""><small>${fits ? sk.name : '幫手'}</small>` : '<b>＋</b><small>幫手</small>';
-  el.title = id ? `${nameOf(id)} 負責${ROLE_NAME[role]}${fits ? `：${sk.desc.replace(/^陪你時，/, '')}` : ''}` : `派一隻負責${ROLE_NAME[role]}`;
+  el.classList.toggle('locked', !adults());
+  el.title = !adults() ? `動物長大後可以派牠負責${ROLE_NAME[role]}` : id ? `${nameOf(id)} 負責${ROLE_NAME[role]}${fits ? `：${sk.desc.replace(/^陪你時，/, '')}` : ''}` : `派一隻負責${ROLE_NAME[role]}`;
   el.setAttribute('aria-label', el.title);
   el.onclick = () => helperSheet(role);
 }

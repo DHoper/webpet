@@ -79,5 +79,23 @@ function ITEMS_name(k) { return WEBPET_ITEMS[k]?.name; }
   W.make(g, W.FORGE.find((r) => r.id === 'scraper')); W.make(g, W.FORGE.find((r) => r.id === 'drill')); ok(WEBPET_EXPLORE && W.tier(g, 'shovel') === 2, '鏟子第 2 階＝鐵鎬');
   g.gear = { reel: 1 }; ST.repair(g); ok(g.gear.reel2 && !g.gear.reel && W.tier(g, 'reel') === 2, '舊存檔的捲線器變成鐵捲線器');
 }
+// 工坊排程：鍛造、加工要花時間，一次做一樣，排滿就不能再排
+{
+  const q = ST.fresh(); W.ensure(q); q.owned.cow = ST.newPet('cow', 'adult'); q.active = 'cow';
+  q.inv.twig = 20; q.inv.ore = 10; q.inv.ore_cu = 4;
+  const ingot = W.FORGE.find((r) => r.id === 'ingot'), hoe = W.FORGE.find((r) => r.id === 'hoe'), t0 = 1e12;
+  ok(W.queue(q, ingot, t0).ok && q.inv.ore === 8 && !q.inv.ingot, '排鐵錠：材料先扣，東西還沒拿到');
+  ok(W.queue(q, hoe, t0).ok && W.jobs(q)[1].start === W.jobs(q)[0].done, '第二樣排在第一樣後面');
+  ok(!W.canMake(q, hoe).ok && W.canMake(q, hoe).why === '正在做了', '同一件裝備不能排兩次');
+  ok(W.queue(q, ingot, t0).full, '牧場 1 級最多排 2 樣');
+  ok(W.workTick(q, t0 + W.workTime(ingot) - 1).length === 0, '時間還沒到');
+  ok(W.workTick(q, t0 + W.workTime(ingot)).join() === 'ingot' && q.inv.ingot === 1 && W.jobs(q).length === 1, '鐵錠做好了，進背包');
+  ok(W.workTick(q, t0 + W.workTime(ingot) + W.workTime(hoe)).join() === 'hoe' && W.tier(q, 'hoe') === 1 && !q.workq, '鋤頭做好了，馬上有效');
+  ok(q.workNew.join() === 'ingot,hoe', '記下做好的，等小視窗打開時告訴你');
+  { const base = JSON.parse(JSON.stringify(q)), a = JSON.parse(JSON.stringify(q)), b = JSON.parse(JSON.stringify(q));
+    W.queue(a, ingot, t0); b.coins += 1; const m = ST.merge3(base, a, b); ok(W.jobs(m).length === 1, '存檔合併時，另一邊沒排的那樣不會被蓋掉'); }
+  q.market.rep = W.LEVELS[2]; ok(W.queueCap(q) === 3, '牧場 3 級可以排 3 樣');
+  q.last = t0; W.queue(q, ingot, t0); ST.decay(q, t0 + 10 * 60000); ok(q.inv.ingot === 2, '小視窗沒開也會做好（跟著需求一起算）');
+}
 console.log('PROBLEMS', problems);
 process.exit(problems ? 1 : 0);
