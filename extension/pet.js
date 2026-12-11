@@ -708,7 +708,7 @@
     // 需求優先
     if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3) || (dayNap && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) { if (st.poops.length >= 8) st.poopDue = 0; else return doPoop(); }   // 地上最多 8 坨
-    if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
+    if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2200), doSit(5);   // 跟平常講話一樣（不帶圖示、不放關閉鈕）
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
     // 鳥：會自己飛（不用等其他事情都沒發生才飛）
     if (moveOf().fly && !settings.stay && !focusing() && Math.random() < 0.3) return flutter();
