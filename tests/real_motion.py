@@ -28,4 +28,10 @@ with sync_playwright() as p:
     b = pg.evaluate("(()=>{const r=document.getElementById('box').getBoundingClientRect();return [r.left+r.width/2,r.top]})()")
     x, y = drop(pg, b[0], b[1] - 70); print('on composer', y, 'box top', b[1])
     if abs(y - b[1]) > 4: errs.append('did not stand on the chat box')
+    # 新寫法的輸入框（oklch 顏色、0.5px 框線、底下還有一行小字，框下面有空間）：放上去要站得住，放低一點也算
+    pg.goto("http://127.0.0.1:8794/real/chat3.html"); pg.wait_for_timeout(1800)
+    b = pg.evaluate("(()=>{const r=document.getElementById('box').getBoundingClientRect();return [r.left+r.width/2,r.top]})()")
+    for dy in (-70, 0):
+        x, y = drop(pg, b[0], b[1] + dy); print('on modern composer', dy, y, 'box top', b[1])
+        if abs(y - b[1]) > 4: errs.append(f'did not stand on the modern chat box (dropped at {dy})')
     print(errs)

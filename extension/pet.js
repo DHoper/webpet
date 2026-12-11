@@ -1751,7 +1751,19 @@
     me.mode = 'air'; me.airT = 0; me.righted = false;
     me.thrown = !stale && travel > 70 * Math.max(1, S / 2) && Math.hypot(me.vx, me.vy) > 1500;
     if (me.thrown) { play('tumble', { fps: 24 }); bump('throws'); }
-    else { me.vx *= stale ? 0 : 0.2; me.vy = Math.min(0, me.vy * 0.2); } // 輕輕放手：直接往下掉
+    else {
+      me.vx *= stale ? 0 : 0.2; me.vy = Math.min(0, me.vy * 0.2); // 輕輕放手：直接往下掉
+      // 放的時候腳已經稍微陷進框的上緣（放低了一點）：當成放在上面，不要穿過去掉到底
+      if (settings.pageAware) {
+        const tol = Math.max(16, bodyPx() * 0.5);
+        let best = null;
+        for (const el of platforms) {
+          const r = el.getBoundingClientRect();
+          if (me.x > r.left + 6 && me.x < r.right - 6 && me.foot >= r.top && me.foot - r.top <= tol && (!best || r.top < best.top)) best = { el, top: r.top };
+        }
+        if (best) return land(best.top, best.el);
+      }
+    }
   }
   petEl.addEventListener('pointerup', endPress);
   petEl.addEventListener('pointercancel', endPress);
@@ -1841,7 +1853,23 @@
   //   3. 實心色塊，而且顏色跟後面明顯不同（藍色標題列、彩色按鈕）
   // 不算：跟背景差不多顏色的區塊、純文字、圖片；被蓋住、太窄、太靠近畫面上下緣的也不算。
   const PLATFORM_SEL = 'img,video,canvas,picture,svg,iframe,button,[role="button"],input[type="submit"],figure,article,section,aside,table,pre,blockquote,li,div,a';
-  const rgba = (c) => { const m = c && c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
+  // 顏色 → [r,g,b,a]。rgb()/rgba() 直接讀；oklch()、lab()、color()、hsl() 這些新寫法交給 1px 畫布換算（很多網站現在用這些）
+  const colorMemo = new Map(); let colorCtx = null;
+  const rgba = (c) => {
+    if (!c || c === 'none' || c === 'transparent') return null;
+    const m = c.match(/^rgba?\(([^)]+)\)$/);
+    if (m) { const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; }
+    if (colorMemo.has(c)) return colorMemo.get(c);
+    let out = null;
+    try {
+      colorCtx = colorCtx || Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+      colorCtx.clearRect(0, 0, 1, 1); colorCtx.fillStyle = '#000'; colorCtx.fillStyle = c; colorCtx.fillRect(0, 0, 1, 1);
+      const d = colorCtx.getImageData(0, 0, 1, 1).data; out = [d[0], d[1], d[2], d[3] / 255];
+    } catch { out = null; }
+    if (colorMemo.size > 200) colorMemo.clear();
+    colorMemo.set(c, out); return out;
+  };
+  const COLOR_FN = /(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color)\([^()]*\)/g;
   // 元素後面的顏色：往上找第一個不透明的底色（找不到就當白色）
   function behind(el) {
     for (let p = el.parentElement || el.getRootNode()?.host; p && p !== document.documentElement; p = p.parentElement || p.getRootNode()?.host) {
@@ -1855,9 +1883,9 @@
   // 能站的理由；不能站就回傳原因（測試用 plats/why 會用到）
   function edgeOf(el, cs) {
     let b = null; const bg = () => b || (b = behind(el));
-    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && seen(rgba(cs.borderTopColor), bg()) >= 24) return 'border';
+    if (parseFloat(cs.borderTopWidth) >= 0.5 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && seen(rgba(cs.borderTopColor), bg()) >= 24) return 'border';
     if (cs.boxShadow && cs.boxShadow !== 'none') {
-      const cols = (cs.boxShadow.match(/rgba?\([^)]+\)/g) || []).map(rgba);
+      const cols = (cs.boxShadow.match(COLOR_FN) || []).map(rgba);
       if (cols.reduce((n, c) => n + seen(c, bg()), 0) >= 30) return 'shadow';
     }
     const f = rgba(cs.backgroundColor);
@@ -1880,9 +1908,9 @@
   function whyNot(el) {
     if (host.contains(el)) return 'self';
     const r = el.getBoundingClientRect();
-    if (r.width < Math.max(48, Math.min(bodyPx(), W() * 0.7)) || r.height < 18) return 'small';   // 放得下腳就好
+    if (r.width < Math.max(48, Math.min(bodyPx() * 0.5, W() * 0.4)) || r.height < 18) return 'small';   // 放得下腳就好（大隻的身體可以比台子寬一點）
     if (r.width > VW() * 0.92) return 'full-width';
-    if (r.top < Math.max(40, bodyPx() * 0.9) || r.top > floorY() - bodyPx() * 0.55) return 'edge-of-screen';   // 離地面只要有半個身高就算一階（矮的台階也能跳上去）
+    if (r.top < Math.max(40, Math.min(bodyPx() * 0.5, 60)) || r.top > floorY() - bodyPx() * 0.55) return 'edge-of-screen';   // 離地面只要有半個身高就算一階（矮的台階也能跳上去）
     if (r.right < 0 || r.left > VW()) return 'offscreen';
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || +cs.opacity < 0.2 || cs.display === 'contents') return 'hidden';
