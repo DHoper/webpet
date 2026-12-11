@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><title>Mantis report form</title>
+<!-- Mantis 2（Ace 主題）的回報問題表單：表格、灰框輸入框、textarea、下拉選單 -->
+<style>body{margin:0;font:13px "Open Sans",sans-serif;background:#fff;color:#393939}.nav{height:45px;background:#438eb9}.main{padding:20px 40px}
+.widget-box{border:1px solid #CCC;box-shadow:none}.widget-header{background:#F7F7F7;border-bottom:1px solid #DDD;padding:0 12px;line-height:38px}.widget-header h4{margin:0;font-size:17px;font-weight:400}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #DDD;padding:6px 8px;text-align:left;vertical-align:top}th{background:#F9F9F9;width:22%;font-weight:600}
+.form-control{display:block;box-sizing:border-box;width:100%;height:30px;border:1px solid #D5D5D5;border-radius:0;padding:4px 6px;background:#fff;font:inherit;color:#858585}
+.input-sm{max-width:420px}textarea.form-control{height:110px}select.form-control{max-width:200px}</style>
+<div class=nav></div><div class=main><div class=widget-box><div class=widget-header><h4>輸入問題詳細資料</h4></div><div class=widget-body><table>
+<tr><th>分類</th><td><select class="form-control" id=cat data-expect=yes><option>(請選擇)</option></select></td></tr>
+<tr><th>重現性</th><td><select class="form-control"><option>總是</option></select></td></tr>
+<tr><th>摘要</th><td><input class="form-control input-sm" id=sum data-expect=yes></td></tr>
+<tr><th>描述</th><td><textarea class="form-control" id=desc data-expect=yes></textarea></td></tr>
+<tr><th>重現步驟</th><td><textarea class="form-control" id=steps></textarea></td></tr>
+</table></div></div></div>

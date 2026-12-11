@@ -34,4 +34,10 @@ with sync_playwright() as p:
     for dy in (-70, 0):
         x, y = drop(pg, b[0], b[1] + dy); print('on modern composer', dy, y, 'box top', b[1])
         if abs(y - b[1]) > 4: errs.append(f'did not stand on the modern chat box (dropped at {dy})')
+    # Mantis 的表單（表格裡的輸入框）：游標指著框的上緣放手，要放在這一列（框或它那格的上緣），不要掉到下一列
+    pg.goto("http://127.0.0.1:8794/real/mantisform.html"); pg.wait_for_timeout(1800)
+    for fid in ('sum', 'desc'):
+        b = pg.evaluate(f"(()=>{{const r=document.getElementById('{fid}').getBoundingClientRect();return [r.left+r.width/2,r.top]}})()")
+        x, y = drop(pg, b[0], b[1]); print('on form field', fid, y, 'field top', b[1])
+        if not (b[1] - 10 <= y <= b[1] + 1): errs.append(f'form field {fid}: landed at {y}, field top {b[1]}')
     print(errs)

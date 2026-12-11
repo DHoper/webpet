@@ -1753,13 +1753,14 @@
     if (me.thrown) { play('tumble', { fps: 24 }); bump('throws'); }
     else {
       me.vx *= stale ? 0 : 0.2; me.vy = Math.min(0, me.vy * 0.2); // 輕輕放手：直接往下掉
-      // 放的時候腳已經稍微陷進框的上緣（放低了一點）：當成放在上面，不要穿過去掉到底
+      // 拎著後頸時身體垂在手和腳之間：框的上緣落在「手～腳」這一段裡，就是把牠放在這個框上（像把貓放到桌上），
+      // 不用讓腳剛好對準上緣；有好幾條邊（表格的格線、輸入框）就放在最上面那條
       if (settings.pageAware) {
-        const tol = Math.max(16, bodyPx() * 0.5);
+        const hang = Math.max(12, me.foot - (p.samples[p.samples.length - 1]?.[1] ?? me.foot));
         let best = null;
         for (const el of platforms) {
           const r = el.getBoundingClientRect();
-          if (me.x > r.left + 6 && me.x < r.right - 6 && me.foot >= r.top && me.foot - r.top <= tol && (!best || r.top < best.top)) best = { el, top: r.top };
+          if (me.x > r.left + 6 && me.x < r.right - 6 && r.top >= me.foot - hang - Math.max(8, bodyPx() * 0.4) && r.top <= me.foot + 6 && (!best || r.top < best.top)) best = { el, top: r.top };
         }
         if (best) return land(best.top, best.el);
       }
