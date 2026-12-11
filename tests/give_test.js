@@ -20,9 +20,14 @@ ok(HM.useOn(s, 'rabbit', 'carrot') && !s.inv.carrot, '兔子吃紅蘿蔔，用�
 s.inv.omurice = 1; s.owned.persian.needs.hunger = 10;
 S.feed(s, 'omurice');
 ok(!s.inv.omurice, '在網頁上餵料理也會用掉');
-const k = s.inv.kibble; S.feed(s, 'kibble'); ok(s.inv.kibble === k, '飼料吃不完');
+// 飼料也要買：背包有才餵得了，餵一次少一包
+s.owned.persian.needs.hunger = 10; delete s.inv.kibble; ok(S.feed(s, 'kibble') === null, '沒有飼料就餵不了');
+s.inv.kibble = 2; S.feed(s, 'kibble'); ok(s.inv.kibble === 1, '飼料餵一次少一包');
+ok(globalThis.WEBPET_ITEMS.kibble.price > 0 && globalThis.WEBPET_ITEMS.greens.price > 0 && globalThis.WEBPET_ITEMS.fishfood.price > 0, '飼料、牧草、魚飼料都要錢');
+{ const t = S.repair(S.fresh()); ok(t.paidFood === 1 && !t.inv.kibble && !t.inv.greens, '新存檔（還沒有動物）不補'); const old = JSON.parse(JSON.stringify(s)); delete old.paidFood; delete old.inv.kibble; delete old.inv.greens;
+  const n = S.repair(old); if (n) ok(n.inv.kibble >= 30 && n.inv.greens >= 30, '舊存檔補一包基本食物'); }
 console.log('PROBLEMS', problems);
-{ // 吃飽了就吃不下：免費飼料不能一直餵來拿小魚乾、親密度
+{ // 吃飽了就吃不下：不能一直餵來拿小魚乾、親密度
   const p = S.pet(s); p.needs.hunger = 99; const c0 = s.coins, l0 = p.love, f0 = s.stats.feeds;
   const r = S.feed(s, 'kibble');
   if (!(r && r.full && s.coins === c0 && p.love === l0 && s.stats.feeds === f0)) { console.log('✗ 吃飽還能一直餵'); process.exitCode = 1; } else console.log('✓ 吃飽了吃不下');

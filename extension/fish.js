@@ -193,6 +193,7 @@
     if (A.tool === 'food') {
       const s = st();
       if (!s.fish.tank.length) { PG.toast('魚缸裡還沒有魚'); return; }
+      if (!(s.inv.fishfood > 0)) { PG.toast('沒有魚飼料了，到商店買'); return; }
       for (let i = 0; i < 6; i++) {
         const f = el('div', 'aq-flake', A.glass);
         A.flakes.push({ e: f, x: Math.max(0.03, Math.min(0.97, x + (Math.random() - 0.5) * 0.08)), y: 0.01 + Math.random() * 0.03, vy: 0.05 + Math.random() * 0.04, t0: performance.now() });

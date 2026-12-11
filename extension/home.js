@@ -115,14 +115,15 @@
 
   // ---------- 照顧（小視窗用，簡單版） ----------
   const baseFood = (id) => (CAT[id]?.food === 'greens' ? 'greens' : 'kibble');
-  // 餵：背包有牠最愛的就用最愛的，沒有就用基本飼料（免費）
+  // 餵：背包有牠最愛的就用最愛的，沒有就用基本飼料（都從背包拿）
   function feed(s, id, hooks, plain = false) {   // plain：就給飼料（不自動拿背包裡的最愛）
     const p = s.owned[id], spec = CAT[id];
     if (!p) return null;
     if (p.needs.hunger >= 95) return { full: true };
     const fav = !plain && s.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : null;
     const food = fav || baseFood(id), it = ITEMS[food];
-    if (fav) { s.inv[fav]--; if (!s.inv[fav]) delete s.inv[fav]; }
+    if (!(s.inv[food] > 0)) return { why: `沒有${it?.name || '飼料'}了，到商店買` };
+    s.inv[food]--; if (!s.inv[food]) delete s.inv[food];
     p.needs.hunger = clamp(p.needs.hunger + (it?.hunger || 40));
     p.needs.mood = clamp(p.needs.mood + (it?.mood || 6) * (fav ? 2 : 1));
     p.love = (p.love || 0) + (fav ? 3 : 1);

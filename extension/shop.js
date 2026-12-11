@@ -2,8 +2,8 @@
 // kind：food 食物（吃掉）、toy 玩具（放在網頁上可以玩）、home 小窩傢俱（放著寵物會去用）、loot 收集品（拿去賣）
 globalThis.WEBPET_ITEMS = {
   // 食物：hunger 飽足、mood 心情、growth 成長值
-  kibble: { name: '飼料', kind: 'food', price: 0, hunger: 35, mood: 2, growth: 3, desc: '基本款，吃不完' },
-  greens: { name: '牧草蔬菜', kind: 'food', price: 0, hunger: 35, mood: 2, growth: 3, desc: '草食動物的主食，吃不完' },
+  kibble: { name: '飼料', kind: 'food', price: 3, hunger: 35, mood: 2, growth: 3, desc: '基本款，便宜管飽' },
+  greens: { name: '牧草蔬菜', kind: 'food', price: 3, hunger: 35, mood: 2, growth: 3, desc: '草食動物的主食，便宜管飽' },
   can: { name: '高級罐罐', kind: 'food', price: 25, hunger: 50, mood: 12, growth: 8, desc: '貓咪最愛' },
   worm: { name: '蚯蚓', kind: 'bait', price: 4, desc: '掛在鉤上，魚咬得勤快很多' },
   lure: { name: '亮片假餌', kind: 'bait', price: 10, desc: '稀有的大魚上鉤機會多一倍以上' },
@@ -22,7 +22,7 @@ globalThis.WEBPET_ITEMS = {
   // 成長奶瓶：一開始送的，讓第一隻寶寶長快一點（不受一天成長上限限制）
   growmilk: { name: '成長奶瓶', kind: 'boost', growth: 100, desc: '寶寶喝了長快一點' },
   // 釣魚：自己釣的魚做成烤魚（同上面的 fish）
-  fishfood: { name: '魚飼料', kind: 'tool', price: 0, desc: '餵魚缸裡的魚，吃不完' },
+  fishfood: { name: '魚飼料', kind: 'tool', price: 2, desc: '餵魚缸裡的魚，撒一次用一包' },
   // 玩具
   ball: { name: '小皮球', kind: 'toy', use: 'roll', fetch: true, price: 400, once: true, desc: '丟出去狗狗會撿回來；放著牠也會自己去玩（心情、親密度加）' },
   yarn: { name: '毛線球', kind: 'toy', use: 'roll', price: 400, once: true, desc: '貓咪會撲著玩；牠無聊時會自己去玩（心情、親密度加）' },
@@ -205,7 +205,7 @@ globalThis.WEBPET_ACH_SRC = (id, active) => {
 };
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
-globalThis.WEBPET_SHOP = ['worm', 'lure', 'mealworm', 'shrimp', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'frisbee', 'mousetoy', 'duck', 'pompom', 'bed', 'cushion', 'box', 'hammock', 'mat', 'onsen', 'pool', 'tank'];
+globalThis.WEBPET_SHOP = ['kibble', 'greens', 'fishfood', 'worm', 'lure', 'mealworm', 'shrimp', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'frisbee', 'mousetoy', 'duck', 'pompom', 'bed', 'cushion', 'box', 'hammock', 'mat', 'onsen', 'pool', 'tank'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
 globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', frisbee: 'toy', mousetoy: 'toy', duck: 'toy', pompom: 'toy', bed: 'home', cushion: 'home', box: 'home', hammock: 'home', mat: 'home', onsen: 'home', pool: 'home' };
 

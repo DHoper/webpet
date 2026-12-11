@@ -87,6 +87,13 @@
     if (!s.inv || typeof s.inv !== 'object' || Array.isArray(s.inv)) s.inv = {};
     for (const [k, n] of Object.entries(s.inv)) if (!Number.isFinite(n) || n < 0) delete s.inv[k]; else s.inv[k] = Math.floor(n);
     if (!s.owned || typeof s.owned !== 'object') s.owned = {};
+    // 1.1：飼料、牧草、魚飼料改成要買的。舊存檔補一包（每種吃得到的基本食物 30、有魚缸再給魚飼料 20），只補一次
+    if (!s.paidFood) {
+      s.paidFood = 1;
+      const kinds = new Set(Object.keys(s.owned).filter((id) => CAT[id]).map((id) => (CAT[id].food === 'greens' ? 'greens' : 'kibble')));
+      for (const k of kinds) s.inv[k] = Math.max(s.inv[k] || 0, 30);
+      if (s.inv.tank > 0) s.inv.fishfood = Math.max(s.inv.fishfood || 0, 20);
+    }
     for (const [id, p] of Object.entries(s.owned)) {
       if (!CAT[id] || !p || typeof p !== 'object') { delete s.owned[id]; continue; }
       const d = newPet(id, 'adult');
@@ -244,17 +251,14 @@
     return false;
   }
 
-  const FREE_FOOD = new Set(['kibble', 'greens']);
   function feed(s, food, hooks) {
     const p = pet(s);
     const spec = CAT[s.active];
     const it = ITEMS[food];
     if (!it || it.kind !== 'food') return null;
-    if (p.needs.hunger >= 95) return { full: true };   // 吃飽了就吃不下（不然免費的飼料可以一直餵、一直拿親密度和小魚乾）
-    if (!FREE_FOOD.has(food)) {   // 飼料、牧草吃不完；其他（含自己做的料理）吃一個少一個
-      if (!s.inv[food]) return null;
-      s.inv[food] -= 1;
-    }
+    if (p.needs.hunger >= 95) return { full: true };   // 吃飽了就吃不下（不會一直餵一直拿親密度和小魚乾）
+    if (!s.inv[food]) return null;   // 什麼都要用背包裡的，吃一個少一個（飼料、牧草也是）
+    s.inv[food] -= 1; if (!s.inv[food]) delete s.inv[food];
     const fav = spec.fav === food;
     p.needs.hunger = clamp(p.needs.hunger + it.hunger);
     p.needs.mood = clamp(p.needs.mood + it.mood * (fav ? 2 : 1));
@@ -281,6 +285,7 @@
     }
     if (!spend(s, it.price * qty)) return false;
     s.inv[item] = (s.inv[item] || 0) + qty;
+    if (item === 'tank') s.inv.fishfood = (s.inv.fishfood || 0) + 20;   // 魚缸附一袋魚飼料
     return true;
   }
 
@@ -370,6 +375,7 @@
     if (!spend(s, adoptPrice(s))) return false;
     s.owned[id] = newPet(id);
     if (!s.active) s.active = id;
+    const bf = CAT[id].food === 'greens' ? 'greens' : 'kibble'; s.inv[bf] = (s.inv[bf] || 0) + 10;   // 領養附一小包牠吃的
     checkAch(s, hooks);
     return true;
   }
@@ -471,7 +477,7 @@
     s.active = id;
     // 一開始的點心換成牠吃得到的：吃肉的罐罐和肉乾，吃草的水果和紅蘿蔔，再加一份牠最愛的
     const spec = CAT[id], IT = globalThis.WEBPET_ITEMS || {};
-    const startInv = spec?.food === 'kibble' ? { can: 1, treat: 2 } : { fruit: 2, carrot: 1 };
+    const startInv = spec?.food === 'kibble' ? { kibble: 30, can: 2, treat: 4 } : { greens: 30, fruit: 3, carrot: 3 };   // 基本食物先送一大包
     if (spec?.fav && IT[spec.fav]?.kind === 'food') startInv[spec.fav] = (startInv[spec.fav] || 0) + 1;
     startInv.growmilk = 3;   // 第一隻：送 3 瓶成長奶瓶，大約 2 天長大
     startInv.seed_carrot = 2; startInv.seed_hay = 2;   // 一點種子，可以先去牧場種種看
@@ -792,7 +798,8 @@
   const tankHungry = (s) => s.fish.tank.length > 0 && Date.now() - (s.fish.fedAt || 0) > 24 * 3600000;
   // 餵魚：一天最多算三次（每次隔 4 小時）；魚會慢慢長大
   function feedTank(s, hooks) {
-    if (!s.fish.tank.length) return false;
+    if (!s.fish.tank.length || !(s.inv.fishfood > 0)) return false;
+    s.inv.fishfood -= 1; if (!s.inv.fishfood) delete s.inv.fishfood;   // 撒一次用一包
     const now = Date.now();
     const counts = now - (s.fish.fedAt || 0) > 4 * 3600000;
     s.fish.fedAt = now;

@@ -1127,7 +1127,7 @@
   // 餵食：用滑鼠把食物拿起來、點地面放下，牠會走過去吃（見下面的「手上的東西」）
   let pendingFood = null;
   function canServe(food) {
-    if (food !== 'kibble' && food !== 'greens' && !(st.inv[food] > 0)) { say('背包裡沒有了', 1600); return false; }
+    if (!(st.inv[food] > 0)) { say(food === baseFood() ? `沒有${ITEMS[food]?.name || '飼料'}了…` : '背包裡沒有了', 1600); return false; }
     return true;
   }
   // 點在圖片、卡片這類能站上去的東西上緣附近，碗就放在上面，寵物會跳上去吃；其他地方放在地面
@@ -1531,13 +1531,13 @@
 
   // ---------- 照顧選單（右鍵或長按寵物） ----------
   // 餵食：基本的飼料／牧草，加上背包裡牠會吃的食物（最愛的排前面）
-  const foodsOnHand = () => [baseFood(), ...Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'food' && k !== baseFood() && WEBPET_EATS(st.active, k)).sort((x, y) => (y === spec.fav) - (x === spec.fav))].slice(0, 8);
+  const foodsOnHand = () => [...(st.inv[baseFood()] > 0 ? [baseFood()] : []), ...Object.keys(st.inv).filter((k) => st.inv[k] > 0 && ITEMS[k]?.kind === 'food' && k !== baseFood() && WEBPET_EATS(st.active, k)).sort((x, y) => (y === spec.fav) - (x === spec.fav))].slice(0, 8);
   const FEED_MENU = () => [
-    ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f]?.name || '飼料', count: f === 'kibble' || f === 'greens' ? 0 : st.inv[f], icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
+    ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f]?.name || '飼料', count: st.inv[f], icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'back', label: '返回', sep: true, glyph: () => 'back', run: () => openMenu() },
   ];
   const MENU = () => [
-    { id: 'feed', label: '餵食', icon: () => url('sprites/items/' + foodIcon(baseFood()) + '.png'), run: () => { const fs = foodsOnHand(); if (fs.length === 1) startHand('food', fs[0]); else openMenu(FEED_MENU()); } },
+    { id: 'feed', label: '餵食', icon: () => url('sprites/items/' + foodIcon(baseFood()) + '.png'), run: () => { const fs = foodsOnHand(); if (!fs.length) { closeMenu(); say(`沒有吃的了…（商店有${ITEMS[baseFood()].name}）`, 2200); } else if (fs.length === 1) startHand('food', fs[0]); else openMenu(FEED_MENU()); } },
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: () => (ST.skill(st) === 'fleece' ? '剪羊駝毛' : '剪羊毛'), icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),

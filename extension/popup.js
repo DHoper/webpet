@@ -536,9 +536,11 @@ function foodPick(id) {
   const ks = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && HM.usable(k) && k !== 'kibble' && k !== 'greens' && !HM.whyNot(st, id, k));
   const fav = CATALOG[id]?.fav;
   ks.sort((a, b) => (b === fav) - (a === fav) || (ITEMS[b].growth || 0) - (ITEMS[a].growth || 0));
+  const hasBase = st.inv[base] > 0;
+  if (!ks.length && !hasBase) return toast(`沒有${nameOf(id)}能吃的了，到商店買${ITEMS[base].name}`);
   if (!ks.length) return feedCard(id, base);
   const cell = (k, n) => `<li><button data-k="${k}" title="${ITEMS[k].name}"><img src="${icon(k)}" alt=""><b>${ITEMS[k].name}</b>${k === fav ? '<em class="gv-fav">最愛</em>' : ''}<small>${n}</small></button></li>`;
-  const el = sheet(`<div class="iv-head"><div><b>給${esc(nameOf(id))}吃什麼</b></div></div><ul class="food-pick">${cell(base, '吃不完')}${ks.map((k) => cell(k, `×${st.inv[k]}`)).join('')}</ul>`);
+  const el = sheet(`<div class="iv-head"><div><b>給${esc(nameOf(id))}吃什麼</b></div></div><ul class="food-pick">${hasBase ? cell(base, `×${st.inv[base]}`) : ''}${ks.map((k) => cell(k, `×${st.inv[k]}`)).join('')}</ul>`);
   for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { el.close(); feedCard(id, b.dataset.k); });
 }
 function feedCard(id, k) {
@@ -1909,6 +1911,7 @@ async function openTank() {
 $('tank-open').addEventListener('click', openTank);
 $('farm-open').addEventListener('click', async () => { if (await toTab({ type: 'farm' })) window.close(); else toast(toTab.why); });
 $('tank-feed').addEventListener('click', () => {
+  if (!(st.inv.fishfood > 0)) return toast('沒有魚飼料了，到商店買');
   for (let i = 0; i < 6; i++) flakes.push({ x: 0.3 + Math.random() * 0.4, y: 0.02, t0: performance.now() });
   const was = ST.tankHungry(st);
   ST.feedTank(st, hooks); save(); renderFish();
