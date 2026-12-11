@@ -29,7 +29,7 @@
                color: var(--wp-ink); font: 12px/1.3 var(--wp-px); -webkit-font-smoothing: none; user-select: none; }
     .ang-tag .row { display: flex; align-items: center; gap: 6px; min-height: 24px; }
     .ang-tag .where { font: 16px/1 var(--wp-px); }
-    .ang-tag .creel { display: flex; gap: 1px; flex: 1; min-width: 0; overflow: hidden; }
+    .ang-tag .creel { display: flex; flex: none; align-items: center; }
     .ang-tag .creel img { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
     .ang-tag .n { white-space: nowrap; }
     .ang-tag .n.full { background: var(--wp-gold); padding: 1px 3px 0; cursor: pointer; }
@@ -419,7 +419,10 @@
     if (V.head !== head) {
       V.head = head;
       V.tag.querySelector('.where').textContent = R.P.name;
-      V.tag.querySelector('.creel').innerHTML = a.got.slice(-6).map((f) => `<img src="${url(`sprites/fish/${f.sp}.png`)}" alt="" title="${globalThis.WEBPET_FISH[f.sp].name} ${f.cm} 公分">`).join('');
+      // 魚簍：只放一個魚簍圖示＋條數，釣到哪些滑過去看（不再一排魚圖）
+      const cr = V.tag.querySelector('.creel');
+      cr.innerHTML = cnt ? `<img src="${url('sprites/items/fish.png')}" alt="魚簍">` : '';
+      cr.title = a.got.slice(-8).map((f) => `${globalThis.WEBPET_FISH[f.sp].name} ${f.cm} 公分`).join('\n');
       V.tag.querySelector('.n').textContent = cnt ? `${cnt} 條` : '';
       const bt = V.tag.querySelector('.bt'), II = globalThis.WEBPET_ITEMS;
       bt.classList.toggle('none', !bait);
@@ -461,7 +464,7 @@
     }
   }
   // 魚簍在牌子上的位置
-  function creelAt() { const r = V.tag.querySelector('.creel').getBoundingClientRect(); return [r.left + Math.min(r.width, 6 * 21) - 10, r.top + r.height / 2]; }
+  function creelAt() { const r = V.tag.querySelector('.creel').getBoundingClientRect(); return [r.left + Math.max(10, r.width / 2), r.top + r.height / 2]; }
 
   let raf = 0, lastDraw = 0;
   function loop(now) {
