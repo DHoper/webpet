@@ -1205,6 +1205,7 @@
         pendingFood = null;
         const r = ST.feed(st, pf.food, hooks);
         save();
+        if (r?.full) { sayRaw('吃不下了…', 1600); return once('idle'); }
         if (r?.fav) { hearts(4); say('最喜歡這個！', 1800); }
         else if (r) say(pick('happy') || '吃飽了', 1600);
         if (spec.special === 'hoard' && !isBaby() && has('trait1')) { say('先塞進頰囊…', 1600); return once('trait1'); } // 倉鼠

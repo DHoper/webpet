@@ -480,6 +480,7 @@ async function care(action, food) {
   if (action === 'feed') {
     const r = ST.feed(st, food, hooks);
     if (!r) return toast('沒有這個食物了');
+    if (r.full) return toast(`${nameOf(st.active)}吃飽了，吃不下`);
     toast(r.fav ? '最愛的！吃得好開心' : '吃飽飽');
   } else if (action === 'bath') {
     n.clean = 100; n.mood = ST.clamp(n.mood - (CATALOG[st.active].hates?.includes('bath') ? 4 : -4));

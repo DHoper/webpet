@@ -250,6 +250,7 @@
     const spec = CAT[s.active];
     const it = ITEMS[food];
     if (!it || it.kind !== 'food') return null;
+    if (p.needs.hunger >= 95) return { full: true };   // 吃飽了就吃不下（不然免費的飼料可以一直餵、一直拿親密度和小魚乾）
     if (!FREE_FOOD.has(food)) {   // 飼料、牧草吃不完；其他（含自己做的料理）吃一個少一個
       if (!s.inv[food]) return null;
       s.inv[food] -= 1;

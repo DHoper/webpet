@@ -22,3 +22,8 @@ S.feed(s, 'omurice');
 ok(!s.inv.omurice, '在網頁上餵料理也會用掉');
 const k = s.inv.kibble; S.feed(s, 'kibble'); ok(s.inv.kibble === k, '飼料吃不完');
 console.log('PROBLEMS', problems);
+{ // 吃飽了就吃不下：免費飼料不能一直餵來拿小魚乾、親密度
+  const p = S.pet(s); p.needs.hunger = 99; const c0 = s.coins, l0 = p.love, f0 = s.stats.feeds;
+  const r = S.feed(s, 'kibble');
+  if (!(r && r.full && s.coins === c0 && p.love === l0 && s.stats.feeds === f0)) { console.log('✗ 吃飽還能一直餵'); process.exitCode = 1; } else console.log('✓ 吃飽了吃不下');
+}
