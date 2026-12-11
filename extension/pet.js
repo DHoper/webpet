@@ -653,23 +653,24 @@
   }
 
   let perching = false;
-  function doSleep(sec) {
+  // told：你叫牠睡的（選單、小視窗）。睡到你叫醒、餵牠、拎起來、洗澡才醒，不會自己睡飽就起來，吵也不醒
+  function doSleep(sec, told = false) {
     // 鳥：先飛到網頁上的平台再睡（像停在樹枝上），不要倒在地上
     if (spec?.special === 'fly' && !isBaby() && !me.surface && me.mode === 'free' && settings.pageAware && !settings.stay && !perching) {
       scanPlatforms();
       if (platforms.length) {
         const el = platforms[Math.floor(Math.random() * platforms.length)], q = el.getBoundingClientRect();
         perching = true;
-        return flyTo(q.left + W() * 0.5 + Math.random() * Math.max(1, q.width - W()), q.top, el, () => doSleep(sec));
+        return flyTo(q.left + W() * 0.5 + Math.random() * Math.max(1, q.width - W()), q.top, el, () => doSleep(sec, told));
       }
     }
     perching = false;
-    P().sleeping = true; save();
+    P().sleeping = true; if (told) P().sleepTold = true; save();
     setPlan({ kind: 'busy' });
-    play('sleep', { onEnd: () => { play('sleeploop'); setPlan({ kind: 'sleep', until: performance.now() + sec * 1000 }); } });
+    play('sleep', { onEnd: () => { play('sleeploop'); setPlan({ kind: 'sleep', until: P().sleepTold ? Infinity : performance.now() + sec * 1000 }); } });
   }
   function wake(then) {
-    P().sleeping = false; save();
+    P().sleeping = false; delete P().sleepTold; save();
     setPlan({ kind: 'busy' });
     stand(() => play('stretch', { onEnd: () => { stopPlan(); then && then(); } }));
   }
@@ -706,6 +707,7 @@
       give(); return doIdle(2);
     }
     // 需求優先
+    if (P().sleepTold) return doSleep(0, true);   // 叫牠睡的：換頁、重新整理後繼續睡
     if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3) || (dayNap && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) { if (st.poops.length >= 8) st.poopDue = 0; else return doPoop(); }   // 地上最多 8 坨
     if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2200), doSit(5);   // 跟平常講話一樣（不帶圖示、不放關閉鈕）
@@ -1153,7 +1155,7 @@
     it.el.addEventListener('pointerdown', (e) => dragLoose(e, it));
     pendingFood = { it, food }; userAsked(30000);
     if (me.mode !== 'free') return; // 被拎著、躲著：放下來之後自己會去吃
-    if (me.anim === 'sleeploop' || me.anim === 'sleep') { P().sleeping = false; return wake(() => goEat()); }
+    if (me.anim === 'sleeploop' || me.anim === 'sleep') { P().sleeping = false; delete P().sleepTold; return wake(() => goEat()); }
     if (!me.plan || me.plan.kind !== 'busy') { stopPlan(); goEat(); }
   }
   function goEat() {
@@ -1268,7 +1270,7 @@
       hand.bathing = true;
       hand.clean0 = N().clean;
       interrupt();
-      if (P().sleeping || me.anim === 'sleeploop') { P().sleeping = false; save(); }
+      if (P().sleeping || me.anim === 'sleeploop') { P().sleeping = false; delete P().sleepTold; save(); }
       setPlan({ kind: 'bath', last: now });
       if (hate) {
         // 討厭洗澡的會先耍賴（柴犬躺地、貓嚇一跳），刷下去之後就乖乖讓你洗
@@ -1541,7 +1543,7 @@
     { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => openFarm() },
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => openTank() }] : []),
     { id: 'fish', label: () => (st.angle && !st.angle.min ? '收竿' : '釣魚'), icon: () => url('sprites/items/rod.png'), run: () => pond((A) => (st.angle && !st.angle.min ? A.end() : A.begin())) },
-    { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) },
+    { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120, true))) },
     { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
     { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => goAway() },
   ];
@@ -1694,7 +1696,7 @@
   petEl.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     const under = placedAt(e.clientX, e.clientY);
-    if (under) { if (P().sleeping && me.plan?.kind === 'sleep') { P().sleeping = false; save(); wake(); } return dragPlaced(e, under); }
+    if (under) { if (P().sleeping && me.plan?.kind === 'sleep') { P().sleeping = false; delete P().sleepTold; save(); wake(); } return dragPlaced(e, under); }
     e.preventDefault();
     petEl.setPointerCapture(e.pointerId);
     press = { x0: e.clientX, y0: e.clientY, t0: performance.now(), grabbed: false, samples: [[e.clientX, e.clientY, performance.now()]],
@@ -1717,7 +1719,7 @@
     if (!press.grabbed && dist > 6 && pull) {
       press.grabbed = true;
       closeMenu();
-      if (P().sleeping) { P().sleeping = false; save(); }
+      if (P().sleeping) { P().sleeping = false; delete P().sleepTold; save(); }
       interrupt();
       me.mode = 'held'; me.surface = null;
       petEl.classList.add('grabbing');
@@ -2602,6 +2604,7 @@
         if (spec.special === 'brave' && !isBaby() && has('trait1')) { say('好吵…', 1600); return once('trait1', () => walkTo(tx, () => doSit(20), true)); }
         say('好吵…', 1600); once('startle', () => walkTo(tx, () => { me.dir = -away; doSit(20 + Math.random() * 20); }, true));
       };
+      if (P().sleepTold) return false;   // 你叫牠睡的：吵也不醒
       interrupt(); if (P().sleeping || me.anim === 'sleeploop') wake(go); else go();   // 吵到會醒
       return true;
     }
@@ -2994,7 +2997,7 @@
     if (msg?.type === 'farm') { openFarm(); return; }
     if (msg?.type === 'fish') { globalThis.WEBPET_FISHING?.closeTank(); pond((A) => A.begin(msg.where)); return; }
     if (msg?.type === 'toggle-hide') { if (settings.enabled) goAway(); else { settings = { ...settings, enabled: true }; saveSettings(); } }
-    if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => openTank('food'), tankclean: () => openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120))) })[msg.action]?.();
+    if (msg?.type === 'care') ({ feed: () => startHand('food', msg.food), bath: () => startHand('sponge'), tankfeed: () => openTank('food'), tankclean: () => openTank('sponge'), sleep: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120, true))) })[msg.action]?.();
     if (msg?.type === 'remind') {
       // 你把牠關掉、叫牠躲起來、或這個網站設成不顯示：提醒就不講（背景也不會改跳系統通知）
       const off = !settings.enabled || me.mode === 'hidden' || (settings.blocked || []).includes(location.hostname);

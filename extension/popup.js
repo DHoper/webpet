@@ -486,7 +486,7 @@ async function care(action, food) {
     ST.bump(st, 'baths', 1, hooks); ST.earn(st, EARN.bath, 'bath', hooks); ST.grow(st, 4, hooks);
     toast('洗得香噴噴');
   } else if (action === 'sleep') {
-    p.sleeping = !p.sleeping;
+    p.sleeping = !p.sleeping; if (p.sleeping) p.sleepTold = true; else delete p.sleepTold;   // 你叫牠睡的：到網頁上也繼續睡，不會自己醒
   }
   save(); render();
 }
