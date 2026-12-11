@@ -121,9 +121,12 @@
       synced = JSON.stringify(s);
       return chrome.storage.local.set({ [KEY]: s });
     };
-    if (now) return go();
-    saveT = setTimeout(go, 250);
+    // 一次寫一個：連著存兩次時，第二次要等第一次寫完再讀存檔，不然會讀到舊的、把剛改的合併掉
+    const run = () => (saveQ = saveQ.then(go, go));
+    if (now) return run();
+    saveT = setTimeout(run, 250);
   }
+  let saveQ = Promise.resolve();
   // 別的地方（小視窗、其他分頁）剛寫了新的存檔：這邊還沒寫出去的那份不要直接寫，改用 incoming() 合併
   function cancelPending() { clearTimeout(saveT); pending = false; }
   const hasPending = () => pending;
@@ -133,7 +136,9 @@
   // 三方合併：base＝上次一致的版本，mine＝這邊還沒寫出去的，theirs＝別人剛寫的。
   // 只有這邊改過的欄位用這邊的；兩邊都改的數字用兩邊的增減相加（小魚乾、數量、統計），時間戳記取比較晚的；其他兩邊都改就用別人的。
   function merge3(base, mine, theirs) {
-    const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+    // 比內容不比欄位順序：存檔讀回來時欄位順序可能不一樣，順序不同不算改過（不然會把這邊剛改的蓋回去）
+    const canon = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, k) => ((o[k] = v[k]), o), {}) : v);
+    const same = (a, b) => a === b || JSON.stringify(a, canon) === JSON.stringify(b, canon);
     const obj = (v) => v && typeof v === 'object' && !Array.isArray(v);
     if (same(mine, base)) return theirs;
     if (same(theirs, base)) return mine;
@@ -177,6 +182,7 @@
       n.energy = clamp(n.energy + (p.sleeping || !active ? 22 : -5) * h);
     }
     globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
+    globalThis.WEBPET_WORLD?.workTick?.(s, now);   // 工坊：時間到的做好
     globalThis.WEBPET_ANGLE?.tick(s, now);  // 垂釣：有魚上鉤、沒人收就跑掉
     tankBreed(s, now);                       // 魚缸：一天看一次有沒有生魚苗
     weekly(s, now);                          // 每週目標：週一一開始就記下起點，不用等打開小視窗
