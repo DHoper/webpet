@@ -76,8 +76,8 @@
     can3: { name: '金澆水壺', kind: 'gear', desc: '一次澆完，土濕得久一半' },
     sprinkler: { name: '灑水器', kind: 'gear', lv: 3, desc: '前六塊田土乾了會自己澆水' },
     sprinkler2: { name: '大灑水器', kind: 'gear', desc: '所有田地土乾了都會自己澆水' },
-    hoe: { name: '鋤頭', kind: 'gear', desc: '可以開墾第 7～9 塊田' },
-    hoe2: { name: '鐵鋤頭', kind: 'gear', desc: '可以開墾到第 12 塊田' },
+    hoe: { name: '鋤頭', kind: 'gear', desc: '解鎖第 5～8 塊田（開墾每塊還要付小魚乾）' },
+    hoe2: { name: '鐵鋤頭', kind: 'gear', desc: '解鎖第 9～12 塊田（開墾每塊還要付小魚乾）' },
     shears2: { name: '好剪刀', kind: 'gear', lv: 2, desc: '剪羊毛、羊駝毛一次多一份' },
     shears3: { name: '金剪刀', kind: 'gear', desc: '剪羊毛、羊駝毛一次多兩份' },
     pot: { name: '鐵鍋', kind: 'gear', lv: 2, desc: '可以做更多料理' },
@@ -217,8 +217,9 @@
   const WET_H = 6;                 // 澆一次水最多濕 6 小時（但這個階段長完就乾）
   const PLOTS_START = 4, PLOTS_MAX = 12;
   // 第 n 塊田（從 0 數）的價錢、需要的條件
-  const plotCost = (n) => (n < 6 ? 150 : n < 9 ? 300 : 500);
-  const plotNeeds = (n) => (n < 6 ? null : n < 9 ? { gear: 'hoe' } : { gear: 'hoe2', lv: 3 });
+  // 田分兩階：第 5～8 塊要鋤頭，第 9～12 塊要鐵鋤頭（牧場等級 3）；工具只是解鎖那一階，每塊田開墾都付小魚乾
+  const plotCost = (n) => (n < 8 ? 150 + 50 * (n - 4) : 400 + 50 * (n - 8));
+  const plotNeeds = (n) => (n < 8 ? { gear: 'hoe' } : { gear: 'hoe2', lv: 3 });
 
   // ---------- 工坊 ----------
   // need：要的物品；fish：要幾條水桶裡的魚（minRare 稀有度以上）；gear：要先有的工具；lv：牧場等級
@@ -492,16 +493,25 @@
     if (cared) ST()?.bump?.(s, 'cared', 1, hooks);
     return { item: c.item, n, cared, again };
   }
-  function buyPlot(s, hooks) {
+  // 下一塊田的狀態：lock = 還不能開（缺工具或等級），否則可以開，poor = 小魚乾不夠
+  function plotState(s) {
     ensure(s);
     const n = s.farm.plots.length;
-    if (n >= PLOTS_MAX) return { ok: false, why: '田地已經最多了' };
-    const need = plotNeeds(n);
-    if (need?.gear && !hasGear(s, need.gear)) return { ok: false, why: `第 ${n + 1} 塊田土比較硬，要先有${ITEMS[need.gear].name}（到工坊鍛造）` };
-    if (need?.lv && level(s) < need.lv) return { ok: false, why: `牧場等級 ${need.lv} 才能開墾` };
-    if (!ST().spend(s, plotCost(n))) return { ok: false, why: '小魚乾不夠' };
+    if (n >= PLOTS_MAX) return { n, max: true };
+    const need = plotNeeds(n), cost = plotCost(n);
+    const tierEnd = n < 8 ? 8 : 12, name = ITEMS[need.gear].name;
+    let lock = null;
+    if (!hasGear(s, need.gear)) lock = { gear: need.gear, why: `要有${name}才能開第 ${n + 1}～${tierEnd} 塊田（到工坊鍛造）` };
+    else if (need.lv && level(s) < need.lv) lock = { lv: need.lv, why: `牧場等級 ${need.lv} 才能開第 ${n + 1}～${tierEnd} 塊田` };
+    return { n, need, cost, lock, poor: !lock && (s.coins || 0) < cost };
+  }
+  function buyPlot(s, hooks) {
+    const ps = plotState(s);
+    if (ps.max) return { ok: false, why: '田地已經最多了' };
+    if (ps.lock) return { ok: false, why: ps.lock.why, lock: true };
+    if (!ST().spend(s, ps.cost)) return { ok: false, why: `開墾要 ${ps.cost} 小魚乾，還不夠` };
     s.farm.plots.push(emptyPlot());
-    return { ok: true };
+    return { ok: true, cost: ps.cost };
   }
 
   // ---------- 工坊 ----------
@@ -664,7 +674,7 @@
   }
 
   globalThis.WEBPET_WORLD = {
-    CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds,
+    CROPS, RECIPES, FORGE, WORKS, ANY_NAME, anyOf, LEVELS, WET_H, PLOTS_MAX, plotCost, plotNeeds, plotState,
     ensure, tick, plotInfo, plant, water, fertilize, harvest, buyPlot,
     ORDER_POOL, canMake, make, queue, jobs, workTick, workTime, queueCap, nextCapLv, has, take, GEAR, CHAIN_OF, tier, hasGear, nextGear, market, priceOf, sell, orders, deliver, haveFor, level, nextLevelAt,
     poopToFertilizer, digLoot, randomSeed, catOf,

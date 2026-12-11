@@ -168,7 +168,7 @@
         if (dragging || i !== s.farm.plots.length) return false;
         const r = WD.buyPlot(s, o.hooks);
         if (!r.ok) { o.toast?.(r.why); return false; }
-        squash[i] = performance.now(); dust(i); o.toast?.('開墾了一塊新田');
+        squash[i] = performance.now(); dust(i); o.toast?.(`開墾了一塊新田　-${r.cost} 小魚乾`);
         return true;
       }
       const f = WD.plotInfo(s, i);
@@ -245,8 +245,9 @@
       const s = st(), n = s.farm.plots.length;
       if (i >= n) {
         if (i !== n) return '還沒開墾';
-        const need = WD.plotNeeds(n), lack = need && ((need.gear && !s.gear?.[need.gear] && `要先有${ITEMS[need.gear].name}（工坊鍛造）`) || (need.lv && WD.level(s) < need.lv && `牧場等級 ${need.lv} 才能開`));
-        return lack || `開墾這塊田 ${WD.plotCost(n)} 小魚乾`;
+        const ps = WD.plotState(s);
+        if (ps.lock) return `鎖著，${ps.lock.why}`;
+        return `開墾這塊田 ${ps.cost} 小魚乾${ps.poor ? `，小魚乾還不夠（有 ${s.coins || 0}）` : ''}`;
       }
       const f = WD.plotInfo(s, i);
       if (f.empty) return '空田';
@@ -322,14 +323,29 @@
         px(wx, wy - 2, 1, 2, '#6FA552'); px(wx - 1, wy - 1, 1, 1, '#83B862'); px(wx + 1, wy - 3, 1, 3, '#5E9446');
       }
       if (next) {
-        const hl = hover === i;
+        const hl = hover === i, ps = WD.plotState(st());
+        if (ps.lock) {
+          // 鎖著：沒有圍繩，插一塊灰色的牌子，上面是鋤頭（缺工具）或星星（缺等級），再掛一把小鎖
+          const sx = Math.round(r.x + r.w / 2 - 7), sy = r.y - 13;
+          px(sx + 6, sy + 8, 2, 6, '#7C746A');
+          px(sx, sy, 14, 9, '#A8A196'); px(sx, sy + 8, 14, 1, '#7C746A'); px(sx, sy, 14, 1, '#C4BEB4');
+          if (ps.lock.gear) { px(sx + 3, sy + 2, 1, 6, '#5E564C'); px(sx + 3, sy + 2, 4, 2, '#6B7480'); }
+          else { px(sx + 4, sy + 3, 3, 3, '#E4C24A'); px(sx + 5, sy + 2, 1, 5, '#E4C24A'); px(sx + 3, sy + 4, 5, 1, '#E4C24A'); }
+          // 小鎖
+          const lx = sx + 8, ly = sy + 3 + (hl ? Math.round(Math.sin(now / 90)) : 0);
+          px(lx + 1, ly - 2, 3, 1, '#8A8F98'); px(lx, ly - 1, 1, 2, '#8A8F98'); px(lx + 4, ly - 1, 1, 2, '#8A8F98');
+          px(lx, ly + 1, 5, 4, '#D9A63A'); px(lx, ly + 1, 5, 1, '#F2C85A'); px(lx + 2, ly + 2, 1, 2, '#6B4A1E');
+          px(r.x + 1, r.y + r.th + r.sh - 2, r.w - 2, 1, 'rgba(60,40,30,.25)');
+          return;
+        }
+        // 可以開：木樁＋繩子圍起來，木牌上是綠芽，牌子會輕輕晃；小魚乾不夠時芽是灰的
         px(r.x, r.y - 4, 2, r.th + r.sh + 4, '#B98B5C'); px(r.x + r.w - 2, r.y - 4, 2, r.th + r.sh + 4, '#B98B5C');
         px(r.x + 2, r.y - 2, r.w - 4, 1, hl ? '#FFF6D8' : '#EDE3CC');
-        // 牌子
-        const sx = Math.round(r.x + r.w / 2 - 7), sy = r.y - 13 + (hl ? Math.round(Math.sin(now / 160)) : 0);
+        const sx = Math.round(r.x + r.w / 2 - 7), sy = r.y - 13 + Math.round(Math.sin(now / (hl ? 160 : 420)));
         px(sx + 6, sy + 8, 2, 6, '#9C7550');
         px(sx, sy, 14, 9, '#E9C893'); px(sx, sy + 8, 14, 1, '#B98B5C'); px(sx, sy, 14, 1, '#F6DDB0');
-        px(sx + 6, sy + 2, 2, 5, '#5B8B3A'); px(sx + 4, sy + 4, 6, 1, '#5B8B3A');
+        const c = ps.poor ? '#9C9488' : '#5B8B3A';
+        px(sx + 6, sy + 2, 2, 5, c); px(sx + 4, sy + 4, 6, 1, c);
       }
     }
     function ridgeTop(i, f, now) {

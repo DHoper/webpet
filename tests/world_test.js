@@ -41,6 +41,15 @@ s.inv.twig = 2;
 ok(W.make(s, W.FORGE.find((r) => r.id === 'hoe2')) === 'hoe2' && W.tier(s, 'hoe') === 2, '有鋤頭後鍛造鐵鋤頭');
 s.coins = 2000; W.buyPlot(s); W.buyPlot(s);
 ok(W.buyPlot(s).ok && s.farm.plots.length === 7, '有鋤頭才能開墾第 7 塊田');
+{ // 田的鎖：每一階要對應的鋤頭，開墾付小魚乾
+  const t = JSON.parse(JSON.stringify(s)); t.gear = {}; t.farm.plots = t.farm.plots.slice(0, 4); t.coins = 0;
+  let ps = W.plotState(t); ok(ps.lock?.gear === 'hoe' && !W.buyPlot(t).ok && t.farm.plots.length === 4, '第 5 塊田沒鋤頭是鎖著的');
+  t.gear.hoe = 1; ps = W.plotState(t); ok(!ps.lock && ps.poor && ps.cost === 150 && !W.buyPlot(t).ok, '有鋤頭但沒小魚乾：可開但付不起');
+  t.coins = 10000; for (let k = 0; k < 4; k++) W.buyPlot(t);
+  ps = W.plotState(t); ok(t.farm.plots.length === 8 && ps.lock?.gear === 'hoe2', '第 9 塊要鐵鋤頭');
+  t.gear.hoe2 = 1; ps = W.plotState(t);
+  ok(W.level(t) >= 3 ? !ps.lock : ps.lock?.lv === 3, '鐵鋤頭還要牧場等級 3');
+}
 // 訂單
 const o = W.orders(s); ok(o.length === 3, '每天 3 張訂單');
 const first = o[0]; s.inv[first.item] = first.qty + 1; if (first.item === 'fish') s.inv.fish = first.qty;
