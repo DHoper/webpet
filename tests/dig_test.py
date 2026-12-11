@@ -27,8 +27,13 @@ with sync_playwright() as p:
     while pg.locator('.sheet button:has-text("好")').count(): pg.locator('.sheet button:has-text("好")').first.click(); pg.wait_for_timeout(200)   # 打開時補解鎖的成就卡
     pg.evaluate("goTab('dig')"); pg.wait_for_timeout(600)
     pg.screenshot(path='out/dig_floor2.png', clip={'x': 0, 'y': 90, 'width': 404, 'height': 470})
-    print('ladder open', pg.evaluate('EX.ladderOpen(st)'), pg.evaluate('!!document.getElementById("dig-down")'))
-    pg.click('#dig-down', timeout=3000); pg.wait_for_timeout(600)
+    print('ladder open', pg.evaluate('EX.ladderOpen(st)'))
+    f0 = pg.evaluate("EX.ensure(st).floor")
+    # 點挖開的梯子往下一層
+    lx, ly = pg.evaluate("""(()=>{const i=EX.ensure(st).grid.findIndex(c=>c.t==='ladder'&&c.open),q=digRect(i),cv=document.getElementById('dig-cv'),b=cv.getBoundingClientRect();
+      return [b.left+(q.x+q.w/2)*b.width/DG.L, b.top+(q.y+q.h/2)*b.height/DG.H]})()""")
+    pg.mouse.click(lx, ly); pg.wait_for_timeout(600)
+    if pg.evaluate("EX.ensure(st).floor") != f0 + 1: errs.append('clicking the ladder did not go down')
     pg.screenshot(path='out/dig_floor3.png', clip={'x': 0, 'y': 90, 'width': 404, 'height': 470})
     print('floor now', pg.evaluate("EX.ensure(st).floor"))
     print(errs)

@@ -506,7 +506,7 @@ function setTool(t) {
   cardTool = t;
   const room = $('room'), id = V();
   room.classList.toggle('holding', !!t);
-  const img = t === 'feed' ? icon(cardFood || 'kibble') : t === 'bath' ? icon('sponge') : '';
+  const img = t === 'bath' ? icon('sponge') : '';
   room.style.cursor = t ? `url(${img}) 16 16, pointer` : '';
   for (const b of document.querySelectorAll('[data-hm]')) b.setAttribute('aria-pressed', String(b.dataset.hm === t));
   if (t !== 'bath') { scrub = 0; $('room').querySelector('.scrub')?.remove(); }
@@ -528,16 +528,25 @@ for (const b of document.querySelectorAll('[data-hm]')) b.addEventListener('clic
   setTool(a);
   toast('在牠身上來回刷');
 });
-// 餵食：先挑要給什麼（飼料、背包裡牠吃得下的東西），拿在手上，點牠就吃
-let cardFood = null;
+// 餵食：挑要給什麼（飼料、背包裡牠吃得下的東西）就直接餵；背包沒有別的能吃，按下去就吃飼料
 function foodPick(id) {
   const base = globalThis.WEBPET_HOME.baseFood(id);
   const ks = Object.keys(st.inv).filter((k) => st.inv[k] > 0 && HM.usable(k) && k !== 'kibble' && k !== 'greens' && !HM.whyNot(st, id, k));
   const fav = CATALOG[id]?.fav;
   ks.sort((a, b) => (b === fav) - (a === fav) || (ITEMS[b].growth || 0) - (ITEMS[a].growth || 0));
+  if (!ks.length) return feedCard(id, base);
   const cell = (k, n) => `<li><button data-k="${k}" title="${ITEMS[k].name}"><img src="${icon(k)}" alt=""><b>${ITEMS[k].name}</b>${k === fav ? '<em class="gv-fav">最愛</em>' : ''}<small>${n}</small></button></li>`;
   const el = sheet(`<div class="iv-head"><div><b>給${esc(nameOf(id))}吃什麼</b></div></div><ul class="food-pick">${cell(base, '吃不完')}${ks.map((k) => cell(k, `×${st.inv[k]}`)).join('')}</ul>`);
-  for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { cardFood = b.dataset.k; el.close(); setTool('feed'); });
+  for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { el.close(); feedCard(id, b.dataset.k); });
+}
+function feedCard(id, k) {
+  setTool(null);
+  const base = !k || k === 'kibble' || k === 'greens';
+  let r = base ? globalThis.WEBPET_HOME.feed(st, id, hooks, true) : HM.useOn(st, id, k, hooks);
+  if (r?.why) { toast(`${nameOf(id)}${r.why}`); return; }
+  if (r && !base) r = { ...r, food: k };
+  if (r?.grew) { save(); render(); toast(`${nameOf(id)}長大了一點`); cardOnce('happy'); cardFx(null, 2); return; }
+  if (careDone('feed', r, id)) { cardOnce('eat', 1600); cardFx(null, r.fav ? 3 : 1); if (r.fav) cardSay('最喜歡這個！'); }
 }
 // 卡片上的寵物：游標在牠身上變成手，來回搓＝摸摸（冒愛心）
 const cardHit = (e) => { const cv = $('preview'), h = cv._hit; if (!h) return false; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (cv.width / r.width), y = (e.clientY - r.top) * (cv.height / r.height); return x >= h.x - 4 && x <= h.x + h.w + 4 && y >= h.y - 4 && y <= h.y + h.h + 4; };
@@ -626,17 +635,6 @@ function bubble(e) {
   el.style.left = `${e.clientX - rr.left + (Math.random() - 0.5) * 20}px`; el.style.top = `${e.clientY - rr.top}px`; room.appendChild(el);
   el.animate([{ transform: 'translate(-50%,0) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-24px) scale(1.1)', opacity: 0 }], { duration: 700 }).finished.then(() => el.remove(), () => el.remove());
 }
-$('room').addEventListener('click', (e) => {
-  if (cardTool !== 'feed') return;
-  if (!cardHit(e)) return setTool(null);
-  const id = V(), k = cardFood, base = !k || k === 'kibble' || k === 'greens';
-  let r = base ? globalThis.WEBPET_HOME.feed(st, id, hooks, true) : HM.useOn(st, id, k, hooks);
-  if (r?.why) { toast(`${nameOf(id)}${r.why}`); setTool(null); return; }
-  if (r && !base) r = { ...r, food: k };
-  setTool(null);
-  if (r?.grew) { save(); render(); toast(`${nameOf(id)}長大了一點`); cardOnce('happy'); cardFx(null, 2); return; }
-  if (careDone('feed', r, id)) { cardOnce('eat', 1600); cardFx(null, r.fav ? 3 : 1); if (r.fav) cardSay('最喜歡這個！'); }
-});
 $('room').addEventListener('pointerleave', () => { if (!cardTool) $('room').style.cursor = ''; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardTool) setTool(null); });
 $('out-btn').addEventListener('click', async () => {
@@ -2062,13 +2060,6 @@ function renderDig() {
   bb.hidden = !(st.inv[bk] > 0); if (bb.hidden) digBomb = false;
   bb.innerHTML = `<img src="${icon(bk)}" alt="">${ITEMS[bk].name} ×${st.inv[bk] || 0}`; bb.setAttribute('aria-pressed', String(digBomb));
   bb.title = digBomb ? (bk === 'bomb2' ? '點一格炸開周圍九格，再硬都炸得開' : '點一格炸開周圍九格，太硬的炸不開') : '';
-  // 挖到梯子：可以往下一層
-  let dn = $('dig-down');
-  if (EX.ladderOpen(st)) {
-    if (!dn) { dn = document.createElement('button'); dn.id = 'dig-down'; dn.className = 'btn px primary dig-down'; $('dig-crack').before(dn);
-      dn.addEventListener('click', () => { if (EX.descend(st)) { save(); render(); toast(`第 ${EX.ensure(st).floor} 層`); } }); }
-    dn.textContent = `往下到第 ${(e.floor || 1) + 1} 層`;
-  } else dn?.remove();
   // 補體力：能量飲、溫泉蛋、料理都能吃
   const dk = $('dig-drink'), fd = EX.foods(st);
   dk.hidden = !fd.length;
@@ -2119,6 +2110,11 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
   cv.addEventListener('click', (e) => digAt(at(e)));
   function digAt(i) {
     if (i < 0) return;
+    const g0 = EX.ensure(st).grid[i];
+    if (g0.open && g0.t === 'ladder') {   // 點挖開的梯子：往下一層
+      if (EX.descend(st)) { digFx.length = 0; digFx.alert = 0; save(); render(); toast(`往下爬到第 ${EX.ensure(st).floor} 層`); }
+      return;
+    }
     const near0 = !!ladderNear(EX.ensure(st));
     const r = digBomb ? EX.blast(st, i) : EX.dig(st, i, hooks);
     if (!r.ok) return toast(r.why);
@@ -2129,7 +2125,7 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
       for (let k = 0; k < 40; k++) digFx.push({ x: q0.x + q0.w / 2, y: q0.y + q0.h / 2, vx: (Math.random() - .5) * 5, vy: -Math.random() * 3.5, life: 0, c: ['#FFD84A', '#F07A3A', '#5A4A3A'][k % 3] });
       digFx.shake = performance.now();
       const got = r.got.flatMap((x) => x.roomGot || (x.item ? [x.item] : [])).map((k) => ({ item: k })), sp = r.got.find((x) => x.spring), la = r.got.some((x) => x.ladder);
-      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? (sp.spring === 'full' ? '，體力回滿' : `，泉水體力 +${sp.spring}`) : ''}${la ? '，找到梯子' : ''}`);
+      toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? (sp.spring === 'full' ? '，體力回滿' : `，泉水體力 +${sp.spring}`) : ''}${la ? '，找到梯子（點梯子往下爬）' : ''}`);
       save(); renderDig(); $('coins').textContent = st.coins; renderRank(); return;
     }
     digPetGo(i % EX.COLS);
@@ -2143,7 +2139,7 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
       digFx.shake = performance.now();
     } else if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
     else if (r.spring) toast(`地下泉水，體力 +${r.spring}`);
-    else if (r.ladder) toast('找到往下的梯子');
+    else if (r.ladder) toast('找到往下的梯子，點梯子往下爬');
     else if (r.hit && EX.ensure(st).grid[i].t === 'rock') toast(`硬石，還要 ${Math.ceil(EX.ensure(st).grid[i].hp / EX.power(st))} 下`);
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
   }
@@ -2350,8 +2346,10 @@ function drawDig(now) {
     px(x - 1, y - 1, 9, 13, '#3E272B'); px(x, y, 7, 11, '#FFF8E6'); px(x + 3, y + 2, 2, 5, '#3E272B'); px(x + 3, y + 8, 2, 2, '#3E272B');
   }
   // 游標
-  if (digHover >= 0 && (!e.grid[digHover].open || document.activeElement === cv)) {
-    const q = digRect(digHover), ok = !e.grid[digHover].open && EX.diggable(st, digHover), c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
+  const onLadder = digHover >= 0 && e.grid[digHover].open && e.grid[digHover].t === 'ladder';
+  cv.style.cursor = onLadder ? 'pointer' : '';
+  if (digHover >= 0 && (!e.grid[digHover].open || onLadder || document.activeElement === cv)) {
+    const q = digRect(digHover), ok = (!e.grid[digHover].open && EX.diggable(st, digHover)) || onLadder, c = ok ? (Math.floor(now / 300) % 2 ? '#FFF2A8' : '#F6C445') : 'rgba(255,255,255,.35)';
     px(q.x, q.y, q.w, 1, c); px(q.x, q.y + q.h - 1, q.w, 1, c); px(q.x, q.y, 1, q.h, c); px(q.x + q.w - 1, q.y, 1, q.h, c);
   }
   // 還沒挖過、游標也不在上面：第一排中間那格輕輕閃，看得出從哪裡開始挖
