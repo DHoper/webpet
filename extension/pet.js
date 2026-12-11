@@ -403,6 +403,7 @@
   function speak(topic, o = {}) {
     const T = globalThis.WEBPET_TALK, def = T?.TOPICS[topic];
     if (!def || !P() || !unit) return false;
+    if (asleep()) return false;   // 睡著了不講話（魚上鉤也不喊；沒收的話醒來後的提醒會再講）
     const mem = def.keep ? (st.talk ||= {}) : talkMem;
     const bt = isBaby() && globalThis.WEBPET_BABY_TOPIC?.[topic];   // 寶寶講短的
     const text = bt ? pickFresh(bt) : T.choose(topic, { spec, id: st.active, baby: isBaby(), name: P().nick || spec.name, hour: new Date().getHours() }, mem);
@@ -434,8 +435,9 @@
   let touchT = -1e9;
   const touched = () => { touchT = performance.now(); };
   const hush = () => settings.talk === 'quiet' && performance.now() - touchT > 8000;
+  const asleep = () => !!P()?.sleeping || me.anim === 'sleep' || me.anim === 'sleeploop';
   function say(text, ms = 1800, iconSrc) {
-    if (text && hush()) return;
+    if (text && (hush() || asleep())) return;   // 睡著了不講話；說夢話用 sayRaw
     if (text && talking.pri > 0 && performance.now() < talking.until) return;
     if (text) talking = { pri: 0, until: performance.now() + ms, group: null };
     sayRaw(text, ms, iconSrc);
@@ -1398,7 +1400,7 @@
     if (spec.special === 'spit' && !isBaby() && pokes.length >= 3 && has('trait2') && me.mode === 'free') {
       pokes = []; stopPlan(); me.dir = mouse.x > me.x ? 1 : -1; say('呸！', 1400); return once('trait2', null), setTimeout(spitSplat, 350);
     }
-    if (me.anim === 'sleeploop') return say('呼…', 1200);
+    if (me.anim === 'sleeploop') return sayRaw('呼…', 1200);
     if (me.plan) return;
     once('look');
     if ((st.stats.pets || 0) < 5) say('按著在我身上來回搓～', 2200);
@@ -1437,7 +1439,7 @@
     const asleep = me.anim === 'sleeploop' || me.anim === 'sleep';
     const sitting = me.anim === 'sit' || me.anim === 'sitidle';
     // 睡著、在忙（吃飯、玩）：不換動作，只冒愛心；坐著的會站起來給你摸（原地，不會走掉）
-    if (asleep) return say('呼…', 1200);
+    if (asleep) return sayRaw('呼…', 1200);
     if (!sitting && me.plan && me.plan.kind !== 'walk' && me.plan.kind !== 'wait') return;
     stopPlan();
     setPlan({ kind: 'rub', last: performance.now() });
