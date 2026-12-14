@@ -59,6 +59,8 @@
     bowl: ['............', '............', '...a.a.a....', '..a.a.a.a...', '............', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...', '............'],
     smile: ['...aaaaaa...', '..aaaaaaaa..', '.aaaaaaaaaa.', 'aaa.aaaa.aaa', 'aaa.aaaa.aaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aa.aaaaaa.aa', 'aaa......aaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...'],
     lock: ['....aaaa....', '...a....a...', '..a......a..', '..a......a..', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.aaaaa.aaaa.', '.aaaa...aaa.', '.aaaaa.aaaa.', '.aaaaa.aaaa.', '.aaaaaaaaaa.', '............'],
+    box: ['............', '.aaaaaaaaaa.', '.a........a.', '.a........a.', '.a........a.', '.a........a.', '.a........a.', '.a........a.', '.a........a.', '.a........a.', '.aaaaaaaaaa.', '............'],
+    tomato: ['....a..a....', '.....aa.....', '..aaa..aaa..', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '..aaaaaaaa..', '....aaaa....'],
     check: ['............', '............', '..........aa', '.........aaa', '........aaa.', 'aa.....aaa..', 'aaa...aaa...', '.aaa.aaa....', '..aaaaa.....', '...aaa......', '............', '............'],
     pen: ['............', '.........aa.', '........aaaa', '.......aaaa.', '......aaaa..', '.....aaaa...', '....aaaa....', '...aaaa.....', '..aaaa......', '..aaa.......', '.aa.........', '............'],
     pin: ['............', '....aaaa....', '...aaaaaa...', '...aa..aa...', '...aa..aa...', '...aaaaaa...', '....aaaa....', '.....aa.....', '.....aa.....', '.....aa.....', '..aaaaaaaa..', '............'],

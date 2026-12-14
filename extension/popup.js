@@ -20,7 +20,7 @@ const BLURB = {
 };
 const TH = globalThis.WEBPET_THEME;
 const $ = (id) => document.getElementById(id);
-document.head.insertAdjacentHTML('beforeend', `<style>${TH.css(':root')} :root { --ic-check: ${TH.icon('check')}; }</style>`);
+document.head.insertAdjacentHTML('beforeend', `<style>${TH.css(':root')} :root { --ic-check: ${TH.icon('check')}; --ic-tomato: ${TH.icon('tomato')}; --f-tom: ${TH.frame('#E8553B', '#FFF0EA')}; --f-rest: ${TH.frame(TH.C.mint, '#EAF8F1')}; }</style>`);
 // 像素圖示：<i class="ic" data-ic="paw"> 或 ic('paw')
 function paintIcons(el = document) { for (const e of el.querySelectorAll('[data-ic]')) e.style.setProperty('--ic', TH.icon(e.dataset.ic)); }
 const ic = (name, cls = '') => `<i class="ic ${cls}" style='--ic:${TH.icon(name)}'></i>`;
@@ -826,9 +826,9 @@ function renderBff(id) {
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
   const al = ST.alerts(st), fishing = al.bite || al.bucket;
-  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: al.todo, items: false, trade: false, store: al.store };
+  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: false, items: false, trade: false, store: al.store };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
-  subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip, todo: al.todo, store: al.store };
+  subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip, store: al.store };
   applySubDots();
 }
 let subDots = {};
@@ -1937,6 +1937,17 @@ function tickPomo() {
   $('pomo-mode').textContent = m === 'focus' ? `專心中（第 ${st.pomo.round + 1} 輪）` : m === 'break' ? '休息一下' : st.pomo.round ? `今天完成 ${st.pomo.round} 輪` : '番茄鐘';
   $('pomo-start').hidden = m !== 'idle';
   $('pomo-stop').hidden = m === 'idle';
+  // 圈圈：剩下的時間（待命時是滿的），慢慢走完
+  const total = (m === 'break' ? st.pomo.brk : st.pomo.focus) * 60000, left = m === 'idle' ? total : Math.max(0, st.pomo.endsAt - Date.now());
+  $('pomo-arc').style.strokeDashoffset = String(527.8 * (1 - left / total));
+  // 今天完成幾輪：番茄一顆一顆排（至少畫 4 顆當目標，超過 8 顆寫數字）
+  const n = st.pomo.round || 0, key = `${n}`;
+  const dots = $('pomo-dots');
+  if (dots.dataset.k !== key) {
+    dots.dataset.k = key;
+    dots.innerHTML = Array.from({ length: Math.min(8, Math.max(4, n)) }, (_, i) => `<i class="${i < n ? '' : 'off'}"></i>`).join('') + (n > 8 ? `<span>×${n}</span>` : '');
+    dots.title = `今天完成 ${n} 輪`;
+  }
 }
 function renderFocus() {
   $('pomo-focus').value = String(st.pomo.focus);
@@ -2016,10 +2027,18 @@ function renderTodo() {
   const byDue = (a, b) => (a.due || '9') .localeCompare(b.due || '9') || b.at - a.at;
   due.sort((a, b) => (!!a.rep - !!b.rep) || byDue(a, b)); later.sort(byDue); done.sort((a, b) => b.done - a.done);
   box.textContent = '';
+  // 今天的進度：今天到期／該做的 + 今天做完的
+  const tk = ST.today(), dayKey = (ts) => ST.periodOf('day', new Date(ts));
+  const doneToday = st.todos.filter((t) => (t.rep ? (t.rep === 'day' || t.rep === 'wd') && t.last === tk : t.done && dayKey(t.done) === tk)).length;
+  const all = due.length + doneToday, sum = $('todo-sum');
+  sum.hidden = !st.todos.length;
+  sum.classList.toggle('clear', all > 0 && !due.length);
+  sum.innerHTML = `<div class="big">${doneToday}<small> / ${all}</small></div><div class="msg">${!all ? '今天沒有要趕的事，慢慢來' : !due.length ? '今天的都做完了！' : `今天還有 ${due.length} 件`}</div><div class="pbar"><span style="width:${all ? Math.round((doneToday / all) * 100) : 0}%"></span></div>`;
+  const SEC = { 該做了: 'tsec-due', 之後: 'tsec-later', 例行: 'tsec-rep', 做完了: 'tsec-done' };
   const sec = (title, list, extra = '') => {
     if (!list.length) return null;
-    const h = document.createElement('h3'); h.innerHTML = `${title}<small>${list.length}</small>${extra}`;
-    const ul = document.createElement('ul'); ul.className = 'todos';
+    const h = document.createElement('h3'); h.className = SEC[title]; h.innerHTML = `${title}<small>${list.length}</small>${extra}`;
+    const ul = document.createElement('ul'); ul.className = `todos ${SEC[title]}`;
     for (const t of list) ul.appendChild(todoRow(t));
     box.append(h, ul);
     return h;
@@ -2028,12 +2047,12 @@ function renderTodo() {
   sec('之後', later);
   sec('例行', routine);
   if (done.length) {
-    const h = document.createElement('h3');
+    const h = document.createElement('h3'); h.className = 'tsec-done';
     h.innerHTML = `做完了<small>${done.length}</small><button class="btn px sm" data-t>${todoShowDone ? '收起來' : '展開'}</button><button class="btn px sm" data-c>清掉</button>`;
     h.querySelector('[data-t]').addEventListener('click', () => { todoShowDone = !todoShowDone; renderTodo(); });
     h.querySelector('[data-c]').addEventListener('click', () => { ST.clearDone(st); save(); render(); });
     box.appendChild(h);
-    if (todoShowDone) { const ul = document.createElement('ul'); ul.className = 'todos'; for (const t of done) ul.appendChild(todoRow(t)); box.appendChild(ul); }
+    if (todoShowDone) { const ul = document.createElement('ul'); ul.className = 'todos tsec-done'; for (const t of done) ul.appendChild(todoRow(t)); box.appendChild(ul); }
   }
   if (!st.todos.length) box.innerHTML = `<p class="todo-empty">每完成一項 +${EARN.todo} 小魚乾（一天最多 10 次）</p>`;
   $('todo-due-row').classList.toggle('off', !!$('todo-rep').value);

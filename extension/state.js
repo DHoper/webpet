@@ -887,7 +887,8 @@
       store: (s.store?.q?.length || 0) > 0,
     };
   }
-  const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'todo', 'store'].filter((k) => a[k]).length;
+  // 待辦不算在徽章和小點裡（一直亮著很煩）：改成網頁上的小動物在固定時段提一下
+  const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'store'].filter((k) => a[k]).length;
 
   globalThis.WEBPET_STATE = { helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

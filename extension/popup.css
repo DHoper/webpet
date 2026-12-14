@@ -1130,3 +1130,46 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .iv-sell { display: flex; align-items: center; gap: 4px; margin-top: 10px; padding: 6px; background: var(--wp-well); }
 .iv-p { flex: 1; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; }
 .iv-p i { font-style: normal; font-size: 10px; }
+
+/* ---------- 番茄鐘：顏色跟著狀態走（待命＝番茄紅點綴、專心＝番茄紅、休息＝薄荷綠），中間一圈會慢慢走完 ---------- */
+.pomo { --tom: #E8553B; --tomSoft: #FFE5DD; --tomDeep: #B8361F; }
+.pomo-ring { position: relative; width: 196px; height: 196px; display: grid; place-items: center; }
+.pomo-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pomo-ring circle { fill: none; stroke-width: 12; }
+.pomo-ring .trk { stroke: var(--wp-well); }
+.pomo-ring .arc { stroke: var(--tom); stroke-dasharray: 527.8; stroke-dashoffset: 0; transition: stroke-dashoffset .5s linear, stroke .3s; }
+.pomo .pomo-time { font-size: 42px; letter-spacing: 0; color: var(--wp-ink); }
+.pomo.idle .pomo-mode { color: var(--tomDeep); }
+.pomo.focus { border-image-source: var(--f-tom); }
+.pomo.focus .pomo-time, .pomo.focus .pomo-mode { color: var(--tomDeep); }
+.pomo.focus .pomo-ring .trk { stroke: #FFD0C2; }
+.pomo.break { border-image-source: var(--f-rest); }
+.pomo.break .pomo-time, .pomo.break .pomo-mode, .pomo.break .pomo-opts { color: var(--wp-mintDeep); }
+.pomo.break .pomo-ring .arc { stroke: var(--wp-mint); }
+.pomo.break .pomo-ring .trk { stroke: #C4EBD8; }
+.pomo #pomo-start { background: var(--tom); color: #fff; box-shadow: 0 3px 0 var(--tomDeep); border-image: none; border: 0; }
+.pomo #pomo-start:hover { filter: brightness(1.06); }
+.pomo-dots { display: flex; gap: 4px; min-height: 14px; align-items: center; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
+.pomo-dots i { width: 12px; height: 12px; background: var(--tom); -webkit-mask: var(--ic-tomato) center/100% no-repeat; mask: var(--ic-tomato) center/100% no-repeat; }
+.pomo-dots i.off { background: var(--wp-line); }
+
+/* ---------- 待辦：上面一張今天的進度，四段各有自己的顏色 ---------- */
+.todo-sum { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 10px 12px; margin-bottom: 10px; }
+.todo-sum .big { grid-row: span 2; font: 26px/1 var(--wp-px); color: var(--wp-ink); }
+.todo-sum .big small { font-size: 13px; color: var(--wp-sub); }
+.todo-sum .msg { font-size: 12px; color: var(--wp-sub); }
+.todo-sum .pbar { height: 8px; background: var(--wp-well); }
+.todo-sum .pbar span { display: block; height: 100%; background: var(--wp-mint); transition: width .3s; }
+.todo-sum.clear .big { color: var(--wp-mintDeep); }
+#tab-todo h3 { display: flex; align-items: center; gap: 6px; }
+#tab-todo h3::before { content: ''; width: 8px; height: 8px; background: var(--sec, var(--wp-sub)); }
+#tab-todo h3 small { color: var(--sec, var(--wp-sub)); }
+.tsec-due { --sec: #E8553B; } .tsec-later { --sec: var(--wp-skyDeep); } .tsec-rep { --sec: var(--wp-mintDeep); } .tsec-done { --sec: var(--wp-sub); }
+.todos.tsec-due li, .todos.tsec-later li, .todos.tsec-rep li, .todos.tsec-done li { box-shadow: inset 4px 0 0 var(--sec), 0 2px 0 var(--wp-line); padding-left: 12px; }
+.todos.tsec-due input[type=checkbox]:not(:checked) { box-shadow: inset 0 0 0 2px #E8553B; }
+.todos.tsec-later input[type=checkbox]:not(:checked) { box-shadow: inset 0 0 0 2px var(--wp-skyDeep); }
+.todos.tsec-rep input[type=checkbox]:not(:checked) { box-shadow: inset 0 0 0 2px var(--wp-mintDeep); }
+.todos li.late { background: #FFF3EF; }
+.todos li.late .meta { color: #fff; background: #E8553B; }
+.todos .del { opacity: .35; }
+.todos li:hover .del, .todos .del:focus-visible { opacity: 1; }

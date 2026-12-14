@@ -1536,14 +1536,51 @@
     ...foodsOnHand().map((f) => ({ id: 'feed-' + f, label: ITEMS[f]?.name || '飼料', count: st.inv[f], icon: () => url('sprites/items/' + foodIcon(f) + '.png'), run: () => startHand('food', f) })),
     { id: 'back', label: '返回', sep: true, glyph: () => 'back', run: () => openMenu() },
   ];
+  // ---------- 待辦、番茄鐘（右鍵選單）----------
+  const dueTodos = () => (st?.todos || []).filter((t) => ST.todoDue(t, new Date()));
+  const short = (t, n = 14) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  // 待辦子選單：列出該做的事，點一下就打勾
+  const TODO_MENU = () => {
+    const list = dueTodos().slice(0, 6);
+    if (!list.length) return [{ id: 'todo-none', label: '今天該做的都做完了', glyph: () => 'check', run: () => { say('都做完了，好棒！', 1800); once('happy'); } }];
+    return list.map((t) => ({ id: 'todo-' + t.id, label: short(t.text), glyph: () => 'box', run: () => {
+      if (!ST.completeTodo(st, t.id, hooks)) return;
+      save(); hearts(2); once('happy');
+      const left = dueTodos().length;
+      say(left ? `做完「${short(t.text, 8)}」！還有 ${left} 件` : '全部做完了！', 2000);
+    } }));
+  };
+  function togglePomo() {
+    if (st.pomo?.mode && st.pomo.mode !== 'idle') { ST.pomoStop(st); save(); say('先停下來', 1400); return; }
+    ST.pomoStart(st, 'focus'); save();
+    say(`專心 ${st.pomo.focus} 分鐘，我安靜陪你`, 2200);
+  }
+  // 照時段提醒待辦：早上、午後、傍晚各一次（有該做的事才說），一天最多三次；專心時、睡覺時不吵
+  const TODO_SLOTS = [[9, 30], [13, 30], [17, 0]];
+  function todoNag(now = new Date()) {
+    if (focusing() || P().sleeping || me.mode !== 'free' || !free()) return;
+    const d = ST.today(), mins = now.getHours() * 60 + now.getMinutes();
+    let slot = -1;
+    TODO_SLOTS.forEach(([h, m], i) => { if (mins >= h * 60 + m && mins < h * 60 + m + 90) slot = i; });   // 時段開始後一個半小時內提
+    if (slot < 0) return;
+    const nag = st.todoNag?.d === d ? st.todoNag : (st.todoNag = { d, done: [] });
+    if (nag.done.includes(slot)) return;
+    const list = dueTodos();
+    nag.done.push(slot); save();
+    if (!list.length) return;
+    const first = short(list[0].text, 10);
+    say(list.length > 1 ? `還有 ${list.length} 件事要做，先從「${first}」開始？` : `別忘了「${first}」喔`, 4200);
+    if (has('happy')) once('happy');
+  }
+
   const MENU = () => [
     { id: 'feed', label: '餵食', icon: () => url('sprites/items/' + foodIcon(baseFood()) + '.png'), run: () => { const fs = foodsOnHand(); if (!fs.length) { closeMenu(); say(`沒有吃的了…（商店有${ITEMS[baseFood()].name}）`, 2200); } else if (fs.length === 1) startHand('food', fs[0]); else openMenu(FEED_MENU()); } },
     { id: 'bath', label: '洗澡', icon: () => url('sprites/items/sponge.png'), run: () => startHand('sponge') },
     ...(woolReady() ? [{ id: 'shear', label: () => (ST.skill(st) === 'fleece' ? '剪羊駝毛' : '剪羊毛'), icon: () => url('sprites/items/shears.png'), run: () => startHand('shears') }] : []),
     ...(spec.special === 'race' && !isBaby() ? [{ id: 'race', label: '賽跑', glyph: () => 'flag', run: () => startRace() }] : []),
-    { id: 'farm', label: '農場', glyph: () => 'sprout', run: () => openFarm() },
     ...(ST.hasTank(st) ? [{ id: 'tank', label: '魚缸', icon: () => url('sprites/items/tank.png'), run: () => openTank() }] : []),
-    { id: 'fish', label: () => (st.angle && !st.angle.min ? '收竿' : '釣魚'), icon: () => url('sprites/items/rod.png'), run: () => pond((A) => (st.angle && !st.angle.min ? A.end() : A.begin())) },
+    { id: 'todo', label: '待辦', glyph: () => 'check', count: dueTodos().length || '', run: () => openMenu(TODO_MENU()) },
+    { id: 'pomo', label: () => (st.pomo?.mode === 'focus' ? '停止專心' : st.pomo?.mode === 'break' ? '結束休息' : '番茄鐘'), glyph: () => 'clock', run: () => togglePomo() },
     { id: 'sleep', label: () => (P().sleeping ? '叫醒' : '睡覺'), sep: true, glyph: () => (P().sleeping ? 'sun' : 'moon'), run: () => (P().sleeping ? wake() : wakeIfSleeping(() => doSleep(120, true))) },
     { id: 'stay', label: () => (settings.stay ? '自由活動' : '待著'), glyph: () => (settings.stay ? 'paw' : 'pin'), run: () => setStay(!settings.stay) },
     { id: 'hide', label: '躲起來', glyph: () => 'hide', run: () => goAway() },
@@ -3014,6 +3051,7 @@
     if (msg?.type === 'plats') { scanPlatforms(); return void reply(platforms.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })); }   // 測試用：現在哪些能站
     if (msg?.type === 'why') { host.style.visibility = 'hidden'; let e = document.elementFromPoint(msg.x, msg.y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(msg.x, msg.y); if (!i || i === e) break; e = i; } const out = []; for (; e && out.length < 6; e = e.parentElement || e.getRootNode()?.host) out.push((e.className || e.tagName) + ':' + (whyNot(e) || 'ok')); host.style.visibility = ''; return void reply(out); }
     if (msg?.type === 'visit') return void tryVisit(true);
+    if (msg?.type === 'nag') { stopPlan(); todoNag(new Date(msg.at)); return void reply(st.todoNag || null); }   // 測試用：在某個時間點跑一次待辦提醒
     if (msg?.type === 'bar') { barAt = 0; floorY(); return void reply(bar && { ...bar, room: barRoom() }); }   // 測試用：底部的框
     if (msg?.type === 'up') { if (me.mode === 'free' && !me.surface) { interrupt(); tryJumpUp(); } return; }   // 測試用：從地上往上
     if (msg?.type === 'hop') { if (me.mode === 'free' && me.surface) { interrupt(); hopUp(); } return; }   // 測試用：往上爬一層   // 測試用：好朋友馬上來
@@ -3127,6 +3165,7 @@
     if (P().words?.length && me.mode === 'free' && !P().sleeping && !focusing() && Math.random() < 0.3) { const w = P().words[Math.floor(Math.random() * P().words.length)]; say(`${w}！`, 2000); }
     countSheep();
     longRead();
+    todoNag();
     // 鸚鵡：陪你時偶爾唱歌（教過的話會唱進去）
     if (ST.skill(st) === 'song' && free() && !P().sleeping && !focusing() && Math.random() < 0.06) {
       const w = P().words?.length ? P().words[Math.floor(Math.random() * P().words.length)] : '';

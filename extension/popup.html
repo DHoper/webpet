@@ -229,7 +229,11 @@
     <section id="tab-focus" class="panel" hidden>
       <div class="pomo px">
         <div class="pomo-mode" id="pomo-mode">番茄鐘</div>
-        <div class="pomo-time" id="pomo-time" aria-live="polite">25:00</div>
+        <div class="pomo-ring">
+          <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="84"/><circle class="arc" id="pomo-arc" cx="100" cy="100" r="84"/></svg>
+          <div class="pomo-time" id="pomo-time" aria-live="polite">25:00</div>
+        </div>
+        <div class="pomo-dots" id="pomo-dots" aria-label="今天完成的輪數"></div>
         <div class="pomo-btns">
           <button class="btn px primary" id="pomo-start">開始專心</button>
           <button class="btn px" id="pomo-stop" hidden>停止</button>
@@ -251,6 +255,7 @@
     </section>
 
     <section id="tab-todo" class="panel" hidden>
+      <div class="todo-sum px" id="todo-sum"></div>
       <form class="todo-new px" id="todo-form">
         <div class="todo-line">
           <input id="todo-input" type="text" maxlength="80" placeholder="要做什麼？" aria-label="新增待辦" autocomplete="off">
