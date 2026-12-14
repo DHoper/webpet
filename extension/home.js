@@ -145,23 +145,26 @@
     const p = s.owned[id]; if (!p) return null;
     const d = ST().today();
     if (s.daily?.d !== d) s.daily = { d, rub: 0, min: 0, acc: s.daily?.acc || 0 };
-    p.needs.mood = clamp(p.needs.mood + 1);
+    ST().rubMood(p, 1);
     if (s.daily.rub >= (globalThis.WEBPET_EARN?.rubDay || 40)) return { cap: true };
     s.daily.rub++;
     p.love = (p.love || 0) + 1;
     ST().grow(s, 1, hooks, id);
     return { ok: true };
   }
-  // 陪玩：心情加，消耗一點精神；同一隻 20 分鐘一次
+  // 陪玩：隨時都能玩，但剛玩過興致不高：離上次越久加越多，30 分鐘以上玩滿 +18；一分鐘內連按不算；太睏玩不動
+  const PLAY_FULL = 30 * 60000, PLAY_GAP = 60000;
   function play(s, id, hooks) {
     const p = s.owned[id]; if (!p) return null;
-    const now = Date.now();
-    if (now - (p.playedAt || 0) < 20 * 60000) return { tired: true, left: 20 * 60000 - (now - (p.playedAt || 0)) };
+    const now = Date.now(), since = now - (p.playedAt || 0);
+    if (since < PLAY_GAP) return { tired: true, left: PLAY_GAP - since };
+    if (p.needs.energy < 12) return { sleepy: true };
+    const k = Math.min(1, since / PLAY_FULL), gain = Math.max(3, Math.round(18 * k));
     p.playedAt = now;
-    p.needs.mood = clamp(p.needs.mood + 18); p.needs.energy = clamp(p.needs.energy - 8);
-    p.love = (p.love || 0) + 2;
-    ST().grow(s, 3, hooks, id);
-    return { ok: true };
+    p.needs.mood = clamp(p.needs.mood + gain); p.needs.energy = clamp(p.needs.energy - 8);
+    if (k >= 0.5) p.love = (p.love || 0) + 2;
+    ST().grow(s, Math.max(1, Math.round(3 * k)), hooks, id);
+    return { ok: true, gain, max: k >= 1 };
   }
   // ---------- 背包的東西拿給任何一隻用（不用先帶出門） ----------
   // 能用的：食物、料理、有 feed 的東西（牛奶）、成長奶瓶

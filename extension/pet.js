@@ -732,12 +732,21 @@
       return once('look');
     }
     if (pendingSkill && !me.surface && ST.skill(st) === pendingSkill) return runSkill(pendingSkill);
+    // 心情：開心的會哼歌、蹦跳、比較黏人、愛玩玩具；心情差的嘆氣、躲到角落坐著、不太理你
+    const mt = ST.moodTier(st), glum = mt.k === 'sad' || mt.k === 'gloomy';
+    if (mt.k === 'happy' && Math.random() < 0.08) { say(Math.random() < 0.5 ? '♪～' : pick('happy') || '♪', 1600); return once(has('happy') ? 'happy' : 'look', () => doIdle(1 + Math.random() * 2)); }
+    if (glum && Math.random() < (mt.k === 'gloomy' ? 0.5 : 0.3)) {
+      const sigh = () => say(['唉…', '悶悶的…', '……', '沒心情'][Math.floor(Math.random() * 4)], 2000);
+      if (me.surface || settings.stay || Math.random() < 0.5) { sigh(); return doSit(20 + Math.random() * 30); }
+      const [lo, hi] = bounds(), cx = me.x - lo < hi - me.x ? lo : hi;   // 走到比較近的那個角落
+      return walkTo(cx, () => { me.dir = cx === lo ? -1 : 1; sigh(); doSit(25 + Math.random() * 35); });
+    }
     if (settings.pageAware && pageReact()) return;
     if (spec.special === 'fly' && birdMove(Math.random())) return;
     // 暹羅：話很多
     if (spec.chatty && Math.random() < 0.15) say(pick(Math.random() < 0.5 ? 'pet' : 'happy') || '喵～', 1600);
     // 黏人程度：游標在畫面上時，黏人的動物會走過去討摸
-    if (!me.surface && mouse.x >= 0 && performance.now() - mouse.moved < 5000 && Math.random() < (spec.social ?? 0.5) * 0.14) {
+    if (!me.surface && mouse.x >= 0 && performance.now() - mouse.moved < 5000 && Math.random() < (spec.social ?? 0.5) * 0.14 * (mt.k === 'happy' ? 1.8 : glum ? 0 : 1)) {
       const tx = Math.max(W(), Math.min(VW() - W(), mouse.x - Math.sign(mouse.x - me.x || 1) * W() * 0.5));
       return walkTo(tx, () => { me.dir = mouse.x > me.x ? 1 : -1; if ((spec.social ?? 0.5) > 0.6) say(pick('pet') || '♪', 1600); once('look', () => doSit(4 + Math.random() * 6)); });
     }
@@ -754,7 +763,7 @@
     // 放在網頁上的玩具、小窩
     const onsen = placedUse('bath');
     if (!me.surface && onsen && (spec.special === 'onsen' || spec.special === 'swim') && r < 0.1) return goUse(onsen);
-    if (!me.surface && st.placed.length && r < 0.12) {
+    if (!me.surface && st.placed.length && r < (mt.k === 'happy' ? 0.2 : glum ? 0.04 : 0.12)) {
       const pl = st.placed[Math.floor(Math.random() * st.placed.length)];
       return goUse(pl);
     }
@@ -1430,7 +1439,7 @@
     if (rub.acc > 60 * S) {
       rub.acc = 0;
       hearts(1);
-      N().mood = clamp(N().mood + 2);
+      ST.rubMood(P(), 2);   // 一直摸會膩，加得越來越少
       rub.ticks = (rub.ticks || 0) + 1;
       if (rub.ticks % 2 === 0 && daily().rub < EARN.rubDay) { daily().rub++; gainExp(1); }   // 一天摸到上限後只剩愛心
       save();
@@ -3152,9 +3161,11 @@
     bump('minutes');
     { // 陪伴：每分鐘 0.4（招財、唱歌的動物多一點），湊滿 1 才給；成長 +1（寶寶一天最多長 250，見 ST.grow）
       const D = daily(); D.min++;
-      D.acc = (D.acc || 0) + EARN.minute;
+      const mt = ST.moodTier(st);   // 心情好多給、心情差少給
+      D.acc = (D.acc || 0) + EARN.minute * mt.earn;
       if (D.acc >= 1) { const n = Math.floor(D.acc); D.acc -= n; earn(n, 'minute'); } else save();
-      grow(1);
+      D.gacc = (D.gacc || 0) + mt.grow;
+      if (D.gacc >= 1) { const n = Math.floor(D.gacc); D.gacc -= n; grow(n); }
     }
     const h = new Date().getHours();
     if (h === 2 && !st.stats.nights) bump('nights');

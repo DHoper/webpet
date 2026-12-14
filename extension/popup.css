@@ -1188,3 +1188,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .todos li:hover .del, .todos .del:focus-visible { opacity: 1; }
 .sp-list li.sp-lock > div > small { white-space: normal; overflow: visible; }
 .sp-list li.sp-lock .price img, .sp-list li.sp-lock small img { width: 14px; height: 14px; vertical-align: -2px; }
+/* 心情分段 */
+.needs li[data-mt]{cursor:help}
+.needs li[data-mt="happy"] > span{color:#2E9E6A;font-weight:700}
+.needs li[data-mt="sad"] > span{color:#C07A2C;font-weight:700}
+.needs li[data-mt="gloomy"] > span{color:#C9473A;font-weight:700}

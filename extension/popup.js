@@ -406,6 +406,13 @@ function renderCard() {
     bar.parentElement.parentElement.classList.toggle('low', v < 30);
     bar.parentElement.parentElement.title = `${v}/100`;
   }
+  { // 心情分段：標出現在是哪一段、有什麼影響（點一下看說明）
+    const mt = ST.moodTier(st, id), li = $('m-mood').closest('li');
+    li.dataset.mt = mt.k;
+    li.querySelector('span').textContent = mt.short;
+    li.title = `${Math.round(p.needs.mood)}/100　${mt.name}${mt.note ? `：${mt.note}` : ''}`;
+    li.onclick = () => toast(`${mt.name}${mt.note ? `：${mt.note}` : '：沒有加成，70 以上會更有幹勁'}`);
+  }
   const sk = globalThis.WEBPET_SKILLS?.[id];
   $('skill').hidden = !sk;
   if (sk) {
@@ -499,9 +506,10 @@ function careDone(a, r, id) {
   if (!r) return false;
   if (r.full) { toast(`${nm}吃不下了`); return false; }
   if (r.clean) { toast(`${nm}已經很乾淨`); return false; }
-  if (r.tired) { toast(`${nm}剛玩過，${fmtLeft(r.left)}後再玩`); return false; }
+  if (r.tired) { toast(`${nm}還在喘氣，等一下再玩`); return false; }
+  if (r.sleepy) { toast(`${nm}太睏了，先讓牠睡一下`); return false; }
   save(); render();
-  toast(a === 'feed' ? `${nm}吃了${ITEMS[r.food]?.name || '飼料'}${r.fav ? '，最愛的！' : ''}` : a === 'bath' ? `${nm}洗好了` : `陪${nm}玩了一下`);
+  toast(a === 'feed' ? `${nm}吃了${ITEMS[r.food]?.name || '飼料'}${r.fav ? '，最愛的！' : ''}` : a === 'bath' ? `${nm}洗好了` : (r.max ? `陪${nm}玩得好開心　心情 +${r.gain}` : `${nm}剛玩過，興致普通　心情 +${r.gain}`));
   return true;
 }
 function setTool(t) {
