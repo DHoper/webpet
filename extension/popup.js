@@ -1618,7 +1618,8 @@ let castWhere = 'pond';
 $('cast-go').addEventListener('click', () => {
   if (ST.waterOpen(st, castWhere) !== true) return;
   ANG.start(st, castWhere); st.castWhere = castWhere; save(); render();
-  toast(`${nameOf(st.active)}在${WATERS[castWhere].name}釣魚`);
+  const hp = ST.helper(st, 'fish');   // 有派釣魚幫手才說是牠在釣；沒有就是你自己釣
+  toast(hp ? `${nameOf(hp)}幫你在${WATERS[castWhere].name}釣魚` : `開始在${WATERS[castWhere].name}釣魚`);
 });
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(ANG.count(a) ? `收竿，釣到 ${ANG.count(a)} 條` : '收竿了'); });
 // 每週釣魚大賽
