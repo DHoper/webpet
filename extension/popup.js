@@ -1259,10 +1259,16 @@ function mkTag(m) { return m.hot ? '<em class="mk hot">正紅</em>' : m.soon ? '
 function supplySheet() {
   const lv = WD.level(st), S = SR.ensure(st);
   const el = sheet(`<div class="iv-head"><div><b>進貨</b></div></div><ul class="news" id="sp-news"></ul><div class="psel sp-tabs" role="radiogroup"></div><ul class="list sp-list"></ul>`, { tall: true });
+  let flash = null;   // 從消息跳過來的那一樣：閃一下
   const draw = () => {
-    el.querySelector('#sp-news').innerHTML = SR.news(st).filter((n) => n.e !== 'sale').slice(0, 3).map((n) => `<li class="${n.e}">${esc(n.t).replace(/«(.+?)»/g, '<b class="hl">$1</b>')}</li>`).join('');
-    el.querySelector('.sp-tabs').innerHTML = [...Object.entries(SR.CATS), ['mat', '材料']].map(([k, n]) => `<button type="button" role="radio" data-cat="${k}" aria-checked="${k === supplyCat}">${n}</button>`).join('');
-    for (const b of el.querySelectorAll('[data-cat]')) b.onclick = () => { supplyCat = b.dataset.cat; draw(); };
+    // 消息：只講進得到的東西，點一下跳到那一類、標出那一樣
+    const news = SR.news(st).filter((n) => n.e !== 'sale').slice(0, 3), nb = el.querySelector('#sp-news');
+    nb.hidden = !news.length;
+    nb.innerHTML = news.map((n) => `<li class="${n.e}"${n.k ? ` data-k="${n.k}" title="看${esc(SR.GOODS[n.k].name)}"` : n.cat ? ` data-c="${n.cat}"` : ''}>${esc(n.t).replace(/«(.+?)»/g, '<b class="hl">$1</b>')}</li>`).join('');
+    for (const li of nb.querySelectorAll('[data-k],[data-c]')) li.onclick = () => { supplyCat = li.dataset.k ? SR.GOODS[li.dataset.k].cat : li.dataset.c; flash = li.dataset.k || null; draw(); };
+    // 分類：兩排，還沒開的（沒執照）淡掉加鎖
+    el.querySelector('.sp-tabs').innerHTML = [...Object.entries(SR.CATS), ['mat', '材料']].map(([k, n]) => { const shut = k !== 'mat' && !SR.catOpen(st, k); return `<button type="button" role="radio" data-cat="${k}" aria-checked="${k === supplyCat}"${shut ? ' class="shut" title="還沒有這一類的執照"' : ''}>${shut ? `<i class="ic" style='--ic:${TH.icon('lock')}'></i>` : ''}${n}</button>`; }).join('');
+    for (const b of el.querySelectorAll('[data-cat]')) b.onclick = () => { supplyCat = b.dataset.cat; flash = null; draw(); };
     const ul = el.querySelector('.sp-list');
     if (supplyCat === 'mat') {
       ul.innerHTML = SR.SUPPLY.map((x) => { const p = SR.supplyPrice(x.k), off = x.lv && lv < x.lv; return `<li><img src="${icon(x.k)}" alt=""><div><b>${ITEMS[x.k].name}<small>　背包 ${st.inv[x.k] || 0}</small></b><small>工坊用・一個 <span class="price">${COIN}${p}</span></small></div><div class="acts">${off ? `<button data-lock="${x.lv}">${ic('lock', 's')}牧場等級 ${x.lv}</button>` : [1, 10].map((n) => `<button data-k="${x.k}" data-n="${n}" class="${n === 10 ? 'main' : ''}">×${n}</button>`).join('')}</div></li>`; }).join('');
@@ -1279,13 +1285,14 @@ function supplySheet() {
     ul.innerHTML = (open ? '' : `<li class="sp-lock"><div><b>要先買「${SR.LICENSE[licK].name}」執照</b><small>小舖 Lv${SR.LICENSE[licK].lv}・在小舖「擴充」裡買</small></div></li>`) + goods.map(([k, g]) => {
       const m = SR.mkt(k), c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
       const ok = open && SR.inSeason(k);
-      return `<li class="${ok ? '' : 'off'}"><img src="${icon(k)}" alt=""><div><b>${g.name}${mkTag(m)}</b><small>進 ${c} → 賣 ${m.price}・${g.box} 個／箱</small><small>倉庫 ${have}${g.d ? `・${g.d} 天會壞` : ''}${g.m ? `・${g.m.join('、')} 月才有` : ''}</small></div><div class="acts">${ok ? `<button class="main" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button>` : ''}</div></li>`;
+      return `<li class="${ok ? '' : 'off'}${k === flash ? ' flash' : ''}" data-item="${k}"><img src="${icon(k)}" alt=""><div><b>${g.name}${mkTag(m)}</b><small>進 ${c} → 賣 ${m.price}・${g.box} 個／箱</small><small>倉庫 ${have}${g.d ? `・${g.d} 天會壞` : ''}${g.m ? `・${g.m.join('、')} 月才有` : ''}</small></div><div class="acts">${ok ? `<button class="main" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button>` : ''}</div></li>`;
     }).join('');
     for (const b of ul.querySelectorAll('[data-box]')) {
       const k = b.dataset.box, sum = SR.wholesale(st, k) * SR.GOODS[k].box;
       lock(b, st.coins < sum, `還差 ${sum - st.coins} 小魚乾`);
       b.onclick = () => { if (SR.buyBox(st, k)) { save(); render(); draw(); toast(`進了一箱${SR.GOODS[k].name}`); } };
     }
+    if (flash) { ul.querySelector(`[data-item="${flash}"]`)?.scrollIntoView({ block: 'nearest' }); flash = null; }
   };
   draw();
 }

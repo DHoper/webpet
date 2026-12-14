@@ -204,15 +204,18 @@
   function news(s, now = Date.now()) {
     const d = dayNo(now), t = trendAt(d), n = [];
     const nm = (k) => GOODS[k].name;
+    // 只講你現在進得到的東西（還沒買執照的類別、不是當季的，講了也找不到）
+    const can = (k) => !!GOODS[k] && (!s || catOpen(s, GOODS[k].cat)) && inSeason(k, now);
     // «» 夾住的是每天會換的部分（商品、類別），畫面上會用顏色標出來
     const rm = rumorAt(d);
-    if (rm) n.push({ e: 'soon', k: rm, t: `聽說«${nm(rm)}»明天會紅（不一定準）` });
-    if (t.hot) n.push({ e: 'hot', k: t.k, t: `«${nm(t.k)}»現在最好賣` });
-    if (t.cool) n.push({ e: 'cool', k: t.k, t: `«${nm(t.k)}»開始退燒，價錢會往下掉` });
-    for (const k of Object.keys(GOODS)) { const m = mkt(k, now); if (m.sale) n.push({ e: 'sale', k, t: `«${nm(k)}»今天進價便宜` }); if (m.short) n.push({ e: 'short', k, t: `«${nm(k)}»缺貨，進價變貴` }); }
+    if (rm && can(rm)) n.push({ e: 'soon', k: rm, t: `聽說«${nm(rm)}»明天會紅（不一定準）` });
+    if (t.hot && can(t.k)) n.push({ e: 'hot', k: t.k, t: `«${nm(t.k)}»現在最好賣` });
+    if (t.cool && can(t.k)) n.push({ e: 'cool', k: t.k, t: `«${nm(t.k)}»開始退燒，價錢會往下掉` });
+    for (const k of Object.keys(GOODS)) { if (!can(k)) continue; const m = mkt(k, now); if (m.sale) n.push({ e: 'sale', k, t: `«${nm(k)}»今天進價便宜` }); if (m.short) n.push({ e: 'short', k, t: `«${nm(k)}»缺貨，進價變貴` }); }
     const m = new Date(now).getMonth() + 1;
-    if (m >= 6 && m <= 9) n.push({ e: 'season', t: '«冰品»、«飲料»夏天比較好賣' });
-    if (m === 12 || m <= 2) n.push({ e: 'season', t: '«冰品»冬天比較難賣' });
+    const ice = !s || catOpen(s, 'ice');
+    if (m >= 6 && m <= 9) n.push({ e: 'season', cat: ice ? 'ice' : 'drink', t: ice ? '«冰品»、«飲料»夏天比較好賣' : '«飲料»夏天比較好賣' });
+    if ((m === 12 || m <= 2) && ice) n.push({ e: 'season', cat: 'ice', t: '«冰品»冬天比較難賣' });
     return n;
   }
   // 倉庫：一箱一箱進
