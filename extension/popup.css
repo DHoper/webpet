@@ -932,6 +932,11 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .sp-tabs.psel button.shut[aria-checked="true"] { background: var(--wp-sub); color: #fff; }
 .sp-tabs button .ic { width: 10px; height: 10px; }
 .news li[data-k], .news li[data-c] { cursor: pointer; }
+.news li.locked { color: var(--wp-sub); }
+.news li.locked::before { display: none; }
+.news li.locked .ic { width: 9px; height: 9px; margin: 0 5px 0 0; vertical-align: -1px; }
+.news li.locked .hl { color: var(--wp-sub); background: var(--wp-well); }
+.news li .why { margin-left: 6px; font-size: 10.5px; color: var(--wp-sub); }
 .news li[data-k]:hover .hl, .news li[data-c]:hover .hl { text-decoration: underline; }
 .sp-list li.flash { animation: spFlash 1.4s ease-out; }
 @keyframes spFlash { 0%, 40% { background: #FFF1C9; box-shadow: inset 4px 0 0 var(--wp-gold); } 100% { background: transparent; } }
@@ -1181,3 +1186,5 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .todos li.late .meta { color: #fff; background: #E8553B; }
 .todos .del { opacity: .35; }
 .todos li:hover .del, .todos .del:focus-visible { opacity: 1; }
+.sp-list li.sp-lock > div > small { white-space: normal; overflow: visible; }
+.sp-list li.sp-lock .price img, .sp-list li.sp-lock small img { width: 14px; height: 14px; vertical-align: -2px; }

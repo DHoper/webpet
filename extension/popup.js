@@ -1264,7 +1264,8 @@ function supplySheet() {
     // 消息：只講進得到的東西，點一下跳到那一類、標出那一樣
     const news = SR.news(st).filter((n) => n.e !== 'sale').slice(0, 3), nb = el.querySelector('#sp-news');
     nb.hidden = !news.length;
-    nb.innerHTML = news.map((n) => `<li class="${n.e}"${n.k ? ` data-k="${n.k}" title="看${esc(SR.GOODS[n.k].name)}"` : n.cat ? ` data-c="${n.cat}"` : ''}>${esc(n.t).replace(/«(.+?)»/g, '<b class="hl">$1</b>')}</li>`).join('');
+    // 進不到的（沒執照、不是當季）：照樣顯示，但上鎖、淡掉，後面寫還差什麼
+    nb.innerHTML = news.map((n) => `<li class="${n.e}${n.lock ? ' locked' : ''}"${n.k ? ` data-k="${n.k}" title="看${esc(SR.GOODS[n.k].name)}"` : n.cat ? ` data-c="${n.cat}"` : ''}>${n.lock ? `<i class="ic" style='--ic:${TH.icon('lock')}'></i>` : ''}${esc(n.t).replace(/«(.+?)»/g, '<b class="hl">$1</b>')}${n.lock ? `<small class="why">${esc(n.lock)}</small>` : ''}</li>`).join('');
     for (const li of nb.querySelectorAll('[data-k],[data-c]')) li.onclick = () => { supplyCat = li.dataset.k ? SR.GOODS[li.dataset.k].cat : li.dataset.c; flash = li.dataset.k || null; draw(); };
     // 分類：兩排，還沒開的（沒執照）淡掉加鎖
     el.querySelector('.sp-tabs').innerHTML = [...Object.entries(SR.CATS), ['mat', '材料']].map(([k, n]) => { const shut = k !== 'mat' && !SR.catOpen(st, k); return `<button type="button" role="radio" data-cat="${k}" aria-checked="${k === supplyCat}"${shut ? ' class="shut" title="還沒有這一類的執照"' : ''}>${shut ? `<i class="ic" style='--ic:${TH.icon('lock')}'></i>` : ''}${n}</button>`; }).join('');
@@ -1280,9 +1281,9 @@ function supplySheet() {
       }
       return;
     }
-    const open = SR.catOpen(st, supplyCat), licK = { stat: 'stat', toy: 'toy', ice: 'ice' }[supplyCat];
+    const open = SR.catOpen(st, supplyCat), licK = SR.CAT_LIC[supplyCat], lic = SR.LICENSE[licK];
     const goods = Object.entries(SR.GOODS).filter(([, g]) => g.cat === supplyCat);
-    ul.innerHTML = (open ? '' : `<li class="sp-lock"><div><b>要先買「${SR.LICENSE[licK].name}」執照</b><small>小舖 Lv${SR.LICENSE[licK].lv}・在小舖「擴充」裡買</small></div></li>`) + goods.map(([k, g]) => {
+    ul.innerHTML = (open || !lic ? '' : `<li class="sp-lock"><div><b>要先買「${lic.name}」執照</b><small>小舖 Lv${lic.lv}・${COIN}${lic.cost}・在小舖「擴充」裡買。下面是之後可以進的貨</small></div></li>`) + goods.map(([k, g]) => {
       const m = SR.mkt(k), c = SR.wholesale(st, k), have = S.wh[k]?.n || 0;
       const ok = open && SR.inSeason(k);
       return `<li class="${ok ? '' : 'off'}${k === flash ? ' flash' : ''}" data-item="${k}"><img src="${icon(k)}" alt=""><div><b>${g.name}${mkTag(m)}</b><small>進 ${c} → 賣 ${m.price}・${g.box} 個／箱</small><small>倉庫 ${have}${g.d ? `・${g.d} 天會壞` : ''}${g.m ? `・${g.m.join('、')} 月才有` : ''}</small></div><div class="acts">${ok ? `<button class="main" data-box="${k}"><span class="price">${COIN}${c * g.box}</span></button>` : ''}</div></li>`;
