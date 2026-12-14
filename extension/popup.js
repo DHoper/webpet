@@ -740,7 +740,7 @@ $('bk-import').addEventListener('change', async (e) => {
   } catch { toast('這不是點點生活的存檔'); }
 });
 for (const b of $('craft-seg').children) b.addEventListener('click', () => { craftMode = b.dataset.mode; renderCraft(); });
-setInterval(() => { if (!st) return; if (tab === 'farm') renderFarm(); if (tab === 'fish' && st.angle) renderAngle(); }, 15000); // 農場倒數、垂釣進度
+setInterval(() => { if (!st) return; if (tab === 'farm') renderFarm(); tabDots(); if (tab === 'fish' && st.angle) renderAngle(); }, 15000); // 農場倒數、垂釣進度
 // 方向鍵切分頁
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -824,7 +824,9 @@ function renderBff(id) {
   el.onclick = () => sheet(`<div class="iv-head"><img src="${petThumb(f.id)}" alt=""><div><b>和${nameOf(f.id)}是${f.name}</b><small>${f.next ? `${f.pts} / ${f.next}` : '最好的朋友'}</small></div></div><p class="iv-fact">住在一起越久越要好</p><p class="iv-fact">生產快 ${f.lv * 5}%</p>`);
 }
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
-function tabDots(petAlert) {
+let lastPetAlert = false;
+function tabDots(petAlert = lastPetAlert) {
+  lastPetAlert = petAlert;
   const al = ST.alerts(st), fishing = al.bite || al.bucket;
   const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: false, items: false, trade: false, store: al.store };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
@@ -1431,7 +1433,7 @@ function renderRank() {
 // ---------- 農場 ----------
 let farmScene = null;
 function renderFarm() {
-  if (!farmScene) farmScene = WEBPET_FARMSCENE.mount($('farm-scene'), { url: (p) => p, st: () => st, world: WD, items: ITEMS, save, toast, hooks, goShop: () => goTab('shop'), onChange: () => { $('coins').textContent = st.coins; renderRank(); } });
+  if (!farmScene) farmScene = WEBPET_FARMSCENE.mount($('farm-scene'), { url: (p) => p, st: () => st, world: WD, items: ITEMS, save, toast, hooks, goShop: () => goTab('shop'), onChange: () => { $('coins').textContent = st.coins; renderRank(); tabDots(); } });
   else farmScene.sync();
 }
 
