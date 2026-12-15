@@ -114,7 +114,18 @@
      5
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    44,
+    9
+   ],
+   "loopEnd": {
+    "run": [
+     1,
+     15
+    ]
+   },
+   "drift": {}
   },
   "alpaca_baby": {
    "frames": {
@@ -170,7 +181,46 @@
      5
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    39,
+    17
+   ],
+   "loopEnd": {
+    "walk": [
+     3,
+     16
+    ],
+    "run": [
+     5,
+     19
+    ]
+   },
+   "drift": {
+    "walk": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     4,
+     4,
+     5,
+     5,
+     6,
+     6,
+     7,
+     7,
+     7,
+     7,
+     7
+    ]
+   }
   },
   "british": {
    "frames": {
@@ -267,7 +317,18 @@
     "jumpup",
     "jumpdown",
     "pounce"
-   ]
+   ],
+   "grip": [
+    42,
+    12
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     20
+    ]
+   },
+   "drift": {}
   },
   "british_baby": {
    "frames": {
@@ -328,7 +389,18 @@
      2
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    28,
+    33
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     12
+    ]
+   },
+   "drift": {}
   },
   "capy": {
    "frames": {
@@ -416,7 +488,13 @@
    },
    "pop": [
     "jumpup"
-   ]
+   ],
+   "grip": [
+    28,
+    26
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "capy_baby": {
    "frames": {
@@ -474,7 +552,13 @@
    },
    "pop": [
     "poop"
-   ]
+   ],
+   "grip": [
+    33,
+    16
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "cat_calico": {
    "frames": {
@@ -554,7 +638,18 @@
     "poop",
     "land",
     "jumpup"
-   ]
+   ],
+   "grip": [
+    51,
+    15
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     12
+    ]
+   },
+   "drift": {}
   },
   "cat_calico_baby": {
    "frames": {
@@ -614,7 +709,18 @@
      3
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    39,
+    19
+   ],
+   "loopEnd": {
+    "run": [
+     2,
+     17
+    ]
+   },
+   "drift": {}
   },
   "cat_grey": {
    "frames": {
@@ -704,7 +810,18 @@
    "pop": [
     "groom",
     "poop"
-   ]
+   ],
+   "grip": [
+    36,
+    15
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     14
+    ]
+   },
+   "drift": {}
   },
   "cat_grey_baby": {
    "frames": {
@@ -770,7 +887,18 @@
    "pop": [
     "poop",
     "land"
-   ]
+   ],
+   "grip": [
+    23,
+    32
+   ],
+   "loopEnd": {
+    "walk": [
+     4,
+     20
+    ]
+   },
+   "drift": {}
   },
   "chick": {
    "frames": {
@@ -806,7 +934,13 @@
      4
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    33,
+    21
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "chihuahua": {
    "frames": {
@@ -888,7 +1022,18 @@
     "poop",
     "pet",
     "pounce"
-   ]
+   ],
+   "grip": [
+    35,
+    18
+   ],
+   "loopEnd": {
+    "run": [
+     5,
+     11
+    ]
+   },
+   "drift": {}
   },
   "chihuahua_baby": {
    "frames": {
@@ -948,7 +1093,18 @@
      4
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    31,
+    34
+   ],
+   "loopEnd": {
+    "run": [
+     2,
+     12
+    ]
+   },
+   "drift": {}
   },
   "cockatiel": {
    "frames": {
@@ -1003,7 +1159,18 @@
    "pop": [
     "sit",
     "trait1"
-   ]
+   ],
+   "grip": [
+    36,
+    12
+   ],
+   "loopEnd": {
+    "run": [
+     5,
+     15
+    ]
+   },
+   "drift": {}
   },
   "cockatiel_baby": {
    "frames": {
@@ -1051,7 +1218,13 @@
      8
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    38,
+    14
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "cow": {
    "frames": {
@@ -1129,7 +1302,13 @@
      4
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    26,
+    23
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "cow_baby": {
    "frames": {
@@ -1185,7 +1364,46 @@
      4
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    38,
+    19
+   ],
+   "loopEnd": {
+    "walk": [
+     2,
+     16
+    ],
+    "run": [
+     6,
+     18
+    ]
+   },
+   "drift": {
+    "walk": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ]
+   }
   },
   "dachshund": {
    "frames": {
@@ -1275,7 +1493,18 @@
     "land",
     "jumpup",
     "jumpdown"
-   ]
+   ],
+   "grip": [
+    38,
+    11
+   ],
+   "loopEnd": {
+    "run": [
+     6,
+     16
+    ]
+   },
+   "drift": {}
   },
   "dachshund_baby": {
    "frames": {
@@ -1331,7 +1560,18 @@
      3
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    30,
+    46
+   ],
+   "loopEnd": {
+    "run": [
+     3,
+     20
+    ]
+   },
+   "drift": {}
   },
   "giraffe": {
    "frames": {
@@ -1407,7 +1647,22 @@
    },
    "pop": [
     "poop"
-   ]
+   ],
+   "grip": [
+    36,
+    8
+   ],
+   "loopEnd": {
+    "walk": [
+     1,
+     15
+    ],
+    "run": [
+     6,
+     16
+    ]
+   },
+   "drift": {}
   },
   "giraffe_baby": {
    "frames": {
@@ -1463,7 +1718,22 @@
      5
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    35,
+    18
+   ],
+   "loopEnd": {
+    "walk": [
+     1,
+     12
+    ],
+    "run": [
+     4,
+     19
+    ]
+   },
+   "drift": {}
   },
   "golden": {
    "frames": {
@@ -1553,7 +1823,22 @@
      2
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    42,
+    8
+   ],
+   "loopEnd": {
+    "walk": [
+     5,
+     16
+    ],
+    "run": [
+     6,
+     18
+    ]
+   },
+   "drift": {}
   },
   "golden_baby": {
    "frames": {
@@ -1609,7 +1894,18 @@
      7
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    48,
+    13
+   ],
+   "loopEnd": {
+    "run": [
+     3,
+     20
+    ]
+   },
+   "drift": {}
   },
   "hamster": {
    "frames": {
@@ -1687,7 +1983,13 @@
     "poop",
     "jumpdown",
     "pounce"
-   ]
+   ],
+   "grip": [
+    32,
+    19
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "hamster_baby": {
    "frames": {
@@ -1743,7 +2045,18 @@
      3
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    30,
+    36
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     15
+    ]
+   },
+   "drift": {}
   },
   "hen": {
    "frames": {
@@ -1812,7 +2125,18 @@
    "pop": [
     "sit",
     "poop"
-   ]
+   ],
+   "grip": [
+    36,
+    16
+   ],
+   "loopEnd": {
+    "run": [
+     5,
+     19
+    ]
+   },
+   "drift": {}
   },
   "hen_baby": {
    "frames": {
@@ -1868,7 +2192,13 @@
      4
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    33,
+    21
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "horse": {
    "frames": {
@@ -1944,7 +2274,18 @@
    },
    "pop": [
     "poop"
-   ]
+   ],
+   "grip": [
+    25,
+    28
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     12
+    ]
+   },
+   "drift": {}
   },
   "horse_baby": {
    "frames": {
@@ -2000,7 +2341,46 @@
      8
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    34,
+    17
+   ],
+   "loopEnd": {
+    "walk": [
+     4,
+     16
+    ],
+    "run": [
+     5,
+     13
+    ]
+   },
+   "drift": {
+    "walk": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     13,
+     13,
+     13,
+     13
+    ]
+   }
   },
   "husky": {
    "frames": {
@@ -2078,7 +2458,22 @@
     "poop",
     "pounce",
     "trait2"
-   ]
+   ],
+   "grip": [
+    35,
+    8
+   ],
+   "loopEnd": {
+    "walk": [
+     4,
+     20
+    ],
+    "run": [
+     6,
+     20
+    ]
+   },
+   "drift": {}
   },
   "husky_baby": {
    "frames": {
@@ -2138,7 +2533,18 @@
      7
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    22,
+    29
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     11
+    ]
+   },
+   "drift": {}
   },
   "penguin": {
    "frames": {
@@ -2210,7 +2616,13 @@
    },
    "pop": [
     "poop"
-   ]
+   ],
+   "grip": [
+    33,
+    22
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "penguin_baby": {
    "frames": {
@@ -2262,7 +2674,18 @@
      8
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    32,
+    32
+   ],
+   "loopEnd": {
+    "run": [
+     3,
+     11
+    ]
+   },
+   "drift": {}
   },
   "persian": {
    "frames": {
@@ -2335,7 +2758,18 @@
    "pop": [
     "poop",
     "startle"
-   ]
+   ],
+   "grip": [
+    32,
+    10
+   ],
+   "loopEnd": {
+    "run": [
+     3,
+     16
+    ]
+   },
+   "drift": {}
   },
   "persian_baby": {
    "frames": {
@@ -2391,7 +2825,13 @@
      8
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    37,
+    19
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "rabbit": {
    "frames": {
@@ -2468,7 +2908,22 @@
     "jumpdown",
     "pounce",
     "trait1"
-   ]
+   ],
+   "grip": [
+    45,
+    24
+   ],
+   "loopEnd": {
+    "walk": [
+     6,
+     14
+    ],
+    "run": [
+     5,
+     13
+    ]
+   },
+   "drift": {}
   },
   "rabbit_baby": {
    "frames": {
@@ -2526,7 +2981,46 @@
    },
    "pop": [
     "land"
-   ]
+   ],
+   "grip": [
+    30,
+    30
+   ],
+   "loopEnd": {
+    "walk": [
+     4,
+     15
+    ],
+    "run": [
+     5,
+     16
+    ]
+   },
+   "drift": {
+    "walk": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11
+    ]
+   }
   },
   "redpanda": {
    "frames": {
@@ -2611,7 +3105,18 @@
    "pop": [
     "jumpdown",
     "pounce"
-   ]
+   ],
+   "grip": [
+    24,
+    35
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     16
+    ]
+   },
+   "drift": {}
   },
   "redpanda_baby": {
    "frames": {
@@ -2667,7 +3172,18 @@
      4
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    23,
+    42
+   ],
+   "loopEnd": {
+    "run": [
+     6,
+     17
+    ]
+   },
+   "drift": {}
   },
   "sheep": {
    "frames": {
@@ -2749,7 +3265,13 @@
      2
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    35,
+    18
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "sheep_baby": {
    "frames": {
@@ -2805,7 +3327,46 @@
      7
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    33,
+    26
+   ],
+   "loopEnd": {
+    "walk": [
+     3,
+     15
+    ],
+    "run": [
+     4,
+     15
+    ]
+   },
+   "drift": {
+    "walk": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     2,
+     2,
+     3,
+     4,
+     4,
+     5,
+     6,
+     7,
+     8,
+     8,
+     9,
+     9,
+     9,
+     9,
+     9,
+     9
+    ]
+   }
   },
   "shiba": {
    "frames": {
@@ -2888,7 +3449,22 @@
     "jumpup",
     "pounce",
     "trait1"
-   ]
+   ],
+   "grip": [
+    34,
+    12
+   ],
+   "loopEnd": {
+    "walk": [
+     6,
+     13
+    ],
+    "run": [
+     4,
+     20
+    ]
+   },
+   "drift": {}
   },
   "shiba_baby": {
    "frames": {
@@ -2947,7 +3523,18 @@
    "pop": [
     "sit",
     "land"
-   ]
+   ],
+   "grip": [
+    33,
+    14
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     15
+    ]
+   },
+   "drift": {}
   },
   "siamese": {
    "frames": {
@@ -3029,7 +3616,18 @@
     "poop",
     "land",
     "knead"
-   ]
+   ],
+   "grip": [
+    49,
+    14
+   ],
+   "loopEnd": {
+    "run": [
+     1,
+     15
+    ]
+   },
+   "drift": {}
   },
   "siamese_baby": {
    "frames": {
@@ -3089,7 +3687,18 @@
      8
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    29,
+    40
+   ],
+   "loopEnd": {
+    "run": [
+     4,
+     20
+    ]
+   },
+   "drift": {}
   },
   "tapir": {
    "frames": {
@@ -3169,7 +3778,13 @@
    },
    "pop": [
     "jumpdown"
-   ]
+   ],
+   "grip": [
+    29,
+    22
+   ],
+   "loopEnd": {},
+   "drift": {}
   },
   "tapir_baby": {
    "frames": {
@@ -3225,7 +3840,18 @@
      5
     ]
    },
-   "pop": []
+   "pop": [],
+   "grip": [
+    39,
+    19
+   ],
+   "loopEnd": {
+    "run": [
+     5,
+     14
+    ]
+   },
+   "drift": {}
   }
  }
 }

@@ -57,6 +57,45 @@ def main():
             else:
                 pop.append(an)
         info['start0'], info['settle'], info['pop'] = start0, settle, pop
+        # 抓起來的時候手抓哪裡：抓著時的姿勢（held 中間那格），頭頂往下一點、偏後面一點＝後頸
+        if fr.get('held'):
+            h = cell('held', min(10, fr['held'] - 1))
+            ys, xs = np.nonzero(h[..., 3] > 40)
+            if len(ys):
+                ty, by, lx, rx = int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max())
+                if rx - lx > (by - ty) * 1.15:   # 橫的身體（牛、水豚、羊、貘）：抓背的中間
+                    gx = round((lx + rx) / 2 - (rx - lx) * 0.08)
+                    col = np.nonzero(h[:, gx, 3] > 40)[0]
+                    info['grip'] = [gx, int(col.min()) + 3 if len(col) else ty + 3]
+                else:                            # 直的（被拎著垂下來的貓狗）：頭頂中間往下到後頸
+                    band = xs[(ys >= ty) & (ys <= ty + 10)]
+                    hl, hr = int(band.min()), int(band.max())
+                    info['grip'] = [round((hl + hr) / 2 - (hr - hl) * 0.08), ty + min(8, max(5, round((by - ty) * 0.12)))]   # 兩耳中間往下、頭後面
+        # 循環動作：最後一格接回第 1 格差太多的，改成在最像第 1 格的那格（loopEnd）就繞回第 1 格
+        # 有些小動物走路時整隻在格子裡慢慢往前飄（一圈下來差十幾格），繞回去就會「退一大步」：
+        #   找最像的那格時也試著左右平移；要平移才像的，記 drift[動作] = 每一格要往回拉幾個像素
+        loops, drift = {}, {}
+        def shift(c, d):
+            o = np.zeros_like(c)
+            if d > 0: o[:, :C - d] = c[:, d:]
+            elif d < 0: o[:, -d:] = c[:, :C + d]
+            else: o[:] = c
+            return o
+        for an in ('walk', 'run', 'idle', 'sitidle', 'sleeploop'):
+            n = fr.get(an, 0)
+            if n < 6: continue
+            seam = dist(cell(an, n - 1), cell(an, 1))
+            if seam < 0.3: continue
+            # 第 t 格～第 e 格前一格當一圈（跑步常常是頭兩格起跑，之後才是一圈一圈的）；平移的稍微扣分，能不平移就不平移
+            best = min((dist(shift(cell(an, e), d), cell(an, t)) + 0.006 * abs(d), t, e, d)
+                       for t in range(1, max(2, n // 3)) for e in range(t + 6, n) for d in range(-4, 23))
+            if best[0] < seam * 0.6:
+                _, t, e, d = best
+                loops[an] = [t, e]
+                if abs(d) >= 2:
+                    drift[an] = [0] * t + [round(d * (f - t) / (e - t)) for f in range(t, e)] + [d] * (n - e)
+        info['drift'] = drift
+        info['loopEnd'] = loops
     with open(path, 'w', encoding='utf-8') as fh:
         json.dump(a, fh, ensure_ascii=False, indent=1)
     print('settle:', sum(len(i.get('settle', {})) for i in a['units'].values()), 'pop:', sum(len(i.get('pop', [])) for i in a['units'].values()))

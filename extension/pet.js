@@ -382,10 +382,36 @@
       else tween = null;
     }
     css(ghostEl, 'display', ghost ? 'block' : 'none');
-    drawSprite(petEl, sheet, unit, a, f, me.x, me.foot, me.dir);
+    drawSprite(petEl, sheet, unit, a, f, me.x, me.foot, me.dir, S, swing(now));
+    // <測試>
+    if (sw) host.dataset.rot = sw.rot.toFixed(3); else delete host.dataset.rot;
+    // </測試>
     if (animRec) animRec.push(`${a}:${f}${ghost ? '+' + tween.ghost.join(':') : ''}`);   // 測試用：記下畫了哪幾格
   }
   let animRec = null;
+
+  // ---------- 被拎著會晃：身體像掛在手上的擺，手往右甩、身體落在後面再盪回來 ----------
+  // 身體重心當成繩子末端的一點（Verlet），繩子另一端是手；算出來的角度拿去以拎的那點為軸旋轉
+  let sw = null;
+  function swing(now) {
+    if (me.mode !== 'held' || !me.hold) {
+      if (sw) { sw.rot *= 0.6; if (Math.abs(sw.rot) < 0.01) sw = null; }   // 放手：很快轉正（接著是掉下來或翻滾）
+      return sw ? { rot: sw.rot, grip: sw.grip } : null;
+    }
+    const [gx, gy] = gripOf(), px = me.hold.x, py = me.hold.y;
+    const L = Math.max(10, (unit.ground - gy) * 0.6) * S;      // 拎的點到身體重心
+    if (!sw || !sw.held) sw = { held: true, bx: px, by: py + L, ox: px, oy: py + L, t: now, rot: 0 };
+    const dt = Math.min(0.05, Math.max(0.001, (now - sw.t) / 1000)); sw.t = now;
+    const g = L * 50;                                           // 擺一次大約 0.9 秒
+    const nx = sw.bx + (sw.bx - sw.ox) * 0.88, ny = sw.by + (sw.by - sw.oy) * 0.88 + g * dt * dt;
+    sw.ox = sw.bx; sw.oy = sw.by;
+    const dx = nx - px, dy = ny - py, d = Math.hypot(dx, dy) || 1;
+    sw.bx = px + dx / d * L; sw.by = py + dy / d * L;
+    let rot = Math.atan2(-(sw.bx - px), sw.by - py);           // CSS 的 rotate：順時針為正，身體往左盪就是正
+    rot = 0.55 * Math.tanh(rot / 0.55);                        // 盪太大就收住（不會甩成水平）
+    sw.rot = rot; sw.grip = [gx, gy];
+    return { rot, grip: [gx, gy] };
+  }
 
   function stepAnim(dt) {
     const total = framesOf(me.anim);
@@ -397,6 +423,9 @@
       const prev = me.frame;
       me.frame += me.reverse ? -1 : 1;
       if (me.range && me.frame > me.range[1]) { me.frame = me.range[0]; continue; }
+      // atlas 的 loopEnd = [t, e]：第 e 格跟第 t 格幾乎一樣，播到 e 就接回 t，一圈才不會「跳一下」
+      const le = me.loop && !me.reverse && !me.range && unit?.loopEnd?.[me.anim];
+      if (le && me.frame >= le[1]) { me.frame = le[0]; if (me.onFrame) me.onFrame(me.frame); continue; }
       const done = me.reverse ? me.frame < 0 : me.frame >= total;
       if (done) {
         if (me.loop) me.frame = me.reverse ? total - 1 : 1;
@@ -419,7 +448,7 @@
     c[prop] = v;
     el.style[prop] = v;
   }
-  function drawSprite(el, sheet, u, anim, frame, x, foot, dir, sc = S) {
+  function drawSprite(el, sheet, u, anim, frame, x, foot, dir, sc = S, sway = null) {
     const w = CELL * sc;
     const row = atlas.anims.indexOf(anim);
     const cols = u._cols || (u._cols = Math.max(...Object.values(u.frames)));
@@ -428,8 +457,15 @@
     css(el, 'backgroundSize', `${cols * w}px ${atlas.anims.length * w}px`);
     css(el, 'backgroundPosition', `${-frame * w}px ${-row * w}px`);
     const top = foot - (u.ground + 1) * sc;
+    const dr = u.drift?.[anim]?.[frame];   // 走路時身體在格子裡往前飄的那幾隻：每格往回拉，一圈接起來才不會退一步
+    if (dr) x -= dr * sc * dir;
     const dp = window.devicePixelRatio || 1, snap = (v) => Math.round(v * dp) / dp;   // 對齊螢幕像素，移動時才不會一閃一閃
-    css(el, 'transform', `translate(${snap(x - w / 2)}px, ${snap(top)}px) scaleX(${dir})`);
+    let rot = '';
+    if (sway && Math.abs(sway.rot) > 0.004) {   // 以拎的那點為軸轉（transform-origin 在底部中間）
+      const qx = (sway.grip[0] * sc - w / 2) * dir, qy = sway.grip[1] * sc - w;
+      rot = ` translate(${qx.toFixed(1)}px, ${qy.toFixed(1)}px) rotate(${sway.rot.toFixed(3)}rad) translate(${(-qx).toFixed(1)}px, ${(-qy).toFixed(1)}px)`;
+    }
+    css(el, 'transform', `translate(${snap(x - w / 2)}px, ${snap(top)}px)${rot} scaleX(${dir})`);
   }
 
   // ---------- 說話、特效 ----------
@@ -1813,12 +1849,19 @@
       play('held');
     }
     if (press.grabbed) {
-      me.x = e.clientX;
-      me.foot = e.clientY + (unit.ground - 14) * S; // 抓在後頸
+      holdAt(e.clientX, e.clientY);
       const dx = e.clientX - press.samples[0][0];
-      if (Math.abs(dx) > 3) me.dir = dx > 0 ? 1 : -1;
+      if (Math.abs(dx) > 3 && me.dir !== (dx > 0 ? 1 : -1)) { me.dir = dx > 0 ? 1 : -1; holdAt(e.clientX, e.clientY); }
     }
   });
+  // 拎著的那個點：atlas 的 grip（後頸，橫的大動物是背中間）。手在哪，那一點就在哪
+  function gripOf() { const g = unit.grip || [CELL / 2, unit.ground - 14]; return g; }
+  function holdAt(cx, cy) {
+    const [gx, gy] = gripOf();
+    me.hold = { x: cx, y: cy };
+    me.x = cx - (gx - CELL / 2) * S * me.dir;
+    me.foot = cy + (unit.ground + 1 - gy) * S;
+  }
   function endPress(e) {
     if (!press) return;
     clearTimeout(press.long);
