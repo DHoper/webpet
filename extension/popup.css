@@ -910,8 +910,9 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .album .stk.none .stk-f { display: grid; place-items: center; font: 16px/1 var(--wp-px); color: var(--wp-line); background: var(--wp-well); box-shadow: none; }
 
 /* 日報、行情標籤、進貨 */
-.mk { font-style: normal; font: 10px/1 var(--wp-px); margin-left: 4px; padding: 2px 3px 1px; color: #fff; vertical-align: 1px; }
-.mk.hot { background: #d0556b; } .mk.soon { background: #e08a3c; } .mk.cool { background: #8a8fb0; } .mk.sale { background: #3f8f5a; } .mk.short { background: #8a5a3c; } .mk.hand { background: var(--wp-mintDeep); }
+/* 行情標籤：白字＋深底，放在清單標題裡也不能被 .list b em 的灰字蓋掉 */
+.mk, .list b em.mk { font-style: normal; font: 12px/1 var(--wp-px); margin-left: 6px; padding: 3px 5px 2px; color: #fff; vertical-align: 1px; letter-spacing: .5px; }
+.mk.hot { background: #c43d58; } .mk.soon { background: #c9701f; } .mk.cool { background: #6c7196; } .mk.sale { background: #2e8049; } .mk.short { background: #7a4a2c; } .mk.hand { background: var(--wp-mintDeep); }
 .news { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 3px; font-size: 11.5px; }
 .news li::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; background: var(--wp-line); }
 .news li.soon::before, .news li.hot::before { background: #d0556b; } .news li.cool::before { background: #8a8fb0; } .news li.short::before { background: #8a5a3c; }
