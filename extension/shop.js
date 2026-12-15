@@ -69,8 +69,8 @@ globalThis.WEBPET_EARN = {
   grow: 150,        // 寶寶長大
   growDay: 250,     // 寶寶一天最多長多少（陪伴、餵食、摸摸、洗澡加起來）
 };
-// 成就照難度給：1 剛開始幾天就會拿到、2 玩一週、3 玩一個月、4 長期目標
-globalThis.WEBPET_ACH_TIER = { 1: 60, 2: 80, 3: 200, 4: 400 };
+// 成就照難度給（新手成就只給一點，主要送道具讓你試玩法）：1 剛開始幾天就會拿到、2 玩一週、3 玩一個月、4 長期目標
+globalThis.WEBPET_ACH_TIER = { 1: 20, 2: 80, 3: 200, 4: 400 };
 // gift：除了小魚乾，有些成就再送東西（成長奶瓶、種子、餌…），讓新玩家多試幾種玩法
 globalThis.WEBPET_ACH_PRIZE = (a) => globalThis.WEBPET_ACH_TIER[a?.r] || 100;
 
@@ -79,22 +79,22 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'pet_100', r: 2, name: '摸摸大師', desc: '累積摸摸 100 次', test: (s) => s.pets >= 100 },
   { id: 'first_feed', r: 1, gift: { seed_carrot: 3 }, name: '開飯囉', desc: '第一次餵食', test: (s) => s.feeds >= 1 },
   { id: 'feed_30', r: 2, name: '專屬廚師', desc: '累積餵食 30 次', test: (s) => s.feeds >= 30 },
-  { id: 'fav_food', r: 1, name: '懂牠的胃', desc: '餵牠最愛的食物', test: (s) => s.favs >= 1 },
-  { id: 'first_bath', r: 1, name: '香噴噴', desc: '第一次洗澡', test: (s) => s.baths >= 1 },
+  { id: 'fav_food', r: 1, gift: { growmilk: 1 }, name: '懂牠的胃', desc: '餵牠最愛的食物', test: (s) => s.favs >= 1 },
+  { id: 'first_bath', r: 1, gift: { cushion: 1 }, name: '香噴噴', desc: '第一次洗澡', test: (s) => s.baths >= 1 },
   { id: 'clean_10', r: 2, name: '鏟屎官', desc: '清掉 10 坨便便', test: (s) => s.cleans >= 10 },
-  { id: 'throw_10', r: 1, name: '空中飛人', desc: '把寵物甩飛 10 次', test: (s) => s.throws >= 10 },
-  { id: 'hide_1', r: 1, name: '躲貓貓', desc: '第一次叫牠躲起來', test: (s) => s.hides >= 1 },
+  { id: 'throw_10', r: 1, gift: { ball: 1 }, name: '空中飛人', desc: '把寵物甩飛 10 次', test: (s) => s.throws >= 10 },
+  { id: 'hide_1', r: 1, gift: { seed_carrot: 2 }, name: '躲貓貓', desc: '第一次叫牠躲起來', test: (s) => s.hides >= 1 },
   { id: 'platform_20', r: 2, name: '跑酷高手', desc: '跳上網頁元素 20 次', test: (s) => s.platforms >= 20 },
   { id: 'pounce_10', r: 2, name: '游標獵人', desc: '被撲 10 次', test: (s) => s.pounces >= 10 },
-  { id: 'drink_page', r: 1, name: '口渴了', desc: '在有水的網頁上喝水', test: (s) => s.drinks >= 1 },
-  { id: 'watch_video', r: 1, name: '一起追劇', desc: '陪你看影片', test: (s) => s.watches >= 1 },
+  { id: 'drink_page', r: 1, gift: { worm: 2 }, name: '口渴了', desc: '在有水的網頁上喝水', test: (s) => s.drinks >= 1 },
+  { id: 'watch_video', r: 1, gift: { rough_s: 1 }, name: '一起追劇', desc: '陪你看影片', test: (s) => s.watches >= 1 },
   { id: 'night_owl', r: 2, name: '夜貓子', desc: '半夜兩點還在上網', test: (s) => s.nights >= 1 },
   { id: 'hour_1', r: 1, gift: { seed_hay: 3 }, name: '好夥伴', desc: '一起瀏覽滿 1 小時', test: (s) => s.minutes >= 60 },
   { id: 'hour_24', r: 3, name: '形影不離', desc: '一起瀏覽滿 24 小時', test: (s) => s.minutes >= 1440 },
   { id: 'grow_1', r: 2, gift: { growmilk: 2 }, name: '長大了', desc: '第一隻寶寶長大', test: (s) => s.grown >= 1 },
   { id: 'adopt_3', r: 2, gift: { growmilk: 2 }, name: '小小動物園', desc: '擁有 3 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 3 },
   { id: 'adopt_10', r: 4, name: '動物園長', desc: '擁有 10 隻動物', test: (s, st) => Object.keys(st.owned || {}).length >= 10 },
-  { id: 'store_1', r: 1, name: '開張大吉', desc: '小舖的第一位客人', test: (s) => s.storeServed >= 1 },
+  { id: 'store_1', r: 1, gift: { seed_tomato: 2 }, name: '開張大吉', desc: '小舖的第一位客人', test: (s) => s.storeServed >= 1 },
   { id: 'store_100', r: 3, name: '人氣小舖', desc: '小舖服務 100 位客人', test: (s) => s.storeServed >= 100 },
   { id: 'craft_20', r: 2, name: '巧手', desc: '加工 20 次', test: (s) => s.crafted >= 20 },
   { id: 'skill_up', r: 2, name: '更上一層', desc: '升級一次技能', test: (s) => s.skillUps >= 1 },
@@ -163,7 +163,7 @@ globalThis.WEBPET_ACHIEVEMENTS = [
   { id: 'todo_100', r: 3, name: '效率王', desc: '完成 100 項待辦', test: (s) => s.todos >= 100 },
   { id: 'store_500', r: 4, name: '排隊名店', desc: '小舖服務 500 位客人', test: (s) => s.storeServed >= 500 },
   { id: 'week_5', r: 4, name: '習慣成自然', desc: '重複待辦打勾 100 次', test: (s) => s.routines >= 100 },
-  { id: 'gear_1', r: 1, name: '第一件工具', desc: '買或做一件裝備', test: (s, st) => Object.keys(st.gear || {}).length >= 1 },
+  { id: 'gear_1', r: 1, gift: { rough_s: 1 }, name: '第一件工具', desc: '買或做一件裝備', test: (s, st) => Object.keys(st.gear || {}).length >= 1 },
   { id: 'gear_top', r: 3, name: '頂級裝備', desc: '一條裝備升到最高階', test: (s, st) => { const W = globalThis.WEBPET_WORLD; return !!W && Object.keys(W.GEAR).some((c) => W.tier(st, c) === W.GEAR[c].tiers.length); } },
   { id: 'gear_all', r: 3, name: '工具齊全', desc: '11 條裝備都有', test: (s, st) => { const W = globalThis.WEBPET_WORLD; return !!W && Object.keys(W.GEAR).every((c) => W.tier(st, c) >= 1); } },
   { id: 'gear_max', r: 4, name: '神兵利器', desc: '11 條裝備全部升滿', test: (s, st) => { const W = globalThis.WEBPET_WORLD; return !!W && Object.keys(W.GEAR).every((c) => W.tier(st, c) === W.GEAR[c].tiers.length); } },
