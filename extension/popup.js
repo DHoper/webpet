@@ -2399,9 +2399,26 @@ function drawDig(now) {
     } else if (tt === 'room') {   // 打開的密室：磚牆
       px(q.x + 1, q.y + 3, q.w - 2, q.h - 4, '#3A2E40');
       for (let y = q.y + 5; y < q.y + q.h - 1; y += 4) px(q.x + 1, y, q.w - 2, 1, '#2A2030');
-    } else if (tt === 'spring') {   // 地下泉
-      px(q.x + 2, q.y + q.h - 6, q.w - 4, 5, '#5AA8D8'); px(q.x + 3, q.y + q.h - 6, q.w - 6, 1, '#9FD4F0');
-      if (Math.floor(now / 350 + i) % 3 === 0) px(q.x + 6 + (Math.floor(now / 350) % 10), q.y + q.h - 5, 2, 1, '#D8F0FF');
+    } else if (tt === 'spring') {   // 地下泉：碗狀的小水池，邊上一圈小石頭，水面有波光，洞頂一直滴水下來
+      const top = q.y + Math.round(q.h * 0.42), bot = q.y + q.h - 2, depth = bot - top;
+      const inset = (y) => 1 + Math.round(((y - top) / depth) ** 2 * 5);   // 越下面越窄，像碗
+      for (let y = top; y < bot; y++) { const a = inset(y); px(q.x + a, y, q.w - 2 * a, 1, y - top < depth * 0.4 ? '#4C9AD6' : '#2F78B8'); }
+      px(q.x + 1, top, q.w - 2, 1, '#A8E0F8');   // 水面
+      // 水光映在洞壁上
+      for (let y = q.y + 4; y < top - 1; y += 2) if (noise(i, y + 600) > 0.6) px(q.x + 2 + Math.floor(noise(i, y + 620) * (q.w - 6)), y, 2, 1, '#3B4A6B');
+      // 波光
+      const ph = now / 900 + i;
+      for (let k = 0; k < 2; k++) { const w2 = q.w - 2 * inset(top + 2 + k * 2) - 4; px(q.x + inset(top + 2 + k * 2) + 1 + Math.floor(((Math.sin(ph + k * 2.3) + 1) / 2) * Math.max(1, w2)), top + 2 + k * 2, 3, 1, '#CFEFFF'); }
+      // 池邊的小石頭（大小不一、沿著碗邊）
+      const peb = (x, y, w, h) => { px(x, y, w, h, '#77707F'); px(x, y, w - 1, 1, '#A59FB0'); px(x + w - 1, y + h - 1, 1, 1, '#4E4858'); };
+      peb(q.x, top - 1, 3, 2); peb(q.x + q.w - 3, top - 1, 3, 2);
+      for (let k = 0; k < 6; k++) { const y = top + 2 + Math.floor(k / 2) * Math.max(2, Math.floor(depth / 3)), a = inset(Math.min(bot - 1, y)); peb(k % 2 ? q.x + q.w - a - 1 : q.x + a - 1, Math.min(bot - 2, y), 2, 2); }
+      peb(q.x + Math.round(q.w * 0.3), bot - 1, 3, 1); peb(q.x + Math.round(q.w * 0.6), bot - 1, 2, 1);
+      // 滴水：從洞頂的濕點掉下來，落水濺起一圈
+      const per = 1600, t2 = (now + i * 377) % per, dx = q.x + Math.round(q.w * 0.55);
+      px(dx - 1, q.y + 2, 3, 1, '#3B4A6B');
+      if (t2 < 700) px(dx, q.y + 3 + Math.round((top - q.y - 4) * (t2 / 700) ** 2), 1, 2, '#BFE6FF');
+      else if (t2 < 950) { const rr = 1 + Math.floor((t2 - 700) / 80); px(dx - rr, top, 1, 1, '#FFFFFF'); px(dx + rr, top, 1, 1, '#FFFFFF'); if (rr < 2) px(dx, top - 1, 1, 1, '#FFFFFF'); }
     }
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
@@ -2411,6 +2428,14 @@ function drawDig(now) {
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
     const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
+    if (t.t === 'spring') {   // 還沒挖開的泉水：土是濕的（一道往下滲的深色水痕），水珠沿著水痕往下流、偶爾閃水光
+      const sx = q.x + 4 + Math.floor(noise(i, 700) * (q.w - 10));
+      for (let y = q.y + 3; y < q.y + q.h - 2; y++) { const wob = Math.round(Math.sin(y * 0.7 + i) * 1.2); px(sx + wob, y, 3 + (y % 3 === 0 ? 1 : 0), 1, 'rgba(70,120,190,.38)'); }
+      px(sx - 2, q.y + q.h - 4, 8, 2, 'rgba(70,120,190,.42)');   // 底下積成一小灘
+      const d1 = (now + i * 911) % 2200;
+      if (d1 < 1400) { const y = q.y + 3 + Math.round((q.h - 7) * d1 / 1400); px(sx + 1 + Math.round(Math.sin(y * 0.7 + i) * 1.2), y, 1, 2, '#8FD0F2'); }
+      if (Math.floor(now / 260 + i * 3) % 7 === 0) px(sx + 1, q.y + q.h - 4, 2, 1, '#CFEFFF');
+    }
     if (i === li) {   // 鬆土：幾道細裂紋、幾顆比較粗的土塊，靠洞的那邊比較多
       const dk = '#3E272B', lt = STRATA[r][2], near = (x, y) => (ln.l && x < q.w / 2) || (ln.r && x >= q.w / 2) || (ln.t && y < q.h / 2);
       for (let k = 0; k < 18; k++) {
