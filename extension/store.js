@@ -46,8 +46,8 @@
     g_mooncake: { name: '月餅', cat: 'season', c: 25, p: 56, box: 8, d: 5, m: [8, 9] },
     g_melon: { name: '西瓜', cat: 'season', c: 20, p: 44, box: 6, d: 3, m: [6, 7, 8] },
   };
-  // 基本利潤壓低：參考賣價只比進價高三成多（以前寫死兩倍，擺上去就賺一倍）；要賺多靠時機：紅之前囤、退燒前賣
-  for (const g of Object.values(GOODS)) g.p = Math.max(g.c + 3, Math.round(g.c * 1.6));
+  // 行情平常只比進價高兩成五：要看時機（特價時進、正紅時賣）、別囤會壞的，才賺得多；看錯會賠
+  for (const g of Object.values(GOODS)) g.p = Math.max(g.c + 2, Math.round(g.c * 1.25));
   // 季節限定：只有那幾個月批發商才有貨；過季還擺著的沒人要（客人願意付的價錢打五折）
   const inSeason = (k, now = Date.now()) => !GOODS[k]?.m || GOODS[k].m.includes(new Date(now).getMonth() + 1);
   for (const [k, g] of Object.entries(GOODS)) if (!ITEMS[k]) ITEMS[k] = { name: g.name, kind: 'retail', cat: g.cat, desc: `${CATS[g.cat]}・跟批發商進貨` };
@@ -184,8 +184,8 @@
   }
   // 每樣商品的漂動：用前幾天的種子算（不用存，背景和小視窗算出來一樣）
   function drift(k, d) {
-    let f = 1; for (let i = d - 12; i <= d; i++) f += (1 - f) * 0.3 + (seeded(k + ':' + i) - 0.5) * 0.16;
-    return Math.max(0.75, Math.min(1.35, f));
+    let f = 1; for (let i = d - 12; i <= d; i++) f += (1 - f) * 0.3 + (seeded(k + ':' + i) - 0.5) * 0.3;   // 每天漲跌比以前大一倍
+    return Math.max(0.65, Math.min(1.5, f));
   }
   function mkt(k, now = Date.now()) {
     const g = GOODS[k]; if (!g) return null;
@@ -194,7 +194,7 @@
     const sale = [keys[Math.floor(r * keys.length)], keys[Math.floor(seeded('sale2' + d) * keys.length)]];
     const short = seeded('short' + d) < 0.2 ? keys[Math.floor(seeded('short3' + d) * keys.length)] : null;
     const price = Math.max(1, Math.round(g.p * drift(k, d) * seasonK(k, now) * tm));
-    const cost = Math.max(1, Math.round(g.c * (0.92 + seeded('c' + k + d) * 0.16) * (sale.includes(k) ? 0.75 : 1) * (short === k ? 1.3 : 1) * cm));
+    const cost = Math.max(1, Math.round(g.c * (0.88 + seeded('c' + k + d) * 0.24) * (sale.includes(k) ? 0.7 : 1) * (short === k ? 1.3 : 1) * cm));
     return { price, cost, sale: sale.includes(k), short: short === k, hot: t.k === k && t.hot, cool: t.k === k && t.cool, soon: rm === k };
   }
   // 跟批發商的交情：同一樣賣越多，進價越便宜（最多 85 折）
@@ -360,6 +360,8 @@
   const repAdd = (s, d) => { const S = ensure(s); S.rep = Math.max(0, Math.min(100, S.rep + d)); };
 
   function slots(s, where) { return ensure(s)[where === 'case' ? 'case' : 'shelf']; }
+  // 批發貨第一次上架：看不到行情，先照進價加三成（之後記住你定的價）
+  const firstPrice = (s, k, c) => { const [lo, hi] = priceRange(s, k); return Math.max(lo, Math.min(hi, Math.round(c * 1.3))); };
   function stock(s, where, i, k, n = 1) {
     const S = ensure(s), list = slots(s, where), sl = list[i];
     if (i < 0 || i >= list.length || kindOf(k) !== (where === 'case' ? 'case' : 'shelf')) return false;
@@ -371,7 +373,7 @@
     const life = g ? g.d * 24 * 60 * MIN : ITEMS[k].dish ? SPOIL : 0;
     const exp = life ? Date.now() + life * (S.lic.cold ? 2 : 1) : 0;
     list[i] = sl ? { ...sl, n: sl.n + m, cost: Math.round((sl.cost * sl.n + c * m) / (sl.n + m)), exp: sl.exp && exp ? Math.min(sl.exp, exp) : sl.exp || exp }
-      : { k, n: m, price: S.price[k] && S.price[k] >= priceRange(s, k)[0] && S.price[k] <= priceRange(s, k)[1] ? S.price[k] : ref(s, k), cost: c, exp };
+      : { k, n: m, price: S.price[k] && S.price[k] >= priceRange(s, k)[0] && S.price[k] <= priceRange(s, k)[1] ? S.price[k] : g ? firstPrice(s, k, c) : ref(s, k), cost: c, exp };
     return m;
   }
   function unstock(s, where, i) {
