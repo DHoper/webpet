@@ -28,7 +28,7 @@
     const sk = globalThis.WEBPET_SKILLS?.[id];
     return sk && MAKE[sk.id] ? { ...MAKE[sk.id], skill: sk } : null;
   };
-  const working = (p) => p.stage !== 'baby' && p.needs.hunger >= 20 && p.needs.mood >= 20 && !p.away;
+  const working = (p) => p.stage !== 'baby' && p.needs.hunger >= 20 && !p.away;   // 在家只要餵飽就會做事
 
   // ---------- 朋友：一起住在家裡的動物每天變熟一點；最好的朋友越熟，生產越快 ----------
   const FR = [[0, '認識'], [20, '朋友'], [50, '好朋友'], [90, '死黨']];
@@ -57,7 +57,7 @@
     const lv = frLv(best.pts);
     return { ...best, lv, name: FR[lv][1], next: FR[lv + 1]?.[0] ?? null };
   }
-  const speed = (s, id) => (1 - 0.05 * (bestFriend(s, id)?.lv || 0)) / (ST().skillK?.(s, id) ?? 1);   // 朋友 -5%、好朋友 -10%、死黨 -15%；技能每升一級快 10%
+  const speed = (s, id) => (1 - 0.05 * (bestFriend(s, id)?.lv || 0)) / (ST().skillK?.(s, id) ?? 1) / (1 + (ST().loveBonus?.(s.owned[id]).make || 0));   // 親密每級快 2%   // 朋友 -5%、好朋友 -10%、死黨 -15%；技能每升一級快 10%
   // 家裡同時在做事的越多，每隻做得越慢（總產量照「隻數的平方根」長）：前期多養有感，中期收入平穩
   const slow = (h) => (h < 12 ? 2 : h < 24 ? 1.5 : 1);   // 做得快的放慢一倍；一天一次的不變
   const crowd = (s) => { const n = Object.entries(s.owned).filter(([id, p]) => makeOf(id) && working(p)).length; return Math.max(1, Math.sqrt(n / 4)); };
@@ -148,7 +148,7 @@
     ST().rubMood(p, 1);
     if (s.daily.rub >= (globalThis.WEBPET_EARN?.rubDay || 40)) return { cap: true };
     s.daily.rub++;
-    p.love = (p.love || 0) + 1;
+    ST().rubLove(s, p);
     ST().grow(s, 1, hooks, id);
     return { ok: true };
   }
@@ -195,18 +195,22 @@
     if (k === 'corn' && makeOf(id)?.item === 'egg' && p.home) p.home.t -= H;   // 母雞吃玉米：下一顆蛋早一小時
     return { fav };
   }
-  // 哪些需要照顧（給「全部照顧」和紅點用）
-  const needs = (p) => ({ hungry: p.needs.hunger < 50, dirty: p.needs.clean < 50, sad: p.needs.mood < 40 });
+  // 哪些需要照顧（給「全部照顧」和紅點用）：在家的只看餓不餓；放出來的那隻才看髒、心情
+  const atHome = (s, id) => id !== s.active;
+  const needs = (p, home = false) => ({ hungry: p.needs.hunger < 50, dirty: !home && p.needs.clean < 50, sad: !home && p.needs.mood < 40 });
+  // 全部照顧：餵基本飼料（最愛的留給你自己餵），回 { n: 照顧了幾隻, hungry: 沒東西吃還餓著的幾隻, food: 缺的那種 }
   function careAll(s, hooks) {
-    let n = 0;
+    let n = 0, hungry = 0, lack = null;
     for (const [id, p] of Object.entries(s.owned)) {
-      const w = needs(p);
-      if (w.hungry && feed(s, id, hooks)?.food) n++;
-      if (w.dirty) { const b = bath(s, id, hooks); if (b && !b.clean) n++; }
-      if (w.sad && play(s, id, hooks)?.ok) n++;
+      const w = needs(p, atHome(s, id));
+      let did = false;
+      if (w.hungry) { const r = feed(s, id, hooks, true); if (r?.food) did = true; else if (r?.why) { hungry++; lack = baseFood(id); } }
+      if (w.dirty) { const b = bath(s, id, hooks); if (b && !b.clean) did = true; }
+      if (w.sad && play(s, id, hooks)?.ok) did = true;
+      if (did) n++;
     }
-    return n;
+    return { n, hungry, lack };
   }
 
-  globalThis.WEBPET_HOME = { bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, baseFood, careAll, needs, usable, whyNot, useOn };
+  globalThis.WEBPET_HOME = { atHome, bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, baseFood, careAll, needs, usable, whyNot, useOn };
 })();

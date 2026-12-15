@@ -184,9 +184,10 @@
       const f = (active ? 1 : 0.35) * 1; // 沒帶出門的動物需求降得慢；水豚療癒再慢三成（升級更慢）
       const n = p.needs;
       n.hunger = clamp(n.hunger - 6 * h * f);
-      n.clean = clamp(n.clean - (3 + (active ? s.poops.length * 2 : 0)) * h * f);
-      n.mood = clamp(n.mood - (4 + (n.hunger < 25 ? 4 : 0)) * h * f);
-      n.energy = clamp(n.energy + (p.sleeping || !active ? 22 : -5) * h);
+      if (!active) { n.energy = clamp(n.energy + 22 * h); continue; }   // 在家的只會餓：清潔、心情不會掉，精神自己回來（動物多了才不會照顧不完）
+      n.clean = clamp(n.clean - (3 + s.poops.length * 2) * h);
+      n.mood = clamp(n.mood - (4 + (n.hunger < 25 ? 4 : 0)) * h);
+      n.energy = clamp(n.energy + (p.sleeping ? 22 : -5) * h);
     }
     globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
     globalThis.WEBPET_WORLD?.workTick?.(s, now);   // 工坊：時間到的做好
@@ -314,12 +315,13 @@
   const skillLv = (s, id = s.active) => Math.max(1, Math.min(SKILL_MAX, s?.owned?.[id]?.skillLv || 1));
   // 心情分四段：開心（≥70）陪伴小魚乾、成長多兩成，技能也好一點；悶悶（<40）、很低落（<20）都打折
   const MOOD_TIERS = [
-    { k: 'gloomy', min: 0, short: '沮喪', name: '很低落', earn: 0.5, grow: 0.5, skill: -0.2, note: '陪伴收入、成長減半，也不肯工作' },
+    { k: 'gloomy', min: 0, short: '沮喪', name: '很低落', earn: 0.5, grow: 0.5, skill: -0.2, note: '陪伴收入、成長減半' },
     { k: 'sad', min: 20, short: '低落', name: '悶悶的', earn: 0.8, grow: 0.8, skill: -0.1, note: '陪伴收入、成長少兩成' },
     { k: 'ok', min: 40, short: '心情', name: '還不錯', earn: 1, grow: 1, skill: 0, note: '' },
     { k: 'happy', min: 70, short: '開心', name: '很開心', earn: 1.2, grow: 1.2, skill: 0.1, note: '陪伴收入、成長多兩成，技能更有效' },
   ];
-  const moodTier = (s, id = s?.active) => { const m = s?.owned?.[id]?.needs?.mood ?? 75; let t = MOOD_TIERS[0]; for (const x of MOOD_TIERS) if (m >= x.min) t = x; return t; };
+  const moodTier = (s, id = s?.active) => { if (id !== s?.active) return MOOD_TIERS[2];   // 在家的沒有心情加減
+    const m = s?.owned?.[id]?.needs?.mood ?? 75; let t = MOOD_TIERS[0]; for (const x of MOOD_TIERS) if (m >= x.min) t = x; return t; };
   // 摸摸會膩：越常摸，每次加的心情越少；放著不摸大約 20 分鐘恢復一半
   function rubMood(p, base, now = Date.now()) {
     const r = p.rubbed || { n: 0, t: now };
@@ -504,8 +506,23 @@
   }
 
   // 親密度等級：love 越多越高
-  function level(p) { return Math.floor(Math.sqrt((p?.love || 0) / 6)) + 1; }
-  function loveToNext(p) { const l = level(p); return { have: (p.love || 0) - 6 * (l - 1) ** 2, need: 6 * l * l - 6 * (l - 1) ** 2 }; }
+  // 親密度：第 L 級要 20×(L-1)² 點，最高 10 級。每天正常照顧大約 20～30 點：一兩天 2 級、一週 4 級、兩個月滿級
+  const LOVE_K = 20, LOVE_MAX = 10, RUB_LOVE_DAY = 10;   // 摸摸一天最多給 10 點親密（成長另外算）
+  function level(p) { return Math.min(LOVE_MAX, Math.floor(Math.sqrt((p?.love || 0) / LOVE_K)) + 1); }
+  function loveToNext(p) {
+    const l = level(p); if (l >= LOVE_MAX) return { have: 1, need: 1, max: true };
+    return { have: (p.love || 0) - LOVE_K * (l - 1) ** 2, need: LOVE_K * (l * l - (l - 1) ** 2) };
+  }
+  // 每升一級：陪伴的小魚乾 +3%、在家做東西快 2%
+  const loveBonus = (p) => { const n = level(p) - 1; return { earn: 0.03 * n, make: 0.02 * n }; };
+  // 摸摸給的親密：一天上限，回 true 就是有給
+  function rubLove(s, p, n = 1) {
+    const d = today();
+    if (s.daily?.d !== d) s.daily = { d, rub: 0, min: 0, acc: s.daily?.acc || 0 };
+    if ((s.daily.rubLove || 0) >= RUB_LOVE_DAY) return false;
+    s.daily.rubLove = (s.daily.rubLove || 0) + n; p.love = (p.love || 0) + n;
+    return true;
+  }
 
   // 玩具、小窩放到網頁底部（x 是 0～1 的位置）；收回背包
   function place(s, item, x = 0.3 + Math.random() * 0.4) {
@@ -907,5 +924,5 @@
   // 待辦不算在徽章和小點裡（一直亮著很煩）：改成網頁上的小動物在固定時段提一下
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'store'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { MOOD_TIERS, moodTier, rubMood, helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { LOVE_MAX, loveBonus, rubLove, MOOD_TIERS, moodTier, rubMood, helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

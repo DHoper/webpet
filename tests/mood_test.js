@@ -28,5 +28,32 @@ p.playedAt = Date.now() - 5 * 60000; const b = HM.play(s, 'cat_grey');
 ok(b.ok && b.gain >= 3 && b.gain < 18 && !b.max, `5 分鐘後還能玩，但只加 ${b.gain}`);
 p.playedAt = Date.now() - 31 * 60000; ok(HM.play(s, 'cat_grey').gain === 18, '隔 30 分鐘又玩滿');
 p.playedAt = 0; p.needs.energy = 5; ok(HM.play(s, 'cat_grey').sleepy, '太睏玩不動');
+// 在家的只會餓
+{
+  const t = S.fresh(); t.owned.cat_grey = S.newPet('cat_grey', 'adult'); t.owned.cow = S.newPet('cow', 'adult'); t.active = 'cat_grey';
+  const h = t.owned.cow.needs; h.clean = 60; h.mood = 60; h.energy = 30; h.hunger = 90;
+  t.last = Date.now() - 10 * 3600e3; S.decay(t);
+  ok(h.clean === 60 && h.mood === 60, '在家的清潔、心情不會掉');
+  ok(h.hunger < 90 && h.energy > 30, '在家的會餓、精神會回來');
+  ok(t.owned.cat_grey.needs.clean < 90, '放出來的那隻照樣會髒');
+  ok(S.moodTier(t, 'cow').k === 'ok', '在家的沒有心情加減');
+  h.hunger = 10; h.clean = 5; h.mood = 5; const w = HM.needs(t.owned.cow, HM.atHome(t, 'cow'));
+  ok(w.hungry && !w.dirty && !w.sad, '在家的只提醒餓');
+  t.owned.cat_grey.needs.hunger = 100; t.inv = {}; let r = HM.careAll(t);
+  ok(r.hungry === 1 && r.lack === 'greens' && h.hunger === 10, `沒飼料：說哪種沒了（${r.lack}）`);
+  t.inv = { greens: 2, milk: 5 }; r = HM.careAll(t);
+  ok(r.n >= 1 && !r.hungry && t.inv.greens === 1, '全部照顧用基本飼料');
+}
+// 親密度
+{
+  const q = { love: 0 };
+  const at = (n) => (q.love = n, S.level(q));
+  ok(at(0) === 1 && at(19) === 1 && at(20) === 2 && at(79) === 2 && at(80) === 3 && at(180) === 4, '2 級 20、3 級 80、4 級 180');
+  ok(at(99999) === S.LOVE_MAX && S.loveToNext(q).max, '最高 10 級');
+  const t = S.fresh(); t.owned.cat_grey = S.newPet('cat_grey', 'adult'); t.active = 'cat_grey';
+  for (let i = 0; i < 100; i++) HM.rub(t, 'cat_grey');
+  ok(t.owned.cat_grey.love === 10 && S.level(t.owned.cat_grey) === 1, `摸一整天只給 10 點，還是 1 級（${t.owned.cat_grey.love}）`);
+  q.love = 180; ok(Math.abs(S.loveBonus(q).earn - 0.09) < 1e-9 && Math.abs(S.loveBonus(q).make - 0.06) < 1e-9, '4 級：陪伴 +9%、做東西快 6%');
+}
 console.log(problems ? `PROBLEMS ${problems}` : 'mood ok');
 process.exit(problems ? 1 : 0);

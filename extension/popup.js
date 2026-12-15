@@ -392,15 +392,20 @@ function renderCard() {
   const lv = ST.level(p), nx = ST.loveToNext(p);
   $('lv').textContent = `親密 ${lv}`;
   $('love-bar').style.width = `${Math.min(100, (nx.have / nx.need) * 100)}%`;
-  $('love-next').textContent = nx.need > nx.have ? `再 ${Math.ceil(nx.need - nx.have)} 升級` : '';
+  $('love-next').textContent = nx.max ? '最高級' : `再 ${Math.ceil(nx.need - nx.have)} 升級`;
+  { const lb = ST.loveBonus(p), row = $('lv').closest('li, div, p') || $('lv');
+    const txt = lv > 1 ? `親密 ${lv} 級：陪伴小魚乾 +${Math.round(lb.earn * 100)}%、在家做東西快 ${Math.round(lb.make * 100)}%` : '親密每升一級：陪伴小魚乾 +3%、在家做東西快 2%（最高 10 級）';
+    row.title = txt; row.style.cursor = 'help'; row.onclick = () => toast(`${txt}。餵食、陪玩、收東西、摸摸都會加（摸摸一天最多 10 點）`); }
   $('grow-row').hidden = !baby;
   if (baby) {
     const g = spec.grow || 840;
     $('grow-bar').style.width = `${Math.min(100, (p.growth / g) * 100)}%`;
     $('grow-next').textContent = `${Math.min(100, Math.floor((p.growth / g) * 100))}%`;
   }
+  const home = HM.atHome(st, id);   // 在家的只有飽足：清潔、心情、精神都收起來
   for (const k of ['hunger', 'clean', 'mood', 'energy']) {
     const v = Math.round(p.needs[k]), bar = $(`m-${k}`);
+    bar.closest('li').hidden = home && k !== 'hunger';
     bar.style.width = `${v}%`;
     bar.className = v >= 60 ? 'ok' : v >= 30 ? 'mid' : 'low';
     bar.parentElement.parentElement.classList.toggle('low', v < 30);
@@ -428,7 +433,8 @@ function renderCard() {
   $('out-glyph').style.setProperty('--ic', TH.icon(out && settings.enabled ? 'hide' : 'paw'));
   lock($('out-btn'), away, '牠出門旅行了');
   for (const b of document.querySelectorAll('[data-hm]')) {
-    const w = globalThis.WEBPET_HOME.needs(p);
+    const w = globalThis.WEBPET_HOME.needs(p, HM.atHome(st, id));
+    if (b.dataset.hm === 'bath') b.hidden = home;   // 在家的不會髒
     b.classList.toggle('want', (b.dataset.hm === 'feed' && w.hungry) || (b.dataset.hm === 'bath' && w.dirty) || (b.dataset.hm === 'play' && w.sad));
   }
   // 做好的東西：收下，或下一份還要多久
@@ -810,7 +816,11 @@ $('name-form').addEventListener('submit', (e) => {
 });
 $('name-in').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openRename(false); } });
 $('name-in').addEventListener('blur', () => { if (!$('name-form').hidden) $('name-form').requestSubmit(); });
-$('care-all').addEventListener('click', () => { const n = HM.careAll(st, hooks); save(); render(); toast(n ? '大家都照顧好了' : '大家都很好'); });
+$('care-all').addEventListener('click', () => {
+  const r = HM.careAll(st, hooks); save(); render();
+  if (r.hungry) toast(`${r.n ? `照顧了 ${r.n} 隻，` : ''}還有 ${r.hungry} 隻餓著：沒有${ITEMS[r.lack]?.name || '飼料'}了，到商店買`);
+  else toast(r.n ? `照顧了 ${r.n} 隻` : '大家都很好');
+});
 $('collect-all').addEventListener('click', () => { const g = HM.collectAll(st, hooks); save(); render(); reward('收下了', { coins: g.coins, items: g.items, fish: g.fish.length }); });
 function stripEdges() { const e = $('pet-strip'); e.classList.toggle('more-l', e.scrollLeft > 2); e.classList.toggle('more-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 2); }
 $('pet-strip').addEventListener('scroll', stripEdges, { passive: true });
@@ -849,7 +859,7 @@ function renderStrip() {
   box.innerHTML = '';
   // 放出來的那隻排第一個，其他照領養順序
   for (const [id, p] of Object.entries(st.owned).sort(([a], [b]) => (b === st.active) - (a === st.active))) {
-    const w = HM.needs(p), want = w.hungry || w.dirty || w.sad, n = p.home?.n || 0;
+    const w = HM.needs(p, HM.atHome(st, id)), want = w.hungry || w.dirty || w.sad, n = p.home?.n || 0;
     if (want) needCare++;
     ready += n;
     const b = document.createElement('button');
@@ -2250,7 +2260,10 @@ const digWho = () => EX.digger(st) || st.active;   // 派去挖礦的那隻；�
 function ladderNear(e) {
   const C = EX.COLS, i = e.grid.findIndex((c) => c.t === 'ladder' && !c.open); if (i < 0) return null;
   const o = (k) => !!e.grid[k]?.open, s = { i, l: i % C > 0 && o(i - 1), r: i % C < C - 1 && o(i + 1), t: i >= C && o(i - C) };
-  return s.l || s.r || s.t ? s : null;
+  if (s.l || s.r || s.t) return s;
+  // 有礦燈：離挖開的洞幾格內，也看得到淡淡的鬆土（沒有哪一面特別多）
+  const R = EX.sight(st), x = i % C, y = Math.floor(i / C);
+  return e.grid.some((c, k) => c.open && Math.abs(k % C - x) + Math.abs(Math.floor(k / C) - y) <= R) ? { ...s, far: true } : null;
 }
 const digPet = { x: 88, tx: 88, dir: 1, f: 0, ft: 0, anim: 'idle', digUntil: 0, digNext: false, img: null, key: '' };
 function digAnimOf() {
@@ -2401,20 +2414,12 @@ function drawDig(now) {
     }
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示
-  const sightR = EX.sight(st);
   // 梯子的線索：挖到梯子旁邊，那格土會變鬆（裂紋、粗土粒），貼著洞的那一面不時有細土掉下來
   const ln = ladderNear(e), li = ln ? ln.i : -1;
   const ladderIcon = (q) => { px(q.x + q.w / 2 - 1, q.y + 2, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 1, q.y + 5, 3, 1, '#FFE08A'); px(q.x + q.w / 2 - 2, q.y + 2, 1, 5, '#FFE08A'); px(q.x + q.w / 2 + 2, q.y + 2, 1, 5, '#FFE08A'); };
   for (let i = 0; i < C * R; i++) {
     const t = e.grid[i]; if (t.open) continue;
     const q = digRect(i), r = q.r, dig = EX.diggable(st, i);
-    // 看不到的地方：一片黑，邊緣淡一點（臘腸犬隔著黑也聞得到梯子）
-    if (!EX.visible(st, i, sightR)) {
-      g.fillStyle = '#15111C'; g.fillRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2);
-      if (noise(i, 31) > 0.7) px(q.x + Math.floor(noise(i, 32) * (q.w - 2)), q.y + Math.floor(noise(i, 33) * (q.h - 2)), 1, 1, '#2A2236');
-      if (seeLadder && t.t === 'ladder' && Math.floor(now / 400) % 3 === 0) ladderIcon(q);
-      continue;
-    }
     if (i === li) {   // 鬆土：幾道細裂紋、幾顆比較粗的土塊，靠洞的那邊比較多
       const dk = '#3E272B', lt = STRATA[r][2], near = (x, y) => (ln.l && x < q.w / 2) || (ln.r && x >= q.w / 2) || (ln.t && y < q.h / 2);
       for (let k = 0; k < 18; k++) {
@@ -2428,7 +2433,8 @@ function drawDig(now) {
       if (ln.r) { crack(q.w - 2, Math.floor(q.h * 0.35), -1, 0, 7); crack(q.w - 2, Math.floor(q.h * 0.72), -1, 0, 5); }
       if (ln.t) { crack(Math.floor(q.w * 0.3), 1, 0, 1, 6); crack(Math.floor(q.w * 0.68), 1, 0, 1, 5); }
       // 細土掉下來：一陣一陣的，掉進旁邊的洞（上面挖開的話就是往下陷進去）
-      if (Math.random() < 0.035) {
+      if (ln.far) crack(Math.floor(q.w * 0.25), Math.floor(q.h * 0.5), 1, 0, 6);   // 礦燈照到的：只有一道淡淡的裂紋
+      if (!ln.far && Math.random() < 0.035) {
         const n = 1 + Math.floor(Math.random() * 3), side = ln.l && ln.r ? (Math.random() < .5 ? 'l' : 'r') : ln.l ? 'l' : ln.r ? 'r' : 't';
         for (let k = 0; k < n; k++) {
           const c = STRATA[r][Math.floor(Math.random() * 3)];

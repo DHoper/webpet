@@ -565,7 +565,10 @@
     const p = P(); if (!p) return;
     const before = ST.level(p);
     p.love = (p.love || 0) + n;
-    const after = ST.level(p);
+    loveUp(before);
+  }
+  function loveUp(before) {
+    const after = ST.level(P());
     if (after > before) { toast(`和${esc(P().nick || spec.name)}的親密度升到 <b>${after}</b> 級！`); hearts(5); }
   }
   function bump(stat, n = 1) { ST.bump(st, stat, n, hooks); save(); }
@@ -1441,7 +1444,7 @@
       hearts(1);
       ST.rubMood(P(), 2);   // 一直摸會膩，加得越來越少
       rub.ticks = (rub.ticks || 0) + 1;
-      if (rub.ticks % 2 === 0 && daily().rub < EARN.rubDay) { daily().rub++; gainExp(1); }   // 一天摸到上限後只剩愛心
+      if (rub.ticks % 2 === 0 && daily().rub < EARN.rubDay) { daily().rub++; grow(1); const b = ST.level(P()); if (ST.rubLove(st, P())) loveUp(b); }   // 一天摸到上限後只剩愛心
       save();
     }
   }
@@ -3162,7 +3165,7 @@
     { // 陪伴：每分鐘 0.4（招財、唱歌的動物多一點），湊滿 1 才給；成長 +1（寶寶一天最多長 250，見 ST.grow）
       const D = daily(); D.min++;
       const mt = ST.moodTier(st);   // 心情好多給、心情差少給
-      D.acc = (D.acc || 0) + EARN.minute * mt.earn;
+      D.acc = (D.acc || 0) + EARN.minute * mt.earn * (1 + ST.loveBonus(P()).earn);   // 親密每級 +3%
       if (D.acc >= 1) { const n = Math.floor(D.acc); D.acc -= n; earn(n, 'minute'); } else save();
       D.gacc = (D.gacc || 0) + mt.grow;
       if (D.gacc >= 1) { const n = Math.floor(D.gacc); D.gacc -= n; grow(n); }

@@ -54,8 +54,8 @@
     scraper: { name: '鐵鏟', kind: 'gear', desc: '挖一下等於兩下' },
     drill: { name: '鑽頭', kind: 'gear', desc: '挖一下等於三下' },
     drill2: { name: '金鑽頭', kind: 'gear', desc: '挖一下等於四下' },
-    lamp: { name: '礦燈', kind: 'gear', lv: 2, desc: '暗的地方看得更遠，視野 +1' },
-    lamp2: { name: '寶石礦燈', kind: 'gear', desc: '暗的地方看得更遠，視野 +2' },
+    lamp: { name: '礦燈', kind: 'gear', lv: 2, desc: '梯子旁的鬆土，隔 1 格就看得出來' },
+    lamp2: { name: '寶石礦燈', kind: 'gear', desc: '梯子旁的鬆土，隔 2 格就看得出來' },
     boots1: { name: '礦工靴', kind: 'gear', lv: 2, desc: '挖掘體力上限 +2' },
     boots2: { name: '鐵頭礦工靴', kind: 'gear', desc: '挖掘體力上限 +4' },
     boots3: { name: '金邊礦工靴', kind: 'gear', desc: '挖掘體力上限 +6' },
@@ -104,14 +104,14 @@
     ingot_mi: { name: '秘銀錠', kind: 'material', sell: 400, desc: '最好的鍛造材料' },
     drill3: { name: '金鑽頭', kind: 'gear', desc: '挖一下等於五下' },
     drill4: { name: '秘銀鑽頭', kind: 'gear', desc: '挖一下等於六下' },
-    lamp3: { name: '星光礦燈', kind: 'gear', desc: '暗的地方看得更遠，視野 +3' },
+    lamp3: { name: '星光礦燈', kind: 'gear', desc: '梯子旁的鬆土，隔 3 格就看得出來' },
     bomb2: { name: '強力炸藥', kind: 'tool', desc: '炸開九格，連太硬的都炸得開（花 1 體力）' },
   });
   ITEMS.ore.name = '鐵礦'; ITEMS.ore.desc = '岩石層的礦，煉成鐵錠';
   ITEMS.scraper.name = '銅鏟'; ITEMS.scraper.desc = '挖一下等於兩下';
   ITEMS.drill.name = '鐵鎬'; ITEMS.drill.desc = '挖一下等於三下';
   ITEMS.drill2.name = '銀鑽頭'; ITEMS.drill2.desc = '挖一下等於四下';
-  ITEMS.lamp.desc = '暗的地方看得更遠，視野 +1'; ITEMS.lamp2.desc = '暗的地方看得更遠，視野 +2';
+  
   ITEMS.boots3.name = '隔熱靴'; ITEMS.boots3.desc = '挖掘體力上限 +6，熔岩層不會多耗體力';
   WD.GEAR.shovel.tiers.push('drill3', 'drill4'); WD.GEAR.lamp.tiers.push('lamp3');
   WD.GEAR.shovel.tiers.forEach((id, i) => { WD.CHAIN_OF[id] = ['shovel', i + 1]; }); WD.CHAIN_OF.lamp3 = ['lamp', 3];
@@ -292,19 +292,13 @@
   }
   // 下一層：要先挖到梯子
   const ladderOpen = (s) => ensure(s).grid.some((c) => c.t === 'ladder' && c.open);
-  // 視野：越深越暗，只看得到挖開的地方附近（礦燈每一階多看一格）。看不到的格子不知道是硬石、梯子還是泉水
-  //   第 1～2 層全部看得到；第 3～5 層看兩格；第 6 層以下看一格
+  // 礦燈：梯子旁的鬆土線索看得更遠。沒燈要貼著挖開的洞才看得出來；每一階多 1 格（水晶洞的牆會發光，再多 1 格）
+  //   （以前是「視野」：看不到的格子塗黑，太醜拿掉了，整層都看得到）
   function sight(s) {
-    const f = ensure(s).floor || 1, base = f <= 2 ? 99 : f <= 5 ? 2 : 1;
-    return base + WD.tier(s, 'lamp') + (LAYERS[layerOf(f)].glow ? 1 : 0);   // 水晶洞的牆會發光
+    const f = ensure(s).floor || 1;
+    return 1 + WD.tier(s, 'lamp') + (LAYERS[layerOf(f)].glow ? 1 : 0);
   }
-  function visible(s, i, R = sight(s)) {
-    if (R >= 99) return true;
-    const g = ensure(s).grid, x = i % COLS, y = Math.floor(i / COLS);
-    if (y + 1 <= R) return true;   // 從洞口往下看
-    for (let k = 0; k < g.length; k++) if (g[k].open && Math.abs((k % COLS) - x) + Math.abs(Math.floor(k / COLS) - y) <= R) return true;
-    return false;
-  }
+  const visible = () => true;
   // 熔岩層很熱：每下多 1 體力，隔熱靴（礦工靴第三階）就不會
   const heat = (s) => (LAYERS[layerOf(ensure0(s).floor || 1)].hot && WD.tier(s, 'boots') < 3 ? 2 : 1);
   // 電梯：每 5 層一個（第 1、6、11、16…層出發），到過的才能選
