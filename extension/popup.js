@@ -2112,6 +2112,15 @@ let STRATA = strataFor(1, 5);
 const digImgs = {};
 function digImg(k) { if (!digImgs[k]) { const i = new Image(); i.src = k.startsWith('sprites/') ? k : icon(k); digImgs[k] = i; } return digImgs[k].complete && digImgs[k].naturalWidth ? digImgs[k] : null; }
 const noise = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// 挖到泉水：格子上冒出「+3 體力」往上飄，體力數字閃一下（光靠通知太容易漏看）
+function digFloat(i, text) {
+  const cv = $('dig-cv'), stg = cv?.parentElement; if (!stg) return;
+  const q = digRect(i), k = cv.clientWidth / DG.L, el = document.createElement('span');
+  el.className = 'dig-float'; el.textContent = text;
+  el.style.left = `${cv.offsetLeft + (q.x + q.w / 2) * k}px`; el.style.top = `${cv.offsetTop + q.y * k}px`;
+  stg.appendChild(el); setTimeout(() => el.remove(), 1500);
+  requestAnimationFrame(() => { const en = $('dig-energy'); en.classList.remove('gain'); void en.offsetWidth; en.classList.add('gain'); });
+}
 function digRect(i) { const c = i % EX.COLS, r = Math.floor(i / EX.COLS); return { x: DG.x0 + c * DG.tw, y: DG.top + r * DG.th, w: DG.tw, h: DG.th, r }; }
 function renderDig() {
   helperRow('dig');
@@ -2203,7 +2212,8 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
       digBomb = false;
       const q0 = digRect(i);
       for (let k = 0; k < 40; k++) digFx.push({ x: q0.x + q0.w / 2, y: q0.y + q0.h / 2, vx: (Math.random() - .5) * 5, vy: -Math.random() * 3.5, life: 0, c: ['#FFD84A', '#F07A3A', '#5A4A3A'][k % 3] });
-      digFx.shake = performance.now();
+      if (r.spring) for (let k = 0; k < 16; k++) digFx.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 2.6, life: 0, c: ['#8FD0F2', '#CFEFFF', '#4C9AD6'][k % 3] });   // 泉水噴出來一下就沒了
+    digFx.shake = performance.now();
       const got = r.got.flatMap((x) => x.roomGot || (x.item ? [x.item] : [])).map((k) => ({ item: k })), sp = r.got.find((x) => x.spring), la = r.got.some((x) => x.ladder);
       toast(`炸開 ${r.got.length} 格${got.length ? `：${got.map((x) => ITEMS[x.item].name).join('、')}` : ''}${sp ? (sp.spring === 'full' ? '，體力回滿' : `，泉水體力 +${sp.spring}`) : ''}${la ? '，找到梯子（點梯子往下爬）' : ''}`);
       save(); renderDig(); $('coins').textContent = st.coins; renderRank(); return;
@@ -2215,10 +2225,11 @@ $('dig-bomb').addEventListener('click', () => { digBomb = !digBomb; renderDig();
     if (r.room) {
       const nm = { treasure: '寶物間', spring: '溫泉洞', geode: '大晶洞', relic: '古墓' }[r.room] || '密室';
       const got = r.roomGot.map((k) => ITEMS[k].name);
+      if (r.spring === 'full') digFloat(i, '體力回滿');
       toast(`挖到${nm}！${r.spring === 'full' ? '體力回滿' : ''}${got.length ? `${r.spring === 'full' ? '，' : ''}拿到 ${got.join('、')}` : ''}`);
       digFx.shake = performance.now();
     } else if (r.item) { digFx.got = { k: r.item, x: q.x + q.w / 2, y: q.y + q.h / 2, t: performance.now() }; toast(`挖到${ITEMS[r.item].name}${r.extra ? ' ×2（倉鼠多找到一個）' : ''}${r.first ? '！新發現' : ''}`); }
-    else if (r.spring) toast(`地下泉水，體力 +${r.spring}`);
+    else if (r.spring) { toast(`喝到地下泉水，體力 +${r.spring}`); digFloat(i, `+${r.spring} 體力`); }
     else if (r.ladder) toast('找到往下的梯子，點梯子往下爬');
     else if (r.hit && EX.ensure(st).grid[i].t === 'rock') toast(`硬石，還要 ${Math.ceil(EX.ensure(st).grid[i].hp / EX.power(st))} 下`);
     save(); renderDig(); $('coins').textContent = st.coins; renderRank();
@@ -2399,26 +2410,6 @@ function drawDig(now) {
     } else if (tt === 'room') {   // 打開的密室：磚牆
       px(q.x + 1, q.y + 3, q.w - 2, q.h - 4, '#3A2E40');
       for (let y = q.y + 5; y < q.y + q.h - 1; y += 4) px(q.x + 1, y, q.w - 2, 1, '#2A2030');
-    } else if (tt === 'spring') {   // 地下泉：碗狀的小水池，邊上一圈小石頭，水面有波光，洞頂一直滴水下來
-      const top = q.y + Math.round(q.h * 0.42), bot = q.y + q.h - 2, depth = bot - top;
-      const inset = (y) => 1 + Math.round(((y - top) / depth) ** 2 * 5);   // 越下面越窄，像碗
-      for (let y = top; y < bot; y++) { const a = inset(y); px(q.x + a, y, q.w - 2 * a, 1, y - top < depth * 0.4 ? '#4C9AD6' : '#2F78B8'); }
-      px(q.x + 1, top, q.w - 2, 1, '#A8E0F8');   // 水面
-      // 水光映在洞壁上
-      for (let y = q.y + 4; y < top - 1; y += 2) if (noise(i, y + 600) > 0.6) px(q.x + 2 + Math.floor(noise(i, y + 620) * (q.w - 6)), y, 2, 1, '#3B4A6B');
-      // 波光
-      const ph = now / 900 + i;
-      for (let k = 0; k < 2; k++) { const w2 = q.w - 2 * inset(top + 2 + k * 2) - 4; px(q.x + inset(top + 2 + k * 2) + 1 + Math.floor(((Math.sin(ph + k * 2.3) + 1) / 2) * Math.max(1, w2)), top + 2 + k * 2, 3, 1, '#CFEFFF'); }
-      // 池邊的小石頭（大小不一、沿著碗邊）
-      const peb = (x, y, w, h) => { px(x, y, w, h, '#77707F'); px(x, y, w - 1, 1, '#A59FB0'); px(x + w - 1, y + h - 1, 1, 1, '#4E4858'); };
-      peb(q.x, top - 1, 3, 2); peb(q.x + q.w - 3, top - 1, 3, 2);
-      for (let k = 0; k < 6; k++) { const y = top + 2 + Math.floor(k / 2) * Math.max(2, Math.floor(depth / 3)), a = inset(Math.min(bot - 1, y)); peb(k % 2 ? q.x + q.w - a - 1 : q.x + a - 1, Math.min(bot - 2, y), 2, 2); }
-      peb(q.x + Math.round(q.w * 0.3), bot - 1, 3, 1); peb(q.x + Math.round(q.w * 0.6), bot - 1, 2, 1);
-      // 滴水：從洞頂的濕點掉下來，落水濺起一圈
-      const per = 1600, t2 = (now + i * 377) % per, dx = q.x + Math.round(q.w * 0.55);
-      px(dx - 1, q.y + 2, 3, 1, '#3B4A6B');
-      if (t2 < 700) px(dx, q.y + 3 + Math.round((top - q.y - 4) * (t2 / 700) ** 2), 1, 2, '#BFE6FF');
-      else if (t2 < 950) { const rr = 1 + Math.floor((t2 - 700) / 80); px(dx - rr, top, 1, 1, '#FFFFFF'); px(dx + rr, top, 1, 1, '#FFFFFF'); if (rr < 2) px(dx, top - 1, 1, 1, '#FFFFFF'); }
     }
   }
   // 沒挖開的格子：裂痕、礦脈露頭、能挖的提示

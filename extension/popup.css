@@ -1185,3 +1185,11 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .needs li[data-mt="happy"] > span{color:#2E9E6A;font-weight:700}
 .needs li[data-mt="sad"] > span{color:#C07A2C;font-weight:700}
 .needs li[data-mt="gloomy"] > span{color:#C9473A;font-weight:700}
+
+/* 挖到泉水：+3 體力往上飄、體力數字閃一下 */
+.dig-float { position: absolute; transform: translate(-50%, 0); z-index: 3; pointer-events: none; white-space: nowrap;
+  font: 14px/1 var(--wp-px); color: #fff; background: #2F78B8; padding: 4px 6px 3px; box-shadow: 0 0 0 2px #1E4E7A; animation: digfloat 1.5s ease-out forwards; }
+@keyframes digfloat { 0% { opacity: 0; margin-top: 6px; } 12% { opacity: 1; margin-top: 0; } 75% { opacity: 1; margin-top: -26px; } 100% { opacity: 0; margin-top: -34px; } }
+.dig-energy.gain { animation: diggain .9s ease-out; }
+@keyframes diggain { 0%, 40% { background: #CFEFFF; box-shadow: 0 0 0 2px #4C9AD6; } 100% { background: transparent; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .dig-float { animation-duration: 2.4s; } }

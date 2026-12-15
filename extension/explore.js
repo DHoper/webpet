@@ -247,7 +247,7 @@
     t.open = true; t.hp = 0;
     s.stats.digs = (s.stats.digs || 0) + 1;
     const out = { i };
-    if (t.t === 'spring') { out.spring = 3; e.energy += 3; }
+    if (t.t === 'spring') { out.spring = 3; e.energy += 3; t.t = ''; }   // 泉水喝掉就沒了，剩一個普通的洞
     if (t.t === 'ladder') out.ladder = true;
     if (t.item) {
       s.inv[t.item] = (s.inv[t.item] || 0) + 1;
@@ -273,7 +273,9 @@
     e.energy -= cost;
     t.hp -= power(s) + (ST()?.skillAt?.(s, 'dig') === 'burrow' && t.t !== 'rock' ? 1 : 0);   // 兔子挖地洞：挖土每下多 1（硬石不算）
     if (t.hp > 0) return { ok: true, hit: true };
-    return { ok: true, broke: true, ...openCell(s, i) };
+    const o = openCell(s, i);
+    if (o.spring === 3) e.energy += cost;   // 挖到泉水這一下不算體力：喝到 +3 就是真的 +3
+    return { ok: true, broke: true, ...o };
   }
   // 炸藥：以這格為中心炸開 3×3（要挨著挖開的地方或在最上面一排）
   // 炸藥：太硬的格子炸不開；強力炸藥什麼都炸得開
