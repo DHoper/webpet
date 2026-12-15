@@ -185,7 +185,7 @@ async function load() {
   const bonus = fresh ? 0 : ST.checkin(st, hooks);
   const fry = st.fish.news || 0; st.fish.news = 0;
   const hol = fresh ? null : ST.holidayGift(st, hooks), ann = fresh ? [] : ST.anniversaries(st, hooks);
-  ST.weekly(st); ST.derby(st);
+  ST.weekly(st);
   if (!fresh) ST.checkAch(st, hooks);   // 已經達成但還沒解鎖的（例如之後新增的成就、舊存檔）：打開就補上
   const back = st.unclaimed || 0; st.unclaimed = 0;
   save();
@@ -1650,15 +1650,6 @@ $('cast-go').addEventListener('click', () => {
   toast(hp ? `${nameOf(hp)}幫你在${WATERS[castWhere].name}釣魚` : `開始在${WATERS[castWhere].name}釣魚`);
 });
 $('ang-stop').addEventListener('click', () => { const a = ANG.stop(st); save(); render(); toast(ANG.count(a) ? `收竿，釣到 ${ANG.count(a)} 條` : '收竿了'); });
-// 每週釣魚大賽
-function renderDerby() {
-  const d = ST.derby(st), f = FISH[d.sp], n = ST.derbyTier(st);
-  const left = ST.derbyLeft(), days = Math.ceil(left / 864e5);
-  const medal = (i) => `<span class="md m${i}${n > i ? ' on' : ''}" title="${ST.derbyLine(d.sp, i)} 公分以上：${ST.DERBY_PRIZE[i]} 小魚乾">${['銅', '銀', '金'][i]}</span>`;
-  $('derby').innerHTML = `<img src="${fishIcon(d.sp)}" alt=""><div class="dy-main"><b>本週大賽・${f.name}</b><small>${d.best ? `紀錄 ${d.best} 公分` : `${WATERS[FISH[d.sp].where].name}，比最大條`}・剩 ${days > 1 ? `${days} 天` : `${Math.max(1, Math.ceil(left / 3600e3))} 小時`}</small></div>
-    <div class="dy-md">${[0, 1, 2].map(medal).join('')}</div>${n > d.got ? '<button class="btn px sm primary" id="derby-claim">領獎</button>' : ''}`;
-  $('derby-claim')?.addEventListener('click', () => { const c = ST.derbyClaim(st, hooks); save(); render(); if (c) toast(`大賽獎金 +${c} 小魚乾`); });
-}
 function renderAngle() {
   const a = st.angle;
   $('cast').hidden = !!a;
@@ -1697,7 +1688,6 @@ function fishRow(f, acts, note) {
 }
 function renderFish() {
   helperRow('fish');
-  renderDerby();
   renderAngle();
   const f = st.fish;
   const hasTank = ST.hasTank(st);
@@ -1711,7 +1701,7 @@ function renderFish() {
     const b = document.createElement('button');
     b.setAttribute('role', 'radio'); b.dataset.where = k;
     b.setAttribute('aria-checked', String(k === castWhere));
-    const tags = open === true ? `${FISH[ST.derby(st).sp].where === k ? '<i class="wt" title="本週大賽的魚在這裡">賽</i>' : ''}${FISH[ST.buyer(st).sp].where === k && ST.buyer(st).got < 3 ? '<i class="wt" title="魚販要的魚在這裡">收</i>' : ''}` : '';
+    const tags = open === true ? `${FISH[ST.buyer(st).sp].where === k && ST.buyer(st).got < 3 ? '<i class="wt" title="魚販要的魚在這裡">收</i>' : ''}` : '';
     b.innerHTML = `<img src="${fishIcon(W.icon)}" alt=""><span>${W.name}<small>${open === true ? `${all.filter((x) => f.dex[x]).length}/${all.length}` : `${ic('lock')}${open}`}</small></span>${tags ? `<em class="wts">${tags}</em>` : ''}`;
     if (open !== true) lock(b, true, `${open}開放`);
     b.addEventListener('click', () => { castWhere = k; renderFish(); });
@@ -2770,7 +2760,7 @@ function renderAch() {
   const CAT = (id) => /^(first_pet|pet_|first_feed|feed_|fav_|first_bath|clean_|grow_)/.test(id) ? 0
     : /^(throw|hide|platform|pounce|drink|watch|night|hour|fetch|race|climb)/.test(id) ? 1
     : /^(adopt|rich|egg|milk|wool|harvest|cared|cook|forge|order)/.test(id) ? 2
-    : /^(fish|dex|salmon|sea_|tank|derby|fry|shiny)/.test(id) ? 3
+    : /^(fish|dex|salmon|sea_|tank|fry|shiny)/.test(id) ? 3
     : /^(dig_|fossil|trip|crack)/.test(id) ? 4 : 5;
   const CN = ['照顧', '在網頁上', '牧場、料理', '釣魚、魚缸', '挖礦、旅行', '專注、每天'];
   let lastC = -1;

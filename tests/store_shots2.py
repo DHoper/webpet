@@ -114,7 +114,7 @@ with sync_playwright() as p:
         + win(shot, 500, 92, 740, 'walk-diary.tw/desk') + zoom(shot, 1280, 800, px, py + 4, 1.6, 520 if px > 640 else 960, 450, 270)))
     slides.append(page('linear-gradient(135deg,#D3EEFF,#B6DDF7)', '#1E3E5C',
         copy('垂釣', '在網頁角落<br>釣一下魚', '拉住竿子往後甩，上鉤時按住收線，看拉力別讓線斷。收完自動再甩，縮小也照樣釣。',
-             [(ICON('fish'), '29 種魚'), (ICON('worm') if os.path.exists(os.path.join(ext,'sprites','items','worm.png')) else ICON('fish'), '蚯蚓・假餌'), (ICON('coin'), '每週釣魚大賽')])
+             [(ICON('fish'), '29 種魚'), (ICON('worm') if os.path.exists(os.path.join(ext,'sprites','items','worm.png')) else ICON('fish'), '蚯蚓・假餌'), (ICON('coin'), '魚販收購')])
         + win(raw['fish'], 500, 92, 740, 'walk-diary.tw/beach') + zoom(raw['fish'], 1280, 800, 1120, 715, 1.5, 520, 450, 300)))
     slides.append(page('linear-gradient(135deg,#E2F5DF,#C4E8C1)', '#24452B',
         copy('一起住', '大家都住在家裡', '取名、照顧、看牠們變成好朋友。長大後會自己生產牛奶、雞蛋、羊毛和禮物。',

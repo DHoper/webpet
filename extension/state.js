@@ -88,6 +88,12 @@
     for (const [k, n] of Object.entries(s.inv)) if (!Number.isFinite(n) || n < 0) delete s.inv[k]; else s.inv[k] = Math.floor(n);
     if (!s.owned || typeof s.owned !== 'object') s.owned = {};
     // 1.1：飼料、牧草、魚飼料改成要買的。舊存檔補一包（每種吃得到的基本食物 30、有魚缸再給魚飼料 20），只補一次
+    // 每週釣魚大賽拿掉了：拿到牌還沒領的照當時的獎金補發一次
+    if (s.derby) {
+      const o = s.derby, f = FISH()[o.sp];
+      if (f && o.best) { const n = [0.5, 0.75, 0.95].filter((t) => o.best >= Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * t) * 10) / 10).length; let c = 0; for (let i = o.got || 0; i < n; i++) c += [60, 160, 400][i]; if (c) { s.coins = (s.coins || 0) + c; s.unclaimed = (s.unclaimed || 0) + c; } }
+      delete s.derby;
+    }
     if (!s.paidFood) {
       s.paidFood = 1;
       const kinds = new Set(Object.keys(s.owned).filter((id) => CAT[id]).map((id) => (CAT[id].food === 'greens' ? 'greens' : 'kibble')));
@@ -705,7 +711,7 @@
     const w = weekNo(now);
     if (!s.buyer || s.buyer.week !== w) {
       const R = seeded(`fb${w}`), W = globalThis.WEBPET_WATERS;
-      const pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 3 && !W[FISH()[k].where]?.unlock && k !== derby(s, now).sp);
+      const pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 3 && !W[FISH()[k].where]?.unlock);
       const sp = pool[Math.floor(R() * pool.length)], f = FISH()[sp];
       s.buyer = { week: w, sp, min: Math.round(f.cm[0] + (f.cm[1] - f.cm[0]) * 0.4), want: 3, got: 0 };
     }
@@ -722,39 +728,13 @@
     earn(s, p, 'buyer', hooks);
     return p;
   }
-  // ---------- 每週釣魚大賽：指定一種魚，比這週釣到的最大尺寸 ----------
-  const DERBY_T = [0.5, 0.75, 0.95];        // 銅、銀、金：在這種魚的尺寸範圍裡要到多大
-  const DERBY_PRIZE = [60, 160, 400];
   function weekNo(t = Date.now()) {
     const day = Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
     return Math.floor((day + 3) / 7);       // 每週一換
   }
-  function derby(s, now = Date.now()) {
-    const w = weekNo(now);
-    if (!s.derby || s.derby.week !== w) {
-      // 上週拿到牌卻沒領：換週時直接補發，不會不見
-      if (s.derby?.sp) { const o = s.derby, n = DERBY_T.filter((_, i) => o.best >= derbyLine(o.sp, i)).length; let c = 0; for (let i = o.got; i < n; i++) c += DERBY_PRIZE[i]; if (c) { earn(s, c, 'derby'); s.unclaimed = (s.unclaimed || 0) + c; } }
-      const W = globalThis.WEBPET_WATERS, pool = Object.keys(FISH()).filter((k) => FISH()[k].rare <= 2 && !FISH()[k].night && !W[FISH()[k].where]?.unlock);
-      s.derby = { week: w, sp: pool[(w * 7) % pool.length], best: 0, got: 0 };
-    }
-    return s.derby;
-  }
-  const derbyLine = (sp, i) => { const f = FISH()[sp]; return Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * DERBY_T[i]) * 10) / 10; };
-  function derbyTier(s) { const d = derby(s); return DERBY_T.filter((_, i) => d.best >= derbyLine(d.sp, i)).length; }
-  function derbyClaim(s, hooks) {
-    const d = derby(s), n = derbyTier(s);
-    let c = 0;
-    while (d.got < n) c += DERBY_PRIZE[d.got++];
-    if (c) earn(s, c, 'derby', hooks);
-    if (n >= 3) bump(s, 'derbyGold', 1, hooks);
-    return c;
-  }
-  const derbyLeft = (now = Date.now()) => { const w = weekNo(now); let t = now; while (weekNo(t) === w) t += 3600e3; return t - now; };
   function catchFish(s, sp, cm, hooks) {
     const f = FISH()[sp];
     if (!f) return null;
-    const dy = derby(s);
-    if (sp === dy.sp && cm > dy.best) dy.best = cm;
     const d = s.fish.dex[sp] || { n: 0, best: 0, first: Date.now() };
     const isNew = d.n === 0, isBest = cm > d.best;
     d.n += 1; d.best = Math.max(d.best, cm);
@@ -925,5 +905,5 @@
   // 待辦不算在徽章和小點裡（一直亮著很煩）：改成網頁上的小動物在固定時段提一下
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'store'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { LOVE_MAX, loveBonus, rubLove, MOOD_TIERS, moodTier, rubMood, helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { LOVE_MAX, loveBonus, rubLove, MOOD_TIERS, moodTier, rubMood, helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

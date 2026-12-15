@@ -473,16 +473,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .fname { display: flex; gap: 6px; flex: 1; }
 .fname input { flex: 1; min-width: 0; font: 14px/1 var(--wp-px); padding: 4px 6px 2px; border: 0; box-shadow: inset 0 0 0 2px var(--wp-ink); background: var(--wp-panel); color: var(--wp-ink); }
 
-/* 每週釣魚大賽 */
-.derby { display: flex; align-items: center; gap: 8px; padding: 4px 6px; margin-bottom: 8px; }
-.derby > img { width: 36px; height: 36px; image-rendering: pixelated; }
-.dy-main { flex: 1; min-width: 0; display: grid; }
-.dy-main b { font: 14px/1.2 var(--wp-px); font-weight: 400; }
-.dy-main small { font-size: 11px; color: var(--wp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dy-md { display: flex; gap: 2px; }
-.md { width: 20px; height: 20px; display: grid; place-items: center; font: 11px/1 var(--wp-px); color: var(--wp-line); background: var(--wp-well); border-radius: 50%; }
-.md.on.m0 { background: #E2A46A; color: #fff; } .md.on.m1 { background: #B9C2D0; color: #fff; } .md.on.m2 { background: var(--wp-gold); color: var(--wp-ink); }
-
 /* 釣點 + 拋竿 */
 .cast { display: grid; gap: 6px; padding: 4px; margin-bottom: 8px; }
 .cast-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; }
@@ -999,8 +989,9 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .mk-r .btn { height: 24px; padding: 0 6px; justify-content: center; }
 .gem-back { margin: 0 0 8px; gap: 4px; }
 .mk-h .btn { height: 22px; padding: 0 8px; }
-.fish-top { display: grid; grid-template-columns: 1fr 56px; gap: 6px; align-items: stretch; margin-bottom: 8px; }
-.fish-top .derby { margin-bottom: 0; }
+.fish-top { display: grid; grid-template-columns: 1fr 56px; gap: 6px; align-items: start; margin-bottom: 8px; }
+.fish-main { min-width: 0; }
+.fish-main > .cast, .fish-main > .angle { margin-bottom: 0; }
 .dig-stage { position: relative; }
 .dig-stage .helper-sq { position: absolute; top: 6px; right: 6px; z-index: 2; }
 .helper-sq { all: unset; box-sizing: border-box; cursor: pointer; width: 56px; min-height: 56px; display: grid; place-items: center; align-content: center; gap: 1px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }

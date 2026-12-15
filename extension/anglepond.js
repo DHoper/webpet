@@ -190,9 +190,8 @@
   // ---------- 釣上來的卡片：魚跳出水面落在卡片上，停一下再收進牌子 ----------
   function showCatch(r, sp) {
     const F = globalThis.WEBPET_FISH[sp], R = rect(), rare = globalThis.WEBPET_RARE[F.rare];
-    const rec = PG.st.derby?.sp === sp && PG.st.derby.best === r.fish.cm;
-    const tags = [r.isNew && '新發現', !r.isNew && r.isBest && '最大紀錄', rec && '大賽紀錄'].filter(Boolean);
-    const big = F.rare >= 3 || r.isNew || rec;   // 值得分享的：稀有、新發現、大賽紀錄
+    const tags = [r.isNew && '新發現', !r.isNew && r.isBest && '最大紀錄'].filter(Boolean);
+    const big = F.rare >= 3 || r.isNew;   // 值得分享的：稀有、新發現
     const card = el('div', `ang-catch r${F.rare}`);
     card.innerHTML = `<span class="pic"><img src="${url(`sprites/fish/${sp}.png`)}" alt=""></span><div><b>${F.name}</b><span class="cm">${r.fish.cm}<small> 公分</small></span>
       <span class="tags"><em class="rr">${rare.name}</em>${tags.map((t) => `<i>${t}</i>`).join('')}</span></div>${big ? '<button class="sh">分享</button>' : ''}<button class="x" title="關閉" aria-label="關閉">${icon('x')}</button>`;
@@ -434,7 +433,7 @@
     if (ANG().count(a) > V.lastGot && !V.anim) {
       const f = a.got[a.got.length - 1];
       jump(f.sp, [bx, by0], V.creelAt()); ripple(bx, by0, 1.4);
-      const rec = PG.st.derby?.sp === f.sp && PG.st.derby.best === f.cm;
+      const rec = globalThis.WEBPET_FISH[f.sp]?.rare >= 3;   // 稀有的大魚
       // 坐在池塘邊的寵物看到魚上來：愛吃魚的會很興奮
       const nearby = Math.abs(PG.me.x - (V.R ? 0 : rect().x)) < PG.W() * 2 && PG.me.mode === 'free' && !PG.st.owned[PG.st.active]?.sleeping && PG.st.pomo?.mode !== 'focus';   // 專心時不吵
       if (nearby && Math.random() < 0.5) { const fishy = PG.spec?.cat || PG.spec?.fav === 'fish'; PG.say(fishy ? '魚！' : rec ? '好大！' : '釣到了', 900); if (fishy && PG.has('happy')) PG.once('happy'); }
