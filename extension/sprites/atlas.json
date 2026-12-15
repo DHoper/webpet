@@ -61,7 +61,60 @@
    },
    "ground": 65,
    "mouth": 33,
-   "h": 64
+   "h": 64,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     5
+    ],
+    "poop": [
+     "jumpdown",
+     3
+    ],
+    "land": [
+     "eat",
+     1
+    ],
+    "drink": [
+     "drink",
+     6
+    ],
+    "swipe": [
+     "swipe",
+     5
+    ]
+   },
+   "pop": []
   },
   "alpaca_baby": {
    "frames": {
@@ -85,7 +138,39 @@
    },
    "ground": 65,
    "mouth": 31,
-   "h": 54
+   "h": 54,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     7
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": []
   },
   "british": {
    "frames": {
@@ -122,6 +207,66 @@
     "blue",
     "lilac",
     "cream"
+   ],
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "knead"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "stretch": [
+     "shake",
+     1
+    ],
+    "groom": [
+     "groom",
+     8
+    ],
+    "eat": [
+     "eat",
+     3
+    ],
+    "poop": [
+     "shake",
+     3
+    ],
+    "land": [
+     "jumpdown",
+     1
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": [
+    "jumpup",
+    "jumpdown",
+    "pounce"
    ]
   },
   "british_baby": {
@@ -151,7 +296,39 @@
     "blue",
     "lilac",
     "cream"
-   ]
+   ],
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     7
+    ],
+    "drink": [
+     "drink",
+     2
+    ]
+   },
+   "pop": []
   },
   "capy": {
    "frames": {
@@ -184,7 +361,62 @@
    },
    "ground": 53,
    "mouth": 27,
-   "h": 39
+   "h": 39,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "poop": [
+     "swipe",
+     6
+    ],
+    "drink": [
+     "drink",
+     6
+    ],
+    "pounce": [
+     "pounce",
+     4
+    ],
+    "trait1": [
+     "land",
+     7
+    ]
+   },
+   "pop": [
+    "jumpup"
+   ]
   },
   "capy_baby": {
    "frames": {
@@ -208,7 +440,41 @@
    },
    "ground": 57,
    "mouth": 16,
-   "h": 30
+   "h": 30,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     3
+    ],
+    "drink": [
+     "drink",
+     8
+    ]
+   },
+   "pop": [
+    "poop"
+   ]
   },
   "cat_calico": {
    "frames": {
@@ -240,7 +506,55 @@
    },
    "ground": 52,
    "mouth": 23,
-   "h": 36
+   "h": 36,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "knead"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "groom": [
+     "groom",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     8
+    ]
+   },
+   "pop": [
+    "poop",
+    "land",
+    "jumpup"
+   ]
   },
   "cat_calico_baby": {
    "frames": {
@@ -264,7 +578,43 @@
    },
    "ground": 54,
    "mouth": 13,
-   "h": 26
+   "h": 26,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "pet": [
+     "eat",
+     1
+    ],
+    "drink": [
+     "drink",
+     3
+    ]
+   },
+   "pop": []
   },
   "cat_grey": {
    "frames": {
@@ -303,6 +653,57 @@
     "orange",
     "black",
     "white"
+   ],
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "knead"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "drink": [
+     "drink",
+     7
+    ],
+    "jumpdown": [
+     "shake",
+     2
+    ],
+    "swipe": [
+     "sit",
+     6
+    ]
+   },
+   "pop": [
+    "groom",
+    "poop"
    ]
   },
   "cat_grey_baby": {
@@ -334,6 +735,41 @@
     "orange",
     "black",
     "white"
+   ],
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "drink",
+     7
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": [
+    "poop",
+    "land"
    ]
   },
   "chick": {
@@ -351,7 +787,26 @@
    },
    "ground": 52,
    "mouth": 14,
-   "h": 27
+   "h": 27,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sleep",
+    "happy",
+    "eat",
+    "held",
+    "tumble",
+    "land",
+    "startle"
+   ],
+   "settle": {
+    "eat": [
+     "eat",
+     4
+    ]
+   },
+   "pop": []
   },
   "chihuahua": {
    "frames": {
@@ -384,7 +839,56 @@
    },
    "ground": 48,
    "mouth": 15,
-   "h": 29
+   "h": 29,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     7
+    ],
+    "land": [
+     "look",
+     8
+    ],
+    "drink": [
+     "drink",
+     6
+    ]
+   },
+   "pop": [
+    "poop",
+    "pet",
+    "pounce"
+   ]
   },
   "chihuahua_baby": {
    "frames": {
@@ -408,7 +912,43 @@
    },
    "ground": 54,
    "mouth": 12,
-   "h": 26
+   "h": 26,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "happy": [
+     "happy",
+     6
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": []
   },
   "cockatiel": {
    "frames": {
@@ -434,7 +974,36 @@
    },
    "ground": 56,
    "mouth": 21,
-   "h": 48
+   "h": 48,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "pet": [
+     "eat",
+     2
+    ]
+   },
+   "pop": [
+    "sit",
+    "trait1"
+   ]
   },
   "cockatiel_baby": {
    "frames": {
@@ -458,7 +1027,31 @@
    },
    "ground": 58,
    "mouth": 22,
-   "h": 29
+   "h": 29,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "shake",
+    "happy",
+    "eat",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "startle",
+    "trait1"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ]
+   },
+   "pop": []
   },
   "cow": {
    "frames": {
@@ -491,7 +1084,52 @@
    },
    "ground": 56,
    "mouth": 31,
-   "h": 46
+   "h": 46,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     7
+    ],
+    "eat": [
+     "eat",
+     7
+    ],
+    "poop": [
+     "jumpdown",
+     3
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": []
   },
   "cow_baby": {
    "frames": {
@@ -515,7 +1153,39 @@
    },
    "ground": 53,
    "mouth": 23,
-   "h": 37
+   "h": 37,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": []
   },
   "dachshund": {
    "frames": {
@@ -548,7 +1218,64 @@
    },
    "ground": 52,
    "mouth": 33,
-   "h": 29
+   "h": 29,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     6
+    ],
+    "stretch": [
+     "look",
+     1
+    ],
+    "happy": [
+     "happy",
+     1
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     5
+    ],
+    "trait1": [
+     "eat",
+     7
+    ]
+   },
+   "pop": [
+    "land",
+    "jumpup",
+    "jumpdown"
+   ]
   },
   "dachshund_baby": {
    "frames": {
@@ -572,7 +1299,39 @@
    },
    "ground": 53,
    "mouth": 19,
-   "h": 21
+   "h": 21,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     6
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     3
+    ]
+   },
+   "pop": []
   },
   "giraffe": {
    "frames": {
@@ -605,7 +1364,50 @@
    },
    "ground": 66,
    "mouth": 31,
-   "h": 67
+   "h": 67,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "drink": [
+     "drink",
+     4
+    ],
+    "swipe": [
+     "swipe",
+     6
+    ]
+   },
+   "pop": [
+    "poop"
+   ]
   },
   "giraffe_baby": {
    "frames": {
@@ -629,7 +1431,39 @@
    },
    "ground": 60,
    "mouth": 29,
-   "h": 48
+   "h": 48,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": []
   },
   "golden": {
    "frames": {
@@ -662,7 +1496,64 @@
    },
    "ground": 60,
    "mouth": 33,
-   "h": 52
+   "h": 52,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     5
+    ],
+    "poop": [
+     "jumpup",
+     1
+    ],
+    "pet": [
+     "look",
+     4
+    ],
+    "drink": [
+     "drink",
+     8
+    ],
+    "jumpdown": [
+     "look",
+     6
+    ],
+    "swipe": [
+     "swipe",
+     2
+    ]
+   },
+   "pop": []
   },
   "golden_baby": {
    "frames": {
@@ -686,7 +1577,39 @@
    },
    "ground": 61,
    "mouth": 27,
-   "h": 37
+   "h": 37,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     3
+    ],
+    "drink": [
+     "drink",
+     7
+    ]
+   },
+   "pop": []
   },
   "hamster": {
    "frames": {
@@ -719,7 +1642,52 @@
    },
    "ground": 52,
    "mouth": 20,
-   "h": 29
+   "h": 29,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "eat",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": [
+    "poop",
+    "jumpdown",
+    "pounce"
+   ]
   },
   "hamster_baby": {
    "frames": {
@@ -743,7 +1711,39 @@
    },
    "ground": 51,
    "mouth": 13,
-   "h": 21
+   "h": 21,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "drink": [
+     "drink",
+     3
+    ]
+   },
+   "pop": []
   },
   "hen": {
    "frames": {
@@ -776,7 +1776,43 @@
    },
    "ground": 55,
    "mouth": 24,
-   "h": 43
+   "h": 43,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "eat": [
+     "eat",
+     8
+    ]
+   },
+   "pop": [
+    "sit",
+    "poop"
+   ]
   },
   "hen_baby": {
    "frames": {
@@ -800,7 +1836,39 @@
    },
    "ground": 52,
    "mouth": 14,
-   "h": 27
+   "h": 27,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     4
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": []
   },
   "horse": {
    "frames": {
@@ -833,7 +1901,50 @@
    },
    "ground": 55,
    "mouth": 26,
-   "h": 44
+   "h": 44,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     3
+    ],
+    "drink": [
+     "drink",
+     6
+    ]
+   },
+   "pop": [
+    "poop"
+   ]
   },
   "horse_baby": {
    "frames": {
@@ -857,7 +1968,39 @@
    },
    "ground": 58,
    "mouth": 26,
-   "h": 47
+   "h": 47,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     8
+    ],
+    "drink": [
+     "drink",
+     8
+    ]
+   },
+   "pop": []
   },
   "husky": {
    "frames": {
@@ -890,7 +2033,52 @@
    },
    "ground": 62,
    "mouth": 33,
-   "h": 56
+   "h": 56,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": [
+    "poop",
+    "pounce",
+    "trait2"
+   ]
   },
   "husky_baby": {
    "frames": {
@@ -914,7 +2102,43 @@
    },
    "ground": 64,
    "mouth": 19,
-   "h": 41
+   "h": 41,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     4
+    ],
+    "eat": [
+     "eat",
+     5
+    ],
+    "pet": [
+     "happy",
+     1
+    ],
+    "drink": [
+     "drink",
+     7
+    ]
+   },
+   "pop": []
   },
   "penguin": {
    "frames": {
@@ -947,7 +2171,46 @@
    },
    "ground": 48,
    "mouth": 10,
-   "h": 28
+   "h": 28,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "jumpup": [
+     "swipe",
+     8
+    ]
+   },
+   "pop": [
+    "poop"
+   ]
   },
   "penguin_baby": {
    "frames": {
@@ -971,7 +2234,35 @@
    },
    "ground": 50,
    "mouth": 14,
-   "h": 23
+   "h": 23,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "drink",
+     8
+    ]
+   },
+   "pop": []
   },
   "persian": {
    "frames": {
@@ -1009,6 +2300,41 @@
     "cream",
     "blue",
     "choco"
+   ],
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "knead"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ]
+   },
+   "pop": [
+    "poop",
+    "startle"
    ]
   },
   "persian_baby": {
@@ -1040,7 +2366,32 @@
     "cream",
     "blue",
     "choco"
-   ]
+   ],
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ]
+   },
+   "pop": []
   },
   "rabbit": {
    "frames": {
@@ -1073,7 +2424,51 @@
    },
    "ground": 49,
    "mouth": 15,
-   "h": 31
+   "h": 31,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     7
+    ],
+    "drink": [
+     "drink",
+     3
+    ]
+   },
+   "pop": [
+    "poop",
+    "land",
+    "pet",
+    "jumpdown",
+    "pounce",
+    "trait1"
+   ]
   },
   "rabbit_baby": {
    "frames": {
@@ -1097,7 +2492,41 @@
    },
    "ground": 51,
    "mouth": 11,
-   "h": 25
+   "h": 25,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": [
+    "land"
+   ]
   },
   "redpanda": {
    "frames": {
@@ -1130,7 +2559,59 @@
    },
    "ground": 51,
    "mouth": 24,
-   "h": 35
+   "h": 35,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     3
+    ],
+    "poop": [
+     "shake",
+     7
+    ],
+    "land": [
+     "drink",
+     1
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": [
+    "jumpdown",
+    "pounce"
+   ]
   },
   "redpanda_baby": {
    "frames": {
@@ -1154,7 +2635,39 @@
    },
    "ground": 55,
    "mouth": 16,
-   "h": 30
+   "h": 30,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     3
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": []
   },
   "sheep": {
    "frames": {
@@ -1187,7 +2700,56 @@
    },
    "ground": 53,
    "mouth": 26,
-   "h": 37
+   "h": 37,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     2
+    ],
+    "poop": [
+     "shake",
+     1
+    ],
+    "drink": [
+     "drink",
+     4
+    ],
+    "trait2": [
+     "land",
+     2
+    ]
+   },
+   "pop": []
   },
   "sheep_baby": {
    "frames": {
@@ -1211,7 +2773,39 @@
    },
    "ground": 55,
    "mouth": 19,
-   "h": 32
+   "h": 32,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "drink": [
+     "drink",
+     7
+    ]
+   },
+   "pop": []
   },
   "shiba": {
    "frames": {
@@ -1244,7 +2838,57 @@
    },
    "ground": 55,
    "mouth": 27,
-   "h": 44
+   "h": 44,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     4
+    ],
+    "pet": [
+     "shake",
+     3
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": [
+    "land",
+    "jumpup",
+    "pounce",
+    "trait1"
+   ]
   },
   "shiba_baby": {
    "frames": {
@@ -1268,7 +2912,42 @@
    },
    "ground": 59,
    "mouth": 19,
-   "h": 34
+   "h": 34,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "eat": [
+     "eat",
+     5
+    ],
+    "poop": [
+     "drink",
+     1
+    ],
+    "drink": [
+     "drink",
+     4
+    ]
+   },
+   "pop": [
+    "sit",
+    "land"
+   ]
   },
   "siamese": {
    "frames": {
@@ -1300,7 +2979,57 @@
    },
    "ground": 54,
    "mouth": 26,
-   "h": 38
+   "h": 38,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "knead"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     6
+    ],
+    "pet": [
+     "shake",
+     1
+    ],
+    "drink": [
+     "drink",
+     8
+    ]
+   },
+   "pop": [
+    "stretch",
+    "groom",
+    "poop",
+    "land",
+    "knead"
+   ]
   },
   "siamese_baby": {
    "frames": {
@@ -1324,7 +3053,43 @@
    },
    "ground": 53,
    "mouth": 15,
-   "h": 25
+   "h": 25,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     2
+    ],
+    "pet": [
+     "startle",
+     8
+    ],
+    "drink": [
+     "drink",
+     8
+    ]
+   },
+   "pop": []
   },
   "tapir": {
    "frames": {
@@ -1357,7 +3122,54 @@
    },
    "ground": 53,
    "mouth": 28,
-   "h": 40
+   "h": 40,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "stretch",
+    "groom",
+    "shake",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "jumpup",
+    "jumpdown",
+    "pounce",
+    "swipe",
+    "startle",
+    "trait1",
+    "trait2"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "drink": [
+     "drink",
+     8
+    ],
+    "jumpup": [
+     "startle",
+     6
+    ],
+    "trait1": [
+     "drink",
+     5
+    ]
+   },
+   "pop": [
+    "jumpdown"
+   ]
   },
   "tapir_baby": {
    "frames": {
@@ -1381,7 +3193,39 @@
    },
    "ground": 56,
    "mouth": 13,
-   "h": 33
+   "h": 33,
+   "start0": [
+    "walk",
+    "run",
+    "idle",
+    "sit",
+    "sleep",
+    "happy",
+    "eat",
+    "poop",
+    "held",
+    "tumble",
+    "land",
+    "look",
+    "pet",
+    "drink",
+    "startle"
+   ],
+   "settle": {
+    "sit": [
+     "sit",
+     8
+    ],
+    "eat": [
+     "eat",
+     7
+    ],
+    "drink": [
+     "drink",
+     5
+    ]
+   },
+   "pop": []
   }
  }
 }

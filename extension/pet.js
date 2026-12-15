@@ -50,7 +50,7 @@
     .pet { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
            filter: drop-shadow(0 1px 0 rgba(40,30,30,.18)); }
     .pet.grabbing { cursor: grabbing; }
-    .follower { pointer-events: none; }
+    .follower, .ghost { pointer-events: none; }
     .item { position: fixed; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; transform-origin: 50% 100%; }
     .item.poop { pointer-events: auto; cursor: pointer; }
     .broom { position: fixed; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; z-index: 2; }
@@ -160,6 +160,10 @@
   petEl.className = 'sprite pet';
   petEl.setAttribute('role', 'img');
   layer.appendChild(petEl);
+  const ghostEl = document.createElement('div');   // 換動作時淡出的上一格（見 drawPet）
+  ghostEl.className = 'sprite ghost';
+  ghostEl.style.display = 'none';
+  layer.appendChild(ghostEl);
 
   // ---------- 尺寸：依螢幕像素密度取整數倍，像素才不會糊 ----------
   let S = 2; // 每個原圖像素在畫面上幾個 CSS px（每隻動物不同，跟牠的圖有關）
@@ -338,6 +342,9 @@
 
   function play(name, opts = {}) {
     const n = resolve(name);
+    const prev = me.anim, pf = me.frame, ended = me.ended;
+    me.ended = false;
+    tweenFrom(ended ? prev : null, pf, n, opts);
     me.anim = n;
     me.reverse = !!opts.reverse;
     const total = framesOf(n);
@@ -350,6 +357,35 @@
     me.range = opts.range || null;   // 只循環其中幾格（爬牆用起跳動畫裡「站起來伸手」那幾格、母雞用拍翅膀那幾格）
     if (me.range) me.frame = me.range[0];
   }
+
+  // ---------- 換動作的過渡 ----------
+  // 有些動作最後一格沒站回來（跳上去蹲著、撲完趴低）。下一個動作又是從站著開始的話，直接切會「跳一下」：
+  //   atlas 的 settle：找到某個動作開頭（從站著蹲下去那幾格）跟這個姿勢很像的那格，倒著播回站姿（約 0.2 秒）
+  //   atlas 的 pop：找不到像的，就把上一格淡出疊在新動作上
+  //   只改畫出來的樣子，不動 me.anim（其他邏輯照舊）
+  let tween = null;
+  function tweenFrom(prev, pf, n, opts) {
+    tween = null;
+    const u = unit;
+    if (!prev || !u?.start0?.includes(n) || opts.reverse || opts.range || me.mode !== 'free') return;
+    const s = u.settle?.[prev];
+    if (s && u.frames[s[0]] > s[1]) { const seq = []; for (let j = s[1]; j >= 0; j--) seq.push([s[0], j]); tween = { seq, t0: performance.now(), fps: 24 }; return; }
+    if (u.pop?.includes(prev)) tween = { ghost: [prev, pf], t0: performance.now(), dur: 200 };
+  }
+  function drawPet(now) {   // now 是 rAF 的時間，可能比 tween.t0 早一點，所以下面都夾在 0 以上
+    let a = me.anim, f = me.frame, ghost = false;
+    if (tween && me.mode !== 'free') tween = null;
+    if (tween?.seq) { const i = Math.max(0, Math.floor((now - tween.t0) / 1000 * tween.fps)); if (i < tween.seq.length) [a, f] = tween.seq[i]; else tween = null; }
+    else if (tween?.ghost) {
+      const k = Math.max(0, (now - tween.t0) / tween.dur);
+      if (k < 1) { ghost = true; drawSprite(ghostEl, sheet, unit, tween.ghost[0], tween.ghost[1], me.x, me.foot, me.dir); css(ghostEl, 'opacity', (1 - k).toFixed(2)); }
+      else tween = null;
+    }
+    css(ghostEl, 'display', ghost ? 'block' : 'none');
+    drawSprite(petEl, sheet, unit, a, f, me.x, me.foot, me.dir);
+    if (animRec) animRec.push(`${a}:${f}${ghost ? '+' + tween.ghost.join(':') : ''}`);   // 測試用：記下畫了哪幾格
+  }
+  let animRec = null;
 
   function stepAnim(dt) {
     const total = framesOf(me.anim);
@@ -366,6 +402,7 @@
         if (me.loop) me.frame = me.reverse ? total - 1 : 1;
         else {
           me.frame = me.reverse ? 0 : total - 1;
+          me.ended = !me.reverse;   // 正著播完：停在最後一格（換下一個動作時看要不要補過渡）
           const cb = me.onEnd; me.onEnd = null; me.onFrame = null;
           if (cb) cb();
           return;
@@ -2852,7 +2889,7 @@
       if (!checkTeaser(now)) checkPounce(now);
     }
 
-    drawSprite(petEl, sheet, unit, me.anim, me.frame, me.x, me.foot, me.dir);
+    drawPet(now);
     // 給測試讀的狀態：改 host 屬性會讓網頁重算樣式，所以最多 0.15 秒寫一次
     if (now - lastStTxt > 150 || me.plan?.kind === 'hop') { lastStTxt = now; const stTxt = `${me.mode} ${me.anim} ${Math.round(me.x)},${Math.round(me.foot)}`; if (host.dataset.state !== stTxt) host.dataset.state = stTxt; }
     stepPlaced(dt);
@@ -3065,6 +3102,7 @@
     if (msg?.type === 'visit') return void tryVisit(true);
     if (msg?.type === 'nag') { stopPlan(); todoNag(new Date(msg.at)); return void reply(st.todoNag || null); }   // 測試用：在某個時間點跑一次待辦提醒
     if (msg?.type === 'bar') { barAt = 0; floorY(); return void reply(bar && { ...bar, room: barRoom() }); }   // 測試用：底部的框
+    if (msg?.type === 'anim') { interrupt(); animRec = []; once(msg.a, () => once(msg.then || 'look')); setTimeout(() => { reply(animRec); animRec = null; }, msg.ms || 2500); return true; }   // 測試用：播一個動作再接一個，回畫過的格子
     if (msg?.type === 'up') { if (me.mode === 'free' && !me.surface) { interrupt(); tryJumpUp(); } return; }   // 測試用：從地上往上
     if (msg?.type === 'hop') { if (me.mode === 'free' && me.surface) { interrupt(); hopUp(); } return; }   // 測試用：往上爬一層   // 測試用：好朋友馬上來
     if (msg?.type === 'trick') {   // 測試用：馬上做某個招式

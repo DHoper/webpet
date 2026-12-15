@@ -142,6 +142,8 @@ def build():
         print(unit, len(counts), 'anims', info.get('colours', ''))
     with open(os.path.join(EXT, 'sprites', 'atlas.json'), 'w') as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
+    import settle   # 動作收尾：哪些動作最後一格沒站回來，換動作時要補過渡
+    settle.main()
 
 
 if __name__ == '__main__':
