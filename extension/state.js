@@ -189,6 +189,7 @@
       n.mood = clamp(n.mood - (4 + (n.hunger < 25 ? 4 : 0)) * h);
       n.energy = clamp(n.energy + (p.sleeping ? 22 : -5) * h);
     }
+    globalThis.WEBPET_HOME?.autoFeed?.(s);   // 自動餵食器：先吃飽再上工
     globalThis.WEBPET_HOME?.tick(s, now);   // 家裡的動物照進度生產
     globalThis.WEBPET_WORLD?.workTick?.(s, now);   // 工坊：時間到的做好
     globalThis.WEBPET_ANGLE?.tick(s, now);  // 垂釣：有魚上鉤、沒人收就跑掉

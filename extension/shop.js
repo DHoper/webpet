@@ -37,6 +37,7 @@ globalThis.WEBPET_ITEMS = {
   hammock: { name: '小吊床', kind: 'home', use: 'bed', price: 2000, once: true, desc: '搖啊搖，睡得更香' },
   mat: { name: '野餐墊', kind: 'home', use: 'seat', price: 600, once: true, desc: '坐在上面曬太陽' },
   tank: { name: '魚缸', kind: 'tool', price: 1500, once: true, desc: '養釣到的魚，在牧場打開' },
+  feeder: { name: '自動餵食器', kind: 'tool', price: 1200, once: true, desc: '在家的動物餓了會自己吃背包裡的基本飼料（不會動你的最愛），記得補飼料' },
   onsen: { name: '溫泉桶', kind: 'home', use: 'bath', price: 2500, once: true, desc: '水豚泡湯專用，其他動物也會去泡' },
   pool: { name: '小泳池', kind: 'home', use: 'bath', price: 1800, once: true, desc: '企鵝、水豚最愛，大家都能泡' },
   // 收集品（賣掉換小魚乾）
@@ -205,7 +206,7 @@ globalThis.WEBPET_ACH_SRC = (id, active) => {
 };
 
 // 第一版商店上架的東西（其他的等對應動物開放再上架）
-globalThis.WEBPET_SHOP = ['kibble', 'greens', 'fishfood', 'worm', 'lure', 'mealworm', 'shrimp', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'frisbee', 'mousetoy', 'duck', 'pompom', 'bed', 'cushion', 'box', 'hammock', 'mat', 'onsen', 'pool', 'tank'];
+globalThis.WEBPET_SHOP = ['kibble', 'greens', 'fishfood', 'feeder', 'worm', 'lure', 'mealworm', 'shrimp', 'can', 'fish', 'bone', 'treat', 'carrot', 'fruit', 'hay', 'corn', 'leaf', 'bamboo', 'seeds', 'ball', 'yarn', 'frisbee', 'mousetoy', 'duck', 'pompom', 'bed', 'cushion', 'box', 'hammock', 'mat', 'onsen', 'pool', 'tank'];
 // 玩具和小窩：放到網頁上之後，寵物會自己去用
 globalThis.WEBPET_PLACEABLE = { ball: 'toy', yarn: 'toy', frisbee: 'toy', mousetoy: 'toy', duck: 'toy', pompom: 'toy', bed: 'home', cushion: 'home', box: 'home', hammock: 'home', mat: 'home', onsen: 'home', pool: 'home' };
 

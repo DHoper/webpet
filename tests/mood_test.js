@@ -44,6 +44,19 @@ p.playedAt = 0; p.needs.energy = 5; ok(HM.play(s, 'cat_grey').sleepy, '太睏玩
   t.inv = { greens: 2, milk: 5 }; r = HM.careAll(t);
   ok(r.n >= 1 && !r.hungry && t.inv.greens === 1, '全部照顧用基本飼料');
 }
+// 自動餵食器
+{
+  const t = S.fresh(); t.owned.cat_grey = S.newPet('cat_grey', 'adult'); t.owned.cow = S.newPet('cow', 'adult'); t.active = 'cat_grey';
+  t.coins = 5000; t.inv = { greens: 3, carrot: 3 };
+  ok(S.buy(t, 'feeder') && !S.buy(t, 'feeder'), '餵食器只買一次');
+  t.owned.cow.needs.hunger = 10; t.owned.cat_grey.needs.hunger = 10;
+  HM.autoFeed(t);
+  ok(t.inv.greens === 1 && t.inv.carrot === 3 && t.owned.cow.needs.hunger > 50, '在家的自己吃基本飼料，最愛的不動');
+  ok(t.owned.cat_grey.needs.hunger === 10, '放出來的那隻不會被自動餵');
+  t.owned.cow.needs.hunger = 10; t.inv = { feeder: 1 }; ok(HM.autoFeed(t) === 0, '沒飼料就不吃');
+  const u = S.fresh(); u.owned.cow = S.newPet('cow', 'adult'); u.owned.cow.needs.hunger = 10; u.inv = { greens: 5 };
+  ok(HM.autoFeed(u) === 0, '沒買餵食器不會自己吃');
+}
 // 親密度
 {
   const q = { love: 0 };

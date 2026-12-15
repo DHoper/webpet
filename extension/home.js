@@ -212,5 +212,16 @@
     return { n, hungry, lack };
   }
 
-  globalThis.WEBPET_HOME = { atHome, bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, baseFood, careAll, needs, usable, whyNot, useOn };
+  // 自動餵食器：在家的動物餓了（< 50）就從背包拿基本飼料吃，一次最多兩份；回吃了幾份
+  function autoFeed(s, hooks) {
+    if (!(s.inv?.feeder > 0)) return 0;
+    let n = 0;
+    for (const [id, p] of Object.entries(s.owned)) {
+      if (!atHome(s, id) || s.explore?.trip?.pet === id) continue;   // 出門旅行的不在家
+      for (let k = 0; k < 2 && p.needs.hunger < 50; k++) { if (!feed(s, id, hooks, true)?.food) break; n++; }
+    }
+    if (n) s.feederLog = { t: Date.now(), n: (s.feederLog?.n || 0) + n };
+    return n;
+  }
+  globalThis.WEBPET_HOME = { autoFeed, atHome, bestFriend, FR, pairKey, MAKE, CAP, makeOf, working, tick, nextIn, collect, collectAll, feed, bath, play, rub, baseFood, careAll, needs, usable, whyNot, useOn };
 })();
