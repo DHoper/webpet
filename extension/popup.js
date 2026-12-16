@@ -731,6 +731,8 @@ function goTab(name) {
 for (const t of document.querySelectorAll('.tabs [role="tab"]')) t.addEventListener('click', () => goTab(t.dataset.tab));
 for (const b of document.querySelectorAll('[data-goto]')) b.addEventListener('click', () => goTab(b.dataset.goto));
 $('open-settings').addEventListener('click', () => goTab('settings'));
+// 版本：回報問題時對得上是哪一版；從商店裝的有 update_url，自己載入的是本機版
+{ const m = chrome.runtime.getManifest(); $('ver').textContent = `點點生活 v${m.version}・${m.update_url ? '商店版' : '本機版'}`; }
 // 存檔備份：換電腦、重裝擴充功能前先匯出；匯入前會再問一次
 $('bk-export').addEventListener('click', async () => {
   const sync = await chrome.storage.sync.get('webpet_settings');

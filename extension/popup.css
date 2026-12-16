@@ -1228,3 +1228,5 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dig-energy.gain { animation: diggain .9s ease-out; }
 @keyframes diggain { 0%, 40% { background: #CFEFFF; box-shadow: 0 0 0 2px #4C9AD6; } 100% { background: transparent; box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .dig-float { animation-duration: 2.4s; } }
+
+.ver { margin: 10px 0 4px; text-align: center; font: 11px/1 var(--wp-px); color: var(--wp-sub); user-select: text; }
