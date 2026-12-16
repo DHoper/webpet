@@ -55,7 +55,7 @@ const hooks = {
   coins: () => bumpCoins(),
   achievement: (a) => reward(`解鎖成就：${a.name}`, { sub: a.desc, coins: WEBPET_ACH_PRIZE(a), items: a.gift || {} }),
   grew: (id) => toast(`${nameOf(id)}長大了！ +${EARN.grow}`),
-  hatched: (n) => toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`),
+  hatched: (n) => { nestFx = Date.now(); toast(`孵出${n > 1 ? ` ${n} 隻` : '一隻'}小雞了！`); },
 };
 
 let toastT = 0;
@@ -913,6 +913,8 @@ function renderPets() {
       sw.appendChild(b);
     }
   }
+  renderNest();
+  renderDen();
   // 領養
   const ad = $('adopt');
   ad.innerHTML = '';
@@ -934,6 +936,57 @@ function renderPets() {
     b.addEventListener('click', () => animalSheet(id, { adopt: true }));   // 先看清楚這隻是什麼樣子，再按領養
     ad.appendChild(b);
   }
+}
+
+// ---------- 母雞的孵蛋窩（只在看母雞時出現）----------
+let nestFx = 0;
+function renderNest() {
+  const box = $('nest'), hen = st.owned.hen;
+  box.hidden = V() !== 'hen' || !hen;
+  if (box.hidden) return;
+  const young = !ST.henAdult(st), n = ST.chicksOf(st), max = ST.MAX_CHICKS, full = n >= max;
+  const e = (st.eggs || [])[0], eggs = st.inv.egg || 0, now = Date.now();
+  const fx = now - nestFx < 1800;
+  let title, sub = '', k = 0, btn = '';
+  if (young) { title = '母雞長大才會孵蛋'; sub = '長大後會在網頁上下蛋，放進窩裡就會孵出小雞跟著牠走'; }
+  else if (e) {
+    k = Math.min(1, (now - e.at) / (e.hatch - e.at));
+    const mins = Math.max(1, Math.ceil((e.hatch - now) / 60000)), h = Math.floor(mins / 60), m = mins % 60;
+    title = k > 0.85 ? '快孵出來了！' : k > 0.6 ? '蛋殼裂開了' : '孵蛋中';
+    sub = `還要 ${h ? `${h} 小時 ` : ''}${m || !h ? `${m} 分鐘` : ''}`;
+  } else if (fx) { title = '孵出來了！'; sub = '小雞會跟著母雞在網頁上走'; }
+  else if (full) { title = '小雞滿了'; sub = `母雞最多帶 ${max} 隻`; }
+  else { title = '窩是空的'; sub = eggs ? `背包有 ${eggs} 顆雞蛋，3 小時孵一隻` : '母雞會在網頁上下蛋，撿到就能孵'; btn = `<button type="button" class="btn px sm primary" id="nest-put"><img src="${icon('egg')}" alt="">放一顆蛋</button>`; }
+  const egg = e ? `<span class="nest-egg${k > 0.85 ? ' wob' : ''}"><img src="${icon('egg')}" alt="">${k > 0.6 ? `<img class="crk" src="${icon('eggcrack')}" alt="">` : ''}</span>`
+    : fx ? `<span class="nest-egg hatch"><img src="${icon('egg')}" alt=""></span>` : '';
+  const slots = Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}${fx && i === n - 1 ? ' pop' : ''}"><img src="${icon('chickling')}" alt=""></i>`).join('');
+  box.className = `nest px${young ? ' locked' : ''}`;
+  box.innerHTML = `<span class="colours-label">孵蛋窩</span>
+    <div class="nest-row"><div class="nest-pit">${egg}<img class="nest-straw" src="${icon('nest')}" alt=""></div>
+      <div class="nest-info"><b>${title}</b>${e ? `<div class="pbar sm"><span style="width:${Math.round(k * 100)}%"></span></div>` : ''}<small>${sub}</small>${btn}</div></div>
+    <div class="nest-chicks" title="跟著母雞的小雞 ${n}/${max}">${slots}<small>${n}/${max}</small></div>`;
+  const b = $('nest-put');
+  if (b) {
+    lock(b, !eggs, '背包沒有雞蛋');
+    b.onclick = () => { if (!ST.incubate(st)) return; save(); render(); toast('蛋放進窩裡了，3 小時後孵出小雞'); };
+  }
+  if (fx) setTimeout(() => { if (Date.now() - nestFx >= 1800) renderNest(); }, 1900);
+}
+
+// ---------- 網頁擺設：小窩和玩具擺在網頁底部，牠會自己去用 ----------
+function renderDen() {
+  const box = $('den'), keys = Object.keys(PLACEABLE).sort((a, b) => (PLACEABLE[a] === 'home' ? 0 : 1) - (PLACEABLE[b] === 'home' ? 0 : 1));
+  const on = (k) => st.placed.find((x) => x.item === k), own = (k) => on(k) || st.inv[k] > 0;
+  const nOn = st.placed.filter((x) => PLACEABLE[x.item]).length;
+  box.innerHTML = `<div class="den-h"><span class="colours-label">網頁擺設</span><small>${nOn ? `擺了 ${nOn} 件・在網頁上按住可以拖去別的地方` : '買來的小窩、玩具會擺在網頁底部，牠會自己去用'}</small></div>
+    <div class="den-grid">${keys.map((k) => { const it = ITEMS[k], p = on(k), o = own(k);
+      return `<button type="button" class="den-t${p ? ' on' : o ? '' : ' no'}" data-den="${k}" title="${it.name}：${it.desc}${p ? '（點一下收起來）' : o ? '（點一下擺出來）' : ''}"><img src="${icon(k)}" alt=""><b>${it.name}</b><small>${p ? '擺著' : o ? '收著' : `<span class="price">${COIN}${it.price}</span>`}</small></button>`; }).join('')}</div>`;
+  for (const b of box.querySelectorAll('[data-den]')) b.onclick = () => {
+    const k = b.dataset.den, p = on(k), it = ITEMS[k];
+    if (p) { ST.pickup(st, p.id); save(); render(); toast(`${it.name}收起來了`); }
+    else if (st.inv[k] > 0) { ST.place(st, k, 0.15 + Math.random() * 0.7); save(); render(); toast(`${it.name}擺到網頁上了`); }
+    else { shopFilter = PLACEABLE[k]; goTab('shop'); }
+  };
 }
 
 // ---------- 商店 ----------
@@ -1410,8 +1463,9 @@ function renderShop() {
       btn.addEventListener('click', () => {
         if (btn.getAttribute('aria-disabled') === 'true') return;
         if (!ST.buy(st, k)) return toast('小魚乾不夠');
+        const put = PLACEABLE[k] && ST.place(st, k, 0.15 + Math.random() * 0.7);   // 玩具、小窩：買了直接擺到網頁上
         save(); render();
-        toast(PLACEABLE[k] ? `買了${it.name}，到背包把它放到網頁上` : `買了${it.name}`);
+        toast(put ? `${it.name}擺到網頁上了，在網頁上按住可以拖去別的地方` : `買了${it.name}`);
       });
       shopEls.set(k, { li, btn, have: li.querySelector('.have'), key: '' });
       frag.appendChild(li);
@@ -1609,11 +1663,6 @@ function renderBag() {
     } else if (it.kind === 'bait') {
       add(st.bait === r.k ? '掛著' : '掛這個', () => { st.bait = r.k; save(); render(); toast(`釣魚時掛${it.name}`); }, st.bait === r.k);
     } else if (it.kind === 'loot') {
-      if (r.k === 'egg' && st.owned.hen) {
-        const young = !ST.henAdult(st), full = ST.chicksOf(st) >= ST.MAX_CHICKS, busy = st.eggs.length > 0;
-        add('孵蛋', () => { if (!ST.incubate(st)) return; save(); render(); toast('放進孵蛋窩了，3 小時後孵出小雞'); });
-        if (young || full || busy) lock(acts.lastChild, true, young ? '母雞長大才會孵蛋' : full ? '母雞身邊的小雞已經滿了' : '一次孵一顆，等這顆孵出來');
-      }
       add(`賣 <span class="price">${COIN}${WD.priceOf(st, r.k)}</span>`, () => { WD.sell(st, r.k, 1, hooks); save(); render(); }, false, false);
     }
     box.appendChild(li);
@@ -1628,14 +1677,7 @@ function renderBag() {
       box.appendChild(li);
     }
   }
-  for (const e of st.eggs || []) {
-    const li = document.createElement('li');
-    const left = Math.max(0, e.hatch - Date.now());
-    const mins = Math.ceil(left / 60000), h = Math.floor(mins / 60), m = mins % 60;
-    li.innerHTML = `<img src="${icon('egg')}" alt=""><div><b>孵蛋中</b><small class="egg-time">還要 ${h ? `${h} 小時 ` : ''}${m || !h ? `${m} 分鐘` : ''}，孵出來的小雞會跟著母雞</small></div><div class="acts"></div>`;
-    box.appendChild(li);
-  }
-  $('bag-empty').hidden = rows.length > 0 || (st.eggs || []).length > 0;
+  $('bag-empty').hidden = rows.length > 0;
 }
 
 // ---------- 釣魚、魚缸、圖鑑 ----------
