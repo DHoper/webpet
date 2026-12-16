@@ -696,7 +696,8 @@ const GROUPS = {
 const lastSub = { items: 'bag', ranch: 'farm', explore: 'fish', task: 'todo' };
 // 要長大的動物才能做的：還沒有就先鎖著，點了告訴你差什麼
 const adults = () => Object.values(st?.owned || {}).filter((p) => p.stage !== 'baby').length;
-const SUB_LOCK = { trip: () => (adults() < 2 ? '要有兩隻長大的動物才能旅行：一隻陪你，一隻出門' : '') };
+// 旅行：跟 EX.canGo 同一個條件（陪你的那隻以外，有一隻長大的就能出門）；已經有動物在外面就一定要能進去看
+const SUB_LOCK = { trip: () => (st?.explore?.trip || globalThis.WEBPET_EXPLORE?.travelers(st || { owned: {} }).length ? '' : '要有一隻長大的動物在家才能旅行：陪你的那隻以外，再一隻出門') };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
 let topTab = 'pets';
 function goTab(name) {
