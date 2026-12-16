@@ -439,11 +439,11 @@ function renderCard() {
   }
   // 做好的東西：收下，或下一份還要多久
   const HMm = globalThis.WEBPET_HOME.makeOf(id), prod = $('prod');
-  prod.innerHTML = '';
-  if (HMm && !baby) {
+  if (!(HMm && !baby)) setHtml(prod, '');
+  else {
     const ik = HMm.coins ? 'coin' : HMm.fish ? 'fish' : HMm.item || 'treasure';
-    if (p.home?.n) { prod.innerHTML = `<button class="prod-btn"><img src="${ICON(ik)}" alt="">×${p.home.n} 收下</button>`; prod.firstChild.addEventListener('click', () => { const g = globalThis.WEBPET_HOME.collect(st, id, hooks); if (g) { save(); render(); reward(`收下${nameOf(id)}做的東西`, { coins: g.coins, items: g.items, fish: g.fish.length }); } }); }
-    else { const t = globalThis.WEBPET_HOME.nextIn(st, id); prod.innerHTML = `<span class="prod-wait"><img src="${ICON(ik)}" alt="">${t == null ? '停工中' : `${fmtLeft(t)}後`}</span>`; }
+    if (p.home?.n) { if (setHtml(prod, `<button class="prod-btn"><img src="${ICON(ik)}" alt="">×${p.home.n} 收下</button>`)) prod.firstChild.addEventListener('click', () => { const g = globalThis.WEBPET_HOME.collect(st, id, hooks); if (g) { save(); render(); reward(`收下${nameOf(id)}做的東西`, { coins: g.coins, items: g.items, fish: g.fish.length }); } }); }
+    else { const t = globalThis.WEBPET_HOME.nextIn(st, id); setHtml(prod, `<span class="prod-wait"><img src="${ICON(ik)}" alt="">${t == null ? '停工中' : `${fmtLeft(t)}後`}</span>`); }
   }
   const n = out ? st.poops.length : 0;
   const alerts = [];
@@ -859,21 +859,18 @@ const applySubDots = () => { for (const b of $('subtabs').children) b.classList.
 function renderStrip() {
   const box = $('pet-strip');
   let needCare = 0, ready = 0;
-  box.innerHTML = '';
+  // 一直重畫時（網頁上在摸、在餵）內容沒變就不重建，縮圖才不會閃
+  let html = '';
   // 放出來的那隻排第一個，其他照領養順序
   for (const [id, p] of Object.entries(st.owned).sort(([a], [b]) => (b === st.active) - (a === st.active))) {
     const w = HM.needs(p, HM.atHome(st, id)), want = w.hungry || w.dirty || w.sad, n = p.home?.n || 0;
     if (want) needCare++;
     ready += n;
-    const b = document.createElement('button');
-    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === V()));
-    b.className = `ps${id === st.active && settings.enabled ? ' out' : ''}${st.explore?.trip?.pet === id ? ' away' : ''}`;
-    b.title = [nameOf(id), id === st.active && settings.enabled ? '在網頁上' : st.explore?.trip?.pet === id ? '旅行中' : '', w.hungry ? '餓了' : w.dirty ? '髒了' : w.sad ? '心情不好' : '', n ? `做好 ${n} 份` : ''].filter(Boolean).join('・');
-    b.innerHTML = `<img src="${petThumb(id)}" alt="${nameOf(id)}">${n ? `<em>${n}</em>` : want ? '<i></i>' : ''}`;
-    b.addEventListener('click', () => { viewId = id; render(); });
-    box.appendChild(b);
+    const title = [nameOf(id), id === st.active && settings.enabled ? '在網頁上' : st.explore?.trip?.pet === id ? '旅行中' : '', w.hungry ? '餓了' : w.dirty ? '髒了' : w.sad ? '心情不好' : '', n ? `做好 ${n} 份` : ''].filter(Boolean).join('・');
+    html += `<button role="tab" data-ps="${id}" aria-selected="${id === V()}" class="ps${id === st.active && settings.enabled ? ' out' : ''}${st.explore?.trip?.pet === id ? ' away' : ''}" title="${esc(title)}"><img src="${petThumb(id)}" alt="${esc(nameOf(id))}">${n ? `<em>${n}</em>` : want ? '<i></i>' : ''}</button>`;
   }
-  box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (!box._bound) { box._bound = true; box.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b) { viewId = b.dataset.ps; render(); } }); }
+  if (setHtml(box, html)) box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   requestAnimationFrame(stripEdges);
   $('care-all').innerHTML = `${ic('heart', 's')}${needCare || ''}`;
   lock($('care-all'), !needCare, '大家都好好的');
@@ -920,10 +917,14 @@ function renderPets() {
   renderDen();
   // 領養
   const ad = $('adopt');
-  ad.innerHTML = '';
   const left = READY.filter((id) => !st.owned[id]);
   // 錢不夠時先收起來（新手一進來不要一整片灰掉的動物）；點標題展開
   const poorAll = st.coins < ST.adoptPrice(st), open = adoptOpen ?? !poorAll;
+  // 摸摸、餵食時存檔一直在變，整個小視窗跟著重畫：領養區內容沒變就不要重建（不然圖會一直閃）
+  const adKey = `${left.join()}|${ST.adoptPrice(st)}|${poorAll}|${open}|${Math.min(st.coins, ST.adoptPrice(st))}`;
+  if (ad._key === adKey) return;
+  ad._key = adKey;
+  ad.innerHTML = '';
   const at = $('adopt-title');
   at.hidden = !left.length;
   at.innerHTML = `<button type="button" class="adopt-tg" aria-expanded="${open}">領養<small class="price">${COIN}${ST.adoptPrice(st)}</small>${poorAll ? `<small class="short">還差 ${ST.adoptPrice(st) - st.coins}</small>` : ''}${ic(open ? 'minus' : 'plus', 's')}</button>`;
@@ -941,6 +942,8 @@ function renderPets() {
   }
 }
 
+// 內容一樣就不重寫（重寫會讓圖片重新載入、閃一下）；有寫回傳 true
+function setHtml(el, html) { if (el._html === html) return false; el._html = html; el.innerHTML = html; return true; }
 // ---------- 母雞的孵蛋窩（只在看母雞時出現）----------
 let nestFx = 0;
 function renderNest() {
@@ -964,10 +967,10 @@ function renderNest() {
     : fx ? `<span class="nest-egg hatch"><img src="${icon('egg')}" alt=""></span>` : '';
   const slots = Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}${fx && i === n - 1 ? ' pop' : ''}"><img src="${icon('chickling')}" alt=""></i>`).join('');
   box.className = `nest px${young ? ' locked' : ''}`;
-  box.innerHTML = `<span class="colours-label">孵蛋窩</span>
+  setHtml(box, `<span class="colours-label">孵蛋窩</span>
     <div class="nest-row"><div class="nest-pit">${egg}<img class="nest-straw" src="${icon('nest')}" alt=""></div>
       <div class="nest-info"><b>${title}</b>${e ? `<div class="pbar sm"><span style="width:${Math.round(k * 100)}%"></span></div>` : ''}<small>${sub}</small>${btn}</div></div>
-    <div class="nest-chicks" title="跟著母雞的小雞 ${n}/${max}">${slots}<small>${n}/${max}</small></div>`;
+    <div class="nest-chicks" title="跟著母雞的小雞 ${n}/${max}">${slots}<small>${n}/${max}</small></div>`);
   const b = $('nest-put');
   if (b) {
     lock(b, !eggs, '背包沒有雞蛋');
@@ -981,9 +984,9 @@ function renderDen() {
   const box = $('den'), keys = Object.keys(PLACEABLE).sort((a, b) => (PLACEABLE[a] === 'home' ? 0 : 1) - (PLACEABLE[b] === 'home' ? 0 : 1));
   const on = (k) => st.placed.find((x) => x.item === k), own = (k) => on(k) || st.inv[k] > 0;
   const nOn = st.placed.filter((x) => PLACEABLE[x.item]).length;
-  box.innerHTML = `<div class="den-h"><span class="colours-label">網頁擺設</span><small>${nOn ? `擺了 ${nOn} 件・在網頁上按住可以拖去別的地方` : '買來的小窩、玩具會擺在網頁底部，牠會自己去用'}</small></div>
+  if (!setHtml(box, `<div class="den-h"><span class="colours-label">網頁擺設</span><small>${nOn ? `擺了 ${nOn} 件・在網頁上按住可以拖去別的地方` : '買來的小窩、玩具會擺在網頁底部，牠會自己去用'}</small></div>
     <div class="den-grid">${keys.map((k) => { const it = ITEMS[k], p = on(k), o = own(k);
-      return `<button type="button" class="den-t${p ? ' on' : o ? '' : ' no'}" data-den="${k}" title="${it.name}：${it.desc}${p ? '（點一下收起來）' : o ? '（點一下擺出來）' : ''}"><img src="${icon(k)}" alt=""><b>${it.name}</b><small>${p ? '擺著' : o ? '收著' : `<span class="price">${COIN}${it.price}</span>`}</small></button>`; }).join('')}</div>`;
+      return `<button type="button" class="den-t${p ? ' on' : o ? '' : ' no'}" data-den="${k}" title="${it.name}：${it.desc}${p ? '（點一下收起來）' : o ? '（點一下擺出來）' : ''}"><img src="${icon(k)}" alt=""><b>${it.name}</b><small>${p ? '擺著' : o ? '收著' : `<span class="price">${COIN}${it.price}</span>`}</small></button>`; }).join('')}</div>`)) return;
   for (const b of box.querySelectorAll('[data-den]')) b.onclick = () => {
     const k = b.dataset.den, p = on(k), it = ITEMS[k];
     if (p) { ST.pickup(st, p.id); save(); render(); toast(`${it.name}收起來了`); }
