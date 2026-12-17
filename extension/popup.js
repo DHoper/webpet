@@ -1405,55 +1405,100 @@ function gearSheet(c) {
     return `<li class="${i < t ? 'got' : i === t ? 'next' : ''}"><img src="${icon(id)}" alt=""><span><b>${it.name}${i < t ? '<em>有了</em>' : ''}</b><small>${it.desc}</small><small class="how">${shop ? '' : '鍛造 '}${how}${lv ? `・牧場 ${lv} 級` : ''}</small></span></li>`;
   }).join('');
   const nx = g.tiers[t], forgeNext = nx && WD.FORGE.some((x) => x.id === nx);
-  const el = sheet(`<div class="iv-head"><div><b>${g.name}</b><small>第 ${t}/${g.tiers.length} 階</small></div></div><ul class="gr-tiers">${rows}</ul>${nx ? `<button class="btn px primary" data-go>${forgeNext ? '去鍛造' : '去商店'}</button>` : ''}`);
+  const el = sheet(`<div class="iv-head"><div><b>${g.name}</b><small>第 ${t}/${g.tiers.length} 階</small></div></div><ul class="gr-tiers">${rows}</ul>${nx && !(forgeNext && tab === 'craft' && craftMode === 'forge') ? `<button class="btn px primary" data-go>${forgeNext ? '去鍛造' : '去商店'}</button>` : ''}`);
   el.querySelector('[data-go]')?.addEventListener('click', () => { el.close(); if (forgeNext) { craftMode = 'forge'; renderCraft(); } else { shopFilter = 'gear'; goTab('shop'); } });
+}
+// 工坊／廚房。版面：
+//   廚房、加工：現在能做的在上面（能做的 → 缺材料的 → 缺工具的）；牧場等級還不夠的，每一級收成一行，點開才列出來
+//   鍛造：熔爐（礦 → 錠）＋每條裝備一列、只列「下一階」（點那列看整條每一階），依用途分釣魚／挖掘／牧場
+const craftOpenLv = new Set();
+const SMELT = new Set(['ingot', 'ingot_cu', 'ingot_ag', 'ingot_au', 'ingot_mi']);
+const GEAR_GROUPS = [['釣魚', ['rod', 'reel', 'float']], ['挖掘', ['shovel', 'lamp', 'hammer', 'boots']], ['牧場、廚房', ['can', 'sprinkler', 'hoe', 'shears', 'pot']]];
+// 缺的材料點一下去拿
+const CRAFT_SRC = { ore: 'dig', twig: 'dig', clover: 'dig', salt: 'supply', sugar: 'supply', chain: 'supply' };
+const CRAFT_MAKER = { egg: 'hen', milk: 'cow', wool: 'sheep', fleece: 'alpaca' };   // 動物產的：還沒養就去領養
+const CRAFT_SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養', gem: '去敲原石', supply: '去小舖進貨' };
+const craftSrcOf = (k) => CRAFT_MAKER[k] ? (st.owned[CRAFT_MAKER[k]] ? '' : 'pets')
+  : CRAFT_SRC[k] || (ITEMS[k]?.price && SHOP.includes(k) ? 'shop' : Object.values(WD.CROPS).some((c) => c.item === k) ? 'farm' : '');
+// 一道食譜一列。o.name／o.sub 換掉標題和小字，o.open 換掉點整列的動作
+function recipeRow(r, o = {}) {
+  const it = ITEMS[r.id], c = WD.canMake(st, r);
+  const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !WD.hasGear(st, r.gear));
+  const li = document.createElement('li');
+  li.addEventListener('click', (ev) => { if (!hitButton(ev)) (o.open || (() => showItem(r.id)))(); });
+  li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
+  const needs = Object.entries(r.need).map(([k, n]) => {
+    // 要幾個寫在名字後面；不夠的只換顏色，有幾個放在提示裡（多寫字會換行，煮完一道整排就跳）
+    const any = WD.ANY_NAME[k], pool = WD.anyOf(st, k);
+    const have = pool ? pool.reduce((t, x) => t + st.inv[x], 0) : st.inv[k] || 0, ok = have >= n, go = !ok && !lockedLv && (any ? 'gem' : craftSrcOf(k));
+    const txt = `<img src="${icon(any ? any[1] : k)}" alt="">${any ? any[0] : ITEMS[k]?.name} ×${n}`;
+    return go ? `<button type="button" class="lack" data-src="${go}" title="有 ${have}・${CRAFT_SRC_NAME[go]}">${txt}</button>` : `<span class="${ok ? '' : 'lack'}" title="有 ${have}">${txt}</span>`;
+  });
+  if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}`;
+    needs.push(have >= r.fish ? `<span title="有 ${have}">${t}</span>` : lockedLv ? `<span class="lack" title="有 ${have}">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="有 ${have}・去釣">${t}</button>`); }
+  const sub = o.sub ?? (craftMode === 'work' && WEBPET_STORE.kindOf(r.id) ? `店裡約 ${WEBPET_STORE.ref(st, r.id)}` : it.sell ? `賣 ${it.sell}` : '');
+  li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${o.name || it.name}</b>${sub ? `<small>${sub}</small>` : ''}<div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
+  const b = document.createElement('button');
+  b.className = 'btn px sm' + (c.ok ? ' primary' : '');
+  b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
+  lock(b, !c.ok, c.why);
+  b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}${st.lastThrift ? `，${nameOf(st.active)}省下一份${ITEMS[st.lastThrift]?.name}` : ''}`); });
+  li.querySelector('.acts').appendChild(b);
+  for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => { if (g.dataset.src === 'supply') goStore('buy'); else goTab(g.dataset.src); });
+  return li;
+}
+// 裝備一條一列：只看下一階；滿了就寫滿級
+function gearRow(c) {
+  const g = WD.GEAR[c], t = WD.tier(st, c), n = g.tiers.length, nx = g.tiers[t], r = nx && WD.FORGE.find((x) => x.id === nx);
+  const open = () => gearSheet(c);
+  if (r) return recipeRow(r, { name: `${g.name}・${ITEMS[nx].name}`, sub: `第 ${t + 1}/${n} 階・${ITEMS[nx].desc}`, open });
+  const li = document.createElement('li'), id = nx || g.tiers[n - 1];
+  li.className = nx ? '' : 'owned';
+  li.addEventListener('click', (ev) => { if (!hitButton(ev)) open(); });
+  li.innerHTML = `<img src="${icon(id)}" alt=""><div><b>${g.name}・${ITEMS[id].name}</b><small>${nx ? `第 ${t + 1}/${n} 階・${ITEMS[id].desc}` : `${n}/${n} 階・${ITEMS[id].desc}`}</small></div><div class="acts"></div>`;
+  const b = document.createElement('button');
+  b.className = 'btn px sm';
+  if (nx) { b.innerHTML = `商店 <span class="price">${COIN}${ITEMS[nx].price}</span>`; b.addEventListener('click', () => { shopFilter = 'gear'; goTab('shop'); }); }
+  else { b.textContent = '滿級'; lock(b, true, '這條已經是最高階'); }
+  li.querySelector('.acts').appendChild(b);
+  return li;
 }
 function renderCraft() {
   for (const b of $('craft-seg').children) { b.setAttribute('aria-checked', String(b.dataset.mode === craftMode)); b.hidden = b.dataset.mode === 'cook'; }
   $('craft-seg').hidden = craftMode === 'cook';
   const ul = $('recipes');
   ul.innerHTML = '';
-  const list = craftMode === 'cook' ? WD.RECIPES : craftMode === 'work' ? WD.WORKS : WD.FORGE;
-  // 鍛造：最上面一排是我的裝備（每一條現在第幾階）
-  const gs = $('gear-strip'); gs.hidden = craftMode !== 'forge';
+  const lvNow = WD.level(st);
+  const sect = (t, sub = '') => { const h = document.createElement('li'); h.className = 'sect'; h.innerHTML = `${t}${sub ? `<small>${sub}</small>` : ''}`; ul.appendChild(h); };
+  // 能做的 → 缺材料的 → 缺工具的 → 已經有的
+  const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : r.gear && !WD.hasGear(st, r.gear) ? 2 : 1; };
+  const sorted = (rs) => rs.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  const yarn = WD.FORGE.find((r) => r.id === 'yarn');   // 毛線球是羊毛做的玩具：放加工，不放鍛造
   if (craftMode === 'forge') {
-    gs.innerHTML = Object.entries(WD.GEAR).map(([c, g]) => { const t = WD.tier(st, c), id = g.tiers[Math.max(0, t - 1)]; return `<button type="button" data-chain="${c}" class="${t ? '' : 'none'}${t === g.tiers.length ? ' max' : ''}" title="${g.name}"><img src="${icon(id)}" alt=""><span>${g.name}</span><small>${t}/${g.tiers.length}</small></button>`; }).join('');
-    for (const b of gs.querySelectorAll('[data-chain]')) b.addEventListener('click', () => gearSheet(b.dataset.chain));
+    sect('熔爐', '礦石煉成錠，裝備用錠打');
+    for (const r of sorted(WD.FORGE.filter((x) => SMELT.has(x.id)))) ul.appendChild(recipeRow(r, r.alt ? { name: `${ITEMS[r.id].name}（用${ITEMS[r.alt].name}）` } : {}));
+    const left = Object.keys(WD.GEAR).filter((c) => !GEAR_GROUPS.some(([, cs]) => cs.includes(c)));   // 之後新加的裝備沒分組也會列出來
+    for (const [name, chains] of [...GEAR_GROUPS, ...(left.length ? [['其他裝備', left]] : [])]) {
+      sect(name, '點一列看每一階');
+      for (const c of chains) if (WD.GEAR[c]) ul.appendChild(gearRow(c));
+    }
+    const rest = WD.FORGE.filter((x) => !SMELT.has(x.id) && !WD.CHAIN_OF[x.id] && x !== yarn);
+    if (rest.length) { sect('其他'); for (const r of sorted(rest)) ul.appendChild(recipeRow(r)); }
+    return;
   }
-  // 能做的排前面，再來是還缺材料的，鎖住的、已經有的放最後
-  const rank = (r) => { const c = WD.canMake(st, r); return c.ok ? 0 : c.done ? 3 : (r.lv && WD.level(st) < r.lv) || (r.gear && !WD.hasGear(st, r.gear)) || /要先有/.test(c.why || '') ? 2 : 1; };
-  const order = list.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
-  // 缺的材料點一下去拿
-  const SRC = { ore: 'dig', twig: 'dig', clover: 'dig', salt: 'supply', sugar: 'supply', chain: 'supply' };
-  const MAKER = { egg: 'hen', milk: 'cow', wool: 'sheep', fleece: 'alpaca' };   // 動物產的：還沒養就去領養
-  const srcOf = (k) => MAKER[k] ? (st.owned[MAKER[k]] ? '' : 'pets')
-    : SRC[k] || (ITEMS[k]?.price && SHOP.includes(k) ? 'shop' : Object.values(WD.CROPS).some((c) => c.item === k) ? 'farm' : '');
-  const SRC_NAME = { dig: '去挖', farm: '去種', shop: '去買', fish: '去釣', pets: '去領養', gem: '去敲原石', supply: '去小舖進貨' };
-  for (const r of order) {
-    const it = ITEMS[r.id], c = WD.canMake(st, r);
-    const lockedLv = (r.lv && WD.level(st) < r.lv) || (r.gear && !st.gear?.[r.gear]);
-    const li = document.createElement('li');
-    li.addEventListener('click', (ev) => { if (!hitButton(ev)) showItem(r.id); });
-    li.className = lockedLv ? 'locked' : c.done ? 'owned' : '';
-    const needs = Object.entries(r.need).map(([k, n]) => {
-      // 要幾個寫在名字後面；不夠的只換顏色，有幾個放在提示裡（多寫字會換行，煮完一道整排就跳）
-      const any = WD.ANY_NAME[k], pool = WD.anyOf(st, k);
-      const have = pool ? pool.reduce((t, x) => t + st.inv[x], 0) : st.inv[k] || 0, ok = have >= n, go = !ok && !lockedLv && (any ? 'gem' : srcOf(k));
-      const txt = `<img src="${icon(any ? any[1] : k)}" alt="">${any ? any[0] : ITEMS[k]?.name} ×${n}`;
-      return go ? `<button type="button" class="lack" data-src="${go}" title="有 ${have}・${SRC_NAME[go]}">${txt}</button>` : `<span class="${ok ? '' : 'lack'}" title="有 ${have}">${txt}</span>`;
-    });
-    if (r.fish) { const have = (st.fish?.bucket || []).filter((f) => (globalThis.WEBPET_FISH[f.sp]?.rare || 1) >= (r.minRare || 1)).length; const t = `<img src="sprites/items/fish.png" alt="">${r.minRare ? '少見以上的魚' : '魚'} ×${r.fish}`;
-      needs.push(have >= r.fish ? `<span title="有 ${have}">${t}</span>` : lockedLv ? `<span class="lack" title="有 ${have}">${t}</span>` : `<button type="button" class="lack" data-src="fish" title="有 ${have}・去釣">${t}</button>`); }
-    li.innerHTML = `<img src="${icon(r.id)}" alt=""><div><b>${it.name}</b><small>${it.sell ? `賣 ${it.sell}` : ''}</small><div class="need">${needs.join('')}</div></div><div class="acts"></div>`;
-    const b = document.createElement('button');
-    b.className = 'btn px sm' + (c.ok ? ' primary' : '');
-    b.textContent = c.done ? '已經有了' : lockedLv ? (r.lv && WD.level(st) < r.lv ? `牧場等級 ${r.lv}` : `要${ITEMS[r.gear].name}`) : craftMode === 'cook' ? '煮' : '做';
-    if (craftMode === 'work' && WEBPET_STORE.kindOf(r.id)) li.querySelector('small').textContent = `店裡約 ${WEBPET_STORE.ref(st, r.id)}`;
-    lock(b, !c.ok, c.why);
-    b.addEventListener('click', () => { const id = WD.make(st, r, hooks); if (!id) return; save(); render(); toast(`做好${ITEMS[id].name}了${ITEMS[id].kind === 'gear' ? '，馬上有效' : '，在背包裡'}${st.lastThrift ? `，${nameOf(st.active)}省下一份${ITEMS[st.lastThrift]?.name}` : ''}`); });
-    li.querySelector('.acts').appendChild(b);
-    for (const g of li.querySelectorAll('[data-src]')) g.addEventListener('click', () => { if (g.dataset.src === 'supply') goStore('buy'); else goTab(g.dataset.src); });
-    ul.appendChild(li);
+  const list = craftMode === 'cook' ? WD.RECIPES : [...WD.WORKS, ...(yarn ? [yarn] : [])];
+  for (const r of sorted(list.filter((r) => !r.lv || r.lv <= lvNow))) ul.appendChild(recipeRow(r));
+  // 牧場等級還不夠的：每一級一行，點開才列
+  const byLv = new Map();
+  for (const r of list) if (r.lv > lvNow) { if (!byLv.has(r.lv)) byLv.set(r.lv, []); byLv.get(r.lv).push(r); }
+  for (const lv of [...byLv.keys()].sort((a, b) => a - b)) {
+    const rs = byLv.get(lv), key = `${craftMode}:${lv}`, open = craftOpenLv.has(key);
+    const h = document.createElement('li');
+    h.className = 'lvgrp';
+    h.innerHTML = `<button type="button" aria-expanded="${open}"><span class="lv-t"><b>牧場等級 ${lv} 開放</b><small>${rs.length} ${craftMode === 'cook' ? '道' : '樣'}</small></span><span class="lv-ics">${rs.slice(0, 7).map((r) => `<img src="${icon(r.id)}" alt="">`).join('')}${rs.length > 7 ? '<i>…</i>' : ''}</span><i class="lv-arr">${open ? '▾' : '▸'}</i></button>`;
+    h.querySelector('button').addEventListener('click', () => { if (open) craftOpenLv.delete(key); else craftOpenLv.add(key); renderCraft(); });
+    ul.appendChild(h);
+    if (open) for (const r of rs) ul.appendChild(recipeRow(r));
   }
 }
 

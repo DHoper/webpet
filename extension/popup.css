@@ -340,7 +340,8 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 /* ---------- 農場 ---------- */
 
 /* ---------- 工坊 ---------- */
-.seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; margin-bottom: 6px; }
+.seg.wide { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; margin-bottom: 6px; }
+.seg.wide button { padding: 6px 0 5px; font-size: 12px; }
 .recipes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .recipes li { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; padding: 4px 6px 4px 4px; background: var(--wp-panel); box-shadow: 0 2px 0 var(--wp-line); }
 .recipes li > img { width: 40px; height: 40px; object-fit: contain; }
@@ -355,6 +356,19 @@ kbd { font: 11px/1 var(--wp-px); padding: 2px 4px 1px; background: var(--wp-pane
 .recipes li.locked { background: var(--wp-well); box-shadow: none; }
 .recipes li.locked > img { filter: grayscale(1) opacity(.45); }
 .recipes li.owned > img { filter: none; }
+.recipes li { cursor: pointer; }
+.recipes li.sect { display: flex; align-items: baseline; gap: 6px; padding: 8px 2px 0; background: none; box-shadow: none; cursor: default; font: 12px/1 var(--wp-px); color: var(--wp-ink); }
+.recipes li.sect:first-child { padding-top: 0; }
+.recipes li.sect small { font-size: 10.5px; }
+/* 牧場等級還不夠的：一級一行，點開才列 */
+.recipes li.lvgrp { display: block; padding: 0; background: var(--wp-well); box-shadow: none; }
+.lvgrp button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; }
+.lvgrp button:hover, .lvgrp button:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-line); }
+.lvgrp .lv-t b { color: var(--wp-sub); }
+.lvgrp .lv-t small { font-size: 10.5px; }
+.lvgrp .lv-ics { display: flex; gap: 2px; justify-content: flex-end; min-width: 0; overflow: hidden; }
+.lvgrp .lv-ics img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; filter: grayscale(1) opacity(.5); }
+.lvgrp .lv-ics i, .lvgrp .lv-arr { font-style: normal; color: var(--wp-sub); font-size: 11px; }
 
 /* ---------- 吐司 ---------- */
 .toast { position: fixed; left: 50%; bottom: 12px; z-index: 60; transform: translateX(-50%); padding: 6px 10px; max-width: 340px;
@@ -773,13 +787,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .gv.sp b small { margin-left: 4px; font-size: 10.5px; color: var(--wp-sub); }
 
 /* 鍛造：我的裝備一排 */
-.gear-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; }
-.gear-strip button { all: unset; cursor: pointer; display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 4px; align-items: center; padding: 3px 4px; background: var(--wp-well); }
-.gear-strip img { grid-row: 1 / 3; width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
-.gear-strip span { font: 11px/1.1 var(--wp-px); color: var(--wp-ink); white-space: nowrap; }
-.gear-strip small { font-size: 10px; color: var(--wp-sub); }
-.gear-strip .none img { filter: grayscale(1) opacity(.4); }
-.gear-strip .max { box-shadow: inset 0 -2px 0 var(--wp-gold, #e8b64a); }
 .gr-tiers { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
 .gr-tiers li { display: grid; grid-template-columns: 36px 1fr; gap: 8px; align-items: center; padding: 6px; background: var(--wp-well); }
 .gr-tiers li > img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
@@ -859,8 +866,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-today .ev-star { background: #fdeaf2; }
 .st-today .ev-trip { background: #fff8e6; }
 .st-counter.shut .st-scene > :not(.st-line) { filter: saturate(.55) brightness(.97); }
-#st-seg { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
-#st-seg button { padding: 6px 0 5px; font-size: 12px; }
+#st-seg { margin-bottom: 8px; }
 #st-v-buy .st-h:first-of-type { margin-top: 4px; }
 #sp-tabs { margin: 0 0 6px; flex-wrap: wrap; }
 .st-mk { all: unset; cursor: pointer; text-decoration: underline dotted; }
