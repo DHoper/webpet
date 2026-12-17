@@ -666,6 +666,11 @@
     setPlan({ kind: 'busy' });
     play('sleep', { onEnd: () => { play('sleeploop'); setPlan({ kind: 'sleep', until: performance.now() + sec * 1000 }); } });
   }
+  // 已經是睡著的樣子就直接接著睡（不要再躺下一次）；不是就躺下去
+  function keepSleeping(sec) {
+    if (me.anim === 'sleeploop') { setPlan({ kind: 'sleep', until: performance.now() + sec * 1000 }); return; }
+    doSleep(sec);
+  }
   function wake(then) {
     P().sleeping = false; save();
     setPlan({ kind: 'busy' });
@@ -688,7 +693,9 @@
     const lazy = dayNap ? Math.min(0.95, spec.lazy + 0.35) : nightOwl ? spec.lazy * 0.4 : spec.lazy;
     const night = hr < 6 && !spec.nocturnal;
     const bed = placedUse('bed');
-    if (pendingFood) return goEat();
+    if (pendingFood) { if (P().sleeping) { P().sleeping = false; save(); } return goEat(); }
+    // 還在睡（剛載入網頁、別的分頁讓牠睡了）：原地接著睡。要先看這個，不然釣魚、床那些會讓「睡著」的牠自己走起來
+    if (P().sleeping) return keepSleeping(40 + Math.random() * 80);
     // 釣魚時陪在池塘邊
     const spot = globalThis.WEBPET_FISHING ? globalThis.WEBPET_FISHING.spot() : (globalThis.WEBPET_ANGLE?.spot?.() || null);
     if (spot && !me.surface) {
@@ -704,7 +711,7 @@
       give(); return doIdle(2);
     }
     // 需求優先
-    if (P().sleeping || N().energy < 18 || (night && Math.random() < 0.3) || (dayNap && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
+    if (N().energy < 18 || (night && Math.random() < 0.3) || (dayNap && Math.random() < 0.3)) return bed && !me.surface ? goUse(bed) : doSleep(40 + Math.random() * 80);
     if (st.poopDue && Date.now() > st.poopDue && !me.surface) { if (st.poops.length >= 8) st.poopDue = 0; else return doPoop(); }   // 地上最多 8 坨
     if (N().hunger < 25 && Math.random() < 0.4) return say(pick('hungry'), 2600, url('sprites/items/' + foodIcon(baseFood()) + '.png')), doSit(5);
     if (st.poops.length >= 2 && Math.random() < 0.3) return say('臭臭…', 2200), doIdle(2);
@@ -2929,7 +2936,7 @@
   // 別的分頁或小視窗改了存檔：直接採用
   function adopt(n) {
     clearTimeout(adoptPoopT);
-    const prevPoops = JSON.stringify(st?.poops), prevPomo = st?.pomo?.mode;
+    const prevPoops = JSON.stringify(st?.poops), prevPomo = st?.pomo?.mode, prevActive = st?.active, prevSleep = !!P()?.sleeping;
     const m = ST.incoming(st, n);   // 這邊有還沒寫出去的變更：和別人寫的合併，不要丟掉
     st = m.s;
     if (m.dirty) save();
@@ -2938,6 +2945,12 @@
     if (!P()) return;
     if (JSON.stringify(st.poops) !== prevPoops) renderPoops();
     renderPlaced();
+    // 睡覺是大家共用的：別的分頁讓牠睡了，這邊的牠也要睡；別處叫醒了，這邊也醒。不然選單寫「叫醒」，牠卻在跑
+    if (st.active === prevActive && !!P().sleeping !== prevSleep && me.mode === 'free') {
+      const asleepHere = me.plan?.kind === 'sleep' || me.anim === 'sleeploop' || me.anim === 'sleep';
+      if (P().sleeping && !asleepHere && !hand && me.plan?.kind !== 'race') { interrupt(); doSleep(40 + Math.random() * 80); }
+      else if (!P().sleeping && asleepHere) wake();
+    }
     if (prevPomo === 'focus' && st.pomo.mode !== 'focus' && free()) { say('辛苦了！休息一下', 2400); once('happy'); hearts(3); }
     if (prevPomo !== 'focus' && st.pomo.mode === 'focus') say('我陪你專心', 2000);
   }

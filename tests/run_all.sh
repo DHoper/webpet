@@ -15,7 +15,7 @@ if [ "$PART" != page ] && [ "$PART" != behave ]; then
   for t in popup_all oldsave tank_breed decor_test buyer_test derby_test backup_test farm_scene a11y_test race_test ach_test badge_test popup_size dig_test share_test gem_test farm_stage_test font_more_test econ_test feedback_test; do run $t; done
 fi
 if [ "$PART" = behave ] || [ "$PART" = all ]; then
-  for t in fear_test rub_test play_test behavior_audit; do run $t; done
+  for t in fear_test rub_test play_test behavior_audit sleep_sync_test; do run $t; done
 fi
 if [ "$PART" != popup ] && [ "$PART" != behave ]; then
   for t in angle_test fish_flow fish_ui_test placed_new_test chat_test edge_test ledge_test hop_test solid_test photo_test layout_test visit_test climb_test reach_test close_test talk_test drag_test real_audit real_motion stay_test talk_level_test; do run $t; done
