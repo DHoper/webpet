@@ -2692,7 +2692,7 @@
       biteSeen = b.until; biteNag = now;
       speak(b.big ? 'bigbite' : 'bite', { ttl: Math.max(3000, b.until - Date.now()) });
       if (free() && me.anim !== 'sleeploop') once(has('startle') ? 'startle' : 'happy');
-    } else if (b && now - biteNag > 25000) {
+    } else if (b && now - biteNag > 5 * 60000) {   // 再提醒：五分鐘一次就好（以前 25 秒一次，工作時很吵）
       biteNag = now; speak('biteNag', { ttl: Math.max(3000, b.until - Date.now()) });
     } else if (!b && biteSeen) {
       biteSeen = null; cancelTalk('bite');

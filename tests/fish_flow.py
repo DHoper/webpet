@@ -13,9 +13,16 @@ with sync_playwright() as p:
     print('core', r)
     b = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.inv.worm=2;s.bait='worm';
       A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-30*60e3;A.tick(s,Date.now());return {worm:s.inv.worm||0,bite:!!s.angle.bite}})()""")
-    w = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let n=0;for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-14*60e3;A.tick(s,Date.now());if(s.angle.bite)n++;}return n})()""")
-    print('bites within 14 min', w)
-    if w: errs.append('fish bit before 15 minutes')
+    w = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let n=0;for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-39*60e3;A.tick(s,Date.now());if(s.angle.bite)n++;}return n})()""")
+    print('bites within 39 min', w)
+    if w: errs.append('fish bit before the 40-minute wait')
+    # 跑掉的魚：要重新等 40 分鐘，不會馬上又有魚咬（工作時不會一直被叫）
+    esc = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let again=0,lost=0;
+      for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);const t=Date.now();s.angle.last=s.angle.castAt=t-100*60e3;s.angle.bite={sp:'fi01',cm:10,big:false,until:t-30*60e3};
+        A.tick(s,t);lost+=s.angle.lost;if(s.angle.bite)again++;}return {again,lost}})()""")
+    print('after escape', esc)
+    if esc['lost'] != 40: errs.append('hooked fish did not get away after its time ran out')
+    if esc['again']: errs.append('new bite came before the wait restarted after an escape')
     print('bait', b)
     if b['bite'] and b['worm'] != 1: errs.append('bait not eaten on bite')
     if r['notCast']['bite'] or r['notCast']['lost']: errs.append('bites without a cast line')
@@ -52,5 +59,5 @@ with sync_playwright() as p:
         pg.wait_for_timeout(900); pg.screenshot(path='out/fish_4_reel.png'); pg.wait_for_timeout(1200)
         a = sw.evaluate(GETA); print('after reel', len(a['got']), bool(a['bite']), a.get('cast'))
         if not a['got']: errs.append('pulling the rod up did not land the fish')
-        if a.get('cast'): errs.append('line recast by itself')
+        if not a.get('cast'): errs.append('line not recast after reeling in (收完要自動再甩一竿)')
     print(errs)

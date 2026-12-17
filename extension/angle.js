@@ -1,5 +1,6 @@
 // 垂釣：自己拉竿子往後甩出去，浮標落水後就一直等。魚上鉤時浮標會一直往下沉，要你自己收竿：
-// 甩竿後至少 25 分鐘才有魚咬，平均 35 分鐘一條。上鉤後點竿子收：普通的魚等你 20 分鐘，稀有的大魚等 2 分鐘。收上來之後再自己甩下一竿。
+// 甩竿後至少 40 分鐘才有魚咬，平均一小時一條。上鉤後點竿子收：普通的魚等你一小時，稀有的大魚等 2 分鐘。收上來之後再自己甩下一竿。
+// 魚跑掉了也要重新等：工作時沒空理牠，不會一直有新的魚來咬、一直叫你
 // 裝備：釣竿（大魚跑不掉、金竿稀有多）、捲線器（魚等你久一點）、浮標（咬得勤一點），階級看 WEBPET_WORLD.tier
 // 核心（狀態、時間推進）小視窗和網頁共用；網頁上的池塘在 anglepond.js（要用到才載入）。
 (() => {
@@ -8,10 +9,10 @@
   const FISH = () => globalThis.WEBPET_FISH;
   const CAP = Infinity;      // 不限條數（舊版的魚簍上限拿掉了）
   const KEEP = 30;           // 只記最近釣到的 30 條給畫面用；總數另外算
-  const BITE = 0.1;          // 每分鐘上鉤機率（等待期過後平均 10 分鐘一條）
+  const BITE = 0.05;         // 每分鐘上鉤機率（等待期過後平均 20 分鐘一條）
   const LIVE = 2 * 60e3;     // 大魚等你的時間
-  const HOOK = 20 * 60e3;    // 普通的魚掛在鉤上等你的時間
-  const WAIT = 25 * 60e3;    // 甩竿之後至少等 25 分鐘才會有魚咬（平均 35 分鐘一條，不要一直打斷人）
+  const HOOK = 60 * 60e3;    // 普通的魚掛在鉤上等你的時間（工作到一半不用急著回來）
+  const WAIT = 40 * 60e3;    // 甩竿之後（或上一條跑掉之後）至少等 40 分鐘才會有魚咬（平均一小時一條，不要一直打斷人）
   const isNight = (t) => { const h = new Date(t).getHours(); return h >= 19 || h < 5; };
 
   function start(s, where = 'pond', lucky = false) {
@@ -40,7 +41,7 @@
     if (a.cast === false) { if (mins > 0) a.last += mins * 60000; return 0; }   // 線還沒甩出去
     for (let i = 0; i < Math.min(mins, 720); i++) {
       const tm = a.last + (i + 1) * 60000;
-      if (a.bite && tm > a.bite.until) { a.bite = null; a.lost++; changed++; }
+      if (a.bite && tm > a.bite.until) { a.bite = null; a.lost++; a.castAt = tm; changed++; }   // 跑掉了：重新等
       if (a.bite) continue;
       if (tm < (a.castAt ?? 0) + WAIT) continue;
       const bt = BAIT[a.bait] || {};
@@ -52,7 +53,7 @@
       changed++;
     }
     if (mins > 0) a.last += mins * 60000;
-    if (a.bite && now > a.bite.until) { a.bite = null; a.lost++; changed++; }
+    if (a.bite && now > a.bite.until) { a.castAt = a.bite.until; a.bite = null; a.lost++; changed++; }
     return changed;
   }
   // 稀有魚加成：長頸鹿技能、幸運池、金釣竿（再 ×1.25，沒有其他加成時 1.3 倍）
@@ -83,5 +84,5 @@
   // 魚簍倒空：魚早就進水桶了，這裡只是清空計數，繼續釣
   function empty(s) { if (!s.angle) return false; s.angle.got = []; s.angle.last = Date.now(); return true; }
 
-  globalThis.WEBPET_ANGLE = { BAIT, CAP, LIVE, HOOK, start, stop, tick, reel, full, count, mins, empty, big, cast, pullIn };
+  globalThis.WEBPET_ANGLE = { BAIT, CAP, LIVE, HOOK, WAIT, BITE, start, stop, tick, reel, full, count, mins, empty, big, cast, pullIn };
 })();
