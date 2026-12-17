@@ -12,7 +12,7 @@ with sync_playwright() as p:
         sw.evaluate(f"(()=>{{const S=WEBPET_STATE;const s=S.fresh();{setup}s.checkin.last=S.today();s._w='t';return chrome.storage.local.set({{webpet_state:s}})}})()")
         pg = c.new_page(); pg.on('pageerror', lambda e, l=label: errs.append((l, str(e)))); pg.on('console', lambda m, l=label: errs.append((l, m.text)) if m.type == 'error' else None)
         pg.goto(f"chrome-extension://{eid}/popup.html"); pg.wait_for_timeout(1200)
-        G = {'bag': 'items', 'dex': 'items', 'farm': 'ranch', 'tank': 'explore', 'craft': 'ranch', 'dig': 'explore', 'gem': 'explore', 'fish': 'explore', 'trip': 'explore', 'focus': 'task', 'todo': 'task', 'ach': 'items'}
+        G = {'bag': 'items', 'dex': 'items', 'farm': 'ranch', 'tank': 'ranch', 'craft': 'ranch', 'dig': 'explore', 'gem': 'explore', 'fish': 'explore', 'trip': 'explore', 'focus': 'task', 'todo': 'task', 'ach': 'items'}
         for tab in ['pets', 'bag', 'dex', 'shop', 'store', 'farm', 'tank', 'craft', 'dig', 'fish', 'trip', 'focus', 'todo', 'ach', 'settings']:
             if tab == 'settings': pg.click('#open-settings')
             elif tab in ('pets', 'store', 'shop'): pg.click(f'.tabs [data-tab="{tab}"]')

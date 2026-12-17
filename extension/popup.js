@@ -670,12 +670,12 @@ for (const id of PSELS) pixelSelect($(id));
 const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 
 // 分頁：上面 7 個大分類，動物和小舖以外都有子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
-// 背包：自己有的東西和收藏（物品、圖鑑、成就）／牧場：種、煮、做／小舖：自己開的店（沒有子分頁）／冒險：出門拿東西回來（釣魚、魚缸、挖掘、旅行）／任務：待辦、專注
+// 背包：自己有的東西和收藏（物品、圖鑑、成就）／牧場：農場、魚缸、廚房、工坊／小舖：自己開的店（沒有子分頁）／冒險：出門拿東西回來（釣魚、挖掘、旅行）／任務：待辦、專注
 const GROUPS = {
-  // 背包：東西和收藏（物品、圖鑑、成就）；牧場：種、煮、做；冒險：出去玩（魚缸跟著釣魚，水桶的魚放魚缸不用跨分頁）；任務：工作用的待辦、番茄鐘
+  // 背包：東西和收藏（物品、圖鑑、成就）；牧場：家裡養的、種的、做的（魚缸是家裡的）；冒險：出門（釣魚、挖掘、旅行）；任務：工作用的待辦、番茄鐘
   items: [['bag', '物品'], ['dex', '圖鑑'], ['ach', '成就']],
-  ranch: [['farm', '農場'], ['kitchen', '廚房'], ['craft', '工坊']],
-  explore: [['fish', '釣魚'], ['tank', '魚缸'], ['dig', '挖掘'], ['trip', '旅行']],
+  ranch: [['farm', '農場'], ['tank', '魚缸'], ['kitchen', '廚房'], ['craft', '工坊']],
+  explore: [['fish', '釣魚'], ['dig', '挖掘'], ['trip', '旅行']],
   task: [['todo', '待辦'], ['focus', '專注']],
 };
 const lastSub = { items: 'bag', ranch: 'farm', explore: 'fish', task: 'todo' };
@@ -821,7 +821,7 @@ function renderBff(id) {
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
   const al = ST.alerts(st), fishing = al.bite || al.bucket;
-  const on = { pets: petAlert || al.made, ranch: al.crops, explore: fishing || al.tank || al.trip, task: al.todo, items: false, trade: false, store: al.store };
+  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: al.todo, items: false, trade: false, store: al.store };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
   subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip, todo: al.todo, store: al.store };
   applySubDots();
