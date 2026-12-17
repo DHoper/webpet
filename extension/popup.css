@@ -106,7 +106,7 @@ h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--wp-ink); text-sh
 .btn.primary { color: var(--wp-paper); border-image-source: var(--wp-f-dark); filter: drop-shadow(0 2px 0 #1d1b38); }
 .btn.primary:hover:not([disabled]):not([aria-disabled="true"]) { border-image-source: var(--wp-f-dark); filter: drop-shadow(0 2px 0 #1d1b38) brightness(1.2); }
 
-.care { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 0; }
+.care { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 8px 0 0; }
 .care .btn { flex-direction: column; gap: 2px; height: 56px; padding: 0; }
 .care .btn img, .care .btn .ic { width: 26px; height: 26px; }
 .care .btn .ic { width: 24px; height: 24px; color: var(--wp-sub); }
@@ -446,7 +446,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .ps i { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; background: var(--wp-warn); }
 .ps:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
 .strip-acts { display: flex; gap: 3px; }
-.strip-acts .btn { min-height: 38px; min-width: 36px; padding: 0 6px; }
+.strip-acts .btn { min-height: 38px; min-width: 36px; padding: 0 6px; gap: 3px; font-size: 11px; }
+.strip-acts .btn b { font-weight: 400; color: var(--wp-warn, #c0564a); }
 .skill-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .prod-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 3px; font: 11px/1 var(--wp-px); background: var(--wp-goldSoft); box-shadow: inset 0 0 0 2px var(--wp-gold); color: var(--wp-ink); }
 .prod-btn:hover { box-shadow: inset 0 0 0 2px var(--wp-goldDeep); }

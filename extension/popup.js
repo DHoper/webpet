@@ -416,8 +416,9 @@ function renderCard() {
   }
   $('feed-icon').src = icon(st.inv[spec.fav] > 0 && ITEMS[spec.fav]?.kind === 'food' ? spec.fav : spec.food);
   const away = st.explore?.trip?.pet === id;
-  $('out-label').textContent = out ? (settings.enabled ? '躲起來' : '叫回來') : away ? '旅行中' : '放出來';
-  $('out-glyph').style.setProperty('--ic', TH.icon(out && settings.enabled ? 'hide' : 'paw'));
+  // 「放出來」只用來換一隻到網頁上。已經在網頁上的那隻要躲起來、叫回來，用最上面的「顯示寵物」開關（同一件事不放兩個按鈕）
+  $('out-btn').hidden = out;
+  $('out-label').textContent = away ? '旅行中' : '放出來';
   lock($('out-btn'), away, '牠出門旅行了');
   for (const b of document.querySelectorAll('[data-hm]')) {
     const w = globalThis.WEBPET_HOME.needs(p);
@@ -641,9 +642,8 @@ $('room').addEventListener('pointerleave', () => { if (!cardTool) $('room').styl
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardTool) setTool(null); });
 $('out-btn').addEventListener('click', async () => {
   const id = V();
-  // 躲起來＝關掉「顯示寵物」（和最上面的開關同一件事）
-  if (id !== st.active) { st.active = id; save(); settings.enabled = true; saveSettings(); $('enabled').checked = true; render(); return toast(`${nameOf(id)}到網頁上陪你了`); }
-  settings.enabled = !settings.enabled; saveSettings(); $('enabled').checked = settings.enabled; render();
+  if (id === st.active) return;
+  st.active = id; save(); settings.enabled = true; saveSettings(); $('enabled').checked = true; render(); toast(`${nameOf(id)}到網頁上陪你了`);
 });
 
 // ---------- 分頁 ----------
@@ -846,9 +846,10 @@ function renderStrip() {
   }
   box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   requestAnimationFrame(stripEdges);
-  $('care-all').innerHTML = `${ic('heart', 's')}${needCare || ''}`;
+  // 寫字，不只放圖示：一看就知道是「全部照顧」「全部收下」
+  $('care-all').innerHTML = `${ic('heart', 's')}<span>照顧</span>${needCare ? `<b>${needCare}</b>` : ''}`;
   lock($('care-all'), !needCare, '大家都好好的');
-  $('collect-all').innerHTML = `${ic('bag', 's')}${ready || ''}`;
+  $('collect-all').innerHTML = `${ic('bag', 's')}<span>收下</span>${ready ? `<b>${ready}</b>` : ''}`;
   lock($('collect-all'), !ready, '還沒有做好的東西');
 }
 function renderPets() {
