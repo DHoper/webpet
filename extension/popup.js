@@ -43,7 +43,7 @@ let shopFilter = 'all';
 let atlas = { units: {}, anims: [] };
 let settings = { ...DEFAULTS };
 let st = null;
-let adoptOpen = null;   // 領養區展開與否；null＝看錢夠不夠
+let adoptOpen = null;   // 領養區展開與否；null＝看養了幾隻、錢夠不夠
 let viewId = null;   // 狀態格目前顯示哪一隻（不一定是放出來的那隻）
 const V = () => (st?.owned?.[viewId] ? viewId : st.active);
 let tab = 'pets';
@@ -670,12 +670,13 @@ for (const id of PSELS) pixelSelect($(id));
 const syncPsels = () => { for (const id of PSELS) $(id)._sync?.(); };
 
 // 分頁：上面 7 個大分類，動物和小舖以外都有子分頁。goTab 收「面板名」（farm、fish、dig…）或大分類名
-// 背包：自己有的東西和收集／牧場：種、做／市集：買、賣給別人／小舖：自己開的店（沒有子分頁）／探索：出門拿東西回來／任務：待辦、專注、成就
+// 背包：自己有的東西和收藏（物品、圖鑑、成就）／牧場：種、煮、做／小舖：自己開的店（沒有子分頁）／冒險：出門拿東西回來（釣魚、魚缸、挖掘、旅行）／任務：待辦、專注
 const GROUPS = {
-  items: [['bag', '物品'], ['dex', '圖鑑']],
-  ranch: [['farm', '農場'], ['tank', '魚缸'], ['kitchen', '廚房'], ['craft', '工坊']],
-  explore: [['fish', '釣魚'], ['dig', '挖掘'], ['trip', '旅行']],
-  task: [['todo', '待辦'], ['focus', '專注'], ['ach', '成就']],
+  // 背包：東西和收藏（物品、圖鑑、成就）；牧場：種、煮、做；冒險：出去玩（魚缸跟著釣魚，水桶的魚放魚缸不用跨分頁）；任務：工作用的待辦、番茄鐘
+  items: [['bag', '物品'], ['dex', '圖鑑'], ['ach', '成就']],
+  ranch: [['farm', '農場'], ['kitchen', '廚房'], ['craft', '工坊']],
+  explore: [['fish', '釣魚'], ['tank', '魚缸'], ['dig', '挖掘'], ['trip', '旅行']],
+  task: [['todo', '待辦'], ['focus', '專注']],
 };
 const lastSub = { items: 'bag', ranch: 'farm', explore: 'fish', task: 'todo' };
 const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([k]) => k === name)) || name;
@@ -820,7 +821,7 @@ function renderBff(id) {
 // 分頁上的小點：有東西在等你（收成、魚餓、魚上鉤、旅行回來、目標可以領）
 function tabDots(petAlert) {
   const al = ST.alerts(st), fishing = al.bite || al.bucket;
-  const on = { pets: petAlert || al.made, ranch: al.crops || al.tank, explore: fishing || al.trip, task: al.todo, items: false, trade: false, store: al.store };
+  const on = { pets: petAlert || al.made, ranch: al.crops, explore: fishing || al.tank || al.trip, task: al.todo, items: false, trade: false, store: al.store };
   for (const b of document.querySelectorAll('.tabs [role="tab"]')) b.classList.toggle('warn', !!on[b.dataset.tab]);
   subDots = { farm: al.crops, tank: al.tank, fish: fishing, trip: al.trip, todo: al.todo, store: al.store };
   applySubDots();
@@ -893,7 +894,8 @@ function renderPets() {
   ad.innerHTML = '';
   const left = READY.filter((id) => !st.owned[id]);
   // 錢不夠時先收起來（新手一進來不要一整片灰掉的動物）；點標題展開
-  const poorAll = st.coins < ST.adoptPrice(st), open = adoptOpen ?? !poorAll;
+  // 預設：只有一隻、錢又夠時才展開；已經養好幾隻就收起來（17 格大圖會佔掉半頁）
+  const poorAll = st.coins < ST.adoptPrice(st), open = adoptOpen ?? (!poorAll && Object.keys(st.owned).length < 2);
   const at = $('adopt-title');
   at.hidden = !left.length;
   at.innerHTML = `<button type="button" class="adopt-tg" aria-expanded="${open}">領養<small class="price">${COIN}${ST.adoptPrice(st)}</small>${poorAll ? `<small class="short">還差 ${ST.adoptPrice(st) - st.coins}</small>` : ''}${ic(open ? 'minus' : 'plus', 's')}</button>`;
@@ -1318,6 +1320,7 @@ function staffSheet() {
 const hitButton = (e) => e.composedPath().some((n) => n instanceof HTMLButtonElement);
 const shopEls = new Map();
 let shopBuilt = null;
+const shopOpenLv = new Set();
 function renderShop() {
   const fb = $('shop-filters');
   if (!fb.childElementCount) {
@@ -1330,14 +1333,29 @@ function renderShop() {
   }
   for (const b of fb.children) b.setAttribute('aria-checked', String(b.dataset.f === shopFilter));
   // 格子只在換分類時重建；買東西、別的分頁存檔時只更新「有幾個」和按鈕，圖片和版面都不重來
-  const box = $('shop');
-  if (shopBuilt !== shopFilter || !box.childElementCount) {
+  const box = $('shop'), lvNow = WD.level(st);
+  // 牧場等級還不夠的東西：每一級收成一行放最後，點開才列（不要一進來就是一整片鎖住的種子）
+  const built = `${shopFilter}|${lvNow}|${[...shopOpenLv].join(',')}`;
+  if (shopBuilt !== built || !box.childElementCount) {
     box.textContent = '';
     shopEls.clear();
     // 食物標類型就好（肉類／蔬果／都能吃），不看現在帶的是哪一隻
-    const list = SHOP.filter((k) => shopFilter === 'all' || (FILTER_KINDS[shopFilter] || [shopFilter]).includes(ITEMS[k].kind));
+    const all = SHOP.filter((k) => shopFilter === 'all' || (FILTER_KINDS[shopFilter] || [shopFilter]).includes(ITEMS[k].kind));
+    const later = (k) => ITEMS[k].lv && ITEMS[k].lv > lvNow;
+    const list = all.filter((k) => !later(k)), byLv = new Map();
+    for (const k of all.filter(later)) { const l = ITEMS[k].lv; if (!byLv.has(l)) byLv.set(l, []); byLv.get(l).push(k); }
     const frag = document.createDocumentFragment();
-    for (const k of list) {
+    const lvRow = (l, ks) => {
+      const open = shopOpenLv.has(l), h = document.createElement('li');
+      h.className = 'shop-lv';
+      h.innerHTML = `<button type="button" aria-expanded="${open}"><span><b>牧場等級 ${l} 開放</b><small>${ks.length} 樣</small></span><span class="lv-ics">${ks.slice(0, 8).map((k) => `<img src="${icon(k)}" alt="">`).join('')}${ks.length > 8 ? '<i>…</i>' : ''}</span><i class="lv-arr">${open ? '▾' : '▸'}</i></button>`;
+      h.querySelector('button').addEventListener('click', () => { if (open) shopOpenLv.delete(l); else shopOpenLv.add(l); renderShop(); });
+      return h;
+    };
+    const seq = [...list.map((k) => ['k', k])];
+    for (const l of [...byLv.keys()].sort((a, b) => a - b)) { seq.push(['h', l]); if (shopOpenLv.has(l)) for (const k of byLv.get(l)) seq.push(['k', k]); }
+    for (const [t, k] of seq) {
+      if (t === 'h') { frag.appendChild(lvRow(k, byLv.get(k))); continue; }
       const it = ITEMS[k];
       const li = document.createElement('li');
       li.className = 'px';
@@ -1356,7 +1374,7 @@ function renderShop() {
       frag.appendChild(li);
     }
     box.appendChild(frag);
-    shopBuilt = shopFilter;
+    shopBuilt = built;
   }
   const lv = WD.level(st), placed = new Set(st.placed.map((x) => x.item));
   for (const [k, e] of shopEls) {

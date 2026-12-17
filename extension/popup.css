@@ -674,6 +674,15 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .rw-items em { font: 13px/1 var(--wp-px); font-style: normal; color: var(--wp-ink); }
 .rw-items .new { margin-left: 6px; padding: 1px 4px 0; font: 10px/1.3 var(--wp-px); font-style: normal; color: #fff; background: var(--wp-pinkDeep, #C85A7A); }
 #bag li:not(.sect), #shop li { cursor: pointer; }
+/* 商店：牧場等級還不夠的，一級一行（跟廚房一樣） */
+#shop li.shop-lv { grid-column: 1 / -1; display: block; padding: 0; background: var(--wp-well); box-shadow: none; border: 0; border-image: none; min-height: 0; }
+.shop-lv button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 7px 8px; }
+.shop-lv button:hover, .shop-lv button:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-line); }
+.shop-lv b { display: block; font: 11px/1.4 var(--wp-px); color: var(--wp-sub); }
+.shop-lv small { font-size: 10.5px; color: var(--wp-sub); }
+.shop-lv .lv-ics { display: flex; gap: 2px; justify-content: flex-end; min-width: 0; overflow: hidden; }
+.shop-lv .lv-ics img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; filter: grayscale(1) opacity(.5); }
+.shop-lv .lv-ics i, .shop-lv .lv-arr { font-style: normal; color: var(--wp-sub); font-size: 11px; }
 .iv-head > img.unk { filter: brightness(0) opacity(.25); }
 .iv-head .ic { width: 32px; height: 32px; }
 .iv-fact b { color: var(--wp-ink); }
