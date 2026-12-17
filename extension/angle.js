@@ -1,5 +1,5 @@
 // 垂釣：自己拉竿子往後甩出去，浮標落水後就一直等。魚上鉤時浮標會一直往下沉，要你自己收竿：
-// 甩竿後至少 40 分鐘才有魚咬，平均一小時一條。上鉤後點竿子收：普通的魚等你一小時，稀有的大魚等 2 分鐘。收上來之後再自己甩下一竿。
+// 一條魚 1.5～3 小時：甩竿後 90 分鐘內不會有魚咬，最晚 3 小時一定咬（餌、浮標讓牠早點來）。上鉤後點竿子收：普通的魚等你一小時，稀有的大魚等 2 分鐘。收上來之後再自己甩下一竿。
 // 魚跑掉了也要重新等：工作時沒空理牠，不會一直有新的魚來咬、一直叫你
 // 裝備：釣竿（大魚跑不掉、金竿稀有多）、捲線器（魚等你久一點）、浮標（咬得勤一點），階級看 WEBPET_WORLD.tier
 // 核心（狀態、時間推進）小視窗和網頁共用；網頁上的池塘在 anglepond.js（要用到才載入）。
@@ -9,10 +9,11 @@
   const FISH = () => globalThis.WEBPET_FISH;
   const CAP = Infinity;      // 不限條數（舊版的魚簍上限拿掉了）
   const KEEP = 30;           // 只記最近釣到的 30 條給畫面用；總數另外算
-  const BITE = 0.05;         // 每分鐘上鉤機率（等待期過後平均 20 分鐘一條）
+  const BITE = 1 / 30;       // 每分鐘上鉤機率（等待期過後平均 30 分鐘；沒餌沒浮標時平均兩小時一條）
   const LIVE = 2 * 60e3;     // 大魚等你的時間
   const HOOK = 60 * 60e3;    // 普通的魚掛在鉤上等你的時間（工作到一半不用急著回來）
-  const WAIT = 40 * 60e3;    // 甩竿之後（或上一條跑掉之後）至少等 40 分鐘才會有魚咬（平均一小時一條，不要一直打斷人）
+  const WAIT = 90 * 60e3;    // 甩竿之後（或上一條跑掉之後）至少等 90 分鐘才會有魚咬（不要一直打斷人）
+  const MAXW = 180 * 60e3;   // 最晚 3 小時一定有魚咬
   const isNight = (t) => { const h = new Date(t).getHours(); return h >= 19 || h < 5; };
 
   function start(s, where = 'pond', lucky = false) {
@@ -45,7 +46,7 @@
       if (a.bite) continue;
       if (tm < (a.castAt ?? 0) + WAIT) continue;
       const bt = BAIT[a.bait] || {};
-      if (Math.random() > BITE * (sk === 'alert' ? ST().skillBoost(s, 1.15, skId) : 1) * (bt.bite || 1) * [1, 1.1, 1.2, 1.3][globalThis.WEBPET_WORLD?.tier?.(s, 'float') || 0]) continue;   // 浮標：咬得勤一點
+      if (tm < (a.castAt ?? 0) + MAXW && Math.random() > BITE * (sk === 'alert' ? ST().skillBoost(s, 1.15, skId) : 1) * (bt.bite || 1) * [1, 1.1, 1.2, 1.3][globalThis.WEBPET_WORLD?.tier?.(s, 'float') || 0]) continue;   // 浮標：咬得勤一點
       const f = ST().rollFish({ where: a.where, night: isNight(tm), lucky: luck(s, sk, a), lure: bt.lure });   // 長頸鹿看得遠
       if (a.bait) { s.inv[a.bait] = (s.inv[a.bait] || 0) - 1; if (s.inv[a.bait] <= 0) delete s.inv[a.bait]; a.bait = null; }   // 餌被吃掉了
       const isBig = FISH()[f.sp].rare >= 3;
@@ -84,5 +85,5 @@
   // 魚簍倒空：魚早就進水桶了，這裡只是清空計數，繼續釣
   function empty(s) { if (!s.angle) return false; s.angle.got = []; s.angle.last = Date.now(); return true; }
 
-  globalThis.WEBPET_ANGLE = { BAIT, CAP, LIVE, HOOK, WAIT, BITE, start, stop, tick, reel, full, count, mins, empty, big, cast, pullIn };
+  globalThis.WEBPET_ANGLE = { BAIT, CAP, LIVE, HOOK, WAIT, MAXW, BITE, start, stop, tick, reel, full, count, mins, empty, big, cast, pullIn };
 })();

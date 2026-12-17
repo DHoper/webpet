@@ -12,10 +12,14 @@ with sync_playwright() as p:
       A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-120*60e3;A.tick(s,Date.now());return {notCast,got:s.angle.got.length,lost:s.angle.lost}})()""")
     print('core', r)
     b = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';s.inv.worm=2;s.bait='worm';
-      A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-30*60e3;A.tick(s,Date.now());return {worm:s.inv.worm||0,bite:!!s.angle.bite}})()""")
-    w = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let n=0;for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-39*60e3;A.tick(s,Date.now());if(s.angle.bite)n++;}return n})()""")
-    print('bites within 39 min', w)
-    if w: errs.append('fish bit before the 40-minute wait')
+      A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-150*60e3;A.tick(s,Date.now());return {worm:s.inv.worm||0,bite:!!s.angle.bite}})()""")
+    w = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let n=0;for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-89*60e3;A.tick(s,Date.now());if(s.angle.bite)n++;}return n})()""")
+    print('bites within 89 min', w)
+    if w: errs.append('fish bit before the 90-minute wait')
+    # 最晚 3 小時一定有魚咬（就算沒餌沒浮標）
+    m = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let n=0;for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);s.angle.last=s.angle.castAt=Date.now()-181*60e3;A.tick(s,Date.now());if(s.angle.bite||s.angle.lost)n++;}return n})()""")
+    print('bit by 3 hours', m, '/ 40')
+    if m != 40: errs.append('no bite after 3 hours')
     # 跑掉的魚：要重新等 40 分鐘，不會馬上又有魚咬（工作時不會一直被叫）
     esc = sw.evaluate("""(()=>{const S=WEBPET_STATE,A=WEBPET_ANGLE,s=S.fresh();s.owned.cat_grey=S.newPet('cat_grey','adult');s.active='cat_grey';let again=0,lost=0;
       for(let k=0;k<40;k++){A.start(s,'pond');A.cast(s,.5);const t=Date.now();s.angle.last=s.angle.castAt=t-100*60e3;s.angle.bite={sp:'fi01',cm:10,big:false,until:t-30*60e3};
