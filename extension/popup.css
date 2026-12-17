@@ -726,8 +726,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .od-have.ok { color: #3b8a4f; }
 .od-fame { font-style: normal; display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; color: #b07a16; }
 .st-orders .st-order { margin-top: 0; }
-.st-order.fishman { box-shadow: inset 3px 0 0 #5b8fc7; }
-.st-order.fishman .st-who { width: 32px; height: 32px; justify-self: center; }
+.st-order.st-bulk { box-shadow: inset 3px 0 0 #5b8fc7; }
+.st-order.st-bulk .st-who { width: 28px; height: 28px; justify-self: center; image-rendering: pixelated; object-fit: contain; }
 .st-order { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 6px; margin-top: 6px; padding: 4px; background: var(--wp-well); box-shadow: inset 3px 0 0 var(--wp-gold, #e8b64a); }
 .st-order .st-who { width: 40px; height: 40px; margin: 0; }
 .st-order b { display: flex; align-items: center; gap: 2px; font: 12px/1.2 var(--wp-px); font-weight: 400; }
@@ -829,11 +829,8 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-rep { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; font: 11px/1 var(--wp-px); color: var(--wp-sub); }
 .st-rep b { font-weight: 400; color: var(--wp-ink); min-width: 18px; text-align: right; }
 .st-rep .pbar span { background: var(--wp-gold); }
-.st-hot { justify-self: end; font: 11px/1 var(--wp-px); color: var(--wp-sub); white-space: nowrap; }
-.st-hot b { font-weight: 400; color: var(--wp-ink); margin-left: 3px; }
-.st-hot em { font-style: normal; color: #c0495e; margin-left: 6px; }
 /* 三個常用：進貨、店員、點點族 */
-.st-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0 4px; }
+.st-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin: 8px 0 4px; }
 .st-tool { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border: 0; cursor: pointer; font: 12px/1 var(--wp-px); color: var(--wp-ink); background: var(--wp-panel); box-shadow: 0 2px 0 var(--wp-line); min-width: 0; }
 .st-tool span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-tool img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; flex: none; }
@@ -849,7 +846,23 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 
 .st-lv span:first-child { color: var(--wp-ink); }
 .st-lv .pbar span { background: var(--wp-mint) !important; }
-.st-top .st-lv { grid-column: 1; }
+.st-top .st-rep, .st-top .st-today { grid-column: 1 / -1; }
+/* 小舖：開關是唯一開關店的地方；架上沒東西時是灰的 */
+.st-open.off { cursor: not-allowed; }
+.st-open.off i { opacity: .45; }
+.st-today { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 11px; color: var(--wp-sub); }
+.st-today[hidden] { display: none; }
+.st-today span { padding: 2px 6px 1px; background: var(--wp-well); }
+.st-today .pk { color: #c0495e; }
+.st-today .ev b { font-weight: 400; color: var(--wp-ink); margin-right: 5px; }
+.st-today .ev-rain { background: #e8f2fb; }
+.st-today .ev-star { background: #fdeaf2; }
+.st-today .ev-trip { background: #fff8e6; }
+.st-counter.shut .st-scene > :not(.st-line) { filter: saturate(.55) brightness(.97); }
+#st-seg { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
+#st-seg button { padding: 6px 0 5px; font-size: 12px; }
+#st-v-buy .st-h:first-of-type { margin-top: 4px; }
+#sp-tabs { margin: 0 0 6px; flex-wrap: wrap; }
 .st-mk { all: unset; cursor: pointer; text-decoration: underline dotted; }
 .st-mk:hover:not([disabled]) { color: var(--wp-ink); }
 .st-mk[disabled] { text-decoration: none; cursor: default; }
@@ -962,20 +975,7 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .dex-cats button:focus-visible { outline: 2px solid var(--wp-ink); outline-offset: 1px; }
 .dex-cats button[aria-selected="true"] { background: var(--wp-ink); box-shadow: none; }
 .dex-cats button[aria-selected="true"] b, .dex-cats button[aria-selected="true"] small { color: var(--wp-paper); }
-.st-news { margin-bottom: 8px; padding: 6px 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
-.mk-h { display: flex; align-items: baseline; gap: 6px; padding-bottom: 4px; border-bottom: 1px dashed var(--wp-line); margin-bottom: 2px; }
-.mk-h b { font: 12px/1.3 var(--wp-px); }
-.mk-h small { flex: 1; font-size: 10.5px; color: var(--wp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk-r { display: grid; grid-template-columns: 22px 1fr 58px 36px 64px; align-items: center; gap: 6px; height: 30px; }
-.mk-r > img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
-.mk-n { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
-.mk-n b { font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-.mk-p { font: 11px/1 var(--wp-px); color: var(--wp-sub); text-align: right; white-space: nowrap; }
-.mk-p i { font-style: normal; margin: 0 2px; }
-.mk-w { font-size: 10.5px; color: var(--wp-sub); white-space: nowrap; }
-.mk-r .btn { height: 24px; padding: 0 6px; justify-content: center; }
 .gem-back { margin: 0 0 8px; gap: 4px; }
-.mk-h .btn { height: 22px; padding: 0 8px; }
 .fish-top { display: grid; grid-template-columns: 1fr 56px; gap: 6px; align-items: stretch; margin-bottom: 8px; }
 .fish-top .derby { margin-bottom: 0; }
 .dig-stage { position: relative; }
@@ -1004,11 +1004,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-done small { color: var(--wp-sub); }
 .st-uptabs { margin: 0 0 6px; }
 /* 今天的事件 */
-.st-ev { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; padding: 6px 10px; background: #fff8e6; box-shadow: inset 0 0 0 2px #f0d9a0; }
-.st-ev b { font: 12px/1.3 var(--wp-px); font-weight: 400; white-space: nowrap; }
-.st-ev small { font-size: 11px; color: var(--wp-sub); }
-.st-ev.ev-rain { background: #e8f2fb; box-shadow: inset 0 0 0 2px #b7d3ee; }
-.st-ev.ev-star { background: #fdeaf2; box-shadow: inset 0 0 0 2px #f2b8cf; }
 .st-bulk > img { width: 32px; height: 32px; image-rendering: pixelated; justify-self: center; }
 /* 門口看板 */
 .st-feat { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 8px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
@@ -1028,13 +1023,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .fx.max { color: var(--wp-sub); background: var(--wp-well); }
 .fx-g { width: 20px; height: 20px; image-rendering: pixelated; object-fit: contain; }
 .st-ok { display: inline-grid; place-items: center; width: 26px; height: 26px; color: #2f6b3f; background: #dff3e3; }
-.mk-h { display: grid; grid-template-columns: 22px 1fr 58px 36px 64px; column-gap: 6px; }
-.mk-h b { grid-column: 1 / 3; }
-.mk-cols { grid-column: 3; text-align: right; font: 10px/1 var(--wp-px); color: var(--wp-sub); white-space: nowrap; }
-.mk-h .btn { grid-column: 4 / 6; justify-self: end; }
-.mk-cols i { font: 10px/1 var(--wp-px); font-style: normal; color: var(--wp-sub); width: 28px; text-align: center; }
-.st-ev img { width: 22px; height: 22px; image-rendering: pixelated; align-self: center; }
-.st-ev { align-items: center; }
 .st-log li { justify-content: flex-start; align-items: center; gap: 6px; padding: 2px 0; }
 .st-log li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-log li span::before, .st-log li.dear span::before, .st-log li.left span::before, .st-log li.lapsed span::before { display: none; }
@@ -1056,18 +1044,6 @@ body:has(#ob-pick:not([hidden])) .toast { bottom: 96px; }
 .st-desk .st-till { position: relative; z-index: 2; width: 40px; height: 40px; margin-bottom: -6px; }
 .st-hire { position: relative; z-index: 2; margin-top: 2px; padding: 3px 6px 2px; font: 10px/1 var(--wp-px); font-weight: 400; color: #7d4a2c; background: #fffbe8; box-shadow: 0 0 0 1px #c9955f, 2px 2px 0 rgba(0,0,0,.15); transform: rotate(-4deg); }
 .st-desk.none:hover .st-hire, .st-desk.none:focus-visible .st-hire { background: #fff; box-shadow: 0 0 0 2px #7d4a2c, 2px 2px 0 rgba(0,0,0,.15); }
-/* 第一次開店：三步，橫排、有圖 */
-.st-steps { position: absolute; left: 8px; right: 84px; top: 10px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.st-steps li { position: relative; }
-.st-steps li + li::before { content: ''; position: absolute; left: -6px; top: 50%; width: 6px; height: 2px; background: var(--wp-line); }
-.st-steps button { all: unset; box-sizing: border-box; cursor: pointer; position: relative; width: 100%; display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; background: var(--wp-paper); box-shadow: inset 0 0 0 2px var(--wp-line); }
-.st-steps img { width: 28px; height: 28px; image-rendering: pixelated; object-fit: contain; }
-.st-steps b { font: 11px/1 var(--wp-px); font-weight: 400; color: var(--wp-ink); }
-.st-steps li.cur button { box-shadow: inset 0 0 0 2px var(--wp-ink); background: #fff8e6; }
-.st-steps li.ok button { opacity: .65; }
-.st-steps li:not(.ok):not(.cur) button { opacity: .5; }
-.st-chk { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 14px; height: 14px; background: #5aa469; color: #fff; font-style: normal; }
-.st-steps button:hover, .st-steps button:focus-visible { box-shadow: inset 0 0 0 2px var(--wp-ink); }
 .news .hl { font-weight: 400; color: #b5532f; background: #fdeee2; padding: 0 3px; }
 .news .soon .hl, .news .hot .hl { color: #b5532f; background: #fde4dc; }
 .news .cool .hl, .news .season .hl { color: #3a6c9b; background: #e4effa; }

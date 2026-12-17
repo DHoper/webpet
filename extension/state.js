@@ -115,8 +115,7 @@
       const cur = (await chrome.storage.local.get(KEY))[KEY];
       if (cur && synced && JSON.stringify(cur) !== synced) {
         const w = s._w, m = repair(merge3(JSON.parse(synced), JSON.parse(JSON.stringify(s)), cur));
-        for (const k of Object.keys(s)) if (!(k in m)) delete s[k];
-        Object.assign(s, m); s._w = w;
+        syncInto(s, m); s._w = w;
       }
       synced = JSON.stringify(s);
       return chrome.storage.local.set({ [KEY]: s });
@@ -129,6 +128,22 @@
   const hasPending = () => pending;
   // 最後一次和別人一致的存檔（自己寫出去的、或收到別人的）
   function setSynced(s) { synced = JSON.stringify(s); }
+
+  // 把 src 的內容原地寫進 dst：物件、陣列都沿用原本那個（不換成新物件）。
+  // 畫面上開著的視窗、按鈕手上拿著 st.store、st.store.wh 這類參照；整個換掉的話它們會一直看到舊的數字
+  //（例：進貨視窗開著時背景寫了存檔，進完貨倉庫數量看起來不變）
+  const plain = (v) => v && typeof v === 'object';
+  function syncInto(dst, src) {
+    if (dst === src) return dst;
+    if (Array.isArray(dst)) {
+      dst.length = src.length;
+      for (let i = 0; i < src.length; i++) dst[i] = plain(dst[i]) && plain(src[i]) && Array.isArray(dst[i]) === Array.isArray(src[i]) ? syncInto(dst[i], src[i]) : src[i];
+      return dst;
+    }
+    for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
+    for (const k of Object.keys(src)) dst[k] = plain(dst[k]) && plain(src[k]) && Array.isArray(dst[k]) === Array.isArray(src[k]) ? syncInto(dst[k], src[k]) : src[k];
+    return dst;
+  }
 
   // 三方合併：base＝上次一致的版本，mine＝這邊還沒寫出去的，theirs＝別人剛寫的。
   // 只有這邊改過的欄位用這邊的；兩邊都改的數字用兩邊的增減相加（小魚乾、數量、統計），時間戳記取比較晚的；其他兩邊都改就用別人的。
@@ -875,5 +890,5 @@
   }
   const badgeCount = (a) => ['trip', 'bucket', 'crops', 'tank', 'madeFull', 'todo', 'store'].filter((k) => a[k]).length;
 
-  globalThis.WEBPET_STATE = { helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
+  globalThis.WEBPET_STATE = { helper, setHelper, skillAt, HELP_ROLES, henAdult, alerts, badgeCount, repair, buyer, buyerWants, buyerPrice, sellToBuyer, weekly, goalName, goalProg, claimGoal, swapGoal, WEEK_PRIZE, WEEK_ALL, decorMax, buyDecor, placeDecor, moveDecor, waterOpen, holidayGift, anniversaries, derby, derbyTier, derbyClaim, derbyLine, derbyLeft, DERBY_PRIZE, tankMax, tankCm, tankUps, TANK_UP, upgradeTank, tankScore, tankCared, tankBreed, adoptPrice, skill, skillLv, skillK, skillBoost, skillUpPrice, upgradeSkill, SKILL_MAX, ownsDeco, buyDeco, DECO_PRICE, shareOwn, colourInfo, ownsColour, buyColour, COLOUR_PRICE, cancelPending, hasPending, setSynced, merge3, syncInto, fromRaw, incoming, fitsTank, TANK_CM, incubate, tickEggs, chicksOf, HATCH_MS, MAX_CHICKS, isNight, rollFish, catchFish, fishPrice, sellFish, cookFish, releaseFish, hasTank, toTank, fromTank, tankHungry, feedTank, cleanTank, tankDaily, TANK_MAX, choose, level, loveToNext, place, pickup, addLoot, pomoStart, pomoStop, pomoFinish, addTodo, removeTodo, clearDone, undoTodo, editTodo, todoDone, todoDue, periodOf, dueOf, REPEAT, KEY, load, save, fresh, newPet, decay, earn, spend, bump, checkAch, grow, feed, buy, sell, adopt, checkin, completeTodo, pet, clamp, today , boost};
 })();

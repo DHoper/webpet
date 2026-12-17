@@ -126,34 +126,48 @@
       <div class="decor" id="decor"></div>
     </section>
     <section id="tab-store" class="panel" hidden>
-      <div class="st-away px" id="st-away" hidden></div>
-      <div class="st-top px">
-        <label class="toggle st-open"><span><b></b><small id="st-cost"></small></span><input type="checkbox" id="st-open"><i></i></label>
-        <button class="st-stat" id="st-book" title="今天的帳"></button>
-        <div class="st-rep st-lv" id="st-lv"><span></span><div class="pbar sm"><span></span></div><b></b></div>
-        <div class="st-hot" id="st-hot"></div>
-        <div class="st-rep" id="st-rep"><span>口碑</span><div class="pbar sm"><span></span></div><b></b></div>
+      <div class="seg wide" id="st-seg" role="radiogroup" aria-label="小舖">
+        <button role="radio" data-v="shop">店面</button>
+        <button role="radio" data-v="buy">進貨</button>
+        <button role="radio" data-v="up">擴充</button>
       </div>
-      <div class="st-ev px" id="st-ev" hidden></div>
-      <div class="st-counter px" id="st-counter"></div>
-      <div class="st-orders" id="st-order" hidden></div>
-      <div class="st-order st-bulk" id="st-bulk" hidden></div>
-      <h3 class="st-h">貨架<small id="st-shelf-n"></small></h3>
-      <ul class="st-slots" id="st-shelf"></ul>
-      <h3 class="st-h" id="st-case-h">展示櫃<small>放珠寶</small></h3>
-      <ul class="st-slots" id="st-case"></ul>
-      <div class="st-feat px" id="st-feat" hidden></div>
-      <div class="st-news px" id="st-news"></div>
-      <div class="st-tools">
-        <button class="st-tool" id="st-supply"><img src="sprites/items/box.png" alt=""><span>倉庫</span></button>
-        <button class="st-tool" id="st-staff"><img id="st-staff-img" src="" alt=""><span>店員</span></button>
-        <button class="st-tool" id="st-folk"><img src="sprites/folk/berry.png" alt=""><span>點點族</span></button>
+      <!-- 店面：開關店、櫃台、訂單、貨架。開店只有上面這一個開關 -->
+      <div id="st-v-shop">
+        <div class="st-away px" id="st-away" hidden></div>
+        <div class="st-top px">
+          <label class="toggle st-open"><span><b></b><small id="st-cost"></small></span><input type="checkbox" id="st-open"><i></i></label>
+          <button class="st-stat" id="st-book" title="帳本"></button>
+          <div class="st-rep st-lv" id="st-lv"><span></span><div class="pbar sm"><span></span></div><b></b></div>
+          <div class="st-rep" id="st-rep"><span>口碑</span><div class="pbar sm"><span></span></div><b></b></div>
+          <div class="st-today" id="st-today"></div>
+        </div>
+        <div class="st-counter px" id="st-counter"></div>
+        <div class="st-orders" id="st-order" hidden></div>
+        <h3 class="st-h">貨架<small id="st-shelf-n"></small></h3>
+        <ul class="st-slots" id="st-shelf"></ul>
+        <h3 class="st-h" id="st-case-h">展示櫃<small>放珠寶</small></h3>
+        <ul class="st-slots" id="st-case"></ul>
+        <div class="st-feat px" id="st-feat" hidden></div>
+        <div class="st-tools">
+          <button class="st-tool" id="st-staff"><img id="st-staff-img" src="" alt=""><span>店員</span></button>
+          <button class="st-tool" id="st-folk"><img src="sprites/folk/berry.png" alt=""><span>點點族</span></button>
+        </div>
+        <ul class="st-log" id="st-log"></ul>
       </div>
-      <div class="st-pack px" id="st-pack" hidden></div>
-      <ul class="st-log" id="st-log"></ul>
-      <h3 class="st-h">擴充</h3>
-      <div class="psel st-uptabs" id="st-uptabs" role="radiogroup" aria-label="擴充"></div>
-      <ul class="list st-ups" id="st-ups"></ul>
+      <!-- 進貨：倉庫、批發、材料、貼紙包 -->
+      <div id="st-v-buy" hidden>
+        <ul class="news" id="sp-news"></ul>
+        <h3 class="st-h">倉庫<small id="wh-n"></small></h3>
+        <ul class="list wh-list" id="wh-list"></ul>
+        <h3 class="st-h">批發<small>一箱一箱進，放倉庫</small></h3>
+        <div class="psel sp-tabs" id="sp-tabs" role="radiogroup" aria-label="商品種類"></div>
+        <ul class="list sp-list" id="sp-list"></ul>
+        <div class="st-pack px" id="st-pack" hidden></div>
+      </div>
+      <div id="st-v-up" hidden>
+        <div class="psel st-uptabs" id="st-uptabs" role="radiogroup" aria-label="擴充"></div>
+        <ul class="list st-ups" id="st-ups"></ul>
+      </div>
     </section>
 
     <section id="tab-craft" class="panel" hidden>
