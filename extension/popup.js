@@ -2643,14 +2643,19 @@ function renderAch() {
     : /^(fish|dex|salmon|sea_|tank|derby|fry|shiny)/.test(id) ? 3
     : /^(dig_|fossil|trip|crack)/.test(id) ? 4 : 5;
   const CN = ['照顧', '在網頁上', '牧場、料理', '釣魚、魚缸', '挖礦、旅行', '專注、每天'];
-  let lastC = -1;
-  for (const a of [...ACH].sort((x, y) => CAT(x.id) - CAT(y.id) || !!got[y.id] - !!got[x.id])) {
-    if (CAT(a.id) !== lastC) {
-      lastC = CAT(a.id);
-      const inC = ACH.filter((x) => CAT(x.id) === lastC);
-      const h = document.createElement('li'); h.className = 'ach-h';
-      h.innerHTML = `${CN[lastC]}<small>${inC.filter((x) => got[x.id]).length}/${inC.length}</small>`;
-      box.appendChild(h);
+  // 進度：還沒拿到的 0～1（沒有數字進度的算 0）；拿到的排最後
+  const ratio = (a) => { const p = achProg(a); return p ? Math.min(0.999, p[0] / p[1]) : 0; };
+  const rank = (a) => (got[a.id] ? 2 : 1 - ratio(a));
+  // 最上面：最快完成的四個（下面的分類就不再列一次）
+  const near = ACH.filter((a) => !got[a.id] && ratio(a) > 0).sort((x, y) => ratio(y) - ratio(x)).slice(0, 4), nearSet = new Set(near.map((a) => a.id));
+  const head = (t, small) => { const h = document.createElement('li'); h.className = 'ach-h'; h.innerHTML = `${t}${small ? `<small>${small}</small>` : ''}`; box.appendChild(h); };
+  const list = [...near.map((a) => [-1, a]), ...ACH.filter((a) => !nearSet.has(a.id)).sort((x, y) => CAT(x.id) - CAT(y.id) || rank(x) - rank(y)).map((a) => [CAT(a.id), a])];
+  let lastC = -2;
+  for (const [c, a] of list) {
+    if (c !== lastC) {
+      lastC = c;
+      if (c < 0) head('快完成');
+      else { const inC = ACH.filter((x) => CAT(x.id) === c); head(CN[c], `${inC.filter((x) => got[x.id]).length}/${inC.length}`); }
     }
     const li = document.createElement('li');
     if (got[a.id]) li.className = 'got';
